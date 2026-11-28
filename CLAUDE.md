@@ -202,7 +202,7 @@ python3 tools/build_single.py       # 저장소 -> dist/index.html (한 파일 �
 사용자에게 원본 zip(맵 패키지, 리소스팩)을 받아야 다시 만들 수 있다.
 
 ## 테스트 방법
-- **폰 미리보기:** 같은 와이파이면 `tools/preview.bat`(캐시 없는 LAN 서버, 커밋 불필요). 밖에서는 커밋할 때마다 `tools/hooks/post-commit`이 그 커밋을 `preview` 브랜치로 강제 푸시하고(main은 안 건드림, 끄기 `git config apvp.preview false`) `https://raw.githack.com/Pancat-Silly/Pancat-Silly.github.io/preview/index.html`(또는 브랜치 대신 커밋 해시)로 연다. 마지막 결과는 `.git/preview_last`.
+- **폰 미리보기:** 같은 와이파이면 `tools/preview.bat`(캐시 없는 LAN 서버, 커밋 불필요). 밖에서는 `tools/tunnel.bat`(cloudflared 빠른 터널, 계정 없음): 커밋할 때마다 `tools/hooks/post-commit`이 미리보기 폴더(git worktree `../Pancat-Silly.github.io-preview`)를 그 커밋으로 맞추고, tunnel.bat이 그 폴더를 `https://xxx.trycloudflare.com`(켤 때마다 바뀜, `.git/tunnel_url`)으로 연다. GitHub에는 아무것도 안 올린다 — **preview 브랜치 + raw.githack 방식은 사용자가 다시 허락할 때까지 쓰지 않는다.** 끄기 `git config apvp.preview false`, 마지막 결과 `.git/preview_last`.
 - `python3 -m http.server 8765`로 서빙하고 `http://127.0.0.1:8765/`를 연다.
   - 직접 열기: `?app=rbs&p2p=0`, `?app=apvp&p2p=0`.
 - 헤드리스 테스트: Playwright + SwiftShader(`--use-gl=angle --use-angle=swiftshader --enable-unsafe-swiftshader`)를 쓰고 `page.evaluate`로 상태를 조작한다.
