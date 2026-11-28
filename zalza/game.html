@@ -668,8 +668,9 @@ function go(name) {
   if (screen === "calib") { calStop(false); vStop(false); }
   if (screen === "timing") tPause();
   if (screen === "zalza" && name !== "zalza") zStopMusic();
+  if (window.FC) FC.onGo(name, screen);
   screen = name;
-  $("app").classList.toggle("zdark", name === "zalza");
+  $("app").classList.toggle("zdark", name === "zalza" || name === "fanclub");
   for (const k in SCREENS) $("scr-" + k).hidden = k !== name;
   $("scrTitle").textContent = SCREENS[name].title;
   $("btnBack").hidden = !SCREENS[name].parent;
@@ -729,7 +730,7 @@ $("btnRotate").addEventListener("click", () => {
 });
 // 사이트 데스크톱 창 안: 다른 게임처럼 "게임 끄고 바탕화면으로"(창 닫기, 전체화면도 풀림). 단독 실행에서는 안 보임
 if (inSite) document.body.classList.add("insite");
-$("btnDesk").addEventListener("click", () => { zStopMusic(); try { parent.postMessage({ site: 1, t: "close" }, "*"); } catch (e) { } });
+$("btnDesk").addEventListener("click", () => { zStopMusic(); if (window.FC) FC.onGo("menu", "fanclub"); try { parent.postMessage({ site: 1, t: "close" }, "*"); } catch (e) { } });
 // 모바일 기본은 가로 전체화면: 데스크톱이 창을 열 때 이미 가로 전체화면으로 바꿈(앱 land: true) → 켜진 상태로 시작.
 // 가로 고정이 안 되는 기기는 landCheck가 CSS로 돌림
 if (inSite && isTouch) { landOn = true; $("btnRotate").classList.add("on"); $("landHint").hidden = true; landCheck(); }
@@ -1600,7 +1601,8 @@ window.addEventListener("keydown", e => {
   if (e.repeat) return;
   const k = e.key === "ArrowRight" ? "R" : e.key === "ArrowLeft" ? "L" : null;
   const zk = e.code === "KeyD" ? "L" : e.code === "KeyK" ? "R" : k;
-  if (screen === "zalza") { if (zk) { e.preventDefault(); zPress(zk, e); } }
+  if (screen === "fanclub") { if (window.FC) FC.key(e, true); }
+  else if (screen === "zalza") { if (zk) { e.preventDefault(); zPress(zk, e); } }
   else if (screen === "calib" && !["Tab", "Shift", "Control", "Alt", "Meta"].includes(e.key)) { e.preventDefault(); calTap(e); }
   else if (screen === "timing") {
     if (k) { e.preventDefault(); tInput(k, e); }
@@ -1620,6 +1622,7 @@ function frame() {
   }
   if (screen === "calib" && V.running) vTick();
   if (screen === "zalza") zTick();
+  if (screen === "fanclub" && window.FC) FC.tick();
   if (screen === "timing") {
     const p = tPosAudible(), d = tDur();
     $("tTime").textContent = `${fmt(p)} / ${fmtShort(d)}`;
@@ -1640,3 +1643,6 @@ if (!store.get("zalza.firstRun", false)) {
 $("calFirstClose").addEventListener("click", () => ($("calFirst").hidden = true));
 requestAnimationFrame(frame);
 </script>
+<!-- 팬클럽 (베타): 개구리 모델(팔꿈치 관절) + 게임 -->
+<script src="fanclub/frog.js"></script>
+<script src="fanclub/fanclub.js"></script>
