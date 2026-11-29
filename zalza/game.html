@@ -249,6 +249,7 @@
   .tPads button.down { filter: brightness(1.15); transform: scale(.98); }
   #tOut { width: 100%; height: 110px; font: 12px ui-monospace, Consolas, monospace; border-radius: 10px; border: 1px solid var(--line); padding: 8px; resize: vertical; user-select: text; -webkit-user-select: text; }
   #tStatus { font-size: 13px; }
+  #scr-timing.fc .tNorm { display: none !important; }
   .recDot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: var(--bad); margin-right: 4px; }
 
   /* 설정 모달 */
@@ -436,15 +437,15 @@
       <span id="tTime">0:00.000 / 0:00</span>
     </div>
     <div class="tRow">
-      <button class="btn small on" id="tRec"><span class="recDot"></span>기록</button>
+      <button class="btn small on tNorm" id="tRec"><span class="recDot"></span>기록</button>
       <label class="muted" style="font-size:14px">속도
         <select id="tRate"><option value="1">1.0×</option><option value="0.75">0.75×</option><option value="0.5">0.5×</option></select>
       </label>
-      <button class="btn small" id="tInSnd">입력음 끔</button>
-      <button class="btn small" id="tPrev">노트 미리듣기 끔</button>
-      <span class="muted" style="font-size:13px">보정 <b id="tOff">0</b>ms 적용 · 노트 <b id="tCount">0</b>개</span>
+      <button class="btn small tNorm" id="tInSnd">입력음 끔</button>
+      <button class="btn small tNorm" id="tPrev">노트 미리듣기 끔</button>
+      <span class="muted tNorm" style="font-size:13px">보정 <b id="tOff">0</b>ms 적용 · 노트 <b id="tCount">0</b>개</span>
     </div>
-    <div class="tRow gridRow">
+    <div class="tRow gridRow tNorm">
       <label>BPM <input type="number" id="gBpm" min="0" max="999" step="0.01" placeholder="없음"></label>
       <label>그리드 <select id="gDiv">
         <option value="1">1박</option><option value="2">1/2박</option><option value="3">1/3박</option>
@@ -455,13 +456,13 @@
       <button class="btn small" id="gSnap">입력 자동 맞춤 끔</button>
       <button class="btn small primary" id="gQuant">전체 박자 맞추기</button>
     </div>
-    <div class="muted" id="gInfo" style="font-size:12px"></div>
-    <canvas id="tCanvas" aria-label="노트 타임라인"></canvas>
-    <div class="tPads">
+    <div class="muted tNorm" id="gInfo" style="font-size:12px"></div>
+    <canvas class="tNorm" id="tCanvas" aria-label="노트 타임라인"></canvas>
+    <div class="tPads tNorm">
       <button class="L" data-key="L">← 따</button>
       <button class="R" data-key="R">빡 →</button>
     </div>
-    <div class="tRow">
+    <div class="tRow tNorm">
       <button class="btn small" id="tUndo">되돌리기</button>
       <button class="btn small" id="tClear">전체 삭제</button>
       <button class="btn small" id="tCopy">복사</button>
@@ -469,7 +470,7 @@
       <button class="btn small" id="tBuiltin" hidden>기본 채보 불러오기</button>
       <span class="muted kbdHint" style="font-size:13px">키보드: ←/→ 입력 · Space 재생/정지 · Backspace 되돌리기</span>
     </div>
-    <textarea id="tOut" spellcheck="false" aria-label="기록 데이터"></textarea>
+    <textarea class="tNorm" id="tOut" spellcheck="false" aria-label="기록 데이터"></textarea>
   </section>
 
   <!-- 설정 -->
@@ -1027,6 +1028,7 @@ function tFillSongs() {
 }
 async function tLoad(song, buffer) {
   tPause(); T.song = song; T.buffer = null; T.seek = 0; tUpdateUI();
+  $("scr-timing").classList.toggle("fc", !!song.fanclub);   // 팬클럽 곡: 박자 칸 편집 레이아웃 (fanclub.js FC.ed)
   $("tStatus").textContent = "불러오는 중…";
   try {
     T.buffer = buffer || await loadBuffer(song.src);
@@ -1034,6 +1036,7 @@ async function tLoad(song, buffer) {
   } catch (e) {
     $("tStatus").textContent = "불러오지 못했어요. '파일 열기'로 음악을 선택하세요.";
   }
+  if (song.fanclub) { T.notes = []; T.undo = []; if (window.FC) await FC.ed.open(); tUpdateUI(); return; }
   T.grid = Object.assign({ bpm: 0, div: 2, swing: 50, phase: 0, snap: false }, song.grid || {}, store.get("zalza.grid." + song.id, {}));
   gRender();
   $("tBuiltin").hidden = !song.chart;
@@ -1604,6 +1607,7 @@ window.addEventListener("keydown", e => {
   if (screen === "fanclub") { if (window.FC) FC.key(e, true); }
   else if (screen === "zalza") { if (zk) { e.preventDefault(); zPress(zk, e); } }
   else if (screen === "calib" && !["Tab", "Shift", "Control", "Alt", "Meta"].includes(e.key)) { e.preventDefault(); calTap(e); }
+  else if (screen === "timing" && T.song && T.song.fanclub) { if (window.FC) FC.ed.key(e); }
   else if (screen === "timing") {
     if (k) { e.preventDefault(); tInput(k, e); }
     else if (e.key === " ") { e.preventDefault(); T.playing ? tPause() : tPlay(); }
@@ -1628,7 +1632,7 @@ function frame() {
     $("tTime").textContent = `${fmt(p)} / ${fmtShort(d)}`;
     if (d && document.activeElement !== $("tSeek")) $("tSeek").value = Math.round((p / d) * 1000);
     if (T.playing && T.src && p >= d) { /* onended 에서 처리 */ }
-    drawTimeline();
+    if (T.song && T.song.fanclub) { if (window.FC) FC.ed.draw(); } else drawTimeline();
   }
   requestAnimationFrame(frame);
 }
