@@ -167,7 +167,8 @@
     if (!best) return '';
     return best.L.chars.filter(c => c.t === best.t).map(c => c.ch).join('').replace(/[()\s]/g, '');
   }
-  function buildCues(notes, lines) {
+  // 자동 말풍선: 떠올릴 말 목록 [{ b: 박, txt }] (채보에 cues가 없을 때. 채보 제작기에서 고치면 채보의 cues: [[박, 말], …]를 씀)
+  function autoCueWords(notes, lines) {
     const out = []; if (!lines) return out;
     const ph = [];
     for (const n of notes) { const q = ph[ph.length - 1]; if (q && n.b - q.b1 <= 2) { q.b1 = n.b; q.notes.push(n); } else ph.push({ b0: n.b, b1: n.b, notes: [n] }); }
@@ -186,10 +187,18 @@
       let cue;
       if (!hasJ) cue = [4, 3, 2].map(d => ({ b: q.b0 - d, txt: '호이!' }));
       else { const cs = items.filter(i => i.k === 'C').map(i => i.txt.replace(/[^가-힣]/g, '')).join('').split(''); cue = cs.map((ch, i) => ({ b: q.b0 - 1 - (cs.length - 1 - i) * 0.5, txt: ch + (i === cs.length - 1 ? '?' : '') })); }
-      out.push({ b0: q.b0, b1: q.b1, items: cue, c0: cue[0].b, c1: cue[cue.length - 1].b });
+      out.push(...cue);
     }
     return out;
   }
+  // 말 목록 → 말풍선: 2박 이내로 이어진 말들이 한 말풍선. 첫 말 1박 전에 나타나고, 그 뒤 첫 노트(4박 이내)가 시작되면 사라짐
+  function cueGroups(words, notes) {
+    const ws = words.filter(w => isFinite(w.b) && w.txt).sort((a, b) => a.b - b.b), out = [];
+    for (const w of ws) { const g = out[out.length - 1]; if (g && w.b - g.c1 <= 2) { g.items.push(w); g.c1 = w.b; } else out.push({ items: [w], c0: w.b, c1: w.b }); }
+    for (const g of out) { const n = notes.find(n => n.b > g.c1 + 1e-6); g.end = n && n.b - g.c1 <= 4 ? n.b + 0.3 : g.c1 + 1.5; }
+    return out;
+  }
+  const cueWordsOf = d => Array.isArray(d.cues) ? d.cues.map(c => ({ b: +c[0], txt: String(c[1] || '') })) : null;
 
   // ---------------- 상태 ----------------
   const F = { ready: false, loading: false, buf: null, lines: null, notes: [], groups: [], src: null, startAt: 0, token: 0, playing: false,
@@ -217,7 +226,7 @@
   async function load() {
     const [buf] = await Promise.all([F.buf || loadBuffer(SONG.src), loadLyrics()]);
     F.buf = buf;
-    const d = await chartData(); F.chartFrom = d.from; F.chart = chartFrom(d); F.cues = buildCues(F.chart.notes, F.lines); F.ready = true;
+    const d = await chartData(); F.chartFrom = d.from; F.chart = chartFrom(d); F.cues = cueGroups(cueWordsOf(d) || autoCueWords(F.chart.notes, F.lines), F.chart.notes); F.ready = true;
     return true;
   }
   async function enter() {
@@ -762,35 +771,46 @@
     }
   }
 
-  // 생각 말풍선: 첫 신호 1박 전에 나타나서, 신호 말이 박자마다 하나씩 톡 떠오르고, 관객 구절이 시작되면 사라짐
-  const CUE_PX = 80;
+  // 생각 말풍선: 첫 말 1박 전에 나타나서, 말이 박자마다 하나씩 톡 떠오르고, 그 뒤 관객 구절이 시작되면 사라짐
+  // 따로 캔버스(cueCv)에 불투명하게 그린 뒤 통째로 흐리게 붙임 — 그냥 globalAlpha로 그리면 겹친 원들의 테두리가 비쳐 보임
+  const CUE_PX = 80, cueCv = document.createElement('canvas');
   function drawCue(g, Wd, Hd, t, me) {
-    const b = beatOf(t), cue = F.cues.find(c => b >= c.c0 - 1 && b < c.b0 + 0.3); if (!cue) return;
-    const a = Math.min(clamp((b - (cue.c0 - 1)) / 0.4, 0, 1), clamp((cue.b0 + 0.3 - b) / 0.4, 0, 1));
+    const b = beatOf(t), cue = F.cues.find(c => b >= c.c0 - 1 && b < c.end); if (!cue) return;
+    const a = Math.min(clamp((b - (cue.c0 - 1)) / 0.4, 0, 1), clamp((cue.end - b) / 0.4, 0, 1)); if (a <= 0) return;
     const pop = 0.8 + 0.2 * ease(clamp((b - (cue.c0 - 1)) / 0.4, 0, 1));
     const span = cue.c1 - cue.c0, gap = span ? Math.max(CUE_PX, 44 / (span / (cue.items.length - 1))) : CUE_PX;
     const w = Math.max(140, span * gap + 100), h = 70;
     const cx = clamp(me.x + 30 + w / 2, w / 2 + 12, Wd - w / 2 - 12), cy = clamp(me.y - 110, h / 2 + 60, Hd - h / 2 - 10);
-    g.save(); g.globalAlpha = a; g.translate(cx, cy); g.scale(pop, pop);
+    const dx = (me.x - cx) / pop, dy = (me.y - 10 - cy) / pop, dots = [[0.62, 9], [0.78, 6.5], [0.9, 4.5]];
+    // 따로 캔버스 영역 (화면 픽셀): 말풍선 + 머리 쪽 동그라미 + 커지는 글자 여유
+    const M = g.getTransform(), k = M.a, pad = 34;
+    const lx = Math.min(-w / 2, dx * 0.62 - 12) * pop - pad, rx = Math.max(w / 2, dx * 0.9 + 12) * pop + pad;
+    const ty = Math.min(-h / 2 - 24, dy * 0.62 - 12) * pop - pad, by = Math.max(h / 2 + 22, dy * 0.9 + 12) * pop + pad;
+    const cw = Math.ceil((rx - lx) * k), ch = Math.ceil((by - ty) * k); if (cw < 1 || ch < 1) return;
+    if (cueCv.width < cw || cueCv.height < ch) { cueCv.width = Math.max(cueCv.width, cw); cueCv.height = Math.max(cueCv.height, ch); }
+    const q = cueCv.getContext('2d');
+    q.setTransform(1, 0, 0, 1, 0, 0); q.clearRect(0, 0, cw, ch);
+    q.setTransform(k * pop, 0, 0, k * pop, -lx * k, -ty * k);
     // 구름 모양 + 내 머리 쪽으로 작은 동그라미 세 개
     const blob = () => {
-      g.beginPath(); g.roundRect ? g.roundRect(-w / 2, -h / 2, w, h, h / 2) : g.rect(-w / 2, -h / 2, w, h);
+      q.beginPath(); q.roundRect ? q.roundRect(-w / 2, -h / 2, w, h, h / 2) : q.rect(-w / 2, -h / 2, w, h);
       const n = Math.max(3, Math.round(w / 46));
-      for (let i = 0; i < n; i++) { const x = -w / 2 + h * 0.4 + (w - h * 0.8) * i / (n - 1); g.moveTo(x + 20, -h / 2 + 4); g.arc(x, -h / 2 + 4, 20, 0, Math.PI * 2); g.moveTo(x + 18, h / 2 - 4); g.arc(x, h / 2 - 4, 18, 0, Math.PI * 2); }
+      for (let i = 0; i < n; i++) { const x = -w / 2 + h * 0.4 + (w - h * 0.8) * i / (n - 1); q.moveTo(x + 20, -h / 2 + 4); q.arc(x, -h / 2 + 4, 20, 0, Math.PI * 2); q.moveTo(x + 18, h / 2 - 4); q.arc(x, h / 2 - 4, 18, 0, Math.PI * 2); }
     };
-    const dx = (me.x - cx) / pop, dy = (me.y - 10 - cy) / pop, dots = [[0.62, 9], [0.78, 6.5], [0.9, 4.5]];
-    g.fillStyle = '#fff'; g.strokeStyle = '#2b2a35'; g.lineWidth = 6;
-    blob(); g.stroke(); dots.forEach(([k, r]) => { g.beginPath(); g.arc(dx * k, dy * k, r, 0, Math.PI * 2); g.stroke(); });
-    blob(); g.fill(); dots.forEach(([k, r]) => { g.beginPath(); g.arc(dx * k, dy * k, r, 0, Math.PI * 2); g.fill(); });
-    // 신호 말: 그 박이 오면 톡 튀어나오고(커졌다 작아짐), 아직 안 온 건 흐린 점
-    g.textAlign = 'center'; g.textBaseline = 'middle';
+    q.fillStyle = '#fff'; q.strokeStyle = '#2b2a35'; q.lineWidth = 6;
+    blob(); q.stroke(); dots.forEach(([f, r]) => { q.beginPath(); q.arc(dx * f, dy * f, r, 0, Math.PI * 2); q.stroke(); });
+    blob(); q.fill(); dots.forEach(([f, r]) => { q.beginPath(); q.arc(dx * f, dy * f, r, 0, Math.PI * 2); q.fill(); });
+    // 말: 그 박이 오면 톡 튀어나오고(커졌다 작아짐), 아직 안 온 건 흐린 점
+    q.textAlign = 'center'; q.textBaseline = 'middle';
     const x0 = -span * gap / 2;
     for (const it of cue.items) {
       const x = x0 + (it.b - cue.c0) * gap, d = b - it.b;
-      if (d < 0) { g.fillStyle = '#d6d2dc'; g.beginPath(); g.arc(x, 2, 4, 0, Math.PI * 2); g.fill(); continue; }
-      const k = d < 0.25 ? 1.35 - d * 1.4 : 1;
-      g.font = `900 ${Math.round(26 * k)}px ${FONT()}`; g.fillStyle = '#ff4f8b'; g.fillText(it.txt, x, 2);
+      if (d < 0) { q.fillStyle = '#d6d2dc'; q.beginPath(); q.arc(x, 2, 4, 0, Math.PI * 2); q.fill(); continue; }
+      const z = d < 0.25 ? 1.35 - d * 1.4 : 1;
+      q.font = `900 ${Math.round(26 * z)}px ${FONT()}`; q.fillStyle = '#ff4f8b'; q.fillText(it.txt, x, 2);
     }
+    g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = a;
+    g.drawImage(cueCv, 0, 0, cw, ch, M.a * cx + M.e + lx * k, M.d * cy + M.f + ty * k, cw, ch);
     g.restore();
   }
 
@@ -847,16 +867,16 @@
   // 채보 제작기에서 곡 "팬클럽"을 고르면 빡/따 타임라인 대신 이 화면이 나온다 (재생·탐색 줄은 채보 제작기 것을 그대로 씀: T, tPlay, tSeekTo …)
   // 박자 칸 위에 가사 줄 · 박수 줄 · 점프 줄. 칸을 누르면 노트를 넣고 빼고, 끌면 위치 이동, 재생 중 C/J 키로 그 자리에 기록
   // 저장: 이 브라우저(localStorage zalza.fcChart, 게임이 바로 씀) / 파일로 저장 → zalza/fanclub/chart.json 에 덮어쓰면 모두에게 적용
-  const ED = { notes: [], undo: [], redo: [], div: 1, ppb: 70, snd: true, sched: 0, drag: null, hover: null, flash: [], meta: { bpm: DEF_BPM, phase: DEF_PH } };
+  const ED = { notes: [], cues: [], cuesAuto: true, undo: [], redo: [], div: 1, ppb: 70, snd: true, sched: 0, drag: null, hover: null, flash: [], meta: { bpm: DEF_BPM, phase: DEF_PH } };
   const edCss = `
   #fcEd { display: none; flex-direction: column; gap: 8px; }
   #scr-timing.fc #fcEd { display: flex; }
-  #fceCv { width: 100%; height: 210px; display: block; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; touch-action: none; cursor: pointer; }
+  #fceCv { width: 100%; height: 260px; display: block; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; touch-action: none; cursor: pointer; }
   #fcEd input[type=number] { width: 76px; padding: 5px 6px; border-radius: 9px; border: 1px solid var(--line); background: var(--panel); text-align: right; font-variant-numeric: tabular-nums; }
   #fcEd label { display: inline-flex; align-items: center; gap: 4px; font-size: 14px; }
   #fcEd .fceSrc { font-size: 13px; }
   #fceOut { width: 100%; height: 90px; font: 12px ui-monospace, Consolas, monospace; border-radius: 10px; border: 1px solid var(--line); padding: 8px; resize: vertical; user-select: text; -webkit-user-select: text; }
-  @container (max-height: 420px) { #fceCv { height: 150px; } }
+  @container (max-height: 420px) { #fceCv { height: 190px; } }
   `;
   const edSt = document.createElement('style'); edSt.textContent = edCss; document.head.appendChild(edSt);
   const edEl = document.createElement('div'); edEl.id = 'fcEd';
@@ -867,13 +887,14 @@
       <label>칸 <select id="fceDiv"><option value="1">1박</option><option value="2">1/2박</option><option value="4">1/4박</option></select></label>
       <label>확대 <input type="range" id="fceZoom" min="30" max="220" step="1"></label>
       <button class="btn small" id="fceSnd">박수 미리듣기 켬</button>
-      <span class="muted" style="font-size:13px">박수 <b id="fceNC">0</b> · 점프 <b id="fceNJ">0</b></span>
+      <span class="muted" style="font-size:13px">박수 <b id="fceNC">0</b> · 점프 <b id="fceNJ">0</b> · 말풍선 말 <b id="fceNQ">0</b><span id="fceQA"></span></span>
     </div>
     <canvas id="fceCv" aria-label="팬클럽 채보 (박자 칸)"></canvas>
     <div class="tRow">
       <button class="btn small" id="fceUndo">되돌리기</button>
       <button class="btn small" id="fceRedo">다시 하기</button>
       <button class="btn small" id="fceAuto">가사로 자동 생성</button>
+      <button class="btn small" id="fceCueAuto">말풍선 자동으로</button>
       <button class="btn small" id="fceFile">chart.json 불러오기</button>
       <button class="btn small" id="fceClear">전체 삭제</button>
       <button class="btn small" id="fceCopy">복사</button>
@@ -882,7 +903,7 @@
       <button class="btn small primary" id="fcePlay">이 채보로 플레이 ▶</button>
     </div>
     <div class="muted fceSrc" id="fceSrc"></div>
-    <div class="muted kbdHint" style="font-size:13px">칸 누르기: 노트 넣기/빼기 (박수 줄·점프 줄) · 노트 끌기: 옮기기 · 빈 곳 끌기/휠: 앞뒤로 이동 · 재생 중 <kbd>C</kbd>/<kbd>←</kbd> 박수, <kbd>J</kbd>/<kbd>→</kbd> 점프 기록 · <kbd>Delete</kbd> 재생선 근처 노트 지우기 · <kbd>Space</kbd> 재생/정지 · <kbd>Ctrl+Z</kbd>/<kbd>Ctrl+Y</kbd></div>
+    <div class="muted kbdHint" style="font-size:13px">칸 누르기: 노트 넣기/빼기 (박수 줄·점프 줄) · 💭 말풍선 줄: 빈 칸 누르기 = 말 넣기, 말 누르기 = 고치기(비우면 삭제), 우클릭 = 삭제 · 노트·말 끌기: 옮기기 · 빈 곳 끌기/휠: 앞뒤로 이동 · 재생 중 <kbd>C</kbd>/<kbd>←</kbd> 박수, <kbd>J</kbd>/<kbd>→</kbd> 점프 기록 · <kbd>Delete</kbd> 재생선 근처 노트 지우기 · <kbd>Space</kbd> 재생/정지 · <kbd>Ctrl+Z</kbd>/<kbd>Ctrl+Y</kbd></div>
     <textarea id="fceOut" spellcheck="false" aria-label="팬클럽 채보 데이터"></textarea>`;
   const tScr = $('scr-timing'), tRows = tScr.querySelectorAll(':scope > .tRow');
   tRows[2].after(edEl);   // 재생 줄 · 속도 줄 아래
@@ -890,12 +911,17 @@
 
   const edPos = () => tPosAudible();                         // 귀에 들리는 재생 위치 (초)
   const snapB = b => Math.round(b * ED.div) / ED.div;
-  const edData = () => ({ song: '팬클럽 · ' + SONG.title, bpm: ED.meta.bpm, phase: ED.meta.phase, notes: ED.notes.map(n => [n.b, n.k]) });
+  // cues: 고친 말풍선(말 목록). 자동(ED.cuesAuto)일 땐 저장 안 함 → 게임이 노트·가사에서 자동으로 만듦
+  const edData = () => Object.assign({ song: '팬클럽 · ' + SONG.title, bpm: ED.meta.bpm, phase: ED.meta.phase, notes: ED.notes.map(n => [n.b, n.k]) }, ED.cuesAuto ? {} : { cues: ED.cues.map(c => [c.b, c.txt]) });
+  const edNotesT = () => ED.notes.map(n => ({ b: n.b, k: n.k, t: bAt(n.b) }));
+  function edAutoCues() { if (ED.cuesAuto) ED.cues = autoCueWords(edNotesT(), F.lines || []); }
+  const edOutTxt = () => JSON.stringify(edData()).replace(/\],\[/g, '],\n[').replace('"notes":[[', '"notes":[\n[').replace('"cues":[[', '"cues":[\n[');
   function edApply(d, from) {
     ED.meta = { bpm: d.bpm > 0 ? +d.bpm : DEF_BPM, phase: isFinite(d.phase) ? +d.phase : DEF_PH }; setTempo(ED.meta.bpm, ED.meta.phase);
     const seen = new Set(); ED.notes = [];
     for (const n of d.notes || []) { const b = +(Array.isArray(n) ? n[0] : n.b), k = Array.isArray(n) ? n[1] : n.k; if (!isFinite(b) || (k !== 'C' && k !== 'J') || seen.has(b)) continue; seen.add(b); ED.notes.push({ b, k }); }
     ED.notes.sort((a, b) => a.b - b.b);
+    const cw = cueWordsOf(d); ED.cuesAuto = !cw; if (cw) ED.cues = cw.filter(c => isFinite(c.b) && c.txt).sort((a, b) => a.b - b.b); else edAutoCues();
     if (from) ED.from = from;
     edUI();
   }
@@ -903,13 +929,14 @@
     $('fceBpm').value = ED.meta.bpm; $('fcePh').value = Math.round(ED.meta.phase * 1000); $('fceDiv').value = ED.div; $('fceZoom').value = ED.ppb;
     $('fceSnd').textContent = ED.snd ? '박수 미리듣기 켬' : '박수 미리듣기 끔'; $('fceSnd').classList.toggle('on', ED.snd);
     $('fceNC').textContent = ED.notes.filter(n => n.k === 'C').length; $('fceNJ').textContent = ED.notes.filter(n => n.k === 'J').length;
+    $('fceNQ').textContent = ED.cues.length; $('fceQA').textContent = ED.cuesAuto ? ' (자동)' : ' (고친 것)';
     $('fceSrc').textContent = { local: '이 브라우저에 저장된 고친 채보 (게임도 이걸로 해요)', file: 'zalza/fanclub/chart.json (아직 고친 것 없음)', auto: '가사에서 자동으로 만든 채보 (chart.json 없음)' }[ED.from] || '';
-    $('fceOut').value = JSON.stringify(edData()).replace(/\],\[/g, '],\n[').replace('"notes":[[', '"notes":[\n[');
+    $('fceOut').value = edOutTxt();
   }
   // 바꿀 때마다: 되돌리기 기록 + 이 브라우저에 저장 (게임이 바로 씀)
   function edChange(fn) {
     ED.undo.push(JSON.stringify(edData())); if (ED.undo.length > 200) ED.undo.shift(); ED.redo = [];
-    fn(); ED.notes.sort((a, b) => a.b - b.b); edCommit();
+    fn(); ED.notes.sort((a, b) => a.b - b.b); ED.cues.sort((a, b) => a.b - b.b); edAutoCues(); edCommit();
   }
   function edCommit() { store.set(LOCAL, edData()); ED.from = 'local'; edResched(); edUI(); }
   function edHist(from, to) {
@@ -921,6 +948,16 @@
     const i = ED.notes.findIndex(n => Math.abs(n.b - b) < 1e-6);
     edChange(() => { if (i >= 0 && ED.notes[i].k === k) ED.notes.splice(i, 1); else if (i >= 0) ED.notes[i].k = k; else ED.notes.push({ b, k }); });
   }
+  // 말풍선 말 고치기: 바꾸면 그때부터 '고친 것'(cues가 채보에 저장됨)
+  function edCue(fn) { edChange(() => { ED.cuesAuto = false; fn(); }); }
+  function edCueAsk(c, b) {
+    const prev = ED.cues.filter(q => q.b < b).pop();
+    const v = prompt(c ? '말풍선에 떠올릴 말 (비우면 삭제)' : b.toFixed(2) + '박에 떠올릴 말', c ? c.txt : prev ? prev.txt : '호이!');
+    if (v == null) return;
+    const txt = v.trim();
+    if (c) edCue(() => { if (txt) c.txt = txt; else ED.cues.splice(ED.cues.indexOf(c), 1); });
+    else if (txt) edCue(() => ED.cues.push({ b, txt }));
+  }
   async function edOpen() {
     try { await loadLyrics(); } catch (e) { toast('가사를 불러오지 못했어요'); }
     ED.undo = []; ED.redo = [];
@@ -931,8 +968,8 @@
   const LANES = { head: 22, ly: 54, c: 0, j: 0 };
   function edGeo() {
     const cv = $('fceCv'), dpr = devicePixelRatio || 1, w = cv.width / dpr, h = cv.height / dpr;
-    const top = LANES.head + LANES.ly, lh = (h - top) / 2;
-    return { cv, dpr, w, h, x0: w * 0.25, top, lh, cY: top, jY: top + lh };
+    const top = LANES.head + LANES.ly, lh = (h - top) / 3;
+    return { cv, dpr, w, h, x0: w * 0.25, top, lh, qY: top, cY: top + lh, jY: top + lh * 2 };
   }
   function edResize() { const cv = $('fceCv'), dpr = devicePixelRatio || 1; if (!cv.clientWidth) return; cv.width = Math.max(1, cv.clientWidth * dpr); cv.height = Math.max(1, cv.clientHeight * dpr); }
   window.addEventListener('resize', () => { if (screen === 'timing') edResize(); });
@@ -944,6 +981,7 @@
     const X = b => G.x0 + (b - bNow) * ED.ppb, b0 = bNow - G.x0 / ED.ppb, b1 = bNow + (G.w - G.x0) / ED.ppb;
     const font = FONT();
     // 줄 배경
+    g.fillStyle = 'rgba(255,190,60,.08)'; g.fillRect(0, G.qY, G.w, G.lh);
     g.fillStyle = 'rgba(255,107,154,.07)'; g.fillRect(0, G.cY, G.w, G.lh);
     g.fillStyle = 'rgba(120,90,255,.07)'; g.fillRect(0, G.jY, G.w, G.lh);
     // 박자 칸: 마디(4박) 진하게, 박 중간, 나눈 칸 연하게
@@ -954,7 +992,8 @@
       if (bar) { g.fillStyle = '#77737f'; g.font = '11px ' + font; g.textAlign = 'left'; g.fillText((Math.round(b / 4) + 1) + '마디 · ' + fmtShort(Math.max(0, bAt(b))), x + 3, 14); }
     }
     // 마우스가 있는 칸
-    if (ED.hover && !ED.drag) { const hx = X(ED.hover.b); g.fillStyle = ED.hover.k === 'C' ? 'rgba(255,107,154,.18)' : 'rgba(120,90,255,.18)'; g.fillRect(hx - ED.ppb / ED.div / 2, ED.hover.k === 'C' ? G.cY : G.jY, ED.ppb / ED.div, G.lh); }
+    const laneY = k => k === 'Q' ? G.qY : k === 'C' ? G.cY : G.jY;
+    if (ED.hover && !ED.drag) { const hx = X(ED.hover.b); g.fillStyle = ED.hover.k === 'Q' ? 'rgba(255,190,60,.22)' : ED.hover.k === 'C' ? 'rgba(255,107,154,.18)' : 'rgba(120,90,255,.18)'; g.fillRect(hx - ED.ppb / ED.div / 2, laneY(ED.hover.k), ED.ppb / ED.div, G.lh); }
     // 가사 (본 줄 위, 배경 줄 아래) — 단어마다 시각에 맞춰
     g.textAlign = 'left';
     for (const L of F.lines || []) {
@@ -971,7 +1010,23 @@
       }
     }
     g.fillStyle = '#77737f'; g.font = '700 12px ' + font; g.textAlign = 'left';
-    g.fillText('👏 박수', 6, G.cY + 16); g.fillText('🙌 점프', 6, G.jY + 16);
+    g.fillText('💭 말풍선' + (ED.cuesAuto ? ' (자동)' : ''), 6, G.qY + 14); g.fillText('👏 박수', 6, G.cY + 16); g.fillText('🙌 점프', 6, G.jY + 16);
+    // 말풍선: 보이는 동안(첫 말 1박 전 ~ 다음 노트) 흐린 띠, 말은 흰 알약
+    const dragC = ED.drag && ED.drag.cue, cws = ED.cues.map(c => dragC === c ? { b: ED.drag.toB, txt: c.txt, src: c } : { b: c.b, txt: c.txt, src: c });
+    for (const cg of cueGroups(cws, edNotesT())) {
+      if (cg.end < b0 - 1 || cg.c0 - 1 > b1 + 1) continue;
+      const xa = X(cg.c0 - 1), xb = X(cg.end), yy = G.qY + 4, hh = G.lh - 8;
+      g.fillStyle = 'rgba(255,190,60,.18)'; g.strokeStyle = 'rgba(200,140,20,.5)'; g.lineWidth = 1; g.setLineDash(ED.cuesAuto ? [4, 3] : []);
+      g.beginPath(); g.roundRect ? g.roundRect(xa, yy, xb - xa, hh, 8) : g.rect(xa, yy, xb - xa, hh); g.fill(); g.stroke(); g.setLineDash([]);
+      for (const it of cg.items) {
+        g.font = `900 ${Math.max(11, Math.min(15, hh * 0.45))}px ${font}`; const tw = g.measureText(it.txt).width + 10, x = X(it.b);
+        g.globalAlpha = dragC === it.src ? 0.7 : 1;
+        g.fillStyle = '#fff'; g.strokeStyle = '#e0457b'; g.lineWidth = 1.5; g.beginPath(); g.roundRect ? g.roundRect(x - tw / 2, yy + hh / 2 - 10, tw, 20, 10) : g.rect(x - tw / 2, yy + hh / 2 - 10, tw, 20); g.fill(); g.stroke();
+        g.fillStyle = '#e0457b'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(it.txt, x, yy + hh / 2 + 1); g.textBaseline = 'alphabetic';
+        g.globalAlpha = 1;
+      }
+    }
+    g.textAlign = 'left';
     // 노트
     const dragN = ED.drag && ED.drag.note;
     for (const n of ED.notes) {
@@ -1008,24 +1063,27 @@
   function edHit(e) {
     const G = edGeo(), r = cvEl.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
     const bNow = beatOf(edPos()), b = bNow + (x - G.x0) / ED.ppb;
-    const k = y >= G.jY ? 'J' : y >= G.cY ? 'C' : null;
-    const near = ED.notes.find(n => n.k === k && Math.abs(n.b - b) * ED.ppb < Math.max(10, ED.ppb / ED.div * 0.45));
-    return { x, y, b, k, near };
+    const k = y >= G.jY ? 'J' : y >= G.cY ? 'C' : y >= G.qY ? 'Q' : null, tol = Math.max(10, ED.ppb / ED.div * 0.45);
+    const near = k === 'Q' ? null : ED.notes.find(n => n.k === k && Math.abs(n.b - b) * ED.ppb < tol);
+    let cue = null; if (k === 'Q') for (const c of ED.cues) if (Math.abs(c.b - b) * ED.ppb < tol && (!cue || Math.abs(c.b - b) < Math.abs(cue.b - b))) cue = c;
+    return { x, y, b, k, near, cue };
   }
   cvEl.addEventListener('pointermove', e => {
     const h = edHit(e);
     if (!ED.drag) { ED.hover = h.k ? { b: snapB(h.b), k: h.k } : null; return; }
     const D = ED.drag, dx = e.clientX - D.x;
     if (Math.abs(dx) > 4) D.moved = true;
-    if (D.note) D.toB = snapB(D.b0 + dx / ED.ppb);
+    if (D.note || D.cue) D.toB = snapB(D.b0 + dx / ED.ppb);
     else if (D.moved) { D.scrub = true; const nb = D.bAt0 - dx / ED.ppb; D.bNow = nb; T.seek = Math.max(0, Math.min(tDur(), bAt(nb))); }
   });
   cvEl.addEventListener('pointerleave', () => { ED.hover = null; });
   cvEl.addEventListener('pointerdown', e => {
     e.preventDefault(); cvEl.setPointerCapture(e.pointerId);
     const h = edHit(e);
-    ED.drag = { x: e.clientX, k: h.k, b: h.b, note: h.near && !T.playing ? h.near : null, b0: h.near ? h.near.b : 0, toB: h.near ? h.near.b : 0, bAt0: beatOf(edPos()), moved: false, wasPlaying: T.playing };
-    if (!ED.drag.note && T.playing) tPause();
+    if (e.button === 2) return;   // 우클릭: contextmenu에서 말풍선 말 지우기
+    const it = h.near || h.cue;
+    ED.drag = { x: e.clientX, k: h.k, b: h.b, note: h.near && !T.playing ? h.near : null, cue: h.cue && !T.playing ? h.cue : null, b0: it ? it.b : 0, toB: it ? it.b : 0, bAt0: beatOf(edPos()), moved: false, wasPlaying: T.playing };
+    if (!ED.drag.note && !ED.drag.cue && T.playing) tPause();
   });
   const edUp = e => {
     const D = ED.drag; if (!D) return; ED.drag = null;
@@ -1033,11 +1091,17 @@
       if (D.toB !== D.note.b && !ED.notes.some(n => n !== D.note && Math.abs(n.b - D.toB) < 1e-6)) { const nt = D.note; edChange(() => { nt.b = D.toB; }); }
       return;
     }
+    if (D.cue && D.moved) {
+      if (D.toB !== D.cue.b && !ED.cues.some(c => c !== D.cue && Math.abs(c.b - D.toB) < 1e-6)) { const c = D.cue; edCue(() => { c.b = D.toB; }); }
+      return;
+    }
     if (D.scrub) { tSeekTo(T.seek); if (D.wasPlaying) tPlay(); return; }
+    if (D.k === 'Q') { const c = D.cue || ED.cues.find(q => Math.abs(q.b - snapB(D.b)) < 1e-6); edCueAsk(c, c ? c.b : snapB(D.b)); return; }
     if (D.k) edSet(D.note ? D.note.b : snapB(D.b), D.k);
     else if (D.wasPlaying) tPlay();
   };
   cvEl.addEventListener('pointerup', edUp); cvEl.addEventListener('pointercancel', () => { ED.drag = null; });
+  cvEl.addEventListener('contextmenu', e => { e.preventDefault(); if (isTouch) return; const h = edHit(e); if (h.cue) { const c = h.cue; edCue(() => ED.cues.splice(ED.cues.indexOf(c), 1)); } });
   cvEl.addEventListener('wheel', e => {
     e.preventDefault();
     if (e.ctrlKey) { ED.ppb = clamp(ED.ppb * (e.deltaY > 0 ? 0.9 : 1.1), 30, 220); edUI(); return; }
@@ -1080,6 +1144,7 @@
   $('fceUndo').addEventListener('click', () => edHist(ED.undo, ED.redo));
   $('fceRedo').addEventListener('click', () => edHist(ED.redo, ED.undo));
   $('fceAuto').addEventListener('click', () => { edChange(() => { const d = autoChart(); ED.meta = { bpm: d.bpm, phase: d.phase }; ED.notes = d.notes.map(([b, k]) => ({ b, k })); }); toast(`가사에서 노트 ${ED.notes.length}개를 만들었어요`); });
+  $('fceCueAuto').addEventListener('click', () => { edChange(() => { ED.cuesAuto = true; }); toast(`말풍선을 자동으로 돌렸어요 (말 ${ED.cues.length}개)`); });
   $('fceFile').addEventListener('click', async () => {
     const d = await fileChart(); if (!d) return toast('zalza/fanclub/chart.json 이 없어요');
     ED.undo.push(JSON.stringify(edData())); ED.redo = []; edApply(d); edCommit(); toast(`chart.json 노트 ${ED.notes.length}개 불러옴`);
@@ -1099,7 +1164,7 @@
     ED.undo.push(JSON.stringify(edData())); ED.redo = []; edApply(d); edCommit(); toast(`노트 ${ED.notes.length}개 불러옴`);
   });
   $('fceSave').addEventListener('click', () => {
-    const txt = JSON.stringify(edData()).replace(/\],\[/g, '],\n[').replace('"notes":[[', '"notes":[\n[') + '\n';
+    const txt = edOutTxt() + '\n';
     const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([txt], { type: 'application/json' })); a.download = 'chart.json'; a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 2000);
     toast('chart.json 저장 — zalza/fanclub/ 에 덮어쓰면 모두에게 적용돼요');
