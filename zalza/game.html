@@ -112,6 +112,26 @@
   #selMedals { margin-left: auto; flex: none; font-size: 22px; font-weight: 900; color: #fde047; padding-right: 12px; white-space: nowrap; }
   #selGo { flex: none; width: 66px; height: 66px; border-radius: 50%; border: 4px solid #fff; background: #222; color: #fff; font-size: 28px; font-weight: 900; display: grid; place-items: center; }
   #selGo:active { transform: scale(.94); }
+  /* 게임 설명 창: 고르면(클릭·탭·Enter) 뜨고 시작하기! / 돌아가기 */
+  #selDlg { position: absolute; inset: 0; z-index: 10; background: rgba(0,0,0,.55); display: grid; place-items: center; }
+  #selDlg .box { position: relative; width: 600px; background: #52dcf0; border: 4px solid #e9fbff; border-radius: 26px; box-shadow: 0 10px 30px #0006;
+    padding: 70px 26px 0; overflow: visible; animation: dlgIn .22s cubic-bezier(.2,.9,.3,1.3); }
+  @keyframes dlgIn { from { transform: scale(.85); } to { transform: none; } }
+  #selDlg .ribbon { position: absolute; left: 30px; right: 30px; top: 18px; height: 54px; background: #fff; border-radius: 10px 10px 40% 40% / 10px 10px 18px 18px;
+    display: grid; place-items: center; font-size: 30px; font-weight: 900; color: #1f3d4a; box-shadow: 0 3px 0 #0001; }
+  #selDlg .ribbon::before, #selDlg .ribbon::after { content: ""; position: absolute; top: 38px; width: 40px; height: 26px; background: #fff; z-index: -1; }
+  #selDlg .ribbon::before { left: -28px; clip-path: polygon(0 20%, 100% 0, 100% 100%, 0 100%, 30% 60%); }
+  #selDlg .ribbon::after { right: -28px; clip-path: polygon(0 0, 100% 20%, 70% 60%, 100% 100%, 0 100%); }
+  #selDlg .dots { text-align: center; margin: 14px 0 10px; letter-spacing: 6px; color: #0d7fc2; font-size: 18px; }
+  #selDlg .dots i { display: inline-block; width: 14px; height: 14px; border-radius: 50%; background: #1497e0; border: 2px solid #0b5f96; }
+  #selDlgText { background: #a8eef8; border-radius: 20px; min-height: 170px; padding: 30px 40px; display: flex; flex-direction: column; justify-content: center; gap: 12px;
+    font-size: 22px; line-height: 1.45; color: #2a5866; word-break: keep-all; }
+  #selDlgBest { font-size: 15px; font-weight: 700; color: #3f7f8f; }
+  #selDlg .foot { margin: 18px -26px 0; background: #33b8cf; border-radius: 0 0 22px 22px; display: flex; justify-content: center; gap: 22px; padding: 14px; }
+  #selDlg .foot button { min-width: 170px; padding: 10px 22px; border-radius: 999px; border: 3px solid #fff; font-size: 22px; font-weight: 900; color: #fff; }
+  #selDlgPlay { background: #ff5d8f; box-shadow: 0 4px 0 #b8325c; }
+  #selDlgBack { background: #2a7f95; box-shadow: 0 4px 0 #1a5566; }
+  #selDlg .foot button:active { transform: translateY(3px); box-shadow: none; }
 
   /* 잘자콘 게임 */
   #app.zdark .topbar { display: none; }
@@ -329,14 +349,22 @@
   <section class="screen" id="scr-select" hidden>
     <div class="stageBox"><div class="stage">
       <div id="selRows"><div id="selGrid">
-        <button class="gameCard" data-song="zalza" data-sub="원곡">
+        <button class="gameCard" data-song="zalza" data-sub="원곡" data-desc="말풍선에 뜨는 빡·따 신호를 잘 보고, 박자에 맞춰 눌러 보세요!">
           <div class="art" style="background:#ffe4cf"><img src="img/dancer.gif" alt=""></div><b>잘자콘</b><span>원곡</span>
         </button>
-        <button class="gameCard" data-song="zalza_remix" data-sub="리믹스">
+        <button class="gameCard" data-song="zalza_remix" data-sub="리믹스" data-desc="잘자콘 리믹스 버전이에요. 바뀐 리듬에 속지 마세요!">
           <div class="art" style="background:linear-gradient(135deg,#ff6bd5,#7ab8ff 50%,#7dffb0)"><img src="img/dancer.gif" alt=""><div class="rmx">REMIX</div></div><b>잘자콘 Remix</b><span>리믹스</span>
         </button>
         <div class="slotEmpty"></div><div class="slotEmpty"></div>
       </div></div>
+      <div id="selDlg" hidden>
+        <div class="box" role="dialog" aria-labelledby="selDlgName">
+          <div class="ribbon" id="selDlgName"></div>
+          <div class="dots"><i></i> <i></i> <i></i></div>
+          <div id="selDlgText"><div id="selDlgDesc"></div><div id="selDlgBest"></div></div>
+          <div class="foot"><button id="selDlgPlay">시작하기!</button><button id="selDlgBack">돌아가기</button></div>
+        </div>
+      </div>
       <div id="selBar">
         <div id="selInfo"><div class="me">🎵</div><div style="min-width:0"><div id="selName"></div><div id="selSub"></div></div><div id="selMedals"></div></div>
         <button id="selGo" aria-label="시작">▶</button>
@@ -596,7 +624,7 @@
 const $ = id => document.getElementById(id);
 
 // 사이트 버전 (tools/bump_version.py가 커밋마다 채움): 채보·가사를 받을 때 ?v= 로 붙여 옛날 캐시를 안 씀
-const ZALZA_VER = '2026.11.29-14';
+const ZALZA_VER = '2026.11.29-15';
 const withVer = u => ZALZA_VER ? u + (u.includes("?") ? "&" : "?") + "v=" + ZALZA_VER : u;
 // ================= 저장 =================
 const store = {
@@ -1432,8 +1460,27 @@ function selRefresh() {
 function selLayout() {
   [...$("selGrid").children].forEach((el, i) => { el.style.gridColumn = Math.floor(i / 5) + 1; el.style.gridRow = 5 - i % 5; });
 }
+// 설명 창: 아이콘을 누르면(캡처 단계에서 가로챔) 바로 시작하지 않고 설명 창 → 시작하기!면 원래 클릭(zEnter / 팬클럽 enter)
+let selGoing = false;
+function selDlgOpen(c) {
+  selPick(c);
+  const best = store.get("zalza.best", {})[selId(c)];
+  $("selDlgName").textContent = c.querySelector("b").textContent;
+  $("selDlgDesc").textContent = c.dataset.desc || "";
+  $("selDlgBest").textContent = best != null ? "최고 기록 " + best.toFixed(2) + "%" + (best >= MEDAL_AT ? " 🏅" : "") : "";
+  $("selDlg").hidden = false; $("selDlgPlay").focus({ preventScroll: true });
+}
+function selDlgClose() { $("selDlg").hidden = true; }
+function selDlgPlay() { if (!selCur) return; selDlgClose(); selGoing = true; try { selCur.click(); } finally { selGoing = false; } }
+$("selGrid").addEventListener("click", e => {
+  const c = e.target.closest(".gameCard"); if (!c || selGoing) return;
+  e.stopPropagation(); e.preventDefault(); selDlgOpen(c);
+}, true);
+$("selDlgPlay").addEventListener("click", selDlgPlay);
+$("selDlgBack").addEventListener("click", selDlgClose);
+$("selDlg").addEventListener("pointerdown", e => { if (e.target.id === "selDlg") selDlgClose(); });
 function selInit() {
-  selLayout();
+  selLayout(); selDlgClose();
   selCards().forEach(c => { if (c._sel) return; c._sel = 1; c.addEventListener("pointerenter", e => { if (e.pointerType === "mouse") selPick(c); }); c.addEventListener("focus", () => selPick(c)); });
   selRefresh(); selPick(selCur || selCards()[0]);
 }
@@ -1444,7 +1491,7 @@ function selMove(dx, dy) {   // 한 줄 5칸(아래부터): 위아래 = ∓1, �
   if (dx && i + dx * 5 >= 0 && i + dx * 5 < n) i += dx * 5;
   selPick(cs[i]); cs[i].scrollIntoView({ block: "nearest", inline: "nearest" });
 }
-$("selGo").addEventListener("click", () => selCur && selCur.click());
+$("selGo").addEventListener("click", () => selCur && selDlgOpen(selCur));
 $("zExit").addEventListener("click", () => go("select"));
 $("zAgain").addEventListener("click", () => zStart());
 $("zClose").addEventListener("click", () => go("select"));
@@ -1655,6 +1702,11 @@ function zTick() {
 window.addEventListener("keydown", e => {
   if (e.target.tagName === "INPUT" || e.target.tagName === "TEXTAREA" || e.target.tagName === "SELECT") return;
   if (!$("settings").hidden) { if (e.key === "Escape") $("settings").hidden = true; return; }
+  if (screen === "select" && !$("selDlg").hidden) {   // 설명 창: Enter·Space = 시작하기!, Esc·Backspace = 돌아가기
+    if (e.key === "Escape" || e.key === "Backspace") { e.preventDefault(); selDlgClose(); }
+    else if ((e.key === "Enter" || e.key === " ") && !e.repeat) { e.preventDefault(); selDlgPlay(); }
+    return;
+  }
   if (e.key === "Escape" && SCREENS[screen].parent) return go(SCREENS[screen].parent);
   if (e.repeat) return;
   const k = e.key === "ArrowRight" ? "R" : e.key === "ArrowLeft" ? "L" : null;
@@ -1664,7 +1716,7 @@ window.addEventListener("keydown", e => {
   else if (screen === "select") {
     const d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
     if (d) { e.preventDefault(); selMove(d[0], d[1]); }
-    else if ((e.key === "Enter" || e.key === " ") && selCur && document.activeElement !== selCur) { e.preventDefault(); selCur.click(); }
+    else if ((e.key === "Enter" || e.key === " ") && selCur) { e.preventDefault(); selDlgOpen(selCur); }
   }
   else if (screen === "calib" && !["Tab", "Shift", "Control", "Alt", "Meta"].includes(e.key)) { e.preventDefault(); calTap(e); }
   else if (screen === "timing" && T.song && T.song.fanclub) { if (window.FC) FC.ed.key(e); }
@@ -1720,5 +1772,5 @@ $("calFirstClose").addEventListener("click", () => ($("calFirst").hidden = true)
 requestAnimationFrame(frame);
 </script>
 <!-- 팬클럽 (베타): 개구리 모델(팔꿈치 관절) + 게임 -->
-<script src="fanclub/frog.js?v=2026.11.29-14"></script>
-<script src="fanclub/fanclub.js?v=2026.11.29-14"></script>
+<script src="fanclub/frog.js?v=2026.11.29-15"></script>
+<script src="fanclub/fanclub.js?v=2026.11.29-15"></script>

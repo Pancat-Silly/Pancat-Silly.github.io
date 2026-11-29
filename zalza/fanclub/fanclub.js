@@ -74,6 +74,7 @@
   SCREENS.fanclub = { title: '팬클럽', parent: 'select' };
   // 게임 선택 카드 (그림은 아이돌을 직접 그림)
   const card = document.createElement('button'); card.className = 'gameCard'; card.dataset.game = 'fanclub'; card.dataset.sub = '번외 · dude 댄스';
+  card.dataset.desc = '아이돌의 노래에 맞춰 "호이!"에는 박수, "허이!"에는 점프! 최고의 팬이 되어 봐요.';
   card.innerHTML = '<div class="art"><canvas width="300" height="300"></canvas></div><b>팬클럽</b><span>번외</span>';
   const grid = $('selGrid'); grid.insertBefore(card, grid.querySelector('.slotEmpty'));   // 빈 칸 앞에
   card.addEventListener('click', () => enter());
