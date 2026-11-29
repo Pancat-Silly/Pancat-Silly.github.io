@@ -564,7 +564,7 @@
 const $ = id => document.getElementById(id);
 
 // 사이트 버전 (tools/bump_version.py가 커밋마다 채움): 채보·가사를 받을 때 ?v= 로 붙여 옛날 캐시를 안 씀
-const ZALZA_VER = '2026.11.29-10';
+const ZALZA_VER = '2026.11.29-11';
 const withVer = u => ZALZA_VER ? u + (u.includes("?") ? "&" : "?") + "v=" + ZALZA_VER : u;
 // ================= 저장 =================
 const store = {
@@ -1303,12 +1303,10 @@ function zBuildPhrases(notes, beat) {
   phr.forEach((p, i) => {
     p.first = p.notes[0].t; p.last = p.notes[p.notes.length - 1].t;
     p.showAt = Math.max(p.first - beat * 4, i ? phr[i - 1].last + 0.12 : -1);   // 첫 노트 4박 전에 등장
-    // 칸 단위: 노트 간격에 맞춰 1/4, 1/2, 1박 중 선택
-    let mg = Infinity; for (let j = 1; j < p.notes.length; j++) mg = Math.min(mg, p.notes[j].t - p.notes[j - 1].t);
-    p.unit = mg <= beat * 0.6 ? beat / 2 : beat;   // 1/4박 노트도 1/2박 칸에 표시하고, 사이 노트는 반 칸 위치에 겹침
-    if (!isFinite(mg)) p.unit = beat / 2;
+    // 칸 = 반 박 고정 (채보마다 줄 길이가 달라지지 않게). 1/4박 노트는 반 칸 위치에 겹침
+    p.unit = beat / 2;
     p.cells = Math.ceil(Math.round((p.last - p.first) / p.unit * 2) / 2) + 1;
-    p.scroll = p.last - p.first > beat * 8 + 0.01;   // 8박이 넘는 구간(하이라이트)은 줄 단위 스크롤
+    p.scroll = p.cells > 16;   // 두 줄(8박)이 넘는 구간(하이라이트)은 줄 단위 스크롤
     // 효과음 번호: 1번 마디(0~)와 2번 마디(SPLIT~) 중 키 순서가 더 잘 맞는 쪽에서 시작
     const walk = start => {
       let i = start, skips = 0; const out = [];
@@ -1451,44 +1449,17 @@ function zShowResult() {
 // ---- 말풍선 ----
 // 1~3줄 배치: 가장 긴 줄이 최대한 짧아지도록 (같으면 쉬는 칸이 긴 곳에서) 줄을 나누고,
 // 사각형이 가장 크게 들어가는 줄 수를 고름
+// 말풍선 칸 배치: 모든 구절이 같은 격자 — 한 줄 8칸(반 박씩 = 4박), 두 줄이 보이고, 더 길면 줄 단위로 스크롤.
+// 진행 바는 줄 끝까지 시간대로 다 간 다음 다음 줄로 넘어감 (예전엔 구절마다 줄 길이를 노트에 맞춰 바꿔서 줄 끝 전에 넘어갔음)
 function zLayout(p, W, H) {
   const idx = p.notes.map(n => Math.round((n.t - p.first) / p.unit * 2) / 2), n = idx.length;
-  if (p.scroll) {
-    // 스크롤: 박 단위로 한 줄(최대 8칸)씩, 현재 줄 + 다음 2줄을 보여줌
-    const cpb = Math.max(1, Math.round(G.beat / p.unit)), cpr = cpb * Math.max(1, Math.floor(8 / cpb));
-    const total = Math.ceil(p.cells / cpr), vis = 2, step = W / cpr, rowH = H / vis;
-    const rows = [];
-    for (let k = 0; k < total; k++) {
-      const from = idx.findIndex(v => v >= k * cpr), to = idx.findIndex(v => v >= (k + 1) * cpr);
-      rows.push({ c0: k * cpr, cells: cpr, t0: p.first + k * cpr * p.unit, x0: 0, y0: k * rowH,
-        from: from < 0 ? n : from, to: to < 0 ? n : to });
-    }
-    return { scroll: true, cpr, rows, step, rowH, sz: Math.min(step * 0.86, rowH * 0.66), idx };
+  const cpr = 8, vis = 2, total = Math.max(1, Math.ceil(p.cells / cpr)), step = W / cpr, rowH = H / vis;
+  const rows = [];
+  for (let k = 0; k < total; k++) {
+    const from = idx.findIndex(v => v >= k * cpr), to = idx.findIndex(v => v >= (k + 1) * cpr);
+    rows.push({ c0: k * cpr, cells: cpr, t0: p.first + k * cpr * p.unit, x0: 0, y0: k * rowH, from: from < 0 ? n : from, to: to < 0 ? n : to });
   }
-  const cells = (a, b) => idx[b - 1] - idx[a] + 1, gap = j => idx[j] - idx[j - 1];
-  const options = [[]];
-  let b2 = null, b3 = null;
-  for (let j = 1; j < n; j++) {
-    const sc = Math.max(cells(0, j), cells(j, n)) - gap(j) * 0.01;
-    if (!b2 || sc < b2.sc) b2 = { sc, cuts: [j] };
-    for (let k = j + 1; k < n; k++) {
-      const sc3 = Math.max(cells(0, j), cells(j, k), cells(k, n)) - (gap(j) + gap(k)) * 0.01;
-      if (!b3 || sc3 < b3.sc) b3 = { sc: sc3, cuts: [j, k] };
-    }
-  }
-  if (b2) options.push(b2.cuts); if (b3) options.push(b3.cuts);
-  let best = null;
-  for (const cuts of options) {
-    const rows = []; let st = 0;
-    for (const c of [...cuts, n]) { rows.push({ from: st, to: c }); st = c; }
-    rows.forEach(rw => { rw.c0 = idx[rw.from]; rw.cells = cells(rw.from, rw.to); rw.t0 = p.notes[rw.from].t; });
-    const maxC = Math.max(...rows.map(rw => rw.cells)), step = W / Math.max(maxC, 4), rowH = H / rows.length;
-    const sz = Math.min(step * 0.86, rowH * 0.66);
-    if (!best || sz > best.sz * 1.15) best = { rows, step, rowH, sz };
-  }
-  best.rows.forEach((rw, k) => { rw.x0 = 0; rw.y0 = k * best.rowH; });
-  best.idx = idx; best.W = W;
-  return best;
+  return { scroll: total > vis, total, vis, cpr, rows, step, rowH, sz: Math.min(step * 0.86, rowH * 0.66), idx, W };
 }
 function zSqState(n) {
   const v = n.vis, el = n.el; if (!el || !v) return;
@@ -1539,14 +1510,14 @@ function zScanTick(p, t) {
   const sc = $("zScan"); if (!sc || !p.lay) return;
   sc.classList.toggle("on", t >= p.first - p.unit * 0.5);
   const L = p.lay;
-  let k = 0;
+  // 지금 줄: 시간으로 (줄 끝 = 다음 줄 시작). 줄이 보이는 칸보다 많으면 지금 줄이 위로 오게 스크롤(마지막 두 줄은 그대로)
+  const k = Math.max(0, Math.min(L.rows.length - 1, Math.floor(((t - p.first) / p.unit + 0.5) / L.cpr)));
   if (L.scroll) {
-    k = Math.max(0, Math.min(L.rows.length - 1, Math.floor(((t - p.first) / p.unit + 0.5) / L.cpr)));
-    const inner = $("zIn"), y = -k * L.rowH;
+    const inner = $("zIn"), y = -Math.min(k, L.total - L.vis) * L.rowH;
     if (inner.dataset.y !== String(y)) { inner.dataset.y = y; inner.style.transform = `translateY(${y}px)`; }
-  } else while (k + 1 < L.rows.length && t >= L.rows[k + 1].t0 - p.unit) k++;
+  }
   // 노트가 없는 칸에서도 시간대로 계속 움직임: 그 줄 마지막 노트에서 멈추지 않고 말풍선 오른쪽 끝(보이는 칸 수)까지
-  const rw = L.rows[k], room = L.W ? L.W / L.step : rw.cells, c = Math.max(0, Math.min(room, (t - rw.t0) / p.unit + 0.5));
+  const rw = L.rows[k], c = Math.max(0, Math.min(L.cpr, (t - rw.t0) / p.unit + 0.5));
   sc.style.left = rw.x0 + c * L.step + "px"; sc.style.top = rw.y0 + L.rowH * 0.05 + "px";
   sc.style.setProperty("--trail", Math.max(0, c * L.step - 2) + "px");
 }
@@ -1664,5 +1635,5 @@ $("calFirstClose").addEventListener("click", () => ($("calFirst").hidden = true)
 requestAnimationFrame(frame);
 </script>
 <!-- 팬클럽 (베타): 개구리 모델(팔꿈치 관절) + 게임 -->
-<script src="fanclub/frog.js?v=2026.11.29-10"></script>
-<script src="fanclub/fanclub.js?v=2026.11.29-10"></script>
+<script src="fanclub/frog.js?v=2026.11.29-11"></script>
+<script src="fanclub/fanclub.js?v=2026.11.29-11"></script>
