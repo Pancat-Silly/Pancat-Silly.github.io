@@ -16,7 +16,7 @@
   const bAt = b => PH + b * BEAT, beatOf = t => (t - PH) / BEAT;
   const SONG = { title: 'dude 댄스', src: '../sounds/apvp/dude_dance.mp3', lrc: '../js/game/06b_lyrics.js', chart: 'fanclub/chart.json' };
   const LOCAL = 'zalza.fcChart';                              // 채보 제작기에서 고친 채보 (이 브라우저에만)
-  const CHARGE = 0.5;                                         // 꾹 누르고 이만큼(박) 지나면 웅크려 차징 → 떼면 점프
+  const CHARGE = 0.8;                                         // 꾹 누르고 이만큼(박, 143BPM에서 약 0.34초) 지나면 차징 완료 → 떼면 점프. 웅크리기는 그 절반부터 서서히, 완료되면 몸을 좌우로 떪
   const LEAD = 0.12;                                          // 가사를 음악보다 조금 먼저
 
   // ---------------- 화면 (HTML + CSS) ----------------
@@ -74,7 +74,7 @@
   $('app').appendChild(sec);
   SCREENS.fanclub = { title: '팬클럽', parent: 'select' };
   // 게임 선택 카드 (그림은 아이돌을 직접 그림)
-  const card = document.createElement('button'); card.className = 'gameCard'; card.innerHTML = '<canvas width="300" height="300"></canvas><b>팬클럽</b><span>베타 · dude 댄스</span>';
+  const card = document.createElement('button'); card.className = 'gameCard'; card.innerHTML = '<canvas width="300" height="300"></canvas><b>팬클럽</b><span>번외</span>';
   document.querySelector('#scr-select .grid').appendChild(card);
   card.addEventListener('click', () => enter());
 
@@ -500,23 +500,28 @@
         arm = mixP(POSE.down, POSE.crouch, ease(crouch));
       }
     }
+    let shake = 0;
     if (isMe) {
-      // 나: 박수 묶음 밖에서 누르면 그냥 박수 · 꾹 누르고 CHARGE박 지나면 웅크려 차징 · 떼면 점프 (자동 웅크리기 없음)
-      const ca = t - F.me.clapAt; if (ca >= 0 && ca < 0.17 && (!g || g.k !== 'C')) { const s = ca < 0.07 ? 1 : 1 - (ca - 0.07) / 0.1; arm = mixP(POSE.ready, POSE.clapShut, s); }
-      const hold = F.held ? t - F.heldAt - BEAT * CHARGE : -1, ch = hold > 0 ? ease(clamp(hold / (BEAT * 0.35), 0, 1)) : 0;
-      if (ch > 0) { crouch = ch; arm = mixP(arm, POSE.crouch, ch); }
+      // 나: 꾹 누르면 CHARGE의 절반부터 서서히 웅크리고, CHARGE박이 차면 차징 완료(몸을 좌우로 떪) → 떼면 점프 (자동 웅크리기 없음)
+      const full = BEAT * CHARGE, hd = F.held ? t - F.heldAt : -1;
+      const ch = hd > full * 0.5 ? ease(clamp((hd - full * 0.5) / (full * 0.5), 0, 1)) : 0;
+      if (ch > 0) { crouch = ch; arm = mixP(arm, POSE.crouch, ch); if (hd >= full) shake = Math.min(1, (hd - full) / 0.08); }
       const dj = t - F.me.jumpAt;
-      if (dj >= 0 && dj < 0.62) { const k = dj / 0.62; y = Math.sin(k * Math.PI) * 0.75; arm = POSE.v; crouch = 0; }
-      else if (dj >= 0.62 && dj < 1.3 && !ch) arm = mixP(POSE.v, arm, ease((dj - 0.62) / 0.68));
+      if (dj >= 0 && dj < 0.62) { const k = dj / 0.62; y = Math.sin(k * Math.PI) * 0.75; arm = POSE.v; crouch = 0; shake = 0; }
+      else if (dj >= 0.62 && dj < 1.0 && !ch) arm = mixP(POSE.v, arm, ease((dj - 0.62) / 0.38));
+      // 박수: 묶음 밖이거나, 점프 바로 뒤라 점프 팔 자세가 덮었을 때 — 점프보다 나중에 친 박수는 항상 보이게 (몸은 점프 그대로)
+      const ca = t - F.me.clapAt;
+      if (ca >= 0 && ca < 0.17 && F.me.clapAt >= F.me.jumpAt && (!g || g.k !== 'C' || dj < 1.0) && !ch) { const s = ca < 0.07 ? 1 : 1 - (ca - 0.07) / 0.1; arm = mixP(POSE.ready, POSE.clapShut, s); }
     }
-    return { y: y - crouch * 0.18 - bob, crouch, arm, head: Math.sin(bp * Math.PI) * 4 + head };
+    const sx = shake ? Math.sin(t * 2 * Math.PI * 11) * 0.05 * shake : 0;
+    return { y: y - crouch * 0.18 - bob, crouch, arm, head: Math.sin(bp * Math.PI) * 4 + head, sx, rz: sx * 70 };
   }
   function skinFrog(fi, f, P) {
     const m = GL.m, pi = m.parts, ix = m.ix, k = 1.95 / 30;   // 개구리 키 약 1.95
-    let base = M.T(M.id(), f.x, P.y, f.z); base = M.RY(base, Math.PI); base = M.S(base, k, k, k);
+    let base = M.T(M.id(), f.x + (P.sx || 0), P.y, f.z); base = M.RY(base, Math.PI); base = M.S(base, k, k, k);
     const at = (mm, p) => M.T(mm, p[0], p[1], p[2]);
     const pose = {};
-    let body = at(base, pi[ix.body].p); body = M.RX(body, P.crouch * 22 * D);
+    let body = at(base, pi[ix.body].p); body = M.RX(body, P.crouch * 22 * D); if (P.rz) body = M.RZ(body, P.rz * D);   // 차징 떨림
     pose.body = body;
     for (const s of ['rleg', 'lleg']) { let L = at(base, pi[ix[s]].p); L = M.RX(L, -P.crouch * 30 * D); pose[s] = L; }
     let hd = at(body, pi[ix.head].p); hd = M.RZ(hd, P.head * D); hd = M.RX(hd, -P.crouch * 15 * D); pose.head = hd;
@@ -1171,5 +1176,5 @@
   });
   $('fcePlay').addEventListener('click', () => { tPause(); store.set(LOCAL, edData()); enter(); });
 
-  window.FC = { tick, key, onGo, enter, F, CROWD, POSE, ed: { open: edOpen, draw: edDraw, key: edKey, ED, autoChart } };
+  window.FC = { tick, key, onGo, enter, F, CROWD, POSE, frogPose, ed: { open: edOpen, draw: edDraw, key: edKey, ED, autoChart } };
 })();
