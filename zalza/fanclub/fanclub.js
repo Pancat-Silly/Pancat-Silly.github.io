@@ -16,7 +16,7 @@
   const bAt = b => PH + b * BEAT, beatOf = t => (t - PH) / BEAT;
   const SONG = { title: 'dude 댄스', src: '../sounds/apvp/dude_dance.mp3', lrc: '../js/game/06b_lyrics.js', chart: 'fanclub/chart.json' };
   const LOCAL = 'zalza.fcChart';                              // 채보 제작기에서 고친 채보 (이 브라우저에만)
-  const HOLD_MIN = 0.15;                                      // 이만큼은 꾹 눌러야 점프로 침 (초)
+  const CHARGE = 0.5;                                         // 꾹 누르고 이만큼(박) 지나면 웅크려 차징 → 떼면 점프
   const LEAD = 0.12;                                          // 가사를 음악보다 조금 먼저
 
   // ---------------- 화면 (HTML + CSS) ----------------
@@ -136,10 +136,53 @@
     const groups = [];
     for (const n of notes) {
       const g = groups[groups.length - 1];
-      if (n.k === 'C' && g && g.k === 'C' && n.b - g.b1 <= 1) { g.b1 = n.b; g.notes.push(n); }
+      // 박수 사이가 2박 이내면 한 묶음 (어 · · 떡해처럼 띄워도 손을 안 내림)
+      if (n.k === 'C' && g && g.k === 'C' && n.b - g.b1 <= 2) { g.b1 = n.b; g.notes.push(n); }
       else groups.push({ k: n.k, b0: n.b, b1: n.b, notes: [n] });
     }
+    // 박수 바로 뒤(2박 이내) 점프: 박수 묶음은 마지막 박수 조금 뒤에 끝내고, 점프 웅크리기는 마지막 박수 뒤부터
+    groups.forEach((q, i) => {
+      const nx = groups[i + 1], pv = groups[i - 1];
+      q.end = q.b1 + (q.k === 'J' ? 1.6 : 0.8);
+      if (q.k === 'C' && nx && nx.k === 'J' && nx.b0 - q.b1 <= 2) q.end = q.b1 + Math.min(0.8, (nx.b0 - q.b1) * 0.35);
+      if (q.k === 'J' && pv && pv.k === 'C' && q.b0 - pv.b1 <= 2) q.after = pv.b1;
+    });
     return { notes, groups };
+  }
+
+  // ---------------- 생각 말풍선 (신호가 애매한 곳에 미리 보여 주는 관객 가사) ----------------
+  // 관객 구절 = 2박 이내로 이어진 노트들. 가수가 바로 앞 줄에서 신호를 주면 말풍선 없음:
+  //   호이 구절(박수만) → 앞 줄 끝 3단어가 같은 말 (두근 두근 두근!, 한심 한심 한심~ …)
+  //   어떡해 구절(점프 있음) → 앞 줄 마지막 단어 = 구절의 박수 가사 (… 어떡해 → 어 떡 해 허이!)
+  // 신호가 없거나(첫 구절, 안중근! 뒤 …) 신호와 다른 구절이 나오면(호이 호이 호이 뒤에 어떡해) 말풍선으로 구절 가사를 박자 자리에 띄움
+  const hangul = s => (s || '').replace(/[^가-힣]/g, '');
+  function labelAt(lines, tn) {
+    let best = null, bs = 1e9;
+    for (const L of lines) {
+      if (L.t > tn + 2 || L.end < tn - 2) continue;
+      for (const c of L.chars) { if (!hangul(c.ch)) continue; const d = Math.abs(c.t - tn) + (L.bg ? 0 : 0.03); if (d < bs && Math.abs(c.t - tn) < BEAT * 0.75) { bs = d; best = { L, t: c.t }; } }
+    }
+    if (!best) return '';
+    return best.L.chars.filter(c => c.t === best.t).map(c => c.ch).join('').replace(/[()\s]/g, '');
+  }
+  function buildCues(notes, lines) {
+    const out = []; if (!lines) return out;
+    const ph = [];
+    for (const n of notes) { const q = ph[ph.length - 1]; if (q && n.b - q.b1 <= 2) { q.b1 = n.b; q.notes.push(n); } else ph.push({ b0: n.b, b1: n.b, notes: [n] }); }
+    for (const q of ph) {
+      const t0 = bAt(q.b0), hasJ = q.notes.some(n => n.k === 'J');
+      const items = q.notes.map(n => ({ b: n.b, k: n.k, t: n.t, txt: labelAt(lines, n.t) || (n.k === 'J' ? '허이!' : '👏') }));
+      // 가수의 바로 앞 줄 (구절 시작 전에 끝난 본 줄 중 마지막, 8박 이내)
+      let prev = null;
+      for (const L of lines) { if (L.bg) continue; const last = L.chars[L.chars.length - 1].t; if (last <= t0 - 0.05 && (!prev || last > prev.last)) prev = { L, last }; }
+      if (prev && t0 - prev.last > BEAT * 8) prev = null;
+      const ws = prev ? prev.L.words.map(w => hangul(w.s)).filter(Boolean) : [];
+      let cued = false;
+      if (!hasJ) cued = ws.length >= 3 && ws.slice(-3).every(w => w === ws[ws.length - 1]);
+      else { const said = prev ? hangul(prev.L.chars.map(c => c.ch).join('')) : '', want = hangul(items.filter(i => i.k === 'C').map(i => i.txt).join('')); cued = !!want && said.endsWith(want); }
+      if (!cued) out.push({ b0: q.b0, b1: q.b1, items });
+    }
+    return out;
   }
 
   // ---------------- 상태 ----------------
@@ -168,7 +211,7 @@
   async function load() {
     const [buf] = await Promise.all([F.buf || loadBuffer(SONG.src), loadLyrics()]);
     F.buf = buf;
-    const d = await chartData(); F.chartFrom = d.from; F.chart = chartFrom(d); F.ready = true;
+    const d = await chartData(); F.chartFrom = d.from; F.chart = chartFrom(d); F.cues = buildCues(F.chart.notes, F.lines); F.ready = true;
     return true;
   }
   async function enter() {
@@ -251,7 +294,7 @@
   function nextJ(p) { return F.notes.find(n => n.k === 'J' && !n.j && n.t - p > -WIN / 1000 && n.t - p < BEAT * 3); }
   function down(e) {
     if (F.held) return;
-    F.held = true; const p = F.src ? pressPos(e) : 0; F.heldAt = p;
+    F.held = true; const p = F.src ? pressPos(e) : -1; F.heldAt = p;
     if (!F.src) { clapSnd(ctx.currentTime, 0.6); F.me.clapAt = 1e9; return; }
     const w = WIN / 1000;
     let best = null;
@@ -265,11 +308,13 @@
     if (!F.held) return;
     F.held = false; if (!F.src) return;
     const p = pressPos(e), dur = p - F.heldAt, w = WIN / 1000;
+    if (dur < BEAT * CHARGE) return;                         // 차징 전에 뗌: 그냥 박수였던 것
     const n = F.notes.find(q => q.k === 'J' && !q.j && Math.abs(q.t - p) <= w);
-    if (n && dur >= HOLD_MIN) { const dms = (p - n.t) * 1000; F.me.jumpAt = p; cheerSnd(ctx.currentTime, 0.18); judge(n, JUDGE.find(j => Math.abs(dms) <= j.win), dms); return; }
-    // 너무 일찍 뗌: 혼자 점프 + 미스
+    F.me.jumpAt = p;
+    if (n) { const dms = (p - n.t) * 1000; cheerSnd(ctx.currentTime, 0.18); judge(n, JUDGE.find(j => Math.abs(dms) <= j.win), dms); return; }
+    // 너무 일찍 뗌: 혼자 점프 + 미스 (점프가 없는 곳에서 뛰는 건 괜찮음)
     const early = F.notes.find(q => q.k === 'J' && !q.j && q.t - p > w && q.t - p < BEAT * 2.5);
-    if (early && dur >= 0.25) { F.me.jumpAt = p; judge(early, MISS); }
+    if (early) judge(early, MISS);
   }
   // 화면 누르기 (버튼·카드 제외)
   const stageEl = $('fcStage');
@@ -412,28 +457,35 @@
     const bob = Math.max(0, 1 - bf * 3) * 0.06;                                 // 박마다 살짝 끄덕
     // 지금/곧 나올 묶음
     const b = bp + f.jit / BEAT; let g = null;
-    for (const q of F.groups) { if (q.b0 - (q.k === 'J' ? 2.2 : 1.2) > b) break; if (b < q.b1 + (q.k === 'J' ? 1.6 : 0.8)) { g = q; break; } }
+    for (const q of F.groups) { if (q.b0 - (q.k === 'J' ? 2.2 : 1.2) > b) break; if (b < q.end) { g = q; break; } }
     if (g && g.k === 'C') {
-      const into = clamp((b - (g.b0 - 1.2)) / 0.5, 0, 1), out = clamp((g.b1 + 0.8 - b) / 0.4, 0, 1);
+      const into = clamp((b - (g.b0 - 1.2)) / 0.5, 0, 1), out = clamp((g.end - b) / Math.min(0.4, g.end - g.b1), 0, 1);
       // 박수: 손이 닫힘(0~0.08초) → 열림
       let ca = isMe ? t - F.me.clapAt : 9;
       if (!isMe) for (const n of g.notes) { const d = t - (n.t + f.jit); if (d >= -0.03 && d < ca) ca = d; }
       const shut = ca >= -0.03 && ca < 0.07 ? 1 : ca >= 0.07 && ca < 0.17 ? 1 - (ca - 0.07) / 0.1 : 0;
       const up = mixP(POSE.clapOpen, POSE.clapShut, shut);
       arm = mixP(POSE.down, up, ease(Math.min(into, out)));
-    } else if (g && g.k === 'J') {
-      const n = g.notes[0], jt = isMe ? F.me.jumpAt : n.t + f.jit;
-      const dj = t - jt;
+    } else if (g && g.k === 'J' && !isMe) {
+      const n = g.notes[0], dj = t - (n.t + f.jit);
       if (dj >= 0 && dj < 0.62) { const k = dj / 0.62; y = Math.sin(k * Math.PI) * 0.75; arm = POSE.v; }
       else if (dj >= 0.62 && dj < 1.3) arm = mixP(POSE.v, POSE.down, ease((dj - 0.62) / 0.68));
       else {
-        const pre = isMe ? (F.held && n.t - t < BEAT * 3 ? 1 : 0) : clamp((t - (n.t - BEAT * 1.6)) / (BEAT * 0.5), 0, 1);
-        crouch = isMe ? lerp(F.me.crouch || 0, pre, 0.25) : pre; if (isMe) F.me.crouch = crouch;
+        // 웅크리기: 점프 1.6박 전부터 (바로 앞에 박수가 있으면 마지막 박수 뒤부터)
+        const s0 = Math.max(n.t - BEAT * 1.6, g.after != null ? bAt(g.after) + 0.1 : -1e9), dur = Math.max(0.05, Math.min(BEAT * 0.5, n.t - s0 - 0.04));
+        crouch = clamp((t - s0 - f.jit) / dur, 0, 1);
         arm = mixP(POSE.down, POSE.crouch, ease(crouch));
       }
     }
-    if (isMe && (!g || g.k === 'C')) { F.me.crouch = 0; const ca = t - F.me.clapAt; if (ca >= 0 && ca < 0.17 && (!g)) { const s = ca < 0.07 ? 1 : 1 - (ca - 0.07) / 0.1; arm = mixP(POSE.ready, POSE.clapShut, s); } }
-    if (isMe && g && g.k === 'J' && F.me.jumpAt > -9 && t - F.me.jumpAt >= 0 && t - F.me.jumpAt < 0.62 && Math.abs(F.me.jumpAt - g.notes[0].t) > 0.5) { const k = (t - F.me.jumpAt) / 0.62; y = Math.sin(k * Math.PI) * 0.75; arm = POSE.v; }
+    if (isMe) {
+      // 나: 박수 묶음 밖에서 누르면 그냥 박수 · 꾹 누르고 CHARGE박 지나면 웅크려 차징 · 떼면 점프 (자동 웅크리기 없음)
+      const ca = t - F.me.clapAt; if (ca >= 0 && ca < 0.17 && (!g || g.k !== 'C')) { const s = ca < 0.07 ? 1 : 1 - (ca - 0.07) / 0.1; arm = mixP(POSE.ready, POSE.clapShut, s); }
+      const hold = F.held ? t - F.heldAt - BEAT * CHARGE : -1, ch = hold > 0 ? ease(clamp(hold / (BEAT * 0.35), 0, 1)) : 0;
+      if (ch > 0) { crouch = ch; arm = mixP(arm, POSE.crouch, ch); }
+      const dj = t - F.me.jumpAt;
+      if (dj >= 0 && dj < 0.62) { const k = dj / 0.62; y = Math.sin(k * Math.PI) * 0.75; arm = POSE.v; crouch = 0; }
+      else if (dj >= 0.62 && dj < 1.3 && !ch) arm = mixP(POSE.v, arm, ease((dj - 0.62) / 0.68));
+    }
     return { y: y - crouch * 0.18 - bob, crouch, arm, head: Math.sin(bp * Math.PI) * 4 + head };
   }
   function skinFrog(fi, f, P) {
@@ -676,6 +728,7 @@
     g.globalAlpha = 1;
     // 내 표시 (노란 화살표 "나")
     const me = info && info[ME], hp = me && project(me.head, Wd, Hd), p = hp && { x: hp.x, y: hp.y - 34 };
+    if (p && F.cues && t > 0) drawCue(g, Wd, Hd, t, p);
     if (p) {
       const by = p.y - 6 + Math.sin(now / 160) * 4;
       g.fillStyle = '#ffe14d'; g.strokeStyle = '#7a4b00'; g.lineWidth = 3;
@@ -693,6 +746,42 @@
       }
       g.globalAlpha = 1;
     }
+  }
+
+  // 생각 말풍선: 구절 1마디 전에 나타나서 끝나면 사라짐. 가사를 박자 자리에 놓고, 지나간 노트는 분홍/보라로 칠함
+  const CUE_PRE = 4, CUE_PX = 56;
+  function drawCue(g, Wd, Hd, t, me) {
+    const b = beatOf(t), cue = F.cues.find(c => b >= c.b0 - CUE_PRE && b < c.b1 + 0.7); if (!cue) return;
+    const a = Math.min(clamp((b - (cue.b0 - CUE_PRE)) / 0.5, 0, 1), clamp((cue.b1 + 0.7 - b) / 0.5, 0, 1));
+    const pop = 0.85 + 0.15 * ease(clamp((b - (cue.b0 - CUE_PRE)) / 0.5, 0, 1));
+    const font = getComputedStyle(document.body).fontFamily;
+    const span = cue.b1 - cue.b0, w = Math.max(150, span * CUE_PX + 90), h = 78;
+    // 내 개구리 오른쪽 위 (화면 밖으로 안 나가게)
+    const cx = clamp(me.x + 40 + w / 2, w / 2 + 12, Wd - w / 2 - 12), cy = clamp(me.y - 120, h / 2 + 60, Hd - h / 2 - 10);
+    g.save(); g.globalAlpha = a; g.translate(cx, cy); g.scale(pop, pop);
+    // 구름 모양 (둥근 판 + 테두리 혹) + 내 머리 쪽으로 작은 동그라미 세 개
+    const blob = () => {
+      g.beginPath(); g.roundRect ? g.roundRect(-w / 2, -h / 2, w, h, h / 2) : g.rect(-w / 2, -h / 2, w, h);
+      const n = Math.max(3, Math.round(w / 46));
+      for (let i = 0; i < n; i++) { const x = -w / 2 + h * 0.4 + (w - h * 0.8) * i / (n - 1); g.moveTo(x + 20, -h / 2 + 4); g.arc(x, -h / 2 + 4, 20, 0, Math.PI * 2); g.moveTo(x + 18, h / 2 - 4); g.arc(x, h / 2 - 4, 18, 0, Math.PI * 2); }
+    };
+    const dx = (me.x - cx) / pop, dy = (me.y - 10 - cy) / pop;
+    g.fillStyle = '#fff'; g.strokeStyle = '#2b2a35'; g.lineWidth = 6;
+    blob(); g.stroke(); [[0.62, 9], [0.78, 6.5], [0.9, 4.5]].forEach(([k, r]) => { g.beginPath(); g.arc(dx * k, dy * k, r, 0, Math.PI * 2); g.stroke(); });
+    g.lineWidth = 0; blob(); g.fill(); [[0.62, 9], [0.78, 6.5], [0.9, 4.5]].forEach(([k, r]) => { g.beginPath(); g.arc(dx * k, dy * k, r, 0, Math.PI * 2); g.fill(); });
+    // 박자 줄: 박마다 작은 점, 노트 자리에 가사
+    const x0 = -span * CUE_PX / 2, X = bb => x0 + (bb - cue.b0) * CUE_PX;
+    g.fillStyle = '#d6d2dc'; for (let bb = Math.ceil(cue.b0); bb <= cue.b1; bb++) { g.beginPath(); g.arc(X(bb), 22, 2.5, 0, Math.PI * 2); g.fill(); }
+    if (b >= cue.b0 - 0.3 && b <= cue.b1 + 0.3) { g.fillStyle = '#ffb300'; g.beginPath(); g.arc(X(clamp(b, cue.b0, cue.b1)), 22, 4, 0, Math.PI * 2); g.fill(); }
+    g.textAlign = 'center';
+    for (const it of cue.items) {
+      const done = b >= it.b, near = Math.max(0, 1 - Math.abs(b - it.b) * 3), sz = (it.k === 'J' ? 22 : 24) * (1 + 0.25 * near);
+      g.font = `900 ${Math.round(sz)}px ${font}`;
+      g.fillStyle = done ? (it.k === 'J' ? '#7a5cff' : '#ff4f8b') : '#2b2a35';
+      g.fillText(it.txt, X(it.b), 6);
+      g.font = `700 11px ${font}`; g.fillStyle = it.k === 'J' ? '#7a5cff' : '#ff4f8b'; g.fillText(it.k === 'J' ? '점프' : '박수', X(it.b), -22);
+    }
+    g.restore();
   }
 
   // ---------------- 크기 · 매 프레임 ----------------
