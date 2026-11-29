@@ -77,12 +77,42 @@
   #menuDancer { cursor: pointer; transition: transform .08s; }
   #menuDancer.pop { transform: scale(.96) rotate(-2deg); }
 
-  /* 게임 선택 */
-  #scr-select .grid { display: flex; flex-wrap: wrap; gap: 14px; }
-  .gameCard { width: 170px; border: 1px solid var(--line); background: var(--panel); border-radius: 16px; padding: 10px; text-align: left; }
-  .gameCard img { width: 100%; height: 150px; object-fit: contain; background: var(--bbak-soft); border-radius: 10px; display: block; }
-  .gameCard b { display: block; margin-top: 8px; font-size: 17px; }
-  .gameCard span { font-size: 13px; color: var(--muted); }
+  /* 게임 선택: 리듬세상 Wii 식 — 마름모 무늬 배경, 왼쪽 둥근 분류 아이콘 + 줄마다 네모 게임 아이콘, 아래 검은 띠(고른 게임·메달) */
+  #scr-select { padding: 0; background: linear-gradient(160deg, #ff4f7b 0%, #ff7a45 45%, #ffb13b 100%); }
+  #scr-select::before { content: ""; position: absolute; inset: 0; pointer-events: none;
+    background: conic-gradient(from 45deg, rgba(255,255,255,.13) 25%, transparent 0 50%, rgba(255,255,255,.13) 0 75%, transparent 0) 0 0 / 56px 56px;
+    animation: selBg 6s linear infinite; }
+  @keyframes selBg { to { background-position: 56px 56px; } }
+  #scr-select .stageBox { top: 52px; }
+  body.sel .topbar .title { color: #fff; text-shadow: 0 2px 0 #0004; }
+  #selRows { position: absolute; left: 0; right: 0; top: 0; bottom: 88px; display: flex; flex-direction: column; justify-content: center; gap: 26px; padding: 0 40px; overflow-x: auto; }
+  .selRow { display: flex; align-items: center; gap: 34px; }
+  .selCat { flex: none; width: 112px; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+  .selCat i { width: 96px; height: 96px; border-radius: 50%; display: grid; place-items: center; font-style: normal; font-size: 46px;
+    border: 6px solid #1d1b22; box-shadow: inset 0 -8px 0 #0002, 0 4px 0 #0003; }
+  .selCat small { font-size: 14px; font-weight: 900; color: #fff; text-shadow: 0 2px 0 #0005; letter-spacing: .05em; }
+  .selRow .grid { display: flex; gap: 34px; padding: 12px 0; }
+  .gameCard { position: relative; flex: none; width: 128px; height: 128px; padding: 0; border: 6px solid #1d1b22; border-radius: 22px;
+    background: #fff; box-shadow: 0 5px 0 #0004; transition: transform .12s cubic-bezier(.2,.9,.3,1.4), box-shadow .12s; }
+  .gameCard .art { position: absolute; inset: 0; border-radius: 16px; overflow: hidden; }
+  .gameCard img, .gameCard canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; object-fit: contain; }
+  .gameCard b, .gameCard span { display: none; }
+  .gameCard .rmx { position: absolute; left: -10px; right: -10px; top: 8px; transform: rotate(-14deg); text-align: center; font: italic 900 26px/1 var(--font);
+    color: #fff; text-shadow: 2px 2px 0 #1d1b22, -2px 2px 0 #1d1b22, 2px -2px 0 #1d1b22, -2px -2px 0 #1d1b22, 0 4px 0 #1d1b22; pointer-events: none; }
+  .gameCard .medal { position: absolute; left: -12px; top: -12px; width: 30px; height: 30px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #fff59a, #f5b800 60%, #c98a00);
+    border: 3px solid #1d1b22; z-index: 2; pointer-events: none; }
+  .gameCard .medal::after { content: ""; position: absolute; left: 4px; top: 20px; width: 16px; height: 18px; background: linear-gradient(90deg, #e53935 50%, #b71c1c 50%);
+    clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 70%, 0 100%); z-index: -1; }
+  .gameCard.sel { transform: scale(1.1); box-shadow: 0 0 0 6px #ff3da0, 0 0 0 10px #fff, 0 8px 0 10px #0003; z-index: 2; }
+  .gameCard:active { transform: scale(1.02); }
+  #selBar { position: absolute; left: 0; right: 0; bottom: 0; height: 88px; background: #111; display: flex; align-items: center; gap: 18px; padding: 0 24px; }
+  #selInfo { flex: 1; min-width: 0; height: 60px; border-radius: 30px; background: linear-gradient(#8a6d1e, #5c4710); border: 3px solid #b8932c; display: flex; align-items: center; gap: 14px; padding: 0 8px 0 6px; color: #fff; }
+  #selInfo .me { flex: none; width: 46px; height: 46px; border-radius: 50%; background: #2f8fd8; border: 3px solid #7cc3ff; display: grid; place-items: center; font-size: 24px; }
+  #selName { font-size: 24px; font-weight: 900; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.1; }
+  #selSub { font-size: 14px; font-weight: 700; color: #ffe9a8; white-space: nowrap; }
+  #selMedals { margin-left: auto; flex: none; font-size: 22px; font-weight: 900; color: #fde047; padding-right: 12px; white-space: nowrap; }
+  #selGo { flex: none; width: 66px; height: 66px; border-radius: 50%; border: 4px solid #fff; background: #222; color: #fff; font-size: 28px; font-weight: 900; display: grid; place-items: center; }
+  #selGo:active { transform: scale(.94); }
 
   /* 잘자콘 게임 */
   #app.zdark .topbar { display: none; }
@@ -296,20 +326,31 @@
     </div></div>
   </section>
 
-  <!-- 게임 선택 -->
-  <section class="screen scroll" id="scr-select" hidden>
-    <div class="grid">
-      <button class="gameCard" data-song="zalza">
-        <img src="img/dancer.gif" alt="">
-        <b>잘자콘</b>
-        <span>원곡</span>
-      </button>
-      <button class="gameCard" data-song="zalza_remix">
-        <img src="img/dancer.gif" alt="">
-        <b>잘자콘 Remix</b>
-        <span>리믹스</span>
-      </button>
-    </div>
+  <!-- 게임 선택 (리듬세상 Wii 식 줄 배치) -->
+  <section class="screen" id="scr-select" hidden>
+    <div class="stageBox"><div class="stage">
+      <div id="selRows">
+        <div class="selRow">
+          <div class="selCat"><i style="background:#7ed957">🌙</i><small>본편</small></div>
+          <div class="grid" id="selMain">
+            <button class="gameCard" data-song="zalza" data-sub="원곡">
+              <div class="art" style="background:#ffe4cf"><img src="img/dancer.gif" alt=""></div><b>잘자콘</b><span>원곡</span>
+            </button>
+            <button class="gameCard" data-song="zalza_remix" data-sub="리믹스">
+              <div class="art" style="background:linear-gradient(135deg,#ff6bd5,#7ab8ff 50%,#7dffb0)"><img src="img/dancer.gif" alt=""><div class="rmx">REMIX</div></div><b>잘자콘 Remix</b><span>리믹스</span>
+            </button>
+          </div>
+        </div>
+        <div class="selRow">
+          <div class="selCat"><i style="background:#ff8fc4">👏</i><small>번외</small></div>
+          <div class="grid" id="selExtra"></div>
+        </div>
+      </div>
+      <div id="selBar">
+        <div id="selInfo"><div class="me">🎵</div><div style="min-width:0"><div id="selName"></div><div id="selSub"></div></div><div id="selMedals"></div></div>
+        <button id="selGo" aria-label="시작">▶</button>
+      </div>
+    </div></div>
   </section>
 
   <!-- 잘자콘 -->
@@ -564,7 +605,7 @@
 const $ = id => document.getElementById(id);
 
 // 사이트 버전 (tools/bump_version.py가 커밋마다 채움): 채보·가사를 받을 때 ?v= 로 붙여 옛날 캐시를 안 씀
-const ZALZA_VER = '2026.11.29-11';
+const ZALZA_VER = '2026.11.29-12';
 const withVer = u => ZALZA_VER ? u + (u.includes("?") ? "&" : "?") + "v=" + ZALZA_VER : u;
 // ================= 저장 =================
 const store = {
@@ -681,6 +722,8 @@ function go(name) {
   fitStages();
   if (name === "timing") tEnter();
   if (name === "menu") dancerTaps = 0;
+  document.body.classList.toggle("sel", name === "select");
+  if (name === "select") selInit();
   if (name === "calib") calTab === "video" ? drawVisMeter() : drawCalMeter();
 }
 document.querySelectorAll("[data-go]").forEach(b => b.addEventListener("click", () => go(b.dataset.go)));
@@ -1366,6 +1409,46 @@ function zStopMusic() {
   G.src = null;
 }
 document.querySelectorAll("[data-song]").forEach(b => b.addEventListener("click", () => zEnter(b.dataset.song)));
+
+// ---- 게임 선택 화면 (리듬세상 Wii 식) ----
+// 최고 기록 zalza.best = {게임 id: 정확도}. MEDAL_AT% 이상이면 메달. 마우스를 올리거나 방향키로 고르면 아래 띠에 이름·기록, 클릭·Enter로 시작
+const MEDAL_AT = 80;
+function selBest(id, acc) {
+  const b = store.get("zalza.best", {});
+  if (!(b[id] >= acc)) { b[id] = Math.round(acc * 100) / 100; store.set("zalza.best", b); }
+  selRefresh();
+}
+function selCards() { return [...document.querySelectorAll("#scr-select .gameCard")]; }
+function selId(c) { return c.dataset.song || c.dataset.game || ""; }
+let selCur = null;
+function selPick(c) {
+  if (!c) return;
+  selCards().forEach(x => x.classList.toggle("sel", x === c)); selCur = c;
+  const best = store.get("zalza.best", {})[selId(c)];
+  $("selName").textContent = c.querySelector("b").textContent;
+  $("selSub").textContent = (c.dataset.sub || "") + " · " + (best != null ? "최고 기록 " + best.toFixed(2) + "%" + (best >= MEDAL_AT ? " 🏅" : "") : "아직 안 해 봤어요");
+}
+function selRefresh() {
+  const b = store.get("zalza.best", {}), cs = selCards(); let n = 0;
+  cs.forEach(c => {
+    const on = b[selId(c)] >= MEDAL_AT; n += on;
+    let m = c.querySelector(".medal"); if (on && !m) { m = document.createElement("div"); m.className = "medal"; c.appendChild(m); } else if (!on && m) m.remove();
+  });
+  $("selMedals").textContent = "🏅 " + n + " / " + cs.length;
+  if (selCur) selPick(selCur);
+}
+function selInit() {
+  selCards().forEach(c => { if (c._sel) return; c._sel = 1; c.addEventListener("pointerenter", e => { if (e.pointerType === "mouse") selPick(c); }); c.addEventListener("focus", () => selPick(c)); });
+  selRefresh(); selPick(selCur || selCards()[0]);
+}
+function selMove(dx, dy) {
+  const rows = [...document.querySelectorAll("#scr-select .selRow .grid")].map(g => [...g.children]).filter(r => r.length);
+  let r = rows.findIndex(x => x.includes(selCur)), i = r < 0 ? 0 : rows[r].indexOf(selCur); if (r < 0) r = 0;
+  if (dy) { r = (r + dy + rows.length) % rows.length; i = Math.min(i, rows[r].length - 1); }
+  if (dx) i = Math.max(0, Math.min(rows[r].length - 1, i + dx));
+  selPick(rows[r][i]); rows[r][i].scrollIntoView({ block: "nearest", inline: "nearest" });
+}
+$("selGo").addEventListener("click", () => selCur && selCur.click());
 $("zExit").addEventListener("click", () => go("select"));
 $("zAgain").addEventListener("click", () => zStart());
 $("zClose").addEventListener("click", () => go("select"));
@@ -1444,6 +1527,7 @@ function zShowResult() {
     + `<div><b>최대 콤보</b><span>${G.maxCombo}</span></div>`;
   $("zResSong").textContent = G.song ? G.song.title : "";
   $("zResult").hidden = false;
+  if (G.song) selBest(G.song.id, zAcc());
 }
 
 // ---- 말풍선 ----
@@ -1581,6 +1665,11 @@ window.addEventListener("keydown", e => {
   const zk = e.code === "KeyD" ? "L" : e.code === "KeyK" ? "R" : k;
   if (screen === "fanclub") { if (window.FC) FC.key(e, true); }
   else if (screen === "zalza") { if (zk) { e.preventDefault(); zPress(zk, e); } }
+  else if (screen === "select") {
+    const d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
+    if (d) { e.preventDefault(); selMove(d[0], d[1]); }
+    else if ((e.key === "Enter" || e.key === " ") && selCur && document.activeElement !== selCur) { e.preventDefault(); selCur.click(); }
+  }
   else if (screen === "calib" && !["Tab", "Shift", "Control", "Alt", "Meta"].includes(e.key)) { e.preventDefault(); calTap(e); }
   else if (screen === "timing" && T.song && T.song.fanclub) { if (window.FC) FC.ed.key(e); }
   else if (screen === "timing") {
@@ -1635,5 +1724,5 @@ $("calFirstClose").addEventListener("click", () => ($("calFirst").hidden = true)
 requestAnimationFrame(frame);
 </script>
 <!-- 팬클럽 (베타): 개구리 모델(팔꿈치 관절) + 게임 -->
-<script src="fanclub/frog.js?v=2026.11.29-11"></script>
-<script src="fanclub/fanclub.js?v=2026.11.29-11"></script>
+<script src="fanclub/frog.js?v=2026.11.29-12"></script>
+<script src="fanclub/fanclub.js?v=2026.11.29-12"></script>

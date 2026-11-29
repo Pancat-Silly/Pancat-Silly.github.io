@@ -46,7 +46,6 @@
   #fcResRank { font-size: 20px; font-weight: 900; color: #e0457b; }
   #fcResRows { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 14px; margin: 10px 0; text-align: left; font-size: 14px; }
   #fcResRows div { display: flex; justify-content: space-between; }
-  .gameCard canvas { width: 100%; height: 150px; display: block; border-radius: 10px; background: linear-gradient(#8fdcff, #d6f6ff); }
   `;
   const st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
   const sec = document.createElement('section'); sec.className = 'screen'; sec.id = 'scr-fanclub'; sec.hidden = true;
@@ -74,8 +73,9 @@
   $('app').appendChild(sec);
   SCREENS.fanclub = { title: '팬클럽', parent: 'select' };
   // 게임 선택 카드 (그림은 아이돌을 직접 그림)
-  const card = document.createElement('button'); card.className = 'gameCard'; card.innerHTML = '<canvas width="300" height="300"></canvas><b>팬클럽</b><span>번외</span>';
-  document.querySelector('#scr-select .grid').appendChild(card);
+  const card = document.createElement('button'); card.className = 'gameCard'; card.dataset.game = 'fanclub'; card.dataset.sub = '번외 · dude 댄스';
+  card.innerHTML = '<div class="art"><canvas width="300" height="300"></canvas></div><b>팬클럽</b><span>번외</span>';
+  ($('selExtra') || document.querySelector('#scr-select .grid')).appendChild(card);
   card.addEventListener('click', () => enter());
 
   // ---------------- 가사 → 채보 ----------------
@@ -373,6 +373,7 @@
     $('fcResRank').textContent = a >= 90 ? '최고의 팬이에요! 💖' : a >= 70 ? '괜찮은 응원이었어요 👏' : '조금 더 힘내서 응원해 줘요…';
     $('fcResRows').innerHTML = [...JUDGE, MISS].map(j => `<div><b style="color:${j.color}">${j.name}</b><span>${c[j.key]}</span></div>`).join('') + `<div><b>최대 콤보</b><span>${F.maxCombo}</span></div>`;
     $('fcRes').hidden = false;
+    if (typeof selBest === 'function') selBest('fanclub', a);
   }
 
   // ---------------- 가사 표시 ----------------
