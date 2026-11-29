@@ -297,6 +297,9 @@
   }
 
   // ---------------- 판정 ----------------
+  // 내가 누를 때 나는 박수·환호(노트음): 설정 '노트음'(settings.noteSnd)을 따름. 관객 박수·환호는 무대 소리라 그대로
+  const myClap = () => { if (settings.noteSnd !== false) clapSnd(ctx.currentTime, 0.75); };
+  const myCheer = () => { if (settings.noteSnd !== false) cheerSnd(ctx.currentTime, 0.18); };
   function judge(n, jd, dms) {
     n.j = jd.key; F.cnt[jd.key]++;
     if (jd === MISS) { F.combo = 0; F.me.flash = pos(); F.me.flashCol = 'miss'; boo(ctx.currentTime); }
@@ -322,14 +325,14 @@
   function down(e) {
     if (F.held) return;
     F.held = true; const p = F.src ? pressPos(e) : -1; F.heldAt = p;
-    if (!F.src) { clapSnd(ctx.currentTime, 0.6); F.me.clapAt = 1e9; return; }
+    if (!F.src) { if (settings.noteSnd !== false) clapSnd(ctx.currentTime, 0.6); F.me.clapAt = 1e9; return; }
     const w = WIN / 1000;
     let best = null;
     for (const n of F.notes) { if (n.t - p > w) break; if (n.j || n.k !== 'C' || p - n.t > w) continue; if (!best || Math.abs(n.t - p) < Math.abs(best.t - p)) best = n; }
     // 박수 노트가 없고 곧 점프면 차징일 수 있으니 떼는 순간에 판단 (F.pend), 아니면 박수 — 노트가 없으면 채보에 없는 박수 = MISS
     F.pend = false; F.pressMiss = false;
     if (!best && nextJ(p)) { F.pend = true; return; }
-    F.me.clapAt = p; clapSnd(ctx.currentTime, 0.75);
+    F.me.clapAt = p; myClap();
     if (best) { const dms = (p - best.t) * 1000; judge(best, JUDGE.find(j => Math.abs(dms) <= j.win), dms); }
     else { stray(p); F.pressMiss = true; }   // 누른 박수가 이미 MISS면, 이어서 뛰어도 MISS를 또 세지 않음 (쳐다보기만)
   }
@@ -339,12 +342,12 @@
     const p = pressPos(e), dur = p - F.heldAt, w = WIN / 1000;
     const pend = F.pend; F.pend = false;
     if (dur < BEAT * CHARGE) {                               // 차징 전에 뗌: 박수였던 것
-      if (pend) { F.me.clapAt = p; clapSnd(ctx.currentTime, 0.75); stray(p); }   // 차징인 줄 알고 미뤄 둔 박수 → 노트 없는 박수 = MISS
+      if (pend) { F.me.clapAt = p; myClap(); stray(p); }   // 차징인 줄 알고 미뤄 둔 박수 → 노트 없는 박수 = MISS
       return;
     }
     const n = F.notes.find(q => q.k === 'J' && !q.j && Math.abs(q.t - p) <= w);
     F.me.jumpAt = p;
-    if (n) { const dms = (p - n.t) * 1000; cheerSnd(ctx.currentTime, 0.18); judge(n, JUDGE.find(j => Math.abs(dms) <= j.win), dms); return; }
+    if (n) { const dms = (p - n.t) * 1000; myCheer(); judge(n, JUDGE.find(j => Math.abs(dms) <= j.win), dms); return; }
     // 채보에 없는 점프: 곧 점프 노트가 있으면(너무 일찍 뗌) 그 노트를 MISS, 아니면 노트 없는 MISS. 둘 다 주변이 쳐다봄
     const early = F.notes.find(q => q.k === 'J' && !q.j && q.t - p > w && q.t - p < BEAT * 2.5);
     if (early) { judge(early, MISS); lookAtMe(p); } else if (F.pressMiss) lookAtMe(p); else stray(p);

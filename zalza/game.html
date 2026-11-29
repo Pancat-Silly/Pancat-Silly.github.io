@@ -483,7 +483,7 @@
         <div class="offRow"><input type="number" id="setVis" step="1"><span>ms</span></div></div>
       <div class="setRow"><label for="setMusic">음악 볼륨</label><input type="range" id="setMusic" min="0" max="1" step="0.01"></div>
       <div class="setRow"><label for="setSfx">효과음 볼륨</label><input type="range" id="setSfx" min="0" max="1" step="0.01"></div>
-      <div class="setRow"><label for="setNote">노트음</label><label class="chk"><input type="checkbox" id="setNote"> 게임에서 빡/따 소리 내기</label></div>
+      <div class="setRow"><label for="setNote">노트음</label><label class="chk"><input type="checkbox" id="setNote"> 게임에서 노트음 소리 내기</label></div>
       <div class="tRow" style="justify-content:flex-end"><button class="btn primary" id="setClose">닫기</button></div>
     </div>
   </div>
@@ -491,8 +491,8 @@
   <div id="noteHint" class="hintBox" hidden>
     <div class="card" role="dialog" aria-label="노트음 안내">
       <h2 style="margin:0 0 6px">보정값이 <span id="nhOff"></span>로 커요</h2>
-      <p class="muted" style="margin:0 0 12px;font-size:14px;line-height:1.5">이 기기는 소리가 늦게 나오는 편이라, 누를 때 나는 빡/따 노트음이 늦게 들려서 박자를 헷갈리게 할 수 있어요.<br>노트음을 끄는 게 더 좋은 환경일 수 있어요.</p>
-      <label class="chk" style="justify-content:center;margin-bottom:14px"><input type="checkbox" id="nhNote"> 게임에서 빡/따 노트음 내기</label>
+      <p class="muted" style="margin:0 0 12px;font-size:14px;line-height:1.5">이 기기는 소리가 늦게 나오는 편이라, 누를 때 나는 노트음(빡/따·박수)이 늦게 들려서 박자를 헷갈리게 할 수 있어요.<br>노트음을 끄는 게 더 좋은 환경일 수 있어요.</p>
+      <label class="chk" style="justify-content:center;margin-bottom:14px"><input type="checkbox" id="nhNote"> 게임에서 노트음 소리 내기</label>
       <button class="btn primary" id="nhClose">확인</button>
     </div>
   </div>
@@ -564,7 +564,7 @@
 const $ = id => document.getElementById(id);
 
 // 사이트 버전 (tools/bump_version.py가 커밋마다 채움): 채보·가사를 받을 때 ?v= 로 붙여 옛날 캐시를 안 씀
-const ZALZA_VER = '2026.11.29-9';
+const ZALZA_VER = '2026.11.29-10';
 const withVer = u => ZALZA_VER ? u + (u.includes("?") ? "&" : "?") + "v=" + ZALZA_VER : u;
 // ================= 저장 =================
 const store = {
@@ -1664,5 +1664,5 @@ $("calFirstClose").addEventListener("click", () => ($("calFirst").hidden = true)
 requestAnimationFrame(frame);
 </script>
 <!-- 팬클럽 (베타): 개구리 모델(팔꿈치 관절) + 게임 -->
-<script src="fanclub/frog.js?v=2026.11.29-9"></script>
-<script src="fanclub/fanclub.js?v=2026.11.29-9"></script>
+<script src="fanclub/frog.js?v=2026.11.29-10"></script>
+<script src="fanclub/fanclub.js?v=2026.11.29-10"></script>
