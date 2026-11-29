@@ -287,6 +287,9 @@
   .tRow { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
   .gridRow { font-size: 14px; }
   .gridRow label { display: inline-flex; align-items: center; gap: 4px; }
+  #gTap { min-width: 92px; font-variant-numeric: tabular-nums; touch-action: manipulation; }
+  #gTap.pop { animation: tapPop .12s ease-out; }
+  @keyframes tapPop { from { transform: scale(.92); background: #fde68a; } to { transform: none; } }
   .gridRow input[type=number] { width: 70px; padding: 5px 6px; border-radius: 9px; border: 1px solid var(--line); background: var(--panel); text-align: right; font-variant-numeric: tabular-nums; }
   .tRow select { padding: 6px 8px; border-radius: 9px; border: 1px solid var(--line); background: var(--panel); max-width: 220px; }
   #tSeek { flex: 1; min-width: 120px; }
@@ -522,7 +525,8 @@
         <option value="4">1/4박</option><option value="6">1/6박</option><option value="8">1/8박</option></select></label>
       <label>스윙 <input type="number" id="gSwing" min="50" max="80" step="1">%</label>
       <label>첫 박 <input type="number" id="gPhase" step="1">ms</label>
-      <button class="btn small tNorm" id="gFind">첫 박 자동 찾기</button>
+      <button class="btn small" id="gFind">첫 박 자동 찾기</button>
+      <button class="btn small" id="gTap" title="박자에 맞춰 누르기 (키보드 B). 재생 중에 누르면 첫 박도 같이 맞춤">탭 BPM</button>
       <button class="btn small" id="gSnap">입력 자동 맞춤 끔</button>
       <button class="btn small primary tNorm" id="gQuant">전체 박자 맞추기</button>
     </div>
@@ -545,7 +549,7 @@
       <button class="btn small" id="tCopy">복사</button>
       <button class="btn small" id="tImport">붙여넣은 값 불러오기</button>
       <button class="btn small" id="tBuiltin" hidden>기본 채보 불러오기</button>
-      <span class="muted kbdHint" style="font-size:13px">키보드: ←/→ 입력 · V 영상 이벤트 · Space 재생/정지 · Backspace 되돌리기 · 타임라인의 🎬 이벤트는 끌어서 옮김</span>
+      <span class="muted kbdHint" style="font-size:13px">키보드: ←/→ 입력 · V 영상 이벤트 · B 탭 BPM · Space 재생/정지 · Backspace 되돌리기 · 타임라인의 🎬 이벤트는 끌어서 옮김</span>
     </div>
     <textarea class="tNorm" id="tOut" spellcheck="false" aria-label="기록 데이터"></textarea>
   </section>
@@ -641,7 +645,7 @@
 const $ = id => document.getElementById(id);
 
 // 사이트 버전 (tools/bump_version.py가 커밋마다 채움): 채보·가사를 받을 때 ?v= 로 붙여 옛날 캐시를 안 씀
-const ZALZA_VER = '2026.11.29-21';
+const ZALZA_VER = '2026.11.29-22';
 const withVer = u => ZALZA_VER ? u + (u.includes("?") ? "&" : "?") + "v=" + ZALZA_VER : u;
 // ================= 저장 =================
 const store = {
@@ -1056,9 +1060,11 @@ function snapMs(ms) {
   let best = cands[0]; for (const c of cands) if (Math.abs(x - c) < Math.abs(x - best)) best = c;
   return Math.round(T.grid.phase + p * g.pair + best);
 }
+// 기록된 노트 시각(ms)들이 그리드에 가장 잘 맞는 첫 박. 범용 채보는 텍스트를 뺀 이벤트 시각
+const gTimes = () => (T.song && T.song.gen && window.GEN ? GEN.D.ev.filter(e => e.k !== "T").map(e => e.t) : T.notes.map(n => n.t));
 function findPhase() {
-  const g = gridGeo(); if (!g || !T.notes.length) return null;
-  const lim = g.cell / 2, ts = T.notes.map(n => n.t);
+  const ts = gTimes(), g = gridGeo(); if (!g || !ts.length) return null;
+  const lim = g.cell / 2;
   let best = [Infinity, 0];
   for (let ph = 0; ph < g.pair; ph += 0.5) {
     let s = 0;
@@ -1320,12 +1326,37 @@ $("gSnap").addEventListener("click", () => {
 });
 $("gFind").addEventListener("click", () => {
   if (!gridGeo()) return toast("BPM을 먼저 넣으세요");
-  const ph = findPhase(); if (ph == null) return toast("노트를 몇 개 먼저 기록하세요");
+  const ph = findPhase(); if (ph == null) return toast(T.song && T.song.gen ? "이벤트를 몇 개 먼저 기록하세요" : "노트를 몇 개 먼저 기록하세요");
   T.grid.phase = ph; gSave(); gRender();
-  const st = gStats(T.notes, T.notes.map(n => snapMs(n.t)));
+  const ts = gTimes(), st = gStats(ts.map(t => ({ t })), ts.map(t => snapMs(t)));
   toast(`첫 박 ${ph}ms · 그리드와 평균 ${fmtSigned(st.mean)}ms, 편차 ±${st.sd.toFixed(0)}ms`);
 });
 $("gQuant").addEventListener("click", gQuantize);
+// ---- 탭 BPM: 박자에 맞춰 누르면 BPM을 잼 (4번째부터 바로 적용). 재생 중에 누르면 탭이 음악 위치라 첫 박도 같이 맞춤.
+// 2초 넘게 안 누르거나 재생/위치가 바뀌면 새로 시작. 중간에 한 박 빠뜨려도 대략 간격으로 박 번호를 매겨 직선 맞춤
+const TAP = { list: [], key: "" };
+function gTapIn(e) {
+  const now = evTime(e), k = T.playing ? T.startAt + ":" + T.seek + ":" + T.rate : "stop";
+  const L = TAP.list;
+  if (TAP.key !== k || (L.length && now - L[L.length - 1].w > 2000)) L.length = 0;
+  TAP.key = k;
+  L.push({ w: now, p: T.playing ? (T.seek + (audibleCtxTime(now) - settings.offset / 1000 - T.startAt) * T.rate) * 1000 : null });
+  const b = $("gTap"); b.classList.remove("pop"); void b.offsetWidth; b.classList.add("pop");
+  if (L.length < 4) { b.textContent = `탭 ${L.length}…`; return; }
+  const play = L.every(x => x.p != null), ys = L.map(x => (play ? x.p : x.w));
+  const ds = ys.slice(1).map((y, i) => y - ys[i]).sort((a, c) => a - c), med = ds[ds.length >> 1];
+  if (!(med > 150 && med < 2000)) { b.textContent = "탭 BPM"; L.length = 0; return toast("간격이 너무 짧거나 길어요"); }
+  const xs = ys.map(y => Math.round((y - ys[0]) / med)), n = xs.length;
+  const mx = xs.reduce((a, c) => a + c, 0) / n, my = ys.reduce((a, c) => a + c, 0) / n;
+  let sxy = 0, sxx = 0; xs.forEach((x, i) => { sxy += (x - mx) * (ys[i] - my); sxx += (x - mx) ** 2; });
+  const beat = sxx ? sxy / sxx : med, bpm = Math.round(60000 / beat * 10) / 10;
+  T.grid.bpm = bpm;
+  if (play) { const b0 = my - beat * mx; T.grid.phase = Math.round(((b0 % beat) + beat) % beat); }
+  gSave(); gRender();
+  b.textContent = `탭 ${n}번 · ${bpm}`;
+  $("gInfo").textContent += play ? ` · 탭 ${n}번으로 BPM·첫 박 맞춤` : ` · 탭 ${n}번 (재생 중에 탭하면 첫 박도 맞춰요)`;
+}
+$("gTap").addEventListener("pointerdown", e => { e.preventDefault(); gTapIn(e); });
 $("tSong").addEventListener("change", e => { const s = SONGS.find(x => x.id === e.target.value); if (s) tLoad(s, s.buffer); });
 $("tGame").addEventListener("change", e => tPickGame(e.target.value));
 $("tAddVid").addEventListener("click", () => tAddEv("video"));
@@ -1884,6 +1915,7 @@ window.addEventListener("keydown", e => {
   else if (screen === "timing") {
     if (k) { e.preventDefault(); tInput(k, e); }
     else if (e.code === "KeyV") { e.preventDefault(); tAddEv("video", e); }
+    else if (e.code === "KeyB") { e.preventDefault(); gTapIn(e); }
     else if (e.key === " ") { e.preventDefault(); T.playing ? tPause() : tPlay(); }
     else if (e.key === "Backspace") { e.preventDefault(); tUndo(); }
   }
@@ -1936,7 +1968,7 @@ $("calFirstClose").addEventListener("click", () => ($("calFirst").hidden = true)
 requestAnimationFrame(frame);
 </script>
 <!-- 팬클럽 (베타): 개구리 모델(팔꿈치 관절) + 게임 -->
-<script src="fanclub/frog.js?v=2026.11.29-21"></script>
-<script src="fanclub/fanclub.js?v=2026.11.29-21"></script>
+<script src="fanclub/frog.js?v=2026.11.29-22"></script>
+<script src="fanclub/fanclub.js?v=2026.11.29-22"></script>
 <!-- 채보 제작기: 범용 게임 채보 (이벤트 1~9 · 텍스트) -->
-<script src="gen.js?v=2026.11.29-21"></script>
+<script src="gen.js?v=2026.11.29-22"></script>

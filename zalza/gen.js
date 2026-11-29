@@ -75,7 +75,7 @@
       <button class="btn small" id="genImport">붙여넣은 JSON 불러오기</button>
       <button class="btn small" id="genSave">파일로 저장</button>
     </div>
-    <div class="muted kbdHint" style="font-size:13px">재생 중 <kbd>1</kbd>~<kbd>9</kbd> 이벤트 기록(길게 누르면 길이) · <kbd>T</kbd> 텍스트 · 타임라인 빈 칸 누르기 = 넣기, 끌기 = 앞뒤 이동 · 이벤트 끌기 = 옮기기(위아래로 줄 바꾸기), 오른쪽 ▸ 끌기 = 길이 · 우클릭/<kbd>Delete</kbd> = 삭제 · <kbd>Alt</kbd> 누르고 끌면 박자에 안 붙음 · <kbd>←</kbd>/<kbd>→</kbd> 이동 · <kbd>Space</kbd> 재생/정지 · <kbd>Ctrl+Z</kbd>/<kbd>Ctrl+Y</kbd></div>
+    <div class="muted kbdHint" style="font-size:13px">재생 중 <kbd>1</kbd>~<kbd>9</kbd> 이벤트 기록(길게 누르면 길이) · <kbd>T</kbd> 텍스트 · <kbd>B</kbd> 탭 BPM(재생 중이면 첫 박도) · 타임라인 빈 칸 누르기 = 넣기, 끌기 = 앞뒤 이동 · 이벤트 끌기 = 옮기기(위아래로 줄 바꾸기), 오른쪽 ▸ 끌기 = 길이 · 우클릭/<kbd>Delete</kbd> = 삭제 · <kbd>Alt</kbd> 누르고 끌면 박자에 안 붙음 · <kbd>←</kbd>/<kbd>→</kbd> 이동 · <kbd>Space</kbd> 재생/정지 · <kbd>Ctrl+Z</kbd>/<kbd>Ctrl+Y</kbd></div>
     <textarea id="genMemo" spellcheck="false" placeholder="채보 메모: 이 게임·이벤트 설명을 적어 두면 내보내기에 같이 들어가요"></textarea>
     <textarea id="genOut" spellcheck="false" aria-label="범용 채보 데이터"></textarea>`;
   $('gInfo').after(el);   // 박자 줄(BPM·그리드·스윙·첫 박) 아래
@@ -473,6 +473,7 @@
       return;
     }
     if (e.code === 'KeyT') { e.preventDefault(); addText(e); }
+    else if (e.code === 'KeyB') { e.preventDefault(); gTapIn(e); }   // 탭 BPM (game.html)
     else if (e.key === ' ') { e.preventDefault(); T.playing ? tPause() : tPlay(); }
     else if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); D.sel ? del(D.sel) : toast('선택된 이벤트가 없어요'); }
     else if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
