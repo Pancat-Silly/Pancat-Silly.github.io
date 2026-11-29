@@ -908,11 +908,10 @@
   // 저장: 이 브라우저(localStorage zalza.fcChart, 게임이 바로 씀) / 파일로 저장 → zalza/fanclub/chart.json 에 덮어쓰면 모두에게 적용
   const ED = { notes: [], cues: [], cuesAuto: true, undo: [], redo: [], div: 1, ppb: 70, snd: true, sched: 0, drag: null, hover: null, flash: [], meta: { bpm: DEF_BPM, phase: DEF_PH } };
   const edCss = `
-  #fcEd { display: none; flex-direction: column; gap: 8px; }
-  #scr-timing.fc #fcEd { display: flex; }
+  #fcEd { display: none; }
+  #scr-timing.fc #fcEd { display: contents; }
   #fceCv { width: 100%; height: 260px; display: block; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; touch-action: none; cursor: pointer; }
   #fcEd input[type=number] { width: 76px; padding: 5px 6px; border-radius: 9px; border: 1px solid var(--line); background: var(--panel); text-align: right; font-variant-numeric: tabular-nums; }
-  #fcEd label { display: inline-flex; align-items: center; gap: 4px; font-size: 14px; }
   #fcEd .fceSrc { font-size: 13px; }
   #fceOut { width: 100%; height: 90px; font: 12px ui-monospace, Consolas, monospace; border-radius: 10px; border: 1px solid var(--line); padding: 8px; resize: vertical; user-select: text; -webkit-user-select: text; }
   @container (max-height: 420px) { #fceCv { height: 190px; } }
@@ -920,32 +919,53 @@
   const edSt = document.createElement('style'); edSt.textContent = edCss; document.head.appendChild(edSt);
   const edEl = document.createElement('div'); edEl.id = 'fcEd';
   edEl.innerHTML = `
-    <div class="tRow">
-      <label>BPM <input type="number" id="fceBpm" min="30" max="400" step="0.01"></label>
-      <label>첫 박 <input type="number" id="fcePh" step="1">ms</label>
-      <label>칸 <select id="fceDiv"><option value="1">1박</option><option value="2">1/2박</option><option value="4">1/4박</option></select></label>
-      <label>확대 <input type="range" id="fceZoom" min="30" max="220" step="1"></label>
-      <button class="btn small" id="fceSnd">박수 미리듣기 켬</button>
-      <span class="muted" style="font-size:13px">박수 <b id="fceNC">0</b> · 점프 <b id="fceNJ">0</b> · 말풍선 말 <b id="fceNQ">0</b><span id="fceQA"></span></span>
+    <div class="tCard">
+      <div class="tRow">
+        <span class="tLab">🎵 박자</span>
+        <label class="tField"><span>BPM</span><input type="number" id="fceBpm" min="30" max="400" step="0.01" inputmode="decimal"></label>
+        <label class="tField"><span>첫 박</span><input type="number" id="fcePh" step="1" inputmode="numeric"><span class="muted">ms</span></label>
+        <label class="tField"><span>칸</span><select id="fceDiv"><option value="1">1박</option><option value="2">1/2박</option><option value="4">1/4박</option></select></label>
+      </div>
     </div>
-    <canvas id="fceCv" aria-label="팬클럽 채보 (박자 칸)"></canvas>
-    <div class="tRow">
-      <button class="btn small" id="fceUndo">되돌리기</button>
-      <button class="btn small" id="fceRedo">다시 하기</button>
-      <button class="btn small" id="fceAuto">가사로 자동 생성</button>
-      <button class="btn small" id="fceCueAuto">말풍선 자동으로</button>
-      <button class="btn small" id="fceFile">chart.json 불러오기</button>
-      <button class="btn small" id="fceClear">전체 삭제</button>
-      <button class="btn small" id="fceCopy">복사</button>
-      <button class="btn small" id="fceImport">붙여넣은 값 불러오기</button>
-      <button class="btn small" id="fceSave">파일로 저장 (chart.json)</button>
-      <button class="btn small primary" id="fcePlay">이 채보로 플레이 ▶</button>
+    <div class="tCard">
+      <div class="tRow">
+        <span class="tLab">✏️ 박자 칸</span>
+        <button class="btn small tog" id="fceSnd" title="재생 중 노트 자리에서 박수 소리">박수 미리듣기</button>
+        <label class="tField"><span>확대</span><input type="range" id="fceZoom" min="30" max="220" step="1"></label>
+        <span class="muted tStat">박수 <b id="fceNC">0</b> · 점프 <b id="fceNJ">0</b> · 말풍선 말 <b id="fceNQ">0</b><span id="fceQA"></span></span>
+      </div>
+      <canvas id="fceCv" aria-label="팬클럽 채보 (박자 칸)"></canvas>
+      <div class="tRow">
+        <button class="btn small" id="fceUndo">↶ 되돌리기</button>
+        <button class="btn small" id="fceRedo">↷ 다시 하기</button>
+        <button class="btn small" id="fceAuto">가사로 자동 생성</button>
+        <button class="btn small" id="fceCueAuto">말풍선 자동으로</button>
+        <button class="btn small danger" id="fceClear">전체 삭제</button>
+        <button class="btn small primary tGo" id="fcePlay">이 채보로 플레이 ▶</button>
+      </div>
+      <div class="muted fceSrc" id="fceSrc"></div>
     </div>
-    <div class="muted fceSrc" id="fceSrc"></div>
-    <div class="muted kbdHint" style="font-size:13px">칸 누르기: 노트 넣기/빼기 (박수 줄·점프 줄) · 💭 말풍선 줄: 빈 칸 누르기 = 말 넣기, 말 누르기 = 고치기(비우면 삭제), 우클릭 = 삭제 · 노트·말 끌기: 옮기기 · 빈 곳 끌기/휠: 앞뒤로 이동 · 재생 중 <kbd>C</kbd>/<kbd>←</kbd> 박수, <kbd>J</kbd>/<kbd>→</kbd> 점프 기록 · <kbd>Delete</kbd> 재생선 근처 노트 지우기 · <kbd>Space</kbd> 재생/정지 · <kbd>Ctrl+Z</kbd>/<kbd>Ctrl+Y</kbd></div>
-    <textarea id="fceOut" spellcheck="false" aria-label="팬클럽 채보 데이터"></textarea>`;
-  const tScr = $('scr-timing'), tRows = tScr.querySelectorAll(':scope > .tRow');
-  tRows[2].after(edEl);   // 재생 줄 · 속도 줄 아래
+    <details class="tCard tFold" id="fceDataFold">
+      <summary><span class="tLab">📋 저장 · 내보내기</span><span class="muted tSum">chart.json 불러오기·저장, 복사·붙여넣기</span></summary>
+      <div class="tRow">
+        <button class="btn small" id="fceFile">chart.json 불러오기</button>
+        <button class="btn small primary" id="fceSave">파일로 저장 (chart.json)</button>
+        <button class="btn small" id="fceCopy">복사</button>
+        <button class="btn small" id="fceImport">붙여넣은 값 불러오기</button>
+      </div>
+      <textarea id="fceOut" spellcheck="false" aria-label="팬클럽 채보 데이터"></textarea>
+    </details>
+    <details class="tCard tFold tHelp" id="fceHelpFold">
+      <summary><span class="tLab">❓ 사용법</span></summary>
+      <ul>
+        <li>칸 누르기: 노트 넣기/빼기 (박수 줄·점프 줄) · 노트·말 끌기: 옮기기 · 빈 곳 끌기/휠: 앞뒤로 이동</li>
+        <li>💭 말풍선 줄: 빈 칸 누르기 = 말 넣기, 말 누르기 = 고치기(비우면 삭제), 우클릭 = 삭제</li>
+        <li>재생 중 <kbd>C</kbd>/<kbd>←</kbd> 박수, <kbd>J</kbd>/<kbd>→</kbd> 점프 기록 · <kbd>Delete</kbd> 재생선 근처 노트 지우기</li>
+        <li><kbd>Space</kbd> 재생/정지 · <kbd>Ctrl+Z</kbd>/<kbd>Ctrl+Y</kbd></li>
+      </ul>
+    </details>`;
+  $('tEdSlot').append(edEl);
+  if (typeof tFoldInit === 'function') tFoldInit(edEl);
   if (typeof SONGS !== 'undefined') SONGS.push({ id: 'fanclub', game: 'fanclub', title: '팬클럽 · dude 댄스', src: SONG.src, fanclub: true });
 
   const edPos = () => tPosAudible();                         // 귀에 들리는 재생 위치 (초)
@@ -966,7 +986,7 @@
   }
   function edUI() {
     $('fceBpm').value = ED.meta.bpm; $('fcePh').value = Math.round(ED.meta.phase * 1000); $('fceDiv').value = ED.div; $('fceZoom').value = ED.ppb;
-    $('fceSnd').textContent = ED.snd ? '박수 미리듣기 켬' : '박수 미리듣기 끔'; $('fceSnd').classList.toggle('on', ED.snd);
+    $('fceSnd').classList.toggle('on', ED.snd);
     $('fceNC').textContent = ED.notes.filter(n => n.k === 'C').length; $('fceNJ').textContent = ED.notes.filter(n => n.k === 'J').length;
     $('fceNQ').textContent = ED.cues.length; $('fceQA').textContent = ED.cuesAuto ? ' (자동)' : ' (고친 것)';
     $('fceSrc').textContent = { local: '이 브라우저에 저장된 고친 채보 (게임도 이걸로 해요)', file: 'zalza/fanclub/chart.json (아직 고친 것 없음)', auto: '가사에서 자동으로 만든 채보 (chart.json 없음)' }[ED.from] || '';

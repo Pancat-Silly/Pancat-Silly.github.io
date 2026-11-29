@@ -280,29 +280,71 @@
   .offRow input[type=number] { width: 84px; padding: 6px 8px; border-radius: 9px; border: 1px solid var(--line); text-align: right; font-variant-numeric: tabular-nums; }
   #calResult { font-size: 15px; min-height: 1.4em; font-variant-numeric: tabular-nums; }
 
-  /* 채보 제작기 */
-  #scr-timing { display: flex; flex-direction: column; gap: 10px; }
-  #scr-timing > * { flex-shrink: 0; }
-  body.touch .kbdHint { display: none; }
+  /* 채보 제작기: 카드(①음악 ②박자 ③타임라인 …)를 한 줄로 쌓고, 재생 막대는 화면 아래에 붙임(sticky). PC는 가운데 1100px, 폰은 버튼을 크게 */
+  #scr-timing { top: calc(52px + env(safe-area-inset-top, 0px)); padding-top: 4px; padding-bottom: 0; display: flex; flex-direction: column; align-items: center; gap: 10px; }
+  #scr-timing > * { flex-shrink: 0; width: min(100%, 1100px); }
+  .tCard { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 10px 12px; display: flex; flex-direction: column; gap: 8px; }
+  #scr-timing .tCard { flex-shrink: 0; width: min(100%, 1100px); }
+  #tEdSlot { display: contents; }
+  .tLab { font-weight: 800; font-size: 14px; white-space: nowrap; }
+  .tStat { font-size: 13px; margin-left: auto; font-variant-numeric: tabular-nums; }
   .tRow { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-  .gridRow { font-size: 14px; }
-  .gridRow label { display: inline-flex; align-items: center; gap: 4px; }
-  #gTap { min-width: 92px; font-variant-numeric: tabular-nums; touch-action: manipulation; }
+  .tRow .tGo, .tRow .tEnd { margin-left: auto; }
+  .tField { display: inline-flex; align-items: center; gap: 5px; font-size: 14px; }
+  .tField > span:first-child { color: var(--muted); }
+  .tFold > summary { list-style: none; cursor: pointer; display: flex; align-items: center; gap: 10px; min-height: 28px; }
+  .tFold > summary::-webkit-details-marker { display: none; }
+  .tFold > summary::after { content: '▾'; margin-left: auto; color: var(--muted); transition: transform .15s; }
+  .tFold:not([open]) > summary::after { transform: rotate(-90deg); }
+  .tSum { font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+  .tHelp ul { margin: 0; padding-left: 18px; font-size: 13px; color: var(--muted); line-height: 1.7; }
+  #scr-timing kbd { display: inline-block; padding: 0 5px; border: 1px solid #ccc; border-bottom-width: 2px; border-radius: 5px; font: 700 12px/18px var(--font); background: #fafafa; color: var(--fg); }
+  .btn.danger { color: var(--bad); }
+  /* 켜고 끄는 버튼: 글자는 그대로, 왼쪽 스위치로 상태를 보여 줌 */
+  .btn.tog { display: inline-flex; align-items: center; gap: 6px; }
+  .btn.tog::before { content: ''; flex: none; width: 26px; height: 15px; border-radius: 99px; background: #d6d3d1 radial-gradient(circle at 7.5px 50%, #fff 5px, transparent 5.5px); transition: background .15s; }
+  .btn.tog.on { background: #ecfdf3; color: #166534; border-color: #86efac; }
+  .btn.tog.on::before { background: var(--good) radial-gradient(circle at 18.5px 50%, #fff 5px, transparent 5.5px); }
+  .btn.tog .recDot { margin: 0; }
+  .btn.tog:not(.on) .recDot { opacity: .35; }
+  .gridRow input[type=number], .tField input[type=number] { width: 76px; padding: 6px; border-radius: 9px; border: 1px solid var(--line); background: var(--panel); text-align: right; font-variant-numeric: tabular-nums; }
+  #gTap { min-width: 96px; font-variant-numeric: tabular-nums; touch-action: manipulation; }
   #gTap.pop { animation: tapPop .12s ease-out; }
   @keyframes tapPop { from { transform: scale(.92); background: #fde68a; } to { transform: none; } }
-  .gridRow input[type=number] { width: 70px; padding: 5px 6px; border-radius: 9px; border: 1px solid var(--line); background: var(--panel); text-align: right; font-variant-numeric: tabular-nums; }
-  .tRow select { padding: 6px 8px; border-radius: 9px; border: 1px solid var(--line); background: var(--panel); max-width: 220px; }
-  #tSeek { flex: 1; min-width: 120px; }
-  #tTime { font-variant-numeric: tabular-nums; font-size: 14px; min-width: 120px; }
-  #tCanvas { width: 100%; height: 96px; display: block; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; touch-action: none; }
+  #scr-timing select { padding: 6px 8px; border-radius: 9px; border: 1px solid var(--line); background: var(--panel); max-width: 240px; }
+  /* 재생 막대 */
+  .tTrans { position: sticky; bottom: 0; z-index: 3; margin-top: auto; display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+    padding: 10px 12px calc(10px + env(safe-area-inset-bottom, 0px)); background: rgba(255,255,255,.94); backdrop-filter: blur(8px);
+    border: 1px solid var(--line); border-bottom: none; border-radius: 14px 14px 0 0; box-shadow: 0 -4px 16px rgba(0,0,0,.06); }
+  #tPlay { min-width: 96px; padding: 8px 14px; }
+  #tSeek { flex: 1; min-width: 140px; height: 28px; accent-color: var(--fg); }
+  #tTime { font-variant-numeric: tabular-nums; font-size: 14px; min-width: 118px; text-align: right; }
+  #tCanvas { width: 100%; height: 110px; display: block; background: #fff; border: 1px solid var(--line); border-radius: 12px; touch-action: none; }
   .tPads { display: none; gap: 10px; }
   body.touch .tPads { display: flex; }
-  .tPads button { flex: 1; height: 64px; border-radius: 14px; border: none; color: #fff; font-size: 20px; font-weight: 800; touch-action: none; }
+  .tPads button { flex: 1; height: 72px; border-radius: 14px; border: none; color: #fff; font-size: 22px; font-weight: 800; touch-action: none; }
   .tPads .L { background: var(--tta); } .tPads .R { background: var(--bbak); }
   .tPads button.down { filter: brightness(1.15); transform: scale(.98); }
   #tOut { width: 100%; height: 110px; font: 12px ui-monospace, Consolas, monospace; border-radius: 10px; border: 1px solid var(--line); padding: 8px; resize: vertical; user-select: text; -webkit-user-select: text; }
   #tStatus { font-size: 13px; }
   #scr-timing.fc .tNorm, #scr-timing.gen .tNorm, #scr-timing.fc .tGridRow { display: none !important; }
+  /* 폰·태블릿: 누르는 곳을 크게 */
+  body.touch #scr-timing .btn.small { min-height: 42px; padding: 8px 12px; font-size: 15px; }
+  body.touch #scr-timing select, body.touch #scr-timing input[type=number] { min-height: 42px; font-size: 16px; }
+  body.touch #tPlay { min-height: 46px; min-width: 104px; }
+  body.touch .tFold > summary { min-height: 40px; }
+  body.touch #tSeek { height: 36px; }
+  /* 좁은 화면: 재생 막대의 위치 막대를 한 줄 따로 */
+  @container (max-width: 640px) {
+    .tTrans { gap: 6px; }
+    #tSeek { order: -2; flex: 1 1 calc(100% - 120px); min-width: 0; }
+    #tTime { order: -1; min-width: 0; font-size: 13px; }
+    #tRate { margin-left: auto; }
+    body.touch .tTrans .btn.small { padding: 8px 10px; }
+    body.touch #tPlay { min-width: 84px; }
+    #scr-timing { padding-left: 8px; padding-right: 8px; }
+    .tStat { margin-left: 0; flex-basis: 100%; }
+  }
   /* 잘자콘 이벤트 (폭발 영상) */
   #tEvList { display: inline-flex; flex-wrap: wrap; gap: 4px; }
   #tEvList .evChip { display: inline-flex; align-items: center; gap: 2px; padding: 2px 4px 2px 8px; border-radius: 999px; background: #efe6ff; color: #6d28d9; font-size: 12px; font-variant-numeric: tabular-nums; cursor: pointer; }
@@ -327,8 +369,9 @@
 
   @container (max-height: 420px) {
     #scr-timing { gap: 6px; }
-    #tCanvas { height: 72px; }
-    .tPads button { height: 52px; }
+    #tCanvas { height: 80px; }
+    .tPads button { height: 54px; }
+    .tTrans { padding-top: 6px; padding-bottom: calc(6px + env(safe-area-inset-bottom, 0px)); }
   }
   @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 </style>
@@ -492,68 +535,92 @@
     </div>
   </section>
 
-  <!-- 채보 제작기 -->
+  <!-- 채보 제작기: 위에서부터 ① 음악 고르기 → ② 박자 → ③ 타임라인(편집) → 저장·내보내기 · 사용법(접기). 재생 막대는 화면 아래에 붙어 있음 -->
   <section class="screen scroll" id="scr-timing" hidden>
-    <div class="tRow">
-      <label class="muted" style="font-size:14px">게임 <select id="tGame" aria-label="게임 선택"></select></label>
-      <label class="muted" style="font-size:14px">채보 <select id="tSong" aria-label="채보 선택"></select></label>
-      <button class="btn small" id="tOpen">파일 열기…</button>
-      <input type="file" id="tFile" accept="audio/*" hidden>
-      <span id="tStatus" class="muted"></span>
+    <div class="tCard tSrc">
+      <div class="tRow">
+        <label class="tField"><span>게임</span><select id="tGame" aria-label="게임 선택"></select></label>
+        <label class="tField"><span>채보</span><select id="tSong" aria-label="채보 선택"></select></label>
+        <button class="btn small" id="tOpen" title="내 컴퓨터·폰의 음악 파일로 만들기">📂 음악 파일 열기</button>
+        <input type="file" id="tFile" accept="audio/*" hidden>
+        <span id="tStatus" class="muted"></span>
+      </div>
     </div>
-    <div class="tRow">
-      <button class="btn small" id="tHome" title="처음으로">⏮</button>
-      <button class="btn small" id="tBack5">−5s</button>
-      <button class="btn primary small" id="tPlay" style="min-width:64px">▶ 재생</button>
-      <button class="btn small" id="tFwd5">+5s</button>
+
+    <details class="tCard tFold tGridRow" id="tGridFold" open>
+      <summary><span class="tLab">🎵 박자 · BPM</span><span class="muted tSum" id="gInfo"></span></summary>
+      <div class="tRow gridRow">
+        <label class="tField"><span>BPM</span><input type="number" id="gBpm" min="0" max="999" step="0.01" placeholder="없음" inputmode="decimal"></label>
+        <button class="btn small" id="gTap" title="박자에 맞춰 누르기 (키보드 B). 재생 중에 누르면 첫 박도 같이 맞춤">👆 탭 BPM</button>
+        <label class="tField"><span>첫 박</span><input type="number" id="gPhase" step="1" inputmode="numeric"><span class="muted">ms</span></label>
+        <button class="btn small" id="gFind">첫 박 자동 찾기</button>
+      </div>
+      <div class="tRow gridRow">
+        <label class="tField"><span>그리드</span><select id="gDiv">
+          <option value="1">1박</option><option value="2">1/2박</option><option value="3">1/3박</option>
+          <option value="4">1/4박</option><option value="6">1/6박</option><option value="8">1/8박</option></select></label>
+        <label class="tField"><span>스윙</span><input type="number" id="gSwing" min="50" max="80" step="1" inputmode="numeric"><span class="muted">%</span></label>
+        <button class="btn small tog" id="gSnap" title="입력한 노트를 가장 가까운 박자에 붙임">자동 맞춤</button>
+        <button class="btn small primary tNorm" id="gQuant">전체 박자 맞추기</button>
+      </div>
+    </details>
+
+    <div class="tCard tNorm">
+      <div class="tRow">
+        <span class="tLab">✏️ 타임라인</span>
+        <button class="btn small tog on" id="tRec" title="재생 중 ←/→(버튼)를 누르면 노트를 기록"><span class="recDot"></span>기록</button>
+        <button class="btn small tog" id="tInSnd" title="누를 때 소리 내기">입력음</button>
+        <button class="btn small tog" id="tPrev" title="재생 중 노트 자리에서 소리 내기">노트 미리듣기</button>
+        <span class="muted tStat">노트 <b id="tCount">0</b>개 · 보정 <b id="tOff">0</b>ms</span>
+      </div>
+      <div class="tRow" id="tEvRow">
+        <button class="btn small" id="tAddVid" title="재생 위치에 폭발 영상 이벤트 (키보드 V)">🎬 폭발 영상 넣기</button>
+        <span id="tEvList"></span>
+        <video id="tVid" muted playsinline preload="none" aria-label="영상 이벤트 미리보기"></video>
+      </div>
+      <canvas id="tCanvas" aria-label="노트 타임라인"></canvas>
+      <div class="tPads">
+        <button class="L" data-key="L">← 따</button>
+        <button class="R" data-key="R">빡 →</button>
+      </div>
+      <div class="tRow">
+        <button class="btn small" id="tUndo">↶ 되돌리기</button>
+        <button class="btn small danger" id="tClear">전체 삭제</button>
+        <button class="btn small primary tGo" id="tTest">이 채보로 플레이 ▶</button>
+      </div>
+    </div>
+
+    <div id="tEdSlot"></div>
+
+    <details class="tCard tFold tNorm" id="tDataFold">
+      <summary><span class="tLab">📋 저장 · 내보내기</span><span class="muted tSum">채보 데이터 복사·붙여넣기</span></summary>
+      <div class="tRow">
+        <button class="btn small" id="tCopy">복사</button>
+        <button class="btn small" id="tImport">붙여넣은 값 불러오기</button>
+        <button class="btn small" id="tBuiltin" hidden>기본 채보 불러오기</button>
+      </div>
+      <textarea id="tOut" spellcheck="false" aria-label="기록 데이터"></textarea>
+    </details>
+
+    <details class="tCard tFold tNorm tHelp" id="tHelpFold">
+      <summary><span class="tLab">❓ 사용법</span></summary>
+      <ul>
+        <li>▶ 재생하고 박자에 맞춰 <kbd>←</kbd> 따 / <kbd>→</kbd> 빡 (폰은 아래 큰 버튼)을 누르면 기록돼요.</li>
+        <li>🎬 이벤트는 타임라인에서 끌어서 옮기고, 아래 동그라미의 ×로 지워요.</li>
+        <li><kbd>Space</kbd> 재생/정지 · <kbd>Backspace</kbd> 되돌리기 · <kbd>V</kbd> 영상 이벤트 · <kbd>B</kbd> 탭 BPM</li>
+      </ul>
+    </details>
+
+    <div class="tTrans" role="group" aria-label="재생">
+      <button class="btn small" id="tHome" title="처음으로" aria-label="처음으로">⏮</button>
+      <button class="btn small" id="tBack5" aria-label="5초 뒤로">−5s</button>
+      <button class="btn primary" id="tPlay">▶ 재생</button>
+      <button class="btn small" id="tFwd5" aria-label="5초 앞으로">+5s</button>
       <input type="range" id="tSeek" min="0" max="1000" value="0" step="1" aria-label="재생 위치">
       <span id="tTime">0:00.000 / 0:00</span>
+      <select id="tRate" title="재생 속도" aria-label="재생 속도"><option value="1">1.0×</option><option value="0.75">0.75×</option><option value="0.5">0.5×</option></select>
     </div>
-    <div class="tRow">
-      <button class="btn small on tNorm" id="tRec"><span class="recDot"></span>기록</button>
-      <label class="muted" style="font-size:14px">속도
-        <select id="tRate"><option value="1">1.0×</option><option value="0.75">0.75×</option><option value="0.5">0.5×</option></select>
-      </label>
-      <button class="btn small tNorm" id="tInSnd">입력음 끔</button>
-      <button class="btn small tNorm" id="tPrev">노트 미리듣기 끔</button>
-      <span class="muted tNorm" style="font-size:13px">보정 <b id="tOff">0</b>ms 적용 · 노트 <b id="tCount">0</b>개</span>
-    </div>
-    <div class="tRow gridRow tGridRow">
-      <label>BPM <input type="number" id="gBpm" min="0" max="999" step="0.01" placeholder="없음"></label>
-      <label>그리드 <select id="gDiv">
-        <option value="1">1박</option><option value="2">1/2박</option><option value="3">1/3박</option>
-        <option value="4">1/4박</option><option value="6">1/6박</option><option value="8">1/8박</option></select></label>
-      <label>스윙 <input type="number" id="gSwing" min="50" max="80" step="1">%</label>
-      <label>첫 박 <input type="number" id="gPhase" step="1">ms</label>
-      <button class="btn small" id="gFind">첫 박 자동 찾기</button>
-      <button class="btn small" id="gTap" title="박자에 맞춰 누르기 (키보드 B). 재생 중에 누르면 첫 박도 같이 맞춤">탭 BPM</button>
-      <button class="btn small" id="gSnap">입력 자동 맞춤 끔</button>
-      <button class="btn small primary tNorm" id="gQuant">전체 박자 맞추기</button>
-    </div>
-    <div class="muted tGridRow" id="gInfo" style="font-size:12px"></div>
-    <div class="tRow tNorm" id="tEvRow">
-      <span class="muted" style="font-size:13px">이벤트</span>
-      <button class="btn small" id="tAddVid" title="재생 위치에 폭발 영상 이벤트 (키보드 V)">🎬 폭발 영상 넣기</button>
-      <span id="tEvList"></span>
-      <video id="tVid" muted playsinline preload="none" aria-label="영상 이벤트 미리보기"></video>
-      <button class="btn small primary" id="tTest">이 채보로 플레이 ▶</button>
-    </div>
-    <canvas class="tNorm" id="tCanvas" aria-label="노트 타임라인"></canvas>
-    <div class="tPads tNorm">
-      <button class="L" data-key="L">← 따</button>
-      <button class="R" data-key="R">빡 →</button>
-    </div>
-    <div class="tRow tNorm">
-      <button class="btn small" id="tUndo">되돌리기</button>
-      <button class="btn small" id="tClear">전체 삭제</button>
-      <button class="btn small" id="tCopy">복사</button>
-      <button class="btn small" id="tImport">붙여넣은 값 불러오기</button>
-      <button class="btn small" id="tBuiltin" hidden>기본 채보 불러오기</button>
-      <span class="muted kbdHint" style="font-size:13px">키보드: ←/→ 입력 · V 영상 이벤트 · B 탭 BPM · Space 재생/정지 · Backspace 되돌리기 · 타임라인의 🎬 이벤트는 끌어서 옮김</span>
-    </div>
-    <textarea class="tNorm" id="tOut" spellcheck="false" aria-label="기록 데이터"></textarea>
   </section>
-
   <!-- 설정 -->
   <div id="settings" hidden>
     <div class="card" role="dialog" aria-label="설정">
@@ -645,7 +712,7 @@
 const $ = id => document.getElementById(id);
 
 // 사이트 버전 (tools/bump_version.py가 커밋마다 채움): 채보·가사를 받을 때 ?v= 로 붙여 옛날 캐시를 안 씀
-const ZALZA_VER = '2026.11.29-22';
+const ZALZA_VER = '2026.11.29-23';
 const withVer = u => ZALZA_VER ? u + (u.includes("?") ? "&" : "?") + "v=" + ZALZA_VER : u;
 // ================= 저장 =================
 const store = {
@@ -1087,7 +1154,7 @@ function gSave() { if (T.song) store.set("zalza.grid." + T.song.id, T.grid); }
 function gRender() {
   const G = T.grid;
   $("gBpm").value = G.bpm || ""; $("gDiv").value = G.div; $("gSwing").value = G.swing; $("gPhase").value = G.phase;
-  $("gSnap").textContent = G.snap ? "입력 자동 맞춤 켬" : "입력 자동 맞춤 끔"; $("gSnap").classList.toggle("on", G.snap);
+  $("gSnap").classList.toggle("on", G.snap);
   const g = gridGeo();
   $("gInfo").textContent = g
     ? `1박 ${g.beat.toFixed(1)}ms · 그리드 한 칸 ${g.cell.toFixed(1)}ms${g.sw !== 0.5 ? ` · 스윙 ${Math.round(g.sw * 100)}%` : " · 정박"}`
@@ -1141,7 +1208,7 @@ async function tLoad(song, buffer) {
     T.buffer = buffer || await loadBuffer(song.src);
     $("tStatus").textContent = `${fmtShort(T.buffer.duration)} 로드됨`;
   } catch (e) {
-    $("tStatus").textContent = "불러오지 못했어요. '파일 열기'로 음악을 선택하세요.";
+    $("tStatus").textContent = "불러오지 못했어요. '📂 음악 파일 열기'로 음악을 고르세요.";
   }
   if (song.fanclub) { T.notes = []; T.ev = []; T.undo = []; if (window.FC) await FC.ed.open(); tUpdateUI(); return; }
   T.grid = Object.assign({ bpm: 0, div: 2, swing: 50, phase: 0, snap: false }, song.grid || {}, store.get("zalza.grid." + song.id, {}));
@@ -1202,8 +1269,8 @@ function tSeekTo(sec) {
 function tUpdateUI() {
   $("tPlay").textContent = T.playing ? "⏸ 정지" : "▶ 재생";
   $("tRec").classList.toggle("on", T.rec);
-  $("tInSnd").textContent = T.inSnd ? "입력음 켬" : "입력음 끔"; $("tInSnd").classList.toggle("on", T.inSnd);
-  $("tPrev").textContent = T.preview ? "노트 미리듣기 켬" : "노트 미리듣기 끔"; $("tPrev").classList.toggle("on", T.preview);
+  $("tInSnd").classList.toggle("on", T.inSnd);
+  $("tPrev").classList.toggle("on", T.preview);
   $("tCount").textContent = T.notes.length;
 }
 function tSave() {
@@ -1381,6 +1448,15 @@ $("tFile").addEventListener("change", async e => {
   e.target.value = "";
 });
 bindPads($("scr-timing"), (k, e) => tInput(k, e));
+// 접는 칸(박자·저장·사용법 …): 열고 닫은 상태를 기억 (gen.js·fanclub.js가 넣는 칸도 id 있는 .tFold면 같이)
+function tFoldInit(root) {
+  root.querySelectorAll("details.tFold[id]").forEach(d => {
+    if (d.dataset.fold) return; d.dataset.fold = 1;
+    const v = store.get("zalza.fold." + d.id, null); if (v != null) d.open = !!v;
+    d.addEventListener("toggle", () => { store.set("zalza.fold." + d.id, d.open ? 1 : 0); if (d.open) dispatchEvent(new Event("resize")); });
+  });
+}
+tFoldInit($("scr-timing"));
 
 // 타임라인
 function resizeCanvases() {
@@ -1968,7 +2044,7 @@ $("calFirstClose").addEventListener("click", () => ($("calFirst").hidden = true)
 requestAnimationFrame(frame);
 </script>
 <!-- 팬클럽 (베타): 개구리 모델(팔꿈치 관절) + 게임 -->
-<script src="fanclub/frog.js?v=2026.11.29-22"></script>
-<script src="fanclub/fanclub.js?v=2026.11.29-22"></script>
+<script src="fanclub/frog.js?v=2026.11.29-23"></script>
+<script src="fanclub/fanclub.js?v=2026.11.29-23"></script>
 <!-- 채보 제작기: 범용 게임 채보 (이벤트 1~9 · 텍스트) -->
-<script src="gen.js?v=2026.11.29-22"></script>
+<script src="gen.js?v=2026.11.29-23"></script>

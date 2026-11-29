@@ -23,62 +23,81 @@
   // ---------- 화면 ----------
   const css = document.createElement('style');
   css.textContent = `
-  #genEd { display: none; flex-direction: column; gap: 8px; }
-  #scr-timing.gen #genEd { display: flex; }
-  #genEd .tRow { gap: 6px; }
+  #genEd { display: none; }
+  #scr-timing.gen #genEd { display: contents; }
   #genCv { width: 100%; height: 130px; display: block; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; touch-action: none; cursor: crosshair; }
-  #genNames { display: flex; flex-wrap: wrap; gap: 4px 8px; font-size: 13px; }
+  #genNames { display: flex; flex-wrap: wrap; gap: 6px 10px; font-size: 13px; }
   #genNames label { display: inline-flex; align-items: center; gap: 3px; }
-  #genNames b { display: inline-grid; place-items: center; min-width: 22px; height: 22px; padding: 0 5px; border-radius: 6px; color: #fff; font-size: 12px; cursor: pointer; user-select: none; }
+  #genNames b { display: inline-grid; place-items: center; min-width: 26px; height: 26px; padding: 0 5px; border-radius: 6px; color: #fff; font-size: 12px; cursor: pointer; user-select: none; }
   #genNames label.off b { background: #d6d3d1 !important; color: #78716c; text-decoration: line-through; }
   #genNames label.off input { display: none; }
   #genNames input { width: 92px; padding: 4px 6px; border-radius: 8px; border: 1px solid var(--line); background: var(--panel); }
-  #genTxt { flex: 1; min-width: 160px; padding: 6px 8px; border-radius: 9px; border: 1px solid var(--line); background: var(--panel); }
+  #genTxt { flex: 1; min-width: 160px; min-height: 34px; padding: 6px 8px; border-radius: 9px; border: 1px solid var(--line); background: var(--panel); }
   #genMemo, #genOut { width: 100%; font: 12px ui-monospace, Consolas, monospace; border-radius: 10px; border: 1px solid var(--line); padding: 8px; resize: vertical; user-select: text; -webkit-user-select: text; }
   #genMemo { height: 54px; font: 13px system-ui; }
   #genOut { height: 130px; }
   #genPads { display: none; gap: 5px; }
   body.touch #genPads { display: flex; }
-  #genPads button { flex: 1; height: 50px; border-radius: 10px; border: none; color: #fff; font-size: 17px; font-weight: 800; touch-action: none; }
+  #genPads { flex-wrap: wrap; }
+  #genPads button { flex: 1 0 9%; height: 54px; border-radius: 10px; border: none; color: #fff; font-size: 17px; font-weight: 800; touch-action: none; }
   #genPads button.down { filter: brightness(1.2); transform: scale(.96); }
   #genSelInfo { font-size: 13px; font-variant-numeric: tabular-nums; }
   #genPads button.off { opacity: .35; }
+  body.touch #genNames b { min-width: 34px; height: 34px; font-size: 14px; }
+  body.touch #genNames input, body.touch #genTxt { min-height: 40px; font-size: 16px; }
   @container (max-height: 420px) { #genPads button { height: 42px; } }`;
   document.head.appendChild(css);
 
   const el = document.createElement('div'); el.id = 'genEd';
   el.innerHTML = `
-    <div class="tRow">
-      <button class="btn small" id="genLen">길게 누르면 길이 기록 켬</button>
-      <button class="btn small" id="genPrev">이벤트 소리 켬</button>
-      <button class="btn small" id="genMetro">메트로놈 끔</button>
-      <span class="muted" style="font-size:13px">보기</span>
-      <button class="btn small" id="genZoomIn" title="확대">＋</button><button class="btn small" id="genZoomOut" title="축소">－</button>
-      <span class="muted" id="genCount" style="font-size:13px"></span>
+    <div class="tCard">
+      <div class="tRow">
+        <span class="tLab">✏️ 타임라인</span>
+        <button class="btn small tog" id="genLen" title="길게 누르면 길이 있는 이벤트로 기록">길이 기록</button>
+        <button class="btn small tog" id="genPrev" title="재생 중 이벤트 자리에서 소리 내기">이벤트 소리</button>
+        <button class="btn small tog" id="genMetro" title="박마다 똑딱 (BPM이 있을 때)">메트로놈</button>
+        <span class="tField"><span>보기</span><button class="btn small" id="genZoomOut" title="축소" aria-label="축소">－</button><button class="btn small" id="genZoomIn" title="확대" aria-label="확대">＋</button></span>
+        <span class="muted tStat" id="genCount"></span>
+      </div>
+      <div id="genNames"></div>
+      <canvas id="genCv" aria-label="범용 채보 타임라인"></canvas>
+      <div id="genPads"></div>
+      <div class="tRow genSel">
+        <span id="genSelInfo" class="muted">선택 없음</span>
+        <input id="genTxt" placeholder="텍스트 이벤트 내용 (T: 재생 위치에 새로)" aria-label="텍스트 이벤트 내용">
+        <button class="btn small" id="genAddT">텍스트 넣기</button>
+        <button class="btn small danger" id="genDel">선택 삭제</button>
+      </div>
+      <div class="tRow">
+        <button class="btn small" id="genUndo">↶ 되돌리기</button>
+        <button class="btn small" id="genRedo">↷ 다시 하기</button>
+        <button class="btn small primary" id="genQuant">전체 박자 맞추기</button>
+        <button class="btn small danger tEnd" id="genClear">전체 삭제</button>
+      </div>
     </div>
-    <div id="genNames"></div>
-    <canvas id="genCv" aria-label="범용 채보 타임라인"></canvas>
-    <div id="genPads"></div>
-    <div class="tRow">
-      <span id="genSelInfo" class="muted">선택 없음</span>
-      <input id="genTxt" placeholder="텍스트 이벤트 내용 (T를 누르면 재생 위치에 새로 만들어짐)" aria-label="텍스트 이벤트 내용">
-      <button class="btn small" id="genAddT">텍스트 넣기 (T)</button>
-      <button class="btn small" id="genDel">선택 삭제</button>
-    </div>
-    <div class="tRow">
-      <button class="btn small" id="genUndo">되돌리기</button>
-      <button class="btn small" id="genRedo">다시 하기</button>
-      <button class="btn small primary" id="genQuant">전체 박자 맞추기</button>
-      <button class="btn small" id="genClear">전체 삭제</button>
-      <label class="muted" style="font-size:14px">내보내기 <select id="genFmt"><option value="json">JSON</option><option value="table">표</option></select></label>
-      <button class="btn small" id="genCopy">복사</button>
-      <button class="btn small" id="genImport">붙여넣은 JSON 불러오기</button>
-      <button class="btn small" id="genSave">파일로 저장</button>
-    </div>
-    <div class="muted kbdHint" style="font-size:13px">재생 중 <kbd>1</kbd>~<kbd>9</kbd> 이벤트 기록(길게 누르면 길이) · <kbd>T</kbd> 텍스트 · <kbd>B</kbd> 탭 BPM(재생 중이면 첫 박도) · 타임라인 빈 칸 누르기 = 넣기, 끌기 = 앞뒤 이동 · 이벤트 끌기 = 옮기기(위아래로 줄 바꾸기), 오른쪽 ▸ 끌기 = 길이 · 우클릭/<kbd>Delete</kbd> = 삭제 · <kbd>Alt</kbd> 누르고 끌면 박자에 안 붙음 · <kbd>←</kbd>/<kbd>→</kbd> 이동 · <kbd>Space</kbd> 재생/정지 · <kbd>Ctrl+Z</kbd>/<kbd>Ctrl+Y</kbd></div>
-    <textarea id="genMemo" spellcheck="false" placeholder="채보 메모: 이 게임·이벤트 설명을 적어 두면 내보내기에 같이 들어가요"></textarea>
-    <textarea id="genOut" spellcheck="false" aria-label="범용 채보 데이터"></textarea>`;
-  $('gInfo').after(el);   // 박자 줄(BPM·그리드·스윙·첫 박) 아래
+    <details class="tCard tFold" id="genDataFold">
+      <summary><span class="tLab">📋 메모 · 내보내기</span><span class="muted tSum">이벤트 설명, JSON·표로 복사·저장</span></summary>
+      <textarea id="genMemo" spellcheck="false" placeholder="채보 메모: 이 게임·이벤트 설명을 적어 두면 내보내기에 같이 들어가요"></textarea>
+      <div class="tRow">
+        <label class="tField"><span>형식</span><select id="genFmt"><option value="json">JSON</option><option value="table">표</option></select></label>
+        <button class="btn small" id="genCopy">복사</button>
+        <button class="btn small" id="genImport">붙여넣은 JSON 불러오기</button>
+        <button class="btn small primary" id="genSave">파일로 저장</button>
+      </div>
+      <textarea id="genOut" spellcheck="false" aria-label="범용 채보 데이터"></textarea>
+    </details>
+    <details class="tCard tFold tHelp" id="genHelpFold">
+      <summary><span class="tLab">❓ 사용법</span></summary>
+      <ul>
+        <li>위 색 번호를 누르면 그 줄을 켜고 꺼요. 옆 칸에 이벤트 이름을 적어 두세요.</li>
+        <li>재생 중 <kbd>1</kbd>~<kbd>9</kbd>(폰은 색 버튼)로 기록, 길게 누르면 길이 · <kbd>T</kbd> 텍스트 · <kbd>B</kbd> 탭 BPM</li>
+        <li>타임라인 빈 칸 누르기 = 넣기, 빈 곳 끌기 = 앞뒤 이동 · 이벤트 끌기 = 옮기기(위아래로 줄 바꾸기), 오른쪽 ▸ 끌기 = 길이</li>
+        <li>이벤트를 눌러 고른 뒤 '선택 삭제'(<kbd>Delete</kbd>, 우클릭) · <kbd>Alt</kbd> 누르고 끌면 박자에 안 붙음</li>
+        <li><kbd>←</kbd>/<kbd>→</kbd> 이동 · <kbd>Space</kbd> 재생/정지 · <kbd>Ctrl+Z</kbd>/<kbd>Ctrl+Y</kbd></li>
+      </ul>
+    </details>`;
+  $('tEdSlot').append(el);
+  if (typeof tFoldInit === 'function') tFoldInit(el);
 
   // 줄 켜기/끄기: 색 번호(텍스트)를 누르면 그 줄을 타임라인에서 숨김/보임 (꺼진 줄 이벤트도 데이터엔 그대로, 꺼진 줄 키를 누르면 다시 켜짐)
   const names = $('genNames');
@@ -186,10 +205,7 @@
     fillNames(); onUi(); ui(); out(); resize();
   }
   function ui() {
-    const t = (id, on, a, b) => { $(id).textContent = on ? a : b; $(id).classList.toggle('on', on); };
-    t('genLen', D.lenRec, '길게 누르면 길이 기록 켬', '길게 누르면 길이 기록 끔');
-    t('genPrev', D.preview, '이벤트 소리 켬', '이벤트 소리 끔');
-    t('genMetro', D.metro, '메트로놈 켬', '메트로놈 끔');
+    $('genLen').classList.toggle('on', D.lenRec); $('genPrev').classList.toggle('on', D.preview); $('genMetro').classList.toggle('on', D.metro);
     $('genFmt').value = D.fmt;
   }
 
