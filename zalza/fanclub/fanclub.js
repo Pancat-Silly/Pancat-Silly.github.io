@@ -243,7 +243,7 @@
   function reset() {
     stop();
     F.cnt = { p: 0, g: 0, o: 0, m: 0 }; F.combo = F.maxCombo = F.pts = 0; F.held = false; F.keys.clear();
-    F.me = { clapAt: -9, jumpAt: -9, crouch: 0, flash: -9, flashCol: '' }; F.pops = []; F.stars = []; F.sched = 0;
+    F.me = { clapAt: -9, jumpAt: -9, crouch: 0, flash: -9, flashCol: '' }; F.lookB = null; F.pend = false; F.pops = []; F.stars = []; F.sched = 0;
     F.lyIdx = F.bgIdx = -2; $('fcLyCur').textContent = ''; $('fcLyBg').textContent = ''; $('fcRes').hidden = true; hud();
   }
   function start() {
@@ -304,6 +304,12 @@
     F.pops.push({ t0: performance.now(), txt: jd.name, col: jd.color, ms: jd === MISS ? null : dms });
     hud();
   }
+  // 채보에 없는 박수·점프: 노트 없이 MISS 하나 + 주변 개구리들이 4박 동안 나를 쳐다봄 (F.lookB = 그때 박)
+  function stray(p) {
+    F.cnt.m++; F.combo = 0; F.me.flash = pos(); F.me.flashCol = 'miss'; boo(ctx.currentTime);
+    F.pops.push({ t0: performance.now(), txt: MISS.name, col: MISS.color, ms: null });
+    F.lookB = beatOf(p); hud();
+  }
   const acc = () => { const n = F.cnt.p + F.cnt.g + F.cnt.o + F.cnt.m; return n ? F.pts / n : 100; };
   function hud() { $('fcAcc').textContent = acc().toFixed(2) + '%'; $('fcCombo').textContent = F.combo >= 4 ? F.combo + ' COMBO' : ''; }
   function nextJ(p) { return F.notes.find(n => n.k === 'J' && !n.j && n.t - p > -WIN / 1000 && n.t - p < BEAT * 3); }
@@ -314,22 +320,28 @@
     const w = WIN / 1000;
     let best = null;
     for (const n of F.notes) { if (n.t - p > w) break; if (n.j || n.k !== 'C' || p - n.t > w) continue; if (!best || Math.abs(n.t - p) < Math.abs(best.t - p)) best = n; }
-    // 점프 준비(다음이 점프)면 웅크리기만, 아니면 박수
-    if (!best && nextJ(p)) return;
+    // 박수 노트가 없고 곧 점프면 차징일 수 있으니 떼는 순간에 판단 (F.pend), 아니면 박수 — 노트가 없으면 채보에 없는 박수 = MISS
+    F.pend = false; F.pressMiss = false;
+    if (!best && nextJ(p)) { F.pend = true; return; }
     F.me.clapAt = p; clapSnd(ctx.currentTime, 0.75);
     if (best) { const dms = (p - best.t) * 1000; judge(best, JUDGE.find(j => Math.abs(dms) <= j.win), dms); }
+    else { stray(p); F.pressMiss = true; }   // 누른 박수가 이미 MISS면, 이어서 뛰어도 MISS를 또 세지 않음 (쳐다보기만)
   }
   function up(e) {
     if (!F.held) return;
     F.held = false; if (!F.src) return;
     const p = pressPos(e), dur = p - F.heldAt, w = WIN / 1000;
-    if (dur < BEAT * CHARGE) return;                         // 차징 전에 뗌: 그냥 박수였던 것
+    const pend = F.pend; F.pend = false;
+    if (dur < BEAT * CHARGE) {                               // 차징 전에 뗌: 박수였던 것
+      if (pend) { F.me.clapAt = p; clapSnd(ctx.currentTime, 0.75); stray(p); }   // 차징인 줄 알고 미뤄 둔 박수 → 노트 없는 박수 = MISS
+      return;
+    }
     const n = F.notes.find(q => q.k === 'J' && !q.j && Math.abs(q.t - p) <= w);
     F.me.jumpAt = p;
     if (n) { const dms = (p - n.t) * 1000; cheerSnd(ctx.currentTime, 0.18); judge(n, JUDGE.find(j => Math.abs(dms) <= j.win), dms); return; }
-    // 너무 일찍 뗌: 혼자 점프 + 미스 (점프가 없는 곳에서 뛰는 건 괜찮음)
+    // 채보에 없는 점프: 곧 점프 노트가 있으면(너무 일찍 뗌) 그 노트를 MISS, 아니면 노트 없는 MISS. 둘 다 주변이 쳐다봄
     const early = F.notes.find(q => q.k === 'J' && !q.j && q.t - p > w && q.t - p < BEAT * 2.5);
-    if (early) judge(early, MISS);
+    if (early) { judge(early, MISS); F.lookB = beatOf(p); } else if (F.pressMiss) F.lookB = beatOf(p); else stray(p);
   }
   // 화면 누르기 (버튼·카드 제외)
   const stageEl = $('fcStage');
@@ -514,11 +526,19 @@
       if (ca >= 0 && ca < 0.17 && F.me.clapAt >= F.me.jumpAt && (!g || g.k !== 'C' || dj < 1.0) && !ch) { const s = ca < 0.07 ? 1 : 1 - (ca - 0.07) / 0.1; arm = mixP(POSE.ready, POSE.clapShut, s); }
     }
     const sx = shake ? Math.sin(t * 2 * Math.PI * 11) * 0.05 * shake : 0;
-    return { y: y - crouch * 0.18 - bob, crouch, arm, head: Math.sin(bp * Math.PI) * 4 + head, sx, rz: sx * 70 };
+    // 쳐다보기: 내가 채보에 없는 박수·점프를 하면 4박 동안 나를 향해 돌아봄 (개구리마다 조금씩 늦게, 박수·점프 동작은 그대로)
+    let look = 0;
+    if (!isMe && F.lookB != null) {
+      const lb = bp - F.lookB - (((f.seed * 7.3) % 1 + 1) % 1) * 0.25;
+      look = lb < 0 ? 0 : lb < 0.35 ? ease(lb / 0.35) : lb < 4 ? 1 : lb < 4.5 ? 1 - ease((lb - 4) / 0.5) : 0;
+    }
+    return { y: y - crouch * 0.18 - bob, crouch, arm, head: Math.sin(bp * Math.PI) * 4 + head, sx, rz: sx * 70, look };
   }
   function skinFrog(fi, f, P) {
     const m = GL.m, pi = m.parts, ix = m.ix, k = 1.95 / 30;   // 개구리 키 약 1.95
-    let base = M.T(M.id(), f.x + (P.sx || 0), P.y, f.z); base = M.RY(base, Math.PI); base = M.S(base, k, k, k);
+    let yaw = Math.PI;   // 무대(-z)를 봄
+    if (P.look) { const me = CROWD[ME], to = Math.atan2(me.x - f.x, me.z - f.z), d = ((to - Math.PI) % (2 * Math.PI) + 3 * Math.PI) % (2 * Math.PI) - Math.PI; yaw += d * P.look; }
+    let base = M.T(M.id(), f.x + (P.sx || 0), P.y, f.z); base = M.RY(base, yaw); base = M.S(base, k, k, k);
     const at = (mm, p) => M.T(mm, p[0], p[1], p[2]);
     const pose = {};
     let body = at(base, pi[ix.body].p); body = M.RX(body, P.crouch * 22 * D); if (P.rz) body = M.RZ(body, P.rz * D);   // 차징 떨림

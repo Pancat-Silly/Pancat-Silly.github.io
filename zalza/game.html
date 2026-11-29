@@ -564,7 +564,7 @@
 const $ = id => document.getElementById(id);
 
 // 사이트 버전 (tools/bump_version.py가 커밋마다 채움): 채보·가사를 받을 때 ?v= 로 붙여 옛날 캐시를 안 씀
-const ZALZA_VER = '2026.11.29-6';
+const ZALZA_VER = '2026.11.29-7';
 const withVer = u => ZALZA_VER ? u + (u.includes("?") ? "&" : "?") + "v=" + ZALZA_VER : u;
 // ================= 저장 =================
 const store = {
@@ -735,9 +735,9 @@ $("btnRotate").addEventListener("click", () => {
 // 사이트 데스크톱 창 안: 다른 게임처럼 "게임 끄고 바탕화면으로"(창 닫기, 전체화면도 풀림). 단독 실행에서는 안 보임
 if (inSite) document.body.classList.add("insite");
 $("btnDesk").addEventListener("click", () => { zStopMusic(); if (window.FC) FC.onGo("menu", "fanclub"); try { parent.postMessage({ site: 1, t: "close" }, "*"); } catch (e) { } });
-// 모바일 기본은 가로 전체화면: 데스크톱이 창을 열 때 이미 가로 전체화면으로 바꿈(앱 land: true) → 켜진 상태로 시작.
-// 가로 고정이 안 되는 기기는 landCheck가 CSS로 돌림
-if (inSite && isTouch) { landOn = true; $("btnRotate").classList.add("on"); $("landHint").hidden = true; landCheck(); }
+// 모바일 화면은 랜덤블록처럼: 창은 꽉 찬 화면으로 열리고(앱 game: true), 처음 터치하면 브라우저 전체화면({t:'fs'}),
+// 방향은 폰 회전을 그대로 따름(가로 고정 안 함). 가로로 하고 싶으면 ⟳ 버튼(가로 전체화면 + 가로 고정)
+if (inSite && isTouch) addEventListener("touchend", () => { try { parent.postMessage({ site: 1, t: "fs", lock: false }, "*"); } catch (e) { } }, { once: true, capture: true });
 // 고정 무대(.stage, 960×540)를 들어 있는 칸에 맞게 비율 그대로 확대·축소
 function fitStages() {
   document.querySelectorAll(".stage").forEach(st => {
@@ -1264,10 +1264,10 @@ function playSfx(i, rate = 1) {
 }
 
 // 판정 범위 (ms, ±)
-const JUDGE = [
-  { name: "PERFECT", win: 30, pts: 100, color: "#67e8f9", key: "p" },
-  { name: "GREAT", win: 70, pts: 70, color: "#86efac", key: "g" },
-  { name: "GOOD", win: 110, pts: 40, color: "#fdba74", key: "o" },
+const JUDGE = [   // 판정 범위(ms, ±): 사용자 요청으로 PERFECT 30→50, 나머지도 +20 (GREAT 90, GOOD 130)
+  { name: "PERFECT", win: 50, pts: 100, color: "#67e8f9", key: "p" },
+  { name: "GREAT", win: 90, pts: 70, color: "#86efac", key: "g" },
+  { name: "GOOD", win: 130, pts: 40, color: "#fdba74", key: "o" },
 ];
 const MISS = { name: "MISS", color: "#f87171", key: "m" };
 const WIN = JUDGE[JUDGE.length - 1].win;
@@ -1663,5 +1663,5 @@ $("calFirstClose").addEventListener("click", () => ($("calFirst").hidden = true)
 requestAnimationFrame(frame);
 </script>
 <!-- 팬클럽 (베타): 개구리 모델(팔꿈치 관절) + 게임 -->
-<script src="fanclub/frog.js?v=2026.11.29-6"></script>
-<script src="fanclub/fanclub.js?v=2026.11.29-6"></script>
+<script src="fanclub/frog.js?v=2026.11.29-7"></script>
+<script src="fanclub/fanclub.js?v=2026.11.29-7"></script>
