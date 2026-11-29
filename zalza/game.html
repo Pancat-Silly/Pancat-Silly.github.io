@@ -85,25 +85,22 @@
   @keyframes selBg { to { background-position: 56px 56px; } }
   #scr-select .stageBox { top: 52px; }
   body.sel .topbar .title { color: #fff; text-shadow: 0 2px 0 #0004; }
-  #selRows { position: absolute; left: 0; right: 0; top: 0; bottom: 88px; display: flex; flex-direction: column; justify-content: center; gap: 26px; padding: 0 40px; overflow-x: auto; }
-  .selRow { display: flex; align-items: center; gap: 34px; }
-  .selCat { flex: none; width: 112px; display: flex; flex-direction: column; align-items: center; gap: 4px; }
-  .selCat i { width: 96px; height: 96px; border-radius: 50%; display: grid; place-items: center; font-style: normal; font-size: 46px;
-    border: 6px solid #1d1b22; box-shadow: inset 0 -8px 0 #0002, 0 4px 0 #0003; }
-  .selCat small { font-size: 14px; font-weight: 900; color: #fff; text-shadow: 0 2px 0 #0005; letter-spacing: .05em; }
-  .selRow .grid { display: flex; gap: 34px; padding: 12px 0; }
-  .gameCard { position: relative; flex: none; width: 128px; height: 128px; padding: 0; border: 6px solid #1d1b22; border-radius: 22px;
+  /* 게임은 위에서 아래로 한 줄(5칸)씩, 넘치면 오른쪽 줄로 이어짐. 아직 없는 게임 자리는 빈 네모(.slotEmpty) */
+  #selRows { position: absolute; left: 0; right: 0; top: 0; bottom: 88px; display: flex; align-items: center; padding: 0 60px; overflow-x: auto; }
+  #selGrid { display: grid; grid-auto-flow: column; grid-template-rows: repeat(5, 72px); grid-auto-columns: 72px; gap: 12px 40px; padding: 10px; }
+  .slotEmpty { border: 5px dashed rgba(29,27,34,.35); border-radius: 16px; background: rgba(255,255,255,.18); }
+  .gameCard { position: relative; flex: none; width: 72px; height: 72px; padding: 0; border: 5px solid #1d1b22; border-radius: 16px;
     background: #fff; box-shadow: 0 5px 0 #0004; transition: transform .12s cubic-bezier(.2,.9,.3,1.4), box-shadow .12s; }
-  .gameCard .art { position: absolute; inset: 0; border-radius: 16px; overflow: hidden; }
+  .gameCard .art { position: absolute; inset: 0; border-radius: 11px; overflow: hidden; }
   .gameCard img, .gameCard canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; object-fit: contain; }
   .gameCard b, .gameCard span { display: none; }
-  .gameCard .rmx { position: absolute; left: -10px; right: -10px; top: 8px; transform: rotate(-14deg); text-align: center; font: italic 900 26px/1 var(--font);
-    color: #fff; text-shadow: 2px 2px 0 #1d1b22, -2px 2px 0 #1d1b22, 2px -2px 0 #1d1b22, -2px -2px 0 #1d1b22, 0 4px 0 #1d1b22; pointer-events: none; }
-  .gameCard .medal { position: absolute; left: -12px; top: -12px; width: 30px; height: 30px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #fff59a, #f5b800 60%, #c98a00);
+  .gameCard .rmx { position: absolute; left: -10px; right: -10px; top: 4px; transform: rotate(-14deg); text-align: center; font: italic 900 15px/1 var(--font);
+    color: #fff; text-shadow: 1.5px 1.5px 0 #1d1b22, -1.5px 1.5px 0 #1d1b22, 1.5px -1.5px 0 #1d1b22, -1.5px -1.5px 0 #1d1b22, 0 3px 0 #1d1b22; pointer-events: none; }
+  .gameCard .medal { position: absolute; left: -10px; top: -10px; width: 22px; height: 22px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #fff59a, #f5b800 60%, #c98a00);
     border: 3px solid #1d1b22; z-index: 2; pointer-events: none; }
-  .gameCard .medal::after { content: ""; position: absolute; left: 4px; top: 20px; width: 16px; height: 18px; background: linear-gradient(90deg, #e53935 50%, #b71c1c 50%);
+  .gameCard .medal::after { content: ""; position: absolute; left: 2px; top: 14px; width: 12px; height: 13px; background: linear-gradient(90deg, #e53935 50%, #b71c1c 50%);
     clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 70%, 0 100%); z-index: -1; }
-  .gameCard.sel { transform: scale(1.1); box-shadow: 0 0 0 6px #ff3da0, 0 0 0 10px #fff, 0 8px 0 10px #0003; z-index: 2; }
+  .gameCard.sel { transform: scale(1.1); box-shadow: 0 0 0 5px #ff3da0, 0 0 0 8px #fff, 0 6px 0 8px #0003; z-index: 2; }
   .gameCard:active { transform: scale(1.02); }
   #selBar { position: absolute; left: 0; right: 0; bottom: 0; height: 88px; background: #111; display: flex; align-items: center; gap: 18px; padding: 0 24px; }
   #selInfo { flex: 1; min-width: 0; height: 60px; border-radius: 30px; background: linear-gradient(#8a6d1e, #5c4710); border: 3px solid #b8932c; display: flex; align-items: center; gap: 14px; padding: 0 8px 0 6px; color: #fff; }
@@ -329,23 +326,15 @@
   <!-- 게임 선택 (리듬세상 Wii 식 줄 배치) -->
   <section class="screen" id="scr-select" hidden>
     <div class="stageBox"><div class="stage">
-      <div id="selRows">
-        <div class="selRow">
-          <div class="selCat"><i style="background:#7ed957">🌙</i><small>본편</small></div>
-          <div class="grid" id="selMain">
-            <button class="gameCard" data-song="zalza" data-sub="원곡">
-              <div class="art" style="background:#ffe4cf"><img src="img/dancer.gif" alt=""></div><b>잘자콘</b><span>원곡</span>
-            </button>
-            <button class="gameCard" data-song="zalza_remix" data-sub="리믹스">
-              <div class="art" style="background:linear-gradient(135deg,#ff6bd5,#7ab8ff 50%,#7dffb0)"><img src="img/dancer.gif" alt=""><div class="rmx">REMIX</div></div><b>잘자콘 Remix</b><span>리믹스</span>
-            </button>
-          </div>
-        </div>
-        <div class="selRow">
-          <div class="selCat"><i style="background:#ff8fc4">👏</i><small>번외</small></div>
-          <div class="grid" id="selExtra"></div>
-        </div>
-      </div>
+      <div id="selRows"><div id="selGrid">
+        <button class="gameCard" data-song="zalza" data-sub="원곡">
+          <div class="art" style="background:#ffe4cf"><img src="img/dancer.gif" alt=""></div><b>잘자콘</b><span>원곡</span>
+        </button>
+        <button class="gameCard" data-song="zalza_remix" data-sub="리믹스">
+          <div class="art" style="background:linear-gradient(135deg,#ff6bd5,#7ab8ff 50%,#7dffb0)"><img src="img/dancer.gif" alt=""><div class="rmx">REMIX</div></div><b>잘자콘 Remix</b><span>리믹스</span>
+        </button>
+        <div class="slotEmpty"></div><div class="slotEmpty"></div>
+      </div></div>
       <div id="selBar">
         <div id="selInfo"><div class="me">🎵</div><div style="min-width:0"><div id="selName"></div><div id="selSub"></div></div><div id="selMedals"></div></div>
         <button id="selGo" aria-label="시작">▶</button>
@@ -605,7 +594,7 @@
 const $ = id => document.getElementById(id);
 
 // 사이트 버전 (tools/bump_version.py가 커밋마다 채움): 채보·가사를 받을 때 ?v= 로 붙여 옛날 캐시를 안 씀
-const ZALZA_VER = '2026.11.29-12';
+const ZALZA_VER = '2026.11.29-13';
 const withVer = u => ZALZA_VER ? u + (u.includes("?") ? "&" : "?") + "v=" + ZALZA_VER : u;
 // ================= 저장 =================
 const store = {
@@ -1441,12 +1430,12 @@ function selInit() {
   selCards().forEach(c => { if (c._sel) return; c._sel = 1; c.addEventListener("pointerenter", e => { if (e.pointerType === "mouse") selPick(c); }); c.addEventListener("focus", () => selPick(c)); });
   selRefresh(); selPick(selCur || selCards()[0]);
 }
-function selMove(dx, dy) {
-  const rows = [...document.querySelectorAll("#scr-select .selRow .grid")].map(g => [...g.children]).filter(r => r.length);
-  let r = rows.findIndex(x => x.includes(selCur)), i = r < 0 ? 0 : rows[r].indexOf(selCur); if (r < 0) r = 0;
-  if (dy) { r = (r + dy + rows.length) % rows.length; i = Math.min(i, rows[r].length - 1); }
-  if (dx) i = Math.max(0, Math.min(rows[r].length - 1, i + dx));
-  selPick(rows[r][i]); rows[r][i].scrollIntoView({ block: "nearest", inline: "nearest" });
+function selMove(dx, dy) {   // 한 줄 5칸: 위아래 = ±1, 좌우 = ±5 (빈 칸은 건너뜀)
+  const cs = selCards(), n = cs.length; if (!n) return;
+  let i = Math.max(0, cs.indexOf(selCur));
+  if (dy) i = (i + dy + n) % n;
+  if (dx && i + dx * 5 >= 0 && i + dx * 5 < n) i += dx * 5;
+  selPick(cs[i]); cs[i].scrollIntoView({ block: "nearest", inline: "nearest" });
 }
 $("selGo").addEventListener("click", () => selCur && selCur.click());
 $("zExit").addEventListener("click", () => go("select"));
@@ -1724,5 +1713,5 @@ $("calFirstClose").addEventListener("click", () => ($("calFirst").hidden = true)
 requestAnimationFrame(frame);
 </script>
 <!-- 팬클럽 (베타): 개구리 모델(팔꿈치 관절) + 게임 -->
-<script src="fanclub/frog.js?v=2026.11.29-12"></script>
-<script src="fanclub/fanclub.js?v=2026.11.29-12"></script>
+<script src="fanclub/frog.js?v=2026.11.29-13"></script>
+<script src="fanclub/fanclub.js?v=2026.11.29-13"></script>
