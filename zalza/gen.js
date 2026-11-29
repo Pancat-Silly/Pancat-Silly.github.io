@@ -7,7 +7,8 @@
   const LANES = ['T', '1', '2', '3', '4', '5', '6', '7', '8', '9'];   // 맨 위 = 텍스트 줄
   const COL = { T: '#57534e', 1: '#ef4444', 2: '#f97316', 3: '#eab308', 4: '#22c55e', 5: '#14b8a6', 6: '#3b82f6', 7: '#6366f1', 8: '#a855f7', 9: '#ec4899' };
   const LEN_MIN = 200;   // 이만큼(ms) 넘게 누르고 있으면 길이 있는 이벤트
-  const D = { ev: [], names: {}, memo: '', sel: null, undo: [], redo: [], span: 8, lenRec: true, preview: true, metro: false,
+  const LH = 22;   // 줄 하나 높이(px). 보이는 줄 수만큼 타임라인 높이가 바뀜
+  const D = { on: {}, ev: [], names: {}, memo: '', sel: null, undo: [], redo: [], span: 8, lenRec: true, preview: true, metro: false,
     fmt: 'json', held: {}, schedAt: -1, schedKey: '' };
 
   // 곡 목록: 사이트에 있는 음악 + 음악 없이(무음) + '파일 열기'로 연 음악
@@ -25,10 +26,12 @@
   #genEd { display: none; flex-direction: column; gap: 8px; }
   #scr-timing.gen #genEd { display: flex; }
   #genEd .tRow { gap: 6px; }
-  #genCv { width: 100%; height: 250px; display: block; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; touch-action: none; cursor: crosshair; }
+  #genCv { width: 100%; height: 130px; display: block; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; touch-action: none; cursor: crosshair; }
   #genNames { display: flex; flex-wrap: wrap; gap: 4px 8px; font-size: 13px; }
   #genNames label { display: inline-flex; align-items: center; gap: 3px; }
-  #genNames b { display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 6px; color: #fff; font-size: 12px; }
+  #genNames b { display: inline-grid; place-items: center; min-width: 22px; height: 22px; padding: 0 5px; border-radius: 6px; color: #fff; font-size: 12px; cursor: pointer; user-select: none; }
+  #genNames label.off b { background: #d6d3d1 !important; color: #78716c; text-decoration: line-through; }
+  #genNames label.off input { display: none; }
   #genNames input { width: 92px; padding: 4px 6px; border-radius: 8px; border: 1px solid var(--line); background: var(--panel); }
   #genTxt { flex: 1; min-width: 160px; padding: 6px 8px; border-radius: 9px; border: 1px solid var(--line); background: var(--panel); }
   #genMemo, #genOut { width: 100%; font: 12px ui-monospace, Consolas, monospace; border-radius: 10px; border: 1px solid var(--line); padding: 8px; resize: vertical; user-select: text; -webkit-user-select: text; }
@@ -39,7 +42,8 @@
   #genPads button { flex: 1; height: 50px; border-radius: 10px; border: none; color: #fff; font-size: 17px; font-weight: 800; touch-action: none; }
   #genPads button.down { filter: brightness(1.2); transform: scale(.96); }
   #genSelInfo { font-size: 13px; font-variant-numeric: tabular-nums; }
-  @container (max-height: 420px) { #genCv { height: 200px; } #genPads button { height: 42px; } }`;
+  #genPads button.off { opacity: .35; }
+  @container (max-height: 420px) { #genPads button { height: 42px; } }`;
   document.head.appendChild(css);
 
   const el = document.createElement('div'); el.id = 'genEd';
@@ -76,11 +80,26 @@
     <textarea id="genOut" spellcheck="false" aria-label="범용 채보 데이터"></textarea>`;
   $('gInfo').after(el);   // 박자 줄(BPM·그리드·스윙·첫 박) 아래
 
+  // 줄 켜기/끄기: 색 번호(텍스트)를 누르면 그 줄을 타임라인에서 숨김/보임 (꺼진 줄 이벤트도 데이터엔 그대로, 꺼진 줄 키를 누르면 다시 켜짐)
   const names = $('genNames');
-  for (let i = 1; i <= 9; i++) {
-    const l = document.createElement('label');
-    l.innerHTML = `<b style="background:${COL[i]}">${i}</b><input data-lane="${i}" placeholder="이벤트 ${i}" maxlength="24">`;
+  const hd = document.createElement('span'); hd.className = 'muted'; hd.textContent = '줄 켜기/끄기 ·'; hd.title = '번호를 누르면 그 줄을 숨기거나 보여요'; names.appendChild(hd);
+  LANES.forEach(k => {
+    const l = document.createElement('label'); l.dataset.k = k;
+    l.innerHTML = k === 'T' ? `<b style="background:${COL.T}" title="텍스트 줄 켜기/끄기">텍스트</b>`
+      : `<b style="background:${COL[k]}" title="이벤트 ${k} 줄 켜기/끄기">${k}</b><input data-lane="${k}" placeholder="이벤트 ${k}" maxlength="24">`;
+    l.querySelector('b').addEventListener('click', e => { e.preventDefault(); setOn(k, !D.on[k]); });
     names.appendChild(l);
+  });
+  const VIS = () => LANES.filter(k => D.on[k]);
+  function setOn(k, on) {
+    if (!on && VIS().length <= 1) return toast('줄을 하나는 켜 두어야 해요');
+    if (on) D.on[k] = 1; else delete D.on[k];
+    if (!on && D.sel && D.sel.k === k) D.sel = null;
+    onUi(); save(); resize();
+  }
+  function onUi() {
+    names.querySelectorAll('label[data-k]').forEach(l => l.classList.toggle('off', !D.on[l.dataset.k]));
+    pads.querySelectorAll('button').forEach(b => b.classList.toggle('off', !D.on[b.dataset.k]));
   }
   names.addEventListener('input', e => { const k = e.target.dataset.lane; if (!k) return; D.names[k] = e.target.value.trim(); if (!D.names[k]) delete D.names[k]; out(); });
   const pads = $('genPads');
@@ -103,7 +122,7 @@
     if (k === 'T') return { t, k, txt: String(a[2] == null ? '' : a[2]), len: Math.max(0, Math.round(+a[3] || 0)) };
     return { t, k, len: Math.max(0, Math.round(+a[2] || 0)) };
   }
-  function save() { if (T.song && T.song.gen) store.set(key(), { ev: D.ev.map(evArr), names: D.names, memo: D.memo }); }
+  function save() { if (T.song && T.song.gen) store.set(key(), { ev: D.ev.map(evArr), names: D.names, memo: D.memo, on: VIS() }); }
   function data() {
     const d = { game: '범용', song: T.song ? T.song.title : '' };
     if (T.grid.bpm > 0) Object.assign(d, { bpm: T.grid.bpm, grid: '1/' + T.grid.div, swing: T.grid.swing, phaseMs: T.grid.phase });
@@ -149,7 +168,8 @@
     if (d.grid) T.grid.div = +String(d.grid).split('/').pop() || T.grid.div;
     if (d.swing) T.grid.swing = +d.swing;
     if (d.phaseMs != null) T.grid.phase = Math.round(+d.phaseMs);
-    gSave(); gRender(); fillNames(); out();
+    D.ev.forEach(e => (D.on[e.k] = 1));   // 불러온 이벤트가 있는 줄은 켬
+    gSave(); gRender(); fillNames(); onUi(); out(); resize();
   }
   function fillNames() {
     names.querySelectorAll('input').forEach(i => (i.value = D.names[i.dataset.lane] || ''));
@@ -159,7 +179,11 @@
     const s = store.get(key(), null) || {};
     D.ev = (s.ev || []).map(fromArr).filter(Boolean); sortEv();
     D.names = s.names || {}; D.memo = s.memo || ''; D.sel = null; D.undo = []; D.redo = []; D.held = {};
-    fillNames(); ui(); out(); resize();
+    // 켜진 줄: 저장된 것, 없으면 텍스트·1~4 + 이벤트나 이름이 있는 줄
+    D.on = {};
+    if (Array.isArray(s.on) && s.on.length) s.on.forEach(k => LANES.includes(k) && (D.on[k] = 1));
+    else { ['T', '1', '2', '3', '4'].forEach(k => (D.on[k] = 1)); D.ev.forEach(e => (D.on[e.k] = 1)); Object.keys(D.names).forEach(k => (D.on[k] = 1)); }
+    fillNames(); onUi(); ui(); out(); resize();
   }
   function ui() {
     const t = (id, on, a, b) => { $(id).textContent = on ? a : b; $(id).classList.toggle('on', on); };
@@ -174,6 +198,7 @@
   // 입력 순간 들리던 음악 위치 - 보정값 (ms). 멈춰 있으면 재생 위치
   const msAt = e => Math.round(T.playing ? (T.seek + (audibleCtxTime(evTime(e)) - settings.offset / 1000 - T.startAt) * T.rate) * 1000 : T.seek * 1000);
   function press(k, e) {
+    if (!D.on[k]) setOn(k, true);
     if (D.preview) beep(ctx.currentTime, k);
     let t = Math.max(0, msAt(e)); const raw = t; if (snapOn()) t = snapMs(t);
     if (D.ev.some(x => x.k === k && Math.abs(x.t - t) < 20)) return;
@@ -188,6 +213,7 @@
     h.ev.len = Math.max(0, end - h.ev.t); out();
   }
   function addText(e) {
+    if (!D.on.T) setOn('T', true);
     const t = Math.max(0, snapOn() ? snapMs(msAt(e)) : msAt(e));
     push(); const ev = { t, k: 'T', txt: '', len: 0 }; D.ev.push(ev); sortEv(); D.sel = ev; out();
     const inp = $('genTxt'); inp.value = ''; inp.focus({ preventScroll: true });
@@ -282,24 +308,24 @@
 
   // ---------- 타임라인 ----------
   const cv = $('genCv'), LW = 78, RULER = 16;
-  function resize() { const dpr = devicePixelRatio || 1; cv.width = Math.max(1, cv.clientWidth * dpr); cv.height = Math.max(1, cv.clientHeight * dpr); }
+  function resize() { cv.style.height = RULER + VIS().length * LH + 2 + 'px'; const dpr = devicePixelRatio || 1; cv.width = Math.max(1, cv.clientWidth * dpr); cv.height = Math.max(1, cv.clientHeight * dpr); }
   window.addEventListener('resize', () => { if (T.song && T.song.gen) resize(); });
   function geo() {
-    const w = cv.clientWidth, h = cv.clientHeight, lh = (h - RULER) / LANES.length;
+    const vis = VIS(), w = cv.clientWidth, h = cv.clientHeight, lh = (h - RULER) / vis.length;
     const px = (w - LW) / D.span, x0 = LW + (w - LW) * 0.25, pos = tPosAudible();
-    return { w, h, lh, px, x0, pos, X: s => x0 + (s - pos) * px, S: x => pos + (x - x0) / px, laneY: i => RULER + i * lh };
+    return { vis, w, h, lh, px, x0, pos, X: s => x0 + (s - pos) * px, S: x => pos + (x - x0) / px, laneY: i => RULER + i * lh };
   }
   function evBox(e, G) {
-    const i = LANES.indexOf(e.k), x = G.X(e.t / 1000), xe = e.len ? G.X((e.t + e.len) / 1000) : x;
+    const i = G.vis.indexOf(e.k), x = G.X(e.t / 1000), xe = e.len ? G.X((e.t + e.len) / 1000) : x;
     return { x, xe: Math.max(xe, x + 5), y: G.laneY(i) + 2, h: G.lh - 4 };
   }
   function draw() {
-    if (cv.width !== Math.round(cv.clientWidth * (devicePixelRatio || 1))) resize();
+    if (cv.width !== Math.round(cv.clientWidth * (devicePixelRatio || 1)) || cv.height !== Math.round(cv.clientHeight * (devicePixelRatio || 1))) resize();
     const g = cv.getContext('2d'), dpr = devicePixelRatio || 1, G = geo();
     g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, G.w, G.h);
     const s0 = G.S(LW), s1 = G.S(G.w);
     // 줄 배경
-    LANES.forEach((k, i) => {
+    G.vis.forEach((k, i) => {
       g.fillStyle = i % 2 ? 'rgba(0,0,0,.025)' : 'rgba(0,0,0,0)'; g.fillRect(LW, G.laneY(i), G.w - LW, G.lh);
     });
     // 박자 그리드 / 초 눈금
@@ -329,6 +355,7 @@
     if (gg) { g.fillStyle = '#77737f'; g.textAlign = 'right'; g.fillText(fmtShort(Math.max(0, G.pos)), G.w - 4, 11); g.textAlign = 'left'; }
     // 이벤트
     for (const e of D.ev) {
+      if (!D.on[e.k]) continue;
       const s = e.t / 1000; if ((e.t + e.len) / 1000 < s0 - 0.05 || s > s1) continue;
       const b = evBox(e, G), sel = e === D.sel;
       g.fillStyle = COL[e.k]; g.globalAlpha = e.len ? 0.75 : 1;
@@ -350,7 +377,7 @@
     g.restore();
     // 줄 이름
     g.fillStyle = '#fff'; g.fillRect(0, 0, LW, G.h);
-    LANES.forEach((k, i) => {
+    G.vis.forEach((k, i) => {
       const y = G.laneY(i);
       g.fillStyle = COL[k]; g.fillRect(4, y + 3, 4, G.lh - 6);
       g.fillStyle = '#1d1b22'; g.font = (G.lh > 17 ? 12 : 10) + 'px system-ui';
@@ -359,7 +386,7 @@
     });
     g.strokeStyle = '#e2ded7'; g.beginPath(); g.moveTo(LW + 0.5, 0); g.lineTo(LW + 0.5, G.h); g.stroke();
     // 누르고 있는 키 (길이 기록 중)
-    for (const k in D.held) { const i = LANES.indexOf(k); g.fillStyle = 'rgba(0,0,0,.07)'; g.fillRect(LW, G.laneY(i), G.w - LW, G.lh); }
+    for (const k in D.held) { const i = G.vis.indexOf(k); if (i < 0) continue; g.fillStyle = 'rgba(0,0,0,.07)'; g.fillRect(LW, G.laneY(i), G.w - LW, G.lh); }
     // 재생선
     g.fillStyle = '#1d1b22'; g.fillRect(G.x0 - 1, 0, 2, G.h);
   }
@@ -370,12 +397,13 @@
   function hit(x, y, G) {
     if (D.sel && D.ev.includes(D.sel)) { const b = evBox(D.sel, G); if (x >= b.xe + 2 && x <= b.xe + 16 && y >= b.y - 2 && y <= b.y + b.h + 2) return { ev: D.sel, mode: 'len' }; }
     for (let i = D.ev.length - 1; i >= 0; i--) {
-      const e = D.ev[i], b = evBox(e, G), tw = e.k === 'T' ? 60 : 0;
+      const e = D.ev[i]; if (!D.on[e.k]) continue;
+      const b = evBox(e, G), tw = e.k === 'T' ? 60 : 0;
       if (y >= b.y && y <= b.y + b.h && x >= b.x - 6 && x <= Math.max(b.xe + 4, b.x + tw)) return { ev: e, mode: 'move' };
     }
     return null;
   }
-  const laneAt = (y, G) => Math.max(0, Math.min(LANES.length - 1, Math.floor((y - RULER) / G.lh)));
+  const laneAt = (y, G) => G.vis[Math.max(0, Math.min(G.vis.length - 1, Math.floor((y - RULER) / G.lh)))];
   cv.addEventListener('pointerdown', e => {
     if (e.button === 2) return;
     const r = cv.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top, G = geo();
@@ -393,7 +421,7 @@
     const G = drag.G, h = drag.h;
     if (h && h.mode === 'move') {
       h.ev.t = Math.max(0, snapT(drag.t + dx / G.px * 1000, e));
-      if (h.ev.k !== 'T') { const r = cv.getBoundingClientRect(), k = LANES[laneAt(e.clientY - r.top, G)]; if (k !== 'T') h.ev.k = k; }
+      if (h.ev.k !== 'T') { const r = cv.getBoundingClientRect(), k = laneAt(e.clientY - r.top, G); if (k !== 'T') h.ev.k = k; }
       sortEv(); selInfo();
     } else if (h && h.mode === 'len') {
       const end = snapT(drag.t + drag.len + dx / G.px * 1000, e); h.ev.len = Math.max(0, end - h.ev.t); selInfo();
@@ -414,7 +442,7 @@
     // 빈 칸 누르기: 그 줄·그 시각에 넣기
     const r = cv.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top, G = geo();
     if (y < RULER) { tSeekTo(G.S(x)); return; }   // 맨 위 눈금 = 그 위치로 이동
-    const k = LANES[laneAt(y, G)], t = Math.max(0, snapT(G.S(x) * 1000, e));
+    const k = laneAt(y, G), t = Math.max(0, snapT(G.S(x) * 1000, e));
     if (D.sel) { D.sel = null; }
     push(); const ev = { t, k, len: 0 }; if (k === 'T') ev.txt = '';
     D.ev.push(ev); sortEv(); D.sel = ev; out();
