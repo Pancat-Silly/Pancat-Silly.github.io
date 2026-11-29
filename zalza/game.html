@@ -563,6 +563,9 @@
 <script>
 const $ = id => document.getElementById(id);
 
+// 사이트 버전 (tools/bump_version.py가 커밋마다 채움): 채보·가사를 받을 때 ?v= 로 붙여 옛날 캐시를 안 씀
+const ZALZA_VER = '2026.11.29-4';
+const withVer = u => ZALZA_VER ? u + (u.includes("?") ? "&" : "?") + "v=" + ZALZA_VER : u;
 // ================= 저장 =================
 const store = {
   get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
@@ -1048,7 +1051,7 @@ async function tLoad(song, buffer) {
 }
 async function tLoadBuiltin(silent) {
   try {
-    const res = await fetch(T.song.chart); if (!res.ok) throw 0;
+    const res = await fetch(withVer(T.song.chart)); if (!res.ok) throw 0;
     const before = T.notes.slice();
     tApplyData(await res.json());
     if (!silent) { T.undo.push({ snapshot: before }); toast(`기본 채보 ${T.notes.length}개 불러옴`); }
@@ -1326,7 +1329,7 @@ function zBuildPhrases(notes, beat) {
 async function zLoadSong(song) {
   if (!song.buffer) song.buffer = await loadBuffer(song.src);
   if (!song.chartData) {
-    const res = await fetch(song.chart); if (!res.ok) throw new Error("chart");
+    const res = await fetch(withVer(song.chart)); if (!res.ok) throw new Error("chart");
     const d = await res.json();
     song.chartData = { bpm: +d.bpm || (song.grid && song.grid.bpm) || 180,
       notes: (Array.isArray(d) ? d : d.notes).map(n => ({ t: +n[0] / 1000, k: n[1] }))
@@ -1360,7 +1363,7 @@ async function zStart() {
   G.src = s; G.ly = zLyricsFor(song.id); G.lyIdx = -2;
 }
 function zStopMusic() {
-  G.token++;
+  G.token++; stopLive();   // 미리 예약해 둔 노트음도 끔 (다시 시작할 때 이전 판 소리가 겹치지 않게)
   if (G.src) { try { G.src.onended = null; G.src.stop(); } catch (e) {} }
   G.src = null;
 }
@@ -1615,6 +1618,18 @@ window.addEventListener("keydown", e => {
   }
 });
 
+// ================= 화면을 벗어나면 멈춤 =================
+// 앱을 내리거나 다른 탭·창으로 가면(휴대폰은 오디오가 멈췄다 다시 돌면서 박자가 어긋남), 데스크톱에서 창을 최소화하거나 다른 창을 누르면(blur)
+// 하던 게임을 끝내고 게임 선택으로 돌아감. 채보 제작기는 일시정지만.
+function zBgStop() {
+  const play = (screen === "zalza" && G.src) || (screen === "fanclub" && window.FC && FC.F.src);
+  if (play) { go("select"); toast("화면을 벗어나서 게임을 멈췄어요"); }
+  if (screen === "timing") tPause();
+}
+document.addEventListener("visibilitychange", () => { if (document.hidden) zBgStop(); });
+window.addEventListener("pagehide", zBgStop);
+window.addEventListener("message", e => { if (e.data && e.data.site && e.data.t === "blur") zBgStop(); });
+
 // ================= 프레임 루프 =================
 function frame() {
   if (screen === "calib" && C.running) {
@@ -1648,5 +1663,5 @@ $("calFirstClose").addEventListener("click", () => ($("calFirst").hidden = true)
 requestAnimationFrame(frame);
 </script>
 <!-- 팬클럽 (베타): 개구리 모델(팔꿈치 관절) + 게임 -->
-<script src="fanclub/frog.js"></script>
-<script src="fanclub/fanclub.js"></script>
+<script src="fanclub/frog.js?v=2026.11.29-4"></script>
+<script src="fanclub/fanclub.js?v=2026.11.29-4"></script>

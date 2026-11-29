@@ -150,11 +150,13 @@
     return { notes, groups };
   }
 
-  // ---------------- 생각 말풍선 (신호가 애매한 곳에 미리 보여 주는 관객 가사) ----------------
-  // 관객 구절 = 2박 이내로 이어진 노트들. 가수가 바로 앞 줄에서 신호를 주면 말풍선 없음:
-  //   호이 구절(박수만) → 앞 줄 끝 3단어가 같은 말 (두근 두근 두근!, 한심 한심 한심~ …)
-  //   어떡해 구절(점프 있음) → 앞 줄 마지막 단어 = 구절의 박수 가사 (… 어떡해 → 어 떡 해 허이!)
-  // 신호가 없거나(첫 구절, 안중근! 뒤 …) 신호와 다른 구절이 나오면(호이 호이 호이 뒤에 어떡해) 말풍선으로 구절 가사를 박자 자리에 띄움
+  // ---------------- 생각 말풍선 (가수가 안 준 신호를 대신 떠올리기) ----------------
+  // 관객 구절 = 2박 이내로 이어진 노트들. 보통은 가수가 바로 앞에서 신호를 줌:
+  //   박수 4번(호이 구절) ← 가수가 같은 말을 3번 (두근 두근 두근!, 한심 한심 한심~ …)
+  //   어떡해 구절(점프 있음) ← 가수 줄이 그 말로 끝남 (… 어떡해 → 어 떡 해 허이!)
+  // 신호가 없으면(첫 구절, 안중근! 뒤 …) 또는 신호와 다른 구절이면(호이 호이 호이 뒤에 어떡해) 뜬금없이 쳐야 하니까,
+  // 내 개구리 머리 위 생각 말풍선에 그 신호를 박자에 맞춰 하나씩 떠올림: 호이 구절은 "호이!" 3번(구절 4·3·2박 전),
+  // 어떡해 구절은 그 말(어 떡 해)을 반 박씩, 구절 1박 전에 끝나게
   const hangul = s => (s || '').replace(/[^가-힣]/g, '');
   function labelAt(lines, tn) {
     let best = null, bs = 1e9;
@@ -180,7 +182,11 @@
       let cued = false;
       if (!hasJ) cued = ws.length >= 3 && ws.slice(-3).every(w => w === ws[ws.length - 1]);
       else { const said = prev ? hangul(prev.L.chars.map(c => c.ch).join('')) : '', want = hangul(items.filter(i => i.k === 'C').map(i => i.txt).join('')); cued = !!want && said.endsWith(want); }
-      if (!cued) out.push({ b0: q.b0, b1: q.b1, items });
+      if (cued) continue;
+      let cue;
+      if (!hasJ) cue = [4, 3, 2].map(d => ({ b: q.b0 - d, txt: '호이!' }));
+      else { const cs = items.filter(i => i.k === 'C').map(i => i.txt.replace(/[^가-힣]/g, '')).join('').split(''); cue = cs.map((ch, i) => ({ b: q.b0 - 1 - (cs.length - 1 - i) * 0.5, txt: ch + (i === cs.length - 1 ? '?' : '') })); }
+      out.push({ b0: q.b0, b1: q.b1, items: cue, c0: cue[0].b, c1: cue[cue.length - 1].b });
     }
     return out;
   }
@@ -194,7 +200,7 @@
 
   async function loadLyrics() {
     if (F.lines) return F.lines;
-    const txt = await fetch(SONG.lrc).then(r => { if (!r.ok) throw new Error(r.status); return r.text(); });
+    const txt = await fetch(withVer(SONG.lrc)).then(r => { if (!r.ok) throw new Error(r.status); return r.text(); });
     const m = txt.match(/const DUDE_LRC = `([\s\S]*?)`;/); if (!m) throw new Error('lrc');
     return (F.lines = parseLrc(m[1]));
   }
@@ -242,7 +248,7 @@
     F.src = s; F.playing = true;
   }
   function stop() {
-    F.token++;
+    F.token++; stopLive();   // 미리 예약해 둔 관객 박수·환호도 끔 (다시 시작할 때 이전 판 소리가 겹치지 않게)
     if (F.src) { try { F.src.onended = null; F.src.stop(); } catch (e) { } }
     F.src = null; F.playing = false;
   }
@@ -375,6 +381,8 @@
       return new Float32Array([xx, yx, zx, 0, xy, yy, zy, 0, xz, yz, zz, 0, -(xx * e[0] + xy * e[1] + xz * e[2]), -(yx * e[0] + yy * e[1] + yz * e[2]), -(zx * e[0] + zy * e[1] + zz * e[2]), 1]);
     },
   };
+  let fontC = '';
+  const FONT = () => fontC || (fontC = getComputedStyle(document.body).fontFamily);   // 매 프레임 getComputedStyle 하면 스타일 계산이 돌아서 폰에서 버벅임
   const D = Math.PI / 180, clamp = (x, a, b) => Math.max(a, Math.min(b, x)), lerp = (a, b, k) => a + (b - a) * k;
   const ease = k => k * k * (3 - 2 * k);
 
@@ -382,9 +390,15 @@
   const ARM_UP = 1.8, ARM_LO = 1.5;   // 머리 위 박수 때 팔 길이 배율 (위팔, 아래팔. 손은 그대로). 기본 자세는 원본 길이
   const GL = { gl: null, ok: false };
   function glInit() {
-    if (GL.ok || GL.fail) return GL.ok;
+    if (GL.ok || GL.fail || GL.lost) return GL.ok;
     if (typeof FROG8 === 'undefined') { GL.fail = 1; return false; }
-    const cv = $('fcGl'), gl = cv.getContext('webgl', { alpha: true, premultipliedAlpha: true, antialias: true });
+    const cv = $('fcGl'), gl = cv.getContext('webgl', { alpha: true, premultipliedAlpha: true, antialias: !isTouch, powerPreference: 'high-performance' });
+    // 폰은 메모리가 모자라면 WebGL을 잃음(context lost) → 개구리가 사라지거나 이상하게 보임. 되살아나면 다시 만듦
+    if (!GL.hooked) {
+      GL.hooked = 1;
+      cv.addEventListener('webglcontextlost', e => { e.preventDefault(); GL.ok = false; GL.lost = 1; });
+      cv.addEventListener('webglcontextrestored', () => { GL.lost = 0; GL.ok = false; GL.fail = 0; });
+    }
     if (!gl) { GL.fail = 1; return false; }
     const sh = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) console.warn(gl.getShaderInfoLog(s)); return s; };
     const pr = gl.createProgram();
@@ -733,68 +747,74 @@
       const by = p.y - 6 + Math.sin(now / 160) * 4;
       g.fillStyle = '#ffe14d'; g.strokeStyle = '#7a4b00'; g.lineWidth = 3;
       g.beginPath(); g.moveTo(p.x, by + 16); g.lineTo(p.x - 14, by); g.lineTo(p.x - 6, by); g.lineTo(p.x - 6, by - 14); g.lineTo(p.x + 6, by - 14); g.lineTo(p.x + 6, by); g.lineTo(p.x + 14, by); g.closePath(); g.stroke(); g.fill();
-      g.font = '900 15px ' + getComputedStyle(document.body).fontFamily; g.textAlign = 'center'; g.fillStyle = '#7a4b00'; g.fillText('나', p.x, by - 1);
+      g.font = '900 15px ' + FONT(); g.textAlign = 'center'; g.fillStyle = '#7a4b00'; g.fillText('나', p.x, by - 1);
       // 판정 글자
       F.pops = F.pops.filter(q => now - q.t0 < 700);
       for (const q of F.pops) {
         const d = (now - q.t0) / 700, y = by - 44 - d * 30;
         g.globalAlpha = d < 0.7 ? 1 : 1 - (d - 0.7) / 0.3;
-        g.font = `900 ${Math.round(30 * (d < 0.1 ? 0.8 + d * 2 : 1))}px ` + getComputedStyle(document.body).fontFamily;
+        g.font = `900 ${Math.round(30 * (d < 0.1 ? 0.8 + d * 2 : 1))}px ` + FONT();
         g.lineWidth = 6; g.strokeStyle = '#1d1b22'; g.strokeText(q.txt, p.x, y); g.fillStyle = q.col; g.fillText(q.txt, p.x, y);
-        if (q.ms != null) { g.font = '800 14px ' + getComputedStyle(document.body).fontFamily; g.lineWidth = 4; const s = (q.ms > 0 ? '+' : '') + Math.round(q.ms) + 'ms'; g.strokeText(s, p.x, y + 18); g.fillStyle = '#fff'; g.fillText(s, p.x, y + 18); }
+        if (q.ms != null) { g.font = '800 14px ' + FONT(); g.lineWidth = 4; const s = (q.ms > 0 ? '+' : '') + Math.round(q.ms) + 'ms'; g.strokeText(s, p.x, y + 18); g.fillStyle = '#fff'; g.fillText(s, p.x, y + 18); }
         if (!q.b && q.txt !== 'MISS') { q.b = 1; burst(p.x, by + 40, q.txt === 'PERFECT' ? 5 : 3, false); }
       }
       g.globalAlpha = 1;
     }
   }
 
-  // 생각 말풍선: 구절 1마디 전에 나타나서 끝나면 사라짐. 가사를 박자 자리에 놓고, 지나간 노트는 분홍/보라로 칠함
-  const CUE_PRE = 4, CUE_PX = 56;
+  // 생각 말풍선: 첫 신호 1박 전에 나타나서, 신호 말이 박자마다 하나씩 톡 떠오르고, 관객 구절이 시작되면 사라짐
+  const CUE_PX = 80;
   function drawCue(g, Wd, Hd, t, me) {
-    const b = beatOf(t), cue = F.cues.find(c => b >= c.b0 - CUE_PRE && b < c.b1 + 0.7); if (!cue) return;
-    const a = Math.min(clamp((b - (cue.b0 - CUE_PRE)) / 0.5, 0, 1), clamp((cue.b1 + 0.7 - b) / 0.5, 0, 1));
-    const pop = 0.85 + 0.15 * ease(clamp((b - (cue.b0 - CUE_PRE)) / 0.5, 0, 1));
-    const font = getComputedStyle(document.body).fontFamily;
-    const span = cue.b1 - cue.b0, w = Math.max(150, span * CUE_PX + 90), h = 78;
-    // 내 개구리 오른쪽 위 (화면 밖으로 안 나가게)
-    const cx = clamp(me.x + 40 + w / 2, w / 2 + 12, Wd - w / 2 - 12), cy = clamp(me.y - 120, h / 2 + 60, Hd - h / 2 - 10);
+    const b = beatOf(t), cue = F.cues.find(c => b >= c.c0 - 1 && b < c.b0 + 0.3); if (!cue) return;
+    const a = Math.min(clamp((b - (cue.c0 - 1)) / 0.4, 0, 1), clamp((cue.b0 + 0.3 - b) / 0.4, 0, 1));
+    const pop = 0.8 + 0.2 * ease(clamp((b - (cue.c0 - 1)) / 0.4, 0, 1));
+    const span = cue.c1 - cue.c0, gap = span ? Math.max(CUE_PX, 44 / (span / (cue.items.length - 1))) : CUE_PX;
+    const w = Math.max(140, span * gap + 100), h = 70;
+    const cx = clamp(me.x + 30 + w / 2, w / 2 + 12, Wd - w / 2 - 12), cy = clamp(me.y - 110, h / 2 + 60, Hd - h / 2 - 10);
     g.save(); g.globalAlpha = a; g.translate(cx, cy); g.scale(pop, pop);
-    // 구름 모양 (둥근 판 + 테두리 혹) + 내 머리 쪽으로 작은 동그라미 세 개
+    // 구름 모양 + 내 머리 쪽으로 작은 동그라미 세 개
     const blob = () => {
       g.beginPath(); g.roundRect ? g.roundRect(-w / 2, -h / 2, w, h, h / 2) : g.rect(-w / 2, -h / 2, w, h);
       const n = Math.max(3, Math.round(w / 46));
       for (let i = 0; i < n; i++) { const x = -w / 2 + h * 0.4 + (w - h * 0.8) * i / (n - 1); g.moveTo(x + 20, -h / 2 + 4); g.arc(x, -h / 2 + 4, 20, 0, Math.PI * 2); g.moveTo(x + 18, h / 2 - 4); g.arc(x, h / 2 - 4, 18, 0, Math.PI * 2); }
     };
-    const dx = (me.x - cx) / pop, dy = (me.y - 10 - cy) / pop;
+    const dx = (me.x - cx) / pop, dy = (me.y - 10 - cy) / pop, dots = [[0.62, 9], [0.78, 6.5], [0.9, 4.5]];
     g.fillStyle = '#fff'; g.strokeStyle = '#2b2a35'; g.lineWidth = 6;
-    blob(); g.stroke(); [[0.62, 9], [0.78, 6.5], [0.9, 4.5]].forEach(([k, r]) => { g.beginPath(); g.arc(dx * k, dy * k, r, 0, Math.PI * 2); g.stroke(); });
-    g.lineWidth = 0; blob(); g.fill(); [[0.62, 9], [0.78, 6.5], [0.9, 4.5]].forEach(([k, r]) => { g.beginPath(); g.arc(dx * k, dy * k, r, 0, Math.PI * 2); g.fill(); });
-    // 박자 줄: 박마다 작은 점, 노트 자리에 가사
-    const x0 = -span * CUE_PX / 2, X = bb => x0 + (bb - cue.b0) * CUE_PX;
-    g.fillStyle = '#d6d2dc'; for (let bb = Math.ceil(cue.b0); bb <= cue.b1; bb++) { g.beginPath(); g.arc(X(bb), 22, 2.5, 0, Math.PI * 2); g.fill(); }
-    if (b >= cue.b0 - 0.3 && b <= cue.b1 + 0.3) { g.fillStyle = '#ffb300'; g.beginPath(); g.arc(X(clamp(b, cue.b0, cue.b1)), 22, 4, 0, Math.PI * 2); g.fill(); }
-    g.textAlign = 'center';
+    blob(); g.stroke(); dots.forEach(([k, r]) => { g.beginPath(); g.arc(dx * k, dy * k, r, 0, Math.PI * 2); g.stroke(); });
+    blob(); g.fill(); dots.forEach(([k, r]) => { g.beginPath(); g.arc(dx * k, dy * k, r, 0, Math.PI * 2); g.fill(); });
+    // 신호 말: 그 박이 오면 톡 튀어나오고(커졌다 작아짐), 아직 안 온 건 흐린 점
+    g.textAlign = 'center'; g.textBaseline = 'middle';
+    const x0 = -span * gap / 2;
     for (const it of cue.items) {
-      const done = b >= it.b, near = Math.max(0, 1 - Math.abs(b - it.b) * 3), sz = (it.k === 'J' ? 22 : 24) * (1 + 0.25 * near);
-      g.font = `900 ${Math.round(sz)}px ${font}`;
-      g.fillStyle = done ? (it.k === 'J' ? '#7a5cff' : '#ff4f8b') : '#2b2a35';
-      g.fillText(it.txt, X(it.b), 6);
-      g.font = `700 11px ${font}`; g.fillStyle = it.k === 'J' ? '#7a5cff' : '#ff4f8b'; g.fillText(it.k === 'J' ? '점프' : '박수', X(it.b), -22);
+      const x = x0 + (it.b - cue.c0) * gap, d = b - it.b;
+      if (d < 0) { g.fillStyle = '#d6d2dc'; g.beginPath(); g.arc(x, 2, 4, 0, Math.PI * 2); g.fill(); continue; }
+      const k = d < 0.25 ? 1.35 - d * 1.4 : 1;
+      g.font = `900 ${Math.round(26 * k)}px ${FONT()}`; g.fillStyle = '#ff4f8b'; g.fillText(it.txt, x, 2);
     }
     g.restore();
   }
 
   // ---------------- 크기 · 매 프레임 ----------------
-  const R = { W: 960, H: 540, s: 1, dpr: 1 };
+  // 해상도: 폰은 픽셀 배율 1.5까지, 캔버스 가로 1920px까지. 프레임이 계속 느리면(평균 22ms 넘음) 해상도를 단계적으로 낮춤(R.q)
+  // — 큰 캔버스 3장을 매 프레임 그리느라 폰에서 랙 → 박자 표시가 따라잡느라 빨라 보이거나 소리가 끊기던 것
+  const R = { W: 960, H: 540, s: 1, dpr: 1, q: 1, ft: [], last: 0 };
   function resize() {
     const stEl = $('fcStage'); if (!stEl || stEl.offsetParent === null) return;
-    const s = parseFloat(stEl.style.getPropertyValue('--s')) || 1, W = stEl.clientWidth || 960, H = stEl.clientHeight || 540, dpr = Math.min(2, window.devicePixelRatio || 1);
+    const s = parseFloat(stEl.style.getPropertyValue('--s')) || 1, W = stEl.clientWidth || 960, H = stEl.clientHeight || 540;
+    const dpr = Math.max(0.5, Math.min(isTouch ? 1.5 : 2, window.devicePixelRatio || 1, 1920 / (W * s)) * R.q);
     if (R.W === W && R.H === H && R.s === s && R.dpr === dpr && R.done) return;
     Object.assign(R, { W, H, s, dpr, done: 1 });
     for (const id of ['fcBg', 'fcGl', 'fcFx']) { const c = $(id); c.width = Math.round(W * s * dpr); c.height = Math.round(H * s * dpr); }
   }
+  function perf() {
+    const now = performance.now(), d = now - R.last; R.last = now;
+    if (d > 0 && d < 250) R.ft.push(d); else R.ft = [];   // 멈췄다 돌아온 프레임(탭 전환 등)은 빼고
+    if (R.ft.length < 90) return;
+    const avg = R.ft.reduce((a, b) => a + b, 0) / R.ft.length; R.ft = [];
+    if (avg > 22 && R.q > 0.5) { R.q = Math.max(0.5, R.q - 0.15); R.done = 0; }
+  }
   function tick() {
-    resize();
+    perf(); resize();
     const tj = F.playing ? pos() - settings.offset / 1000 : -1, t = tj + (settings.visOffset || 0) / 1000;
     if (F.playing) {
       // 놓친 노트
@@ -922,7 +942,7 @@
     const p = edPos(), bNow = ED.drag && ED.drag.scrub ? ED.drag.bNow : beatOf(p);
     if (ED.drag && ED.drag.scrub) ED.drag.bNow = bNow;
     const X = b => G.x0 + (b - bNow) * ED.ppb, b0 = bNow - G.x0 / ED.ppb, b1 = bNow + (G.w - G.x0) / ED.ppb;
-    const font = getComputedStyle(document.body).fontFamily;
+    const font = FONT();
     // 줄 배경
     g.fillStyle = 'rgba(255,107,154,.07)'; g.fillRect(0, G.cY, G.w, G.lh);
     g.fillStyle = 'rgba(120,90,255,.07)'; g.fillRect(0, G.jY, G.w, G.lh);

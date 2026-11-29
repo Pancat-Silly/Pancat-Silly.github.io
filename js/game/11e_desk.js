@@ -15,9 +15,10 @@ const SITE = {
   // its own size. One site-wide switch (localStorage site_autofs, default on) shared by the desktop settings and both games.
   autoFs() { try { return localStorage.getItem('site_autofs') !== '0'; } catch (e) { return true; } },
   setAutoFs(v) { try { localStorage.setItem('site_autofs', v ? '1' : '0'); } catch (e) { } },
-  // 캐시 초기화 (desktop settings): close the game windows (they hold the IndexedDB open), delete downloaded data (IndexedDB
-  // 'apvp4' = vanilla packs + RBS BGM, Cache Storage, service workers), re-fetch the page's own files past the HTTP cache, reload.
-  // Settings (localStorage) stay, except rbs_dl_asked so the 외부 다운로드 screen asks again.
+  // 캐시 초기화 (desktop settings): close the game windows (they hold the IndexedDB open), delete everything the site keeps in this
+  // browser — IndexedDB (all: 'apvp4' = vanilla packs + RBS BGM …), Cache Storage, service workers, localStorage + sessionStorage
+  // (every setting of every app: 4중인격 · 랜덤블록 · 빡따빡 채보/보정 · P2P 동의 · 데스크톱 창 배치 …) — then re-fetch the
+  // page's own files and the 빡따빡 pages past the HTTP cache and reload.
   async clearCache(msg) {
     const say = t => { if (msg) msg.textContent = t; }; say('지우는 중…');
     try { if (typeof DESK !== 'undefined') for (const id in DESK.wins) DESK.close(id); } catch (e) { }
@@ -26,9 +27,11 @@ const SITE = {
     let names = ['apvp4']; try { if (indexedDB.databases) names = [...new Set(names.concat((await indexedDB.databases()).map(d => d.name).filter(Boolean)))]; } catch (e) { }
     if (typeof IDB !== 'undefined' && IDB._db) try { (await IDB._db).close(); IDB._db = null; } catch (e) { }
     await Promise.all(names.map(n => new Promise(res => { try { const r = indexedDB.deleteDatabase(n); r.onsuccess = r.onerror = () => res(); r.onblocked = () => setTimeout(res, 1500); } catch (e) { res(); } })));
-    try { localStorage.removeItem('rbs_dl_asked'); } catch (e) { }
+    try { localStorage.clear(); } catch (e) { }
+    try { sessionStorage.clear(); } catch (e) { }
     say('사이트 파일을 새로 받는 중…');
-    const urls = [location.href, 'version.json', ...[...document.querySelectorAll('script[src], link[rel=stylesheet][href]')].map(e => e.src || e.href)];
+    const zalza = ['zalza/game.html', 'zalza/fanclub/fanclub.js', 'zalza/fanclub/frog.js', 'zalza/fanclub/chart.json', 'zalza/charts/zalza.json', 'zalza/charts/zalza_remix.json', 'zalza/index.html', 'zalza/nodesktop/index.html'].map(u => new URL(u, document.baseURI).href);
+    const urls = [location.href, 'version.json', ...zalza, ...[...document.querySelectorAll('script[src], link[rel=stylesheet][href]')].map(e => e.src || e.href)];
     await Promise.all(urls.map(u => fetch(u, { cache: 'reload' }).catch(() => { })));
     location.reload();
   },
@@ -245,7 +248,7 @@ const DESK = {
     W.body.appendChild(f); W.frame = f; setTimeout(() => { try { f.focus(); } catch (e) { } }, 300);
   },
   // plain page apps (`frame`: a page of this site, e.g. lyrics/) in an iframe
-  loadFrame(W) { const f = document.createElement('iframe'); f.className = 'dkFrame'; f.setAttribute('allow', 'fullscreen; autoplay; clipboard-write'); f.src = new URL(W.A.frame, document.baseURI).href; W.body.appendChild(f); W.frame = f; },
+  loadFrame(W) { const f = document.createElement('iframe'); f.className = 'dkFrame'; f.setAttribute('allow', 'fullscreen; autoplay; clipboard-write'); const u = new URL(W.A.frame, document.baseURI); if (SITE.VER) u.searchParams.set('v', SITE.VER); f.src = u.href; /* ?v= : 커밋마다 게임 페이지를 새로 받음 (Pages 10분 캐시) */ W.body.appendChild(f); W.frame = f; },
   // ---------- start menu ----------
   startMenu(show) {
     const m = $('dkStartMenu'); if (show === false) { m.classList.add('hide'); return; } if (show === undefined && !m.classList.contains('hide')) { m.classList.add('hide'); return; }
@@ -283,13 +286,13 @@ DESK.addApp({ id: 'settings', icon: '⚙️', label: '설정', title: '설정', 
       + '<label><input type="checkbox" id="setFs"' + (SITE.autoFs() ? ' checked' : '') + '> 자동 전체화면 <small>바탕화면이나 게임 화면을 클릭하면 브라우저를 전체화면으로 바꿔요 (게임 창 크기는 그대로 · PC)</small></label>'
       + '<h3>🖼️ 바탕화면 그림</h3><div class="row"><label class="dkbtn">사진 고르기<input type="file" id="setWallF" accept="image/*" style="display:none"></label><button class="dkbtn" id="setWallR">기본 그림으로</button></div>'
       + '<h3>🪟 창 위치</h3><div class="row"><button class="dkbtn" id="setWinR">모든 창 위치 · 크기 초기화</button></div>'
-      + '<h3>🧹 캐시</h3><div class="row"><button class="dkbtn" id="setCache">캐시 초기화</button></div><small class="dkhint" id="setCacheMsg" style="display:block;margin-top:6px">받아 둔 리소스팩 · 배경음악과 저장된 사이트 파일을 지우고 새로 불러와요. 설정은 그대로예요. (열려 있는 게임 창은 닫혀요)</small>'
+      + '<h3>🧹 캐시</h3><div class="row"><button class="dkbtn" id="setCache">캐시 초기화</button></div><small class="dkhint" id="setCacheMsg" style="display:block;margin-top:6px">이 브라우저에 저장된 걸 전부 지우고 새로 불러와요: 받아 둔 리소스팩 · 배경음악, 사이트 파일, 모든 설정(4중인격 · 랜덤블록 · 빡따빡 채보 · 보정값, P2P 허용 등). (열려 있는 게임 창은 닫혀요)</small>'
       + '<p class="dkhint">게임 아이콘을 ' + (DESK.mobile ? '탭' : '더블클릭') + '하면 창으로 열려요. 게임 창 제목줄의 ⛶ 로 꽉 찬 화면을 쓸 수 있어요.</p>';
     body.querySelector('#setP2P').onchange = e => SITE.setP2P(e.target.checked);
     body.querySelector('#setFs').onchange = e => { SITE.setAutoFs(e.target.checked); if (!e.target.checked && document.fullscreenElement) try { document.exitFullscreen(); } catch (x) { } };
     body.querySelector('#setAsk').onchange = e => SITE.setP2P((SITE.getP2P() || {}).allow !== false, !e.target.checked);
     body.querySelector('#setWallF').onchange = e => { const f = e.target.files[0]; if (!f) return; const img = new Image(); img.onload = () => { const c = document.createElement('canvas'), k = Math.min(1, 1600 / img.width); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); DESK.setWall(c.toDataURL('image/jpeg', .6)); DESK.save(); }; img.src = URL.createObjectURL(f); };
     body.querySelector('#setWallR').onclick = () => { DESK.setWall(null); DESK.save(); };
-    body.querySelector('#setCache').onclick = () => { if (confirm('캐시를 초기화할까요?\n받아 둔 리소스팩 · 배경음악을 지우고 사이트를 새로 불러와요. (설정은 그대로)')) SITE.clearCache(body.querySelector('#setCacheMsg')); };
+    body.querySelector('#setCache').onclick = () => { if (confirm('캐시를 전부 초기화할까요?\n받아 둔 리소스팩 · 배경음악, 사이트 파일, 모든 설정(빡따빡 채보 · 보정값 포함)을 지우고 사이트를 새로 불러와요. 되돌릴 수 없어요.')) SITE.clearCache(body.querySelector('#setCacheMsg')); };
     body.querySelector('#setWinR').onclick = () => { DESK.saved = {}; for (const id in DESK.wins) { const W = DESK.wins[id]; Object.assign(W, DESK.defRect(W.A), { mode: DESK.mobile ? 'max' : 'normal' }); } DESK.sync(); DESK.save(); };
   } });
