@@ -299,7 +299,14 @@
   .tPads button.down { filter: brightness(1.15); transform: scale(.98); }
   #tOut { width: 100%; height: 110px; font: 12px ui-monospace, Consolas, monospace; border-radius: 10px; border: 1px solid var(--line); padding: 8px; resize: vertical; user-select: text; -webkit-user-select: text; }
   #tStatus { font-size: 13px; }
-  #scr-timing.fc .tNorm { display: none !important; }
+  #scr-timing.fc .tNorm, #scr-timing.gen .tNorm, #scr-timing.fc .tGridRow { display: none !important; }
+  /* 잘자콘 이벤트 (폭발 영상) */
+  #tEvList { display: inline-flex; flex-wrap: wrap; gap: 4px; }
+  #tEvList .evChip { display: inline-flex; align-items: center; gap: 2px; padding: 2px 4px 2px 8px; border-radius: 999px; background: #efe6ff; color: #6d28d9; font-size: 12px; font-variant-numeric: tabular-nums; cursor: pointer; }
+  #tEvList .evChip b { border: none; background: none; color: inherit; font-weight: 900; padding: 0 4px; cursor: pointer; }
+  #tVid { height: 54px; aspect-ratio: 16 / 9; background: #111; border-radius: 8px; margin-left: auto; }
+  #zVid { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; pointer-events: none; transition: opacity .2s; }
+  #zVid.on { opacity: 1; transition: none; }
   .recDot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: var(--bad); margin-right: 4px; }
 
   /* 설정 모달 */
@@ -378,6 +385,7 @@
     <div class="stageBox"><div class="stage">
     <button id="zExit" aria-label="나가기 (ESC)"><i>✕</i><small>ESC</small></button>
     <div id="zTitle">잘자콘<small id="zAccTxt">100.00%</small></div>
+    <video id="zVid" muted playsinline preload="none" aria-hidden="true"></video>
     <img id="dancer" src="img/dancer.gif" alt="">
     <div id="zBubble"><div id="zSq"></div><div id="zCount"></div></div>
     <div id="lyrics"><div id="lyCur"></div><div id="lyNext"></div></div>
@@ -484,7 +492,8 @@
   <!-- 채보 제작기 -->
   <section class="screen scroll" id="scr-timing" hidden>
     <div class="tRow">
-      <select id="tSong" aria-label="음악 선택"></select>
+      <label class="muted" style="font-size:14px">게임 <select id="tGame" aria-label="게임 선택"></select></label>
+      <label class="muted" style="font-size:14px">채보 <select id="tSong" aria-label="채보 선택"></select></label>
       <button class="btn small" id="tOpen">파일 열기…</button>
       <input type="file" id="tFile" accept="audio/*" hidden>
       <span id="tStatus" class="muted"></span>
@@ -506,18 +515,25 @@
       <button class="btn small tNorm" id="tPrev">노트 미리듣기 끔</button>
       <span class="muted tNorm" style="font-size:13px">보정 <b id="tOff">0</b>ms 적용 · 노트 <b id="tCount">0</b>개</span>
     </div>
-    <div class="tRow gridRow tNorm">
+    <div class="tRow gridRow tGridRow">
       <label>BPM <input type="number" id="gBpm" min="0" max="999" step="0.01" placeholder="없음"></label>
       <label>그리드 <select id="gDiv">
         <option value="1">1박</option><option value="2">1/2박</option><option value="3">1/3박</option>
         <option value="4">1/4박</option><option value="6">1/6박</option><option value="8">1/8박</option></select></label>
       <label>스윙 <input type="number" id="gSwing" min="50" max="80" step="1">%</label>
       <label>첫 박 <input type="number" id="gPhase" step="1">ms</label>
-      <button class="btn small" id="gFind">첫 박 자동 찾기</button>
+      <button class="btn small tNorm" id="gFind">첫 박 자동 찾기</button>
       <button class="btn small" id="gSnap">입력 자동 맞춤 끔</button>
-      <button class="btn small primary" id="gQuant">전체 박자 맞추기</button>
+      <button class="btn small primary tNorm" id="gQuant">전체 박자 맞추기</button>
     </div>
-    <div class="muted tNorm" id="gInfo" style="font-size:12px"></div>
+    <div class="muted tGridRow" id="gInfo" style="font-size:12px"></div>
+    <div class="tRow tNorm" id="tEvRow">
+      <span class="muted" style="font-size:13px">이벤트</span>
+      <button class="btn small" id="tAddVid" title="재생 위치에 폭발 영상 이벤트 (키보드 V)">🎬 폭발 영상 넣기</button>
+      <span id="tEvList"></span>
+      <video id="tVid" muted playsinline preload="none" aria-label="영상 이벤트 미리보기"></video>
+      <button class="btn small primary" id="tTest">이 채보로 플레이 ▶</button>
+    </div>
     <canvas class="tNorm" id="tCanvas" aria-label="노트 타임라인"></canvas>
     <div class="tPads tNorm">
       <button class="L" data-key="L">← 따</button>
@@ -529,7 +545,7 @@
       <button class="btn small" id="tCopy">복사</button>
       <button class="btn small" id="tImport">붙여넣은 값 불러오기</button>
       <button class="btn small" id="tBuiltin" hidden>기본 채보 불러오기</button>
-      <span class="muted kbdHint" style="font-size:13px">키보드: ←/→ 입력 · Space 재생/정지 · Backspace 되돌리기</span>
+      <span class="muted kbdHint" style="font-size:13px">키보드: ←/→ 입력 · V 영상 이벤트 · Space 재생/정지 · Backspace 되돌리기 · 타임라인의 🎬 이벤트는 끌어서 옮김</span>
     </div>
     <textarea class="tNorm" id="tOut" spellcheck="false" aria-label="기록 데이터"></textarea>
   </section>
@@ -625,7 +641,7 @@
 const $ = id => document.getElementById(id);
 
 // 사이트 버전 (tools/bump_version.py가 커밋마다 채움): 채보·가사를 받을 때 ?v= 로 붙여 옛날 캐시를 안 씀
-const ZALZA_VER = '2026.11.29-17';
+const ZALZA_VER = '2026.11.29-18';
 const withVer = u => ZALZA_VER ? u + (u.includes("?") ? "&" : "?") + "v=" + ZALZA_VER : u;
 // ================= 저장 =================
 const store = {
@@ -1013,11 +1029,15 @@ function drawMeter(cv, errs, cur, res) {
 }
 
 // ================= 채보 제작기 =================
-const SONGS = [{ id: "zalza", title: "잘자콘", src: "music/zalza.mp3", chart: "charts/zalza.json",
+// 채보 제작기의 게임 → 채보 선택. 곡마다 game(어느 게임 채보인지): 잘자콘 = R/L 타임라인, 팬클럽 = fanclub.js FC.ed, 범용 = gen.js GEN
+const TGAMES = [{ id: "zalza", title: "잘자콘" }, { id: "fanclub", title: "팬클럽" }, { id: "gen", title: "범용 (출시 전 게임)" }];
+const SONGS = [{ id: "zalza", game: "zalza", title: "잘자콘", src: "music/zalza.mp3", chart: "charts/zalza.json",
   grid: { bpm: 180, div: 2, swing: 50, phase: 149, snap: false } },
-  { id: "zalza_remix", title: "잘자콘 Remix", src: "music/zalza_remix.mp3", chart: "charts/zalza_remix.json", hit: "tick",
+  { id: "zalza_remix", game: "zalza", title: "잘자콘 Remix", src: "music/zalza_remix.mp3", chart: "charts/zalza_remix.json", hit: "tick",
   grid: { bpm: 180, div: 4, swing: 50, phase: 104, snap: false } }];
-const T = { song: null, buffer: null, playing: false, src: null, startAt: 0, seek: 0, rate: 1,
+// 잘자콘 이벤트: 채보 "events":[[ms, 종류]]. video = 댄서 뒤에 폭발 영상(소리 없음)
+const ZEV = { video: { name: "폭발 영상", icon: "🎬", src: "video/explosion.mp4" } };
+const T = { game: store.get("zalza.tGame", "zalza"), ev: [], song: null, buffer: null, playing: false, src: null, startAt: 0, seek: 0, rate: 1,
   notes: [], undo: [], rec: true, inSnd: false, preview: false, sched: 0, flash: [],
   grid: { bpm: 0, div: 2, swing: 50, phase: 0, snap: false } };
 
@@ -1088,13 +1108,28 @@ const tDur = () => (T.buffer ? T.buffer.duration : 0);
 const tPos = () => (T.playing ? T.seek + (ctx.currentTime - T.startAt) * T.rate : T.seek);
 const tPosAudible = () => (T.playing ? Math.max(T.seek, T.seek + (audibleNow() - T.startAt) * T.rate) : T.seek);
 
+const songGame = s => s.game || "zalza";
+function tFillGames() {
+  const sel = $("tGame"); sel.innerHTML = "";
+  TGAMES.forEach(g => { const o = document.createElement("option"); o.value = g.id; o.textContent = g.title; sel.appendChild(o); });
+  if (!TGAMES.some(g => g.id === T.game)) T.game = "zalza";
+  sel.value = T.game;
+}
+function tPickGame(id) {
+  T.game = id; store.set("zalza.tGame", id); $("tGame").value = id; tFillSongs();
+  const list = SONGS.filter(s => songGame(s) === id), last = store.get("zalza.tSong." + id, "");
+  const s = list.find(x => x.id === last) || list[0]; if (!s) return;
+  $("tSong").value = s.id; $("tOpen").hidden = id === "fanclub"; tLoad(s, s.buffer);
+}
 function tFillSongs() {
   const sel = $("tSong"); sel.innerHTML = "";
-  SONGS.forEach(s => { const o = document.createElement("option"); o.value = s.id; o.textContent = s.title; sel.appendChild(o); });
+  SONGS.filter(s => songGame(s) === T.game).forEach(s => { const o = document.createElement("option"); o.value = s.id; o.textContent = s.title; sel.appendChild(o); });
 }
 async function tLoad(song, buffer) {
   tPause(); T.song = song; T.buffer = null; T.seek = 0; tUpdateUI();
   $("scr-timing").classList.toggle("fc", !!song.fanclub);   // 팬클럽 곡: 박자 칸 편집 레이아웃 (fanclub.js FC.ed)
+  $("scr-timing").classList.toggle("gen", !!song.gen);      // 범용 게임 채보: 이벤트 1~9·텍스트 (gen.js GEN)
+  store.set("zalza.tSong." + songGame(song), song.id); tVidStop();
   $("tStatus").textContent = "불러오는 중…";
   try {
     T.buffer = buffer || await loadBuffer(song.src);
@@ -1102,12 +1137,14 @@ async function tLoad(song, buffer) {
   } catch (e) {
     $("tStatus").textContent = "불러오지 못했어요. '파일 열기'로 음악을 선택하세요.";
   }
-  if (song.fanclub) { T.notes = []; T.undo = []; if (window.FC) await FC.ed.open(); tUpdateUI(); return; }
+  if (song.fanclub) { T.notes = []; T.ev = []; T.undo = []; if (window.FC) await FC.ed.open(); tUpdateUI(); return; }
   T.grid = Object.assign({ bpm: 0, div: 2, swing: 50, phase: 0, snap: false }, song.grid || {}, store.get("zalza.grid." + song.id, {}));
   gRender();
+  if (song.gen) { T.notes = []; T.ev = []; T.undo = []; if (window.GEN) GEN.open(); tUpdateUI(); return; }
   $("tBuiltin").hidden = !song.chart;
   const saved = store.get("zalza.chart." + song.id, null);
   T.notes = (saved || []).map(n => ({ t: n[0], k: n[1] }));
+  T.ev = (store.get("zalza.ev." + song.id, null) || []).map(n => ({ t: n[0], k: n[1] })).filter(n => ZEV[n.k]);
   T.undo = [];
   if (!saved && song.chart) await tLoadBuiltin(true);
   tUpdateOut(); tUpdateUI();
@@ -1130,10 +1167,11 @@ function tApplyData(d) {
     if (d.swing) T.grid.swing = +d.swing;
     if (d.phaseMs != null) T.grid.phase = Math.round(+d.phaseMs);
     gSave(); gRender();
+    T.ev = (d.events || []).map(n => ({ t: Math.round(+n[0]), k: n[1] })).filter(n => isFinite(n.t) && ZEV[n.k]).sort((a, b) => a.t - b.t);
   }
   tResched(); tUpdateOut();
 }
-function tEnter() { if (!T.song) { tFillSongs(); tLoad(SONGS[0]); } resizeCanvases(); }
+function tEnter() { if (!T.song) { tFillGames(); tPickGame(T.game); } resizeCanvases(); }
 
 function tPlay() {
   if (!T.buffer) return toast("음악을 먼저 불러오세요");
@@ -1150,7 +1188,7 @@ function tPause() {
   if (!T.playing) return;
   T.seek = Math.min(tDur(), tPos()); const s = T.src; T.src = null; T.playing = false;
   try { s.onended = null; s.stop(); } catch (e) {}
-  stopLive(); tUpdateUI();
+  stopLive(); tVidStop(); tUpdateUI();
 }
 function tSeekTo(sec) {
   const was = T.playing; tPause(); T.seek = Math.max(0, Math.min(tDur(), sec)); if (was) tPlay(); tUpdateUI();
@@ -1162,13 +1200,50 @@ function tUpdateUI() {
   $("tPrev").textContent = T.preview ? "노트 미리듣기 켬" : "노트 미리듣기 끔"; $("tPrev").classList.toggle("on", T.preview);
   $("tCount").textContent = T.notes.length;
 }
-function tSave() { if (T.song) store.set("zalza.chart." + T.song.id, T.notes.map(n => [n.t, n.k])); }
+function tSave() {
+  if (!T.song || T.song.gen || T.song.fanclub) return;
+  store.set("zalza.chart." + T.song.id, T.notes.map(n => [n.t, n.k])); store.set("zalza.ev." + T.song.id, T.ev.map(n => [n.t, n.k]));
+}
 function tUpdateOut() {
   const data = { song: T.song ? T.song.title : "" };
   if (T.grid.bpm > 0) Object.assign(data, { bpm: T.grid.bpm, grid: "1/" + T.grid.div, swing: T.grid.swing, phaseMs: T.grid.phase });
   Object.assign(data, { offsetMs: settings.offset, notes: T.notes.map(n => [n.t, n.k]) });
-  $("tOut").value = JSON.stringify(data).replace(/\],\[/g, "],\n[").replace('"notes":[[', '"notes":[\n[');
-  $("tCount").textContent = T.notes.length; tSave();
+  if (T.ev.length) data.events = T.ev.map(n => [n.t, n.k]);
+  $("tOut").value = JSON.stringify(data).replace(/\],\[/g, "],\n[").replace('"notes":[[', '"notes":[\n[').replace('"events":[[', '"events":[\n[');
+  $("tCount").textContent = T.notes.length; tSave(); tEvRender();
+}
+// ---- 잘자콘 이벤트 (폭발 영상) ----
+function tEvRender() {
+  const box = $("tEvList"); box.innerHTML = "";
+  if (!T.ev.length) { box.innerHTML = '<span class="muted" style="font-size:12px">없음</span>'; return; }
+  T.ev.forEach(ev => {
+    const c = document.createElement("span"); c.className = "evChip"; c.title = "누르면 1초 앞으로 이동";
+    c.innerHTML = `${ZEV[ev.k].icon} ${fmt(ev.t / 1000)}<b title="삭제">✕</b>`;
+    c.addEventListener("click", e => {
+      if (e.target.tagName === "B") { tEvEdit(() => T.ev.splice(T.ev.indexOf(ev), 1)); return; }
+      tSeekTo(ev.t / 1000 - 1);
+    });
+    box.appendChild(c);
+  });
+}
+function tEvEdit(fn) { T.undo.push({ evSnap: T.ev.map(x => ({ ...x })) }); fn(); T.ev.sort((a, b) => a.t - b.t); tUpdateOut(); }
+function tAddEv(k, e) {
+  let t = T.playing ? (T.seek + (audibleCtxTime(evTime(e)) - settings.offset / 1000 - T.startAt) * T.rate) * 1000 : T.seek * 1000;
+  t = Math.max(0, Math.round(t)); if (T.grid.snap && gridGeo()) t = snapMs(t);
+  if (T.ev.some(x => x.k === k && Math.abs(x.t - t) < 30)) return toast("이미 그 자리에 있어요");
+  tEvEdit(() => T.ev.push({ t, k })); toast(`${ZEV[k].icon} ${ZEV[k].name} ${fmt(t / 1000)}`);
+}
+// 미리보기: 재생 중 이벤트를 지나면 작은 화면에서 영상 재생
+let tEvLast = -1;
+function tVidStop() { const v = $("tVid"); if (!v) return; try { v.pause(); } catch (e) {} tEvLast = -1; }
+function tEvTick() {
+  if (!T.playing) { tEvLast = -1; return; }
+  const p = tPosAudible() * 1000;
+  if (tEvLast >= 0) for (const ev of T.ev) if (ev.t > tEvLast && ev.t <= p) {
+    const v = $("tVid"), z = ZEV[ev.k]; if (!v.src.endsWith(z.src)) v.src = z.src;
+    try { v.currentTime = (p - ev.t) / 1000; v.playbackRate = T.rate; v.play().catch(() => {}); } catch (e) {}
+  }
+  tEvLast = p;
 }
 
 // 입력 → 보정값을 빼서 실제 음악 위치(ms)로 기록
@@ -1192,6 +1267,7 @@ function tInput(k, e) {
 }
 function tUndo() {
   const n = T.undo.pop(); if (!n) return toast("되돌릴 입력이 없어요");
+  if (n.evSnap) { T.ev = n.evSnap; tUpdateOut(); return toast("이벤트를 되돌렸어요"); }
   if (n.snapshot) { T.notes = n.snapshot; tResched(); tUpdateOut(); return toast("이전 상태로 되돌렸어요"); }
   const i = T.notes.indexOf(n); if (i >= 0) { T.notes.splice(i, 1); if (i < T.sched) T.sched--; }
   tUpdateOut();
@@ -1217,8 +1293,8 @@ $("tInSnd").addEventListener("click", () => { T.inSnd = !T.inSnd; tUpdateUI(); }
 $("tPrev").addEventListener("click", () => { T.preview = !T.preview; if (T.playing) { tPause(); tPlay(); } tUpdateUI(); });
 $("tUndo").addEventListener("click", tUndo);
 $("tClear").addEventListener("click", function () {
-  if (!T.notes.length) return;
-  if (this.dataset.armed) { T.notes = []; T.undo = []; T.sched = 0; tUpdateOut(); this.textContent = "전체 삭제"; delete this.dataset.armed; toast("모두 지웠어요"); return; }
+  if (!T.notes.length && !T.ev.length) return;
+  if (this.dataset.armed) { T.notes = []; T.ev = []; T.undo = []; T.sched = 0; tUpdateOut(); this.textContent = "전체 삭제"; delete this.dataset.armed; toast("모두 지웠어요"); return; }
   this.dataset.armed = 1; this.textContent = "한 번 더 누르면 삭제";
   setTimeout(() => { delete this.dataset.armed; this.textContent = "전체 삭제"; }, 2500);
 });
@@ -1251,14 +1327,24 @@ $("gFind").addEventListener("click", () => {
 });
 $("gQuant").addEventListener("click", gQuantize);
 $("tSong").addEventListener("change", e => { const s = SONGS.find(x => x.id === e.target.value); if (s) tLoad(s, s.buffer); });
+$("tGame").addEventListener("change", e => tPickGame(e.target.value));
+$("tAddVid").addEventListener("click", () => tAddEv("video"));
+// 이 채보로 플레이: 제작기의 노트·이벤트로 바로 잘자콘 게임 (기록은 안 남김, 나가면 제작기로)
+$("tTest").addEventListener("click", () => {
+  if (!T.buffer) return toast("음악을 먼저 불러오세요");
+  if (!T.notes.length) return toast("노트가 없어요");
+  tPause(); T.song.buffer = T.buffer;
+  zEnter(T.song.id, { bpm: T.grid.bpm || 180, notes: T.notes.map(n => ({ t: n.t / 1000, k: n.k })), events: T.ev.map(n => ({ t: n.t / 1000, k: n.k })) });
+});
 $("tOpen").addEventListener("click", () => $("tFile").click());
 $("tFile").addEventListener("change", async e => {
   const f = e.target.files[0]; if (!f) return;
   $("tStatus").textContent = "불러오는 중…";
   try {
     const buf = await ctx.decodeAudioData(await f.arrayBuffer());
-    let s = SONGS.find(x => x.id === "file:" + f.name);
-    if (!s) { s = { id: "file:" + f.name, title: f.name }; SONGS.push(s); }
+    const id = "file:" + T.game + ":" + f.name;
+    let s = SONGS.find(x => x.id === id);
+    if (!s) { s = { id, title: f.name, game: T.game, gen: T.game === "gen" }; SONGS.push(s); }
     s.buffer = buf; tFillSongs(); $("tSong").value = s.id; tLoad(s, buf);
   } catch (err) { $("tStatus").textContent = "이 파일은 재생할 수 없어요."; }
   e.target.value = "";
@@ -1301,10 +1387,46 @@ function drawTimeline() {
     g.fillStyle = n.k === "R" ? "#ea580c" : "#2563eb";
     const y = n.k === "R" ? 8 : h / 2 + 2; g.beginPath(); g.roundRect ? g.roundRect(X(s) - 3, y, 6, h / 2 - 16, 3) : g.rect(X(s) - 3, y, 6, h / 2 - 16); g.fill();
   }
+  // 이벤트(🎬): 보라색 세로선 + 위에 아이콘. 끌어서 옮김
+  g.font = "13px system-ui"; g.textAlign = "center";
+  for (const ev of T.ev) {
+    const s = ev.t / 1000; if (s < pos - before - 0.5 || s > pos + after + 0.1) continue;
+    g.fillStyle = ev === tEvDrag ? "#a855f7" : "#7c3aed"; g.fillRect(X(s) - 1.5, 0, 3, h);
+    g.beginPath(); g.arc(X(s), 11, 10, 0, 7); g.fill(); g.fillText(ZEV[ev.k].icon, X(s), 15);
+  }
+  g.textAlign = "left";
   const now = performance.now(); T.flash = T.flash.filter(f => now - f.at < 200);
   for (const f of T.flash) { g.fillStyle = f.k === "R" ? "rgba(234,88,12,.15)" : "rgba(37,99,235,.15)"; g.fillRect(0, f.k === "R" ? 0 : h / 2, w, h / 2); }
   g.fillStyle = "#1d1b22"; g.fillRect(x0 - 1, 0, 2, h);
 }
+
+// 타임라인의 🎬 이벤트 끌어서 옮기기
+let tEvDrag = null, tEvDragX = 0, tEvDragT = 0, tEvDragged = false;
+function tCanvasX2S(cv, x) {
+  const w = cv.clientWidth, before = 1.5, after = 3.5, px = w / (before + after);
+  return { s: tPosAudible() + (x - before * px) / px, px };
+}
+$("tCanvas").addEventListener("pointerdown", e => {
+  const cv = $("tCanvas"), r = cv.getBoundingClientRect(), { s, px } = tCanvasX2S(cv, e.clientX - r.left);
+  let best = null, bd = 12 / px;
+  for (const ev of T.ev) { const d = Math.abs(ev.t / 1000 - s); if (d < bd) { bd = d; best = ev; } }
+  if (!best) return;
+  e.preventDefault(); cv.setPointerCapture(e.pointerId);
+  T.undo.push({ evSnap: T.ev.map(x => ({ ...x })) });
+  tEvDrag = best; tEvDragX = e.clientX; tEvDragT = best.t; tEvDragged = false;
+});
+$("tCanvas").addEventListener("pointermove", e => {
+  if (!tEvDrag) return;
+  const { px } = tCanvasX2S($("tCanvas"), 0), dx = e.clientX - tEvDragX;
+  if (Math.abs(dx) > 3) tEvDragged = true;
+  let t = Math.max(0, Math.round(tEvDragT + dx / px * 1000)); if (T.grid.snap && gridGeo() && !e.altKey) t = snapMs(t);
+  tEvDrag.t = t;
+});
+["pointerup", "pointercancel"].forEach(n => $("tCanvas").addEventListener(n, () => {
+  if (!tEvDrag) return;
+  if (!tEvDragged) T.undo.pop();
+  tEvDrag = null; T.ev.sort((a, b) => a.t - b.t); tUpdateOut();
+}));
 
 // ================= 잘자콘 게임 (채보 + 판정) =================
 // 효과음 1~17 = "빡따빡빡따빡따빡/빡따빡따빡따빡빡따" 순서
@@ -1347,7 +1469,7 @@ function parseLrc(txt) {
   }).filter(x => x.chars.length).sort((a, b) => a.t - b.t);
 }
 const LYRICS = { zalza: parseLrc($("lrcZalza").textContent), zalza_remix: parseLrc($("lrcZalzaRemix").textContent) };
-const zLyricsFor = id => LYRICS[id] || LYRICS.zalza;
+const zLyricsFor = id => LYRICS[id] || (String(id).startsWith("file:") ? [] : LYRICS.zalza);
 
 const G = { song: null, src: null, startAt: 0, loading: false, notes: [], phr: [], beat: 1 / 3, shown: -1,
   cnt: { p: 0, g: 0, o: 0, m: 0 }, combo: 0, maxCombo: 0, pts: 0, lastSfx: 0, errs: [],
@@ -1394,29 +1516,36 @@ async function zLoadSong(song) {
     const d = await res.json();
     song.chartData = { bpm: +d.bpm || (song.grid && song.grid.bpm) || 180,
       notes: (Array.isArray(d) ? d : d.notes).map(n => ({ t: +n[0] / 1000, k: n[1] }))
-        .filter(n => isFinite(n.t) && (n.k === "R" || n.k === "L")).sort((a, b) => a.t - b.t) };
+        .filter(n => isFinite(n.t) && (n.k === "R" || n.k === "L")).sort((a, b) => a.t - b.t),
+      events: ((!Array.isArray(d) && d.events) || []).map(n => ({ t: +n[0] / 1000, k: n[1] })).filter(n => isFinite(n.t) && ZEV[n.k]) };
   }
 }
 function zReset() {
   G.cnt = { p: 0, g: 0, o: 0, m: 0 }; G.combo = G.maxCombo = G.pts = 0; G.errs = []; G.lastSfx = 0;
+  zVidStop();
   G.shown = -1; $("zBubble").classList.remove("show"); $("zSq").innerHTML = ""; $("zCount").textContent = ""; $("zCount").classList.remove("on");
   $("zTicks").innerHTML = ""; $("zAvg").style.left = "50%";
   $("zResult").hidden = true; zJudgeText(""); zHud(); zLyShow(-1, true);
 }
-async function zEnter(id) {
+// test = 채보 제작기의 "이 채보로 플레이" ({bpm, notes, events}): 기록 안 남기고, 나가면 제작기로
+async function zEnter(id, test) {
   const song = SONGS.find(x => x.id === id) || SONGS[0];
-  G.song = song; $("zTitle").firstChild.textContent = song.title;
+  G.song = song; G.test = test || null; SCREENS.zalza.parent = G.test ? "timing" : "select";
+  $("zTitle").firstChild.textContent = song.title + (G.test ? " (채보 테스트)" : "");
   go("zalza"); zReset(); zStart();
 }
 async function zStart() {
   zStopMusic(); zReset(); unlock();
   const song = G.song, token = ++G.token;
   $("zLoad").hidden = false;
-  try { await zLoadSong(song); } catch (e) { toast("곡/채보를 불러오지 못했어요"); }
+  try { if (!G.test) await zLoadSong(song); } catch (e) { toast("곡/채보를 불러오지 못했어요"); }
   $("zLoad").hidden = true;
-  if (token !== G.token || screen !== "zalza" || !song.buffer || !song.chartData) return;
-  G.beat = 60 / song.chartData.bpm;
-  G.notes = song.chartData.notes.map(n => ({ t: n.t, k: n.k, j: null }));
+  const cd = G.test || song.chartData;
+  if (token !== G.token || screen !== "zalza" || !song.buffer || !cd) return;
+  G.beat = 60 / cd.bpm;
+  G.notes = cd.notes.map(n => ({ t: n.t, k: n.k, j: null }));
+  G.ev = (cd.events || []).map(n => ({ t: n.t, k: n.k, done: false }));
+  if (G.ev.length) { const v = $("zVid"); if (!v.getAttribute("src")) { v.src = ZEV.video.src; v.load(); } }
   G.phr = zBuildPhrases(G.notes, G.beat);
   const s = ctx.createBufferSource(); s.buffer = song.buffer; s.connect(musicGain);
   G.startAt = ctx.currentTime + 0.5; s.start(G.startAt);
@@ -1426,8 +1555,22 @@ async function zStart() {
 function zStopMusic() {
   G.token++; stopLive();   // 미리 예약해 둔 노트음도 끔 (다시 시작할 때 이전 판 소리가 겹치지 않게)
   if (G.src) { try { G.src.onended = null; G.src.stop(); } catch (e) {} }
-  G.src = null;
+  G.src = null; zVidStop();
 }
+// ---- 이벤트: 폭발 영상 (댄서 뒤, 소리 없음) ----
+function zVidStop() { const v = $("zVid"); v.classList.remove("on"); try { v.pause(); } catch (e) {} }
+function zEvTick(t) {
+  for (const ev of G.ev || []) {
+    if (ev.done || ev.t > t) continue;
+    ev.done = true;
+    if (t - ev.t > 2) continue;   // 한참 지난 것(시작 직후 등)은 건너뜀
+    const v = $("zVid"), z = ZEV[ev.k]; if (!z) continue;
+    if (!v.getAttribute("src")) v.src = z.src;
+    try { v.currentTime = Math.max(0, t - ev.t); } catch (e) {}
+    v.classList.add("on"); v.play().catch(() => {});
+  }
+}
+$("zVid").addEventListener("ended", () => $("zVid").classList.remove("on"));
 document.querySelectorAll("[data-song]").forEach(b => b.addEventListener("click", () => zEnter(b.dataset.song)));
 
 // ---- 게임 선택 화면 (리듬세상 Wii 식) ----
@@ -1496,9 +1639,9 @@ function selMove(dx, dy) {   // 한 줄 5칸(아래부터): 위아래 = ∓1, �
   selPick(cs[i]); cs[i].scrollIntoView({ block: "nearest", inline: "nearest" });
 }
 $("selGo").addEventListener("click", () => selCur && selDlgOpen(selCur));
-$("zExit").addEventListener("click", () => go("select"));
+$("zExit").addEventListener("click", () => go(SCREENS.zalza.parent));
 $("zAgain").addEventListener("click", () => zStart());
-$("zClose").addEventListener("click", () => go("select"));
+$("zClose").addEventListener("click", () => go(SCREENS.zalza.parent));
 
 // ---- 판정 표시 ----
 let zJudgeT;
@@ -1574,7 +1717,7 @@ function zShowResult() {
     + `<div><b>최대 콤보</b><span>${G.maxCombo}</span></div>`;
   $("zResSong").textContent = G.song ? G.song.title : "";
   $("zResult").hidden = false;
-  if (G.song) selBest(G.song.id, zAcc());
+  if (G.song && !G.test) selBest(G.song.id, zAcc());
 }
 
 // ---- 말풍선 ----
@@ -1700,6 +1843,7 @@ function zTick() {
     n.el.classList.toggle("full", f >= 1);
   }
   zLyricTick(tj + LYRIC_LEAD);   // 가사도 귀에 들리는 음악 기준
+  zEvTick(t);                    // 이벤트(영상)는 화면 시계
 }
 
 // ================= 키보드 =================
@@ -1724,8 +1868,10 @@ window.addEventListener("keydown", e => {
   }
   else if (screen === "calib" && !["Tab", "Shift", "Control", "Alt", "Meta"].includes(e.key)) { e.preventDefault(); calTap(e); }
   else if (screen === "timing" && T.song && T.song.fanclub) { if (window.FC) FC.ed.key(e); }
+  else if (screen === "timing" && T.song && T.song.gen) { if (window.GEN) GEN.key(e); }
   else if (screen === "timing") {
     if (k) { e.preventDefault(); tInput(k, e); }
+    else if (e.code === "KeyV") { e.preventDefault(); tAddEv("video", e); }
     else if (e.key === " ") { e.preventDefault(); T.playing ? tPause() : tPlay(); }
     else if (e.key === "Backspace") { e.preventDefault(); tUndo(); }
   }
@@ -1736,7 +1882,7 @@ window.addEventListener("keydown", e => {
 // 하던 게임을 끝내고 게임 선택으로 돌아감. 채보 제작기는 일시정지만.
 function zBgStop() {
   const play = (screen === "zalza" && G.src) || (screen === "fanclub" && window.FC && FC.F.src);
-  if (play) { go("select"); toast("화면을 벗어나서 게임을 멈췄어요"); }
+  if (play) { go(screen === "zalza" ? SCREENS.zalza.parent : "select"); toast("화면을 벗어나서 게임을 멈췄어요"); }
   if (screen === "timing") tPause();
 }
 document.addEventListener("visibilitychange", () => { if (document.hidden) zBgStop(); });
@@ -1760,7 +1906,9 @@ function frame() {
     $("tTime").textContent = `${fmt(p)} / ${fmtShort(d)}`;
     if (d && document.activeElement !== $("tSeek")) $("tSeek").value = Math.round((p / d) * 1000);
     if (T.playing && T.src && p >= d) { /* onended 에서 처리 */ }
-    if (T.song && T.song.fanclub) { if (window.FC) FC.ed.draw(); } else drawTimeline();
+    if (T.song && T.song.fanclub) { if (window.FC) FC.ed.draw(); }
+    else if (T.song && T.song.gen) { if (window.GEN) GEN.draw(); }
+    else { drawTimeline(); tEvTick(); }
   }
   requestAnimationFrame(frame);
 }
@@ -1776,5 +1924,7 @@ $("calFirstClose").addEventListener("click", () => ($("calFirst").hidden = true)
 requestAnimationFrame(frame);
 </script>
 <!-- 팬클럽 (베타): 개구리 모델(팔꿈치 관절) + 게임 -->
-<script src="fanclub/frog.js?v=2026.11.29-17"></script>
-<script src="fanclub/fanclub.js?v=2026.11.29-17"></script>
+<script src="fanclub/frog.js?v=2026.11.29-18"></script>
+<script src="fanclub/fanclub.js?v=2026.11.29-18"></script>
+<!-- 채보 제작기: 범용 게임 채보 (이벤트 1~9 · 텍스트) -->
+<script src="gen.js?v=2026.11.29-18"></script>

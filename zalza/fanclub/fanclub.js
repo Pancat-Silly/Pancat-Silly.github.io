@@ -946,7 +946,7 @@
     <textarea id="fceOut" spellcheck="false" aria-label="팬클럽 채보 데이터"></textarea>`;
   const tScr = $('scr-timing'), tRows = tScr.querySelectorAll(':scope > .tRow');
   tRows[2].after(edEl);   // 재생 줄 · 속도 줄 아래
-  if (typeof SONGS !== 'undefined') SONGS.push({ id: 'fanclub', title: '팬클럽 · dude 댄스', src: SONG.src, fanclub: true });
+  if (typeof SONGS !== 'undefined') SONGS.push({ id: 'fanclub', game: 'fanclub', title: '팬클럽 · dude 댄스', src: SONG.src, fanclub: true });
 
   const edPos = () => tPosAudible();                         // 귀에 들리는 재생 위치 (초)
   const snapB = b => Math.round(b * ED.div) / ED.div;
