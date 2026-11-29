@@ -27,8 +27,8 @@
   #fcExit { position: absolute; z-index: 5; left: 24px; top: 16px; display: flex; flex-direction: column; align-items: center; gap: 2px; background: none; border: none; padding: 0; color: #fff; text-shadow: 0 1px 3px #0006; }
   #fcExit i { width: 56px; height: 56px; border: 4px solid #fff; border-radius: 30%; display: grid; place-items: center; font-style: normal; font-weight: 900; font-size: 30px; background: #ff6b9a; box-shadow: 0 3px 0 #0003; }
   #fcExit small { font-size: 11px; letter-spacing: .15em; font-weight: 700; }
-  #fcTitle { position: absolute; z-index: 4; left: 96px; top: 14px; font-size: 32px; font-weight: 900; color: #fff; -webkit-text-stroke: 1px #2a2fc9; text-shadow: 0 3px 0 #2a2fc9; white-space: nowrap; pointer-events: none; }
-  #fcTitle small { display: block; font-size: 15px; -webkit-text-stroke: 0; text-shadow: 0 1px 2px #0006; font-variant-numeric: tabular-nums; }
+  #fcTitle { position: absolute; z-index: 4; left: 96px; top: 14px; font-size: 32px; font-weight: 900; color: #fff; text-shadow: 2px 0 #2a2fc9, -2px 0 #2a2fc9, 0 2px #2a2fc9, 0 -2px #2a2fc9, 1.5px 1.5px #2a2fc9, -1.5px 1.5px #2a2fc9, 1.5px -1.5px #2a2fc9, -1.5px -1.5px #2a2fc9, 0 4px 0 #2a2fc9; white-space: nowrap; pointer-events: none; }
+  #fcTitle small { display: block; font-size: 15px; text-shadow: 0 1px 2px #0006; font-variant-numeric: tabular-nums; }
   #fcLy { position: absolute; z-index: 4; left: 0; right: 0; bottom: 26px; display: flex; flex-direction: column; align-items: center; gap: 4px; pointer-events: none; }
   #fcLyCur { min-height: 46px; padding: 4px 26px; border-radius: 6px; background: #000a; color: #fff; font-size: 30px; font-weight: 900; line-height: 38px; white-space: pre; }
   #fcLyCur:empty { visibility: hidden; }
@@ -243,7 +243,7 @@
   function reset() {
     stop();
     F.cnt = { p: 0, g: 0, o: 0, m: 0 }; F.combo = F.maxCombo = F.pts = 0; F.held = false; F.keys.clear();
-    F.me = { clapAt: -9, jumpAt: -9, crouch: 0, flash: -9, flashCol: '' }; F.lookB = null; F.pend = false; F.pops = []; F.stars = []; F.sched = 0;
+    F.me = { clapAt: -9, jumpAt: -9, crouch: 0, flash: -9, flashCol: '' }; F.lookB = F.lookE = null; F.pend = false; CROWD.forEach(c => { c.lw = 0; c.lt = null; }); F.pops = []; F.stars = []; F.sched = 0;
     F.lyIdx = F.bgIdx = -2; $('fcLyCur').textContent = ''; $('fcLyBg').textContent = ''; $('fcRes').hidden = true; hud();
   }
   function start() {
@@ -304,11 +304,17 @@
     F.pops.push({ t0: performance.now(), txt: jd.name, col: jd.color, ms: jd === MISS ? null : dms });
     hud();
   }
-  // 채보에 없는 박수·점프: 노트 없이 MISS 하나 + 주변 개구리들이 4박 동안 나를 쳐다봄 (F.lookB = 그때 박)
+  // 쳐다보기 시작/연장: 이미 쳐다보는 중(또는 돌아서는 중)에 또 틀리면 돌아보기를 다시 하지 않고 끝나는 박(F.lookE)만 지금+4박으로
+  function lookAtMe(p) {
+    const b = beatOf(p);
+    if (F.lookE != null && b >= F.lookB && b < F.lookE + 0.8) F.lookE = b + 4;
+    else { F.lookB = b; F.lookE = b + 4; }
+  }
+  // 채보에 없는 박수·점프: 노트 없이 MISS 하나 + 주변 개구리들이 4박 동안 나를 쳐다봄
   function stray(p) {
     F.cnt.m++; F.combo = 0; F.me.flash = pos(); F.me.flashCol = 'miss'; boo(ctx.currentTime);
     F.pops.push({ t0: performance.now(), txt: MISS.name, col: MISS.color, ms: null });
-    F.lookB = beatOf(p); hud();
+    lookAtMe(p); hud();
   }
   const acc = () => { const n = F.cnt.p + F.cnt.g + F.cnt.o + F.cnt.m; return n ? F.pts / n : 100; };
   function hud() { $('fcAcc').textContent = acc().toFixed(2) + '%'; $('fcCombo').textContent = F.combo >= 4 ? F.combo + ' COMBO' : ''; }
@@ -341,7 +347,7 @@
     if (n) { const dms = (p - n.t) * 1000; cheerSnd(ctx.currentTime, 0.18); judge(n, JUDGE.find(j => Math.abs(dms) <= j.win), dms); return; }
     // 채보에 없는 점프: 곧 점프 노트가 있으면(너무 일찍 뗌) 그 노트를 MISS, 아니면 노트 없는 MISS. 둘 다 주변이 쳐다봄
     const early = F.notes.find(q => q.k === 'J' && !q.j && q.t - p > w && q.t - p < BEAT * 2.5);
-    if (early) { judge(early, MISS); F.lookB = beatOf(p); } else if (F.pressMiss) F.lookB = beatOf(p); else stray(p);
+    if (early) { judge(early, MISS); lookAtMe(p); } else if (F.pressMiss) lookAtMe(p); else stray(p);
   }
   // 화면 누르기 (버튼·카드 제외)
   const stageEl = $('fcStage');
@@ -527,10 +533,13 @@
     }
     const sx = shake ? Math.sin(t * 2 * Math.PI * 11) * 0.05 * shake : 0;
     // 쳐다보기: 내가 채보에 없는 박수·점프를 하면 4박 동안 나를 향해 돌아봄 (개구리마다 조금씩 늦게, 박수·점프 동작은 그대로)
+    // 개구리마다 돌아보는 정도(f.lw, 0~1)를 목표(쳐다보는 동안 1)로 일정 속도로 옮김 → 쳐다보는 중에 시간이 늘어나도 그대로, 돌아서는 중이면 거기서 다시 돌아봄
     let look = 0;
-    if (!isMe && F.lookB != null) {
-      const lb = bp - F.lookB - (((f.seed * 7.3) % 1 + 1) % 1) * 0.25;
-      look = lb < 0 ? 0 : lb < 0.35 ? ease(lb / 0.35) : lb < 4 ? 1 : lb < 4.5 ? 1 - ease((lb - 4) / 0.5) : 0;
+    if (!isMe) {
+      const dt = f.lt == null ? 0 : clamp(t - f.lt, 0, 0.1); f.lt = t;
+      const on = F.lookB != null && bp >= F.lookB + (((f.seed * 7.3) % 1 + 1) % 1) * 0.25 && bp < F.lookE;
+      f.lw = clamp((f.lw || 0) + (on ? 1 : -1) * dt / (on ? BEAT * 0.35 : BEAT * 0.5), 0, 1);
+      look = ease(f.lw);
     }
     return { y: y - crouch * 0.18 - bob, crouch, arm, head: Math.sin(bp * Math.PI) * 4 + head, sx, rz: sx * 70, look };
   }
