@@ -606,6 +606,8 @@
       <summary><span class="tLab">❓ 사용법</span></summary>
       <ul>
         <li>▶ 재생하고 박자에 맞춰 <kbd>←</kbd> 따 / <kbd>→</kbd> 빡 (폰은 아래 큰 버튼)을 누르면 기록돼요.</li>
+        <li>재생하지 않아도 타임라인에서 편집돼요: 빈 곳을 누르면 노트 넣기(위 = 빡, 아래 = 따), 노트를 누르면(또는 우클릭) 지우기, 노트를 끌면 옮기기(위아래로 끌면 빡↔따).</li>
+        <li>타임라인의 빈 곳을 좌우로 끌면 곡 위치가 움직여요. 그리드 맞춤이 켜져 있으면 넣고 옮길 때 박자에 붙어요(<kbd>Alt</kbd> 누르면 자유롭게).</li>
         <li>🎬 이벤트는 타임라인에서 끌어서 옮기고, 아래 동그라미의 ×로 지워요.</li>
         <li><kbd>Space</kbd> 재생/정지 · <kbd>Backspace</kbd> 되돌리기 · <kbd>V</kbd> 영상 이벤트 · <kbd>B</kbd> 탭 BPM</li>
       </ul>
@@ -712,7 +714,7 @@
 const $ = id => document.getElementById(id);
 
 // 사이트 버전 (tools/bump_version.py가 커밋마다 채움): 채보·가사를 받을 때 ?v= 로 붙여 옛날 캐시를 안 씀
-const ZALZA_VER = '2026.11.29-23';
+const ZALZA_VER = '2026.12.01-1';
 const withVer = u => ZALZA_VER ? u + (u.includes("?") ? "&" : "?") + "v=" + ZALZA_VER : u;
 // ================= 저장 =================
 const store = {
@@ -1342,7 +1344,8 @@ function tUndo() {
   const n = T.undo.pop(); if (!n) return toast("되돌릴 입력이 없어요");
   if (n.evSnap) { T.ev = n.evSnap; tUpdateOut(); return toast("이벤트를 되돌렸어요"); }
   if (n.snapshot) { T.notes = n.snapshot; tResched(); tUpdateOut(); return toast("이전 상태로 되돌렸어요"); }
-  const i = T.notes.indexOf(n); if (i >= 0) { T.notes.splice(i, 1); if (i < T.sched) T.sched--; }
+  let i = T.notes.indexOf(n); if (i < 0) i = T.notes.findIndex(x => x.t === n.t && x.k === n.k);   // 끌기 되돌리기 뒤엔 다른 객체
+  if (i >= 0) { T.notes.splice(i, 1); if (i < T.sched) T.sched--; }
   tUpdateOut();
 }
 // 노트 미리듣기 스케줄러
@@ -1491,7 +1494,8 @@ function drawTimeline() {
   g.fillStyle = "#77737f"; g.fillText("빡 →", 4, 12); g.fillText("← 따", 4, h / 2 + 12);
   for (const n of T.notes) {
     const s = n.t / 1000; if (s < pos - before - 0.1) continue; if (s > pos + after) break;
-    g.fillStyle = n.k === "R" ? "#ea580c" : "#2563eb";
+    const drag = tNoteDrag && tNoteDrag.moved && tNoteDrag.n === n;
+    g.fillStyle = n.k === "R" ? (drag ? "#fb923c" : "#ea580c") : (drag ? "#60a5fa" : "#2563eb");
     const y = n.k === "R" ? 8 : h / 2 + 2; g.beginPath(); g.roundRect ? g.roundRect(X(s) - 3, y, 6, h / 2 - 16, 3) : g.rect(X(s) - 3, y, 6, h / 2 - 16); g.fill();
   }
   // 이벤트(🎬): 보라색 세로선 + 위에 아이콘. 끌어서 옮김
@@ -1507,32 +1511,101 @@ function drawTimeline() {
   g.fillStyle = "#1d1b22"; g.fillRect(x0 - 1, 0, 2, h);
 }
 
-// 타임라인의 🎬 이벤트 끌어서 옮기기
+// 타임라인 마우스·터치 편집 (재생 중이 아니어도 됨)
+//  - 🎬 이벤트 / 노트를 끌면 옮김(노트는 위아래로 끌면 빡↔따도 바뀜), 노트를 그냥 누르면 지움, 우클릭도 지움
+//  - 빈 곳을 누르면 그 자리(위 = 빡, 아래 = 따)에 노트를 넣음, 빈 곳을 좌우로 끌면 곡 위치 이동
 let tEvDrag = null, tEvDragX = 0, tEvDragT = 0, tEvDragged = false;
+let tNoteDrag = null;   // { n, x, y, t, k, moved, snap }
+let tBgDrag = null;     // { x, y, seek, moved, was }
 function tCanvasX2S(cv, x) {
   const w = cv.clientWidth, before = 1.5, after = 3.5, px = w / (before + after);
   return { s: tPosAudible() + (x - before * px) / px, px };
 }
+const tRowOf = (cv, y) => (y < cv.clientHeight / 2 ? "R" : "L");
+function tNoteAt(cv, x, y) {
+  const { s, px } = tCanvasX2S(cv, x), k = tRowOf(cv, y);
+  let best = null, bd = 9 / px;
+  for (const n of T.notes) { if (n.k !== k) continue; const d = Math.abs(n.t / 1000 - s); if (d < bd) { bd = d; best = n; } }
+  return best;
+}
+$("tCanvas").addEventListener("contextmenu", e => {
+  e.preventDefault();
+  const cv = $("tCanvas"), r = cv.getBoundingClientRect(), n = tNoteAt(cv, e.clientX - r.left, e.clientY - r.top);
+  if (!n) return;
+  T.undo.push({ snapshot: T.notes.map(x => ({ ...x })) });
+  T.notes.splice(T.notes.indexOf(n), 1); tResched(); tUpdateOut();
+});
 $("tCanvas").addEventListener("pointerdown", e => {
-  const cv = $("tCanvas"), r = cv.getBoundingClientRect(), { s, px } = tCanvasX2S(cv, e.clientX - r.left);
+  if (e.button !== 0) return;
+  const cv = $("tCanvas"), r = cv.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
+  const { s, px } = tCanvasX2S(cv, x);
+  e.preventDefault(); try { cv.setPointerCapture(e.pointerId); } catch (err) {}
+  // 🎬 이벤트 (위쪽 동그라미 근처, 또는 세로선 바로 위)
   let best = null, bd = 12 / px;
-  for (const ev of T.ev) { const d = Math.abs(ev.t / 1000 - s); if (d < bd) { bd = d; best = ev; } }
-  if (!best) return;
-  e.preventDefault(); cv.setPointerCapture(e.pointerId);
-  T.undo.push({ evSnap: T.ev.map(x => ({ ...x })) });
-  tEvDrag = best; tEvDragX = e.clientX; tEvDragT = best.t; tEvDragged = false;
+  for (const ev of T.ev) { const d = Math.abs(ev.t / 1000 - s); if (d < bd && (y < 24 || d < 4 / px)) { bd = d; best = ev; } }
+  if (best) {
+    T.undo.push({ evSnap: T.ev.map(x => ({ ...x })) });
+    tEvDrag = best; tEvDragX = e.clientX; tEvDragT = best.t; tEvDragged = false; return;
+  }
+  const n = tNoteAt(cv, x, y);
+  if (n) { tNoteDrag = { n, x: e.clientX, y: e.clientY, t: n.t, k: n.k, moved: false, snap: T.notes.map(q => ({ ...q })) }; return; }
+  tBgDrag = { x: e.clientX, y, seek: tPosAudible(), moved: false, was: T.playing };
 });
 $("tCanvas").addEventListener("pointermove", e => {
-  if (!tEvDrag) return;
-  const { px } = tCanvasX2S($("tCanvas"), 0), dx = e.clientX - tEvDragX;
-  if (Math.abs(dx) > 3) tEvDragged = true;
-  let t = Math.max(0, Math.round(tEvDragT + dx / px * 1000)); if (T.grid.snap && gridGeo() && !e.altKey) t = snapMs(t);
-  tEvDrag.t = t;
+  const cv = $("tCanvas"), { px } = tCanvasX2S(cv, 0);
+  if (tEvDrag) {
+    const dx = e.clientX - tEvDragX;
+    if (Math.abs(dx) > 3) tEvDragged = true;
+    let t = Math.max(0, Math.round(tEvDragT + dx / px * 1000)); if (T.grid.snap && gridGeo() && !e.altKey) t = snapMs(t);
+    tEvDrag.t = t; return;
+  }
+  if (tNoteDrag) {
+    const d = tNoteDrag, dx = e.clientX - d.x;
+    if (!d.moved && Math.abs(dx) <= 4 && Math.abs(e.clientY - d.y) <= 8) return;
+    d.moved = true;
+    let t = Math.max(0, Math.min(Math.round(tDur() * 1000), Math.round(d.t + dx / px * 1000)));
+    if (T.grid.snap && gridGeo() && !e.altKey) t = snapMs(t);
+    d.n.t = t; d.n.k = tRowOf(cv, e.clientY - cv.getBoundingClientRect().top);
+    return;
+  }
+  if (tBgDrag) {
+    const d = tBgDrag, dx = e.clientX - d.x;
+    if (!d.moved) { if (Math.abs(dx) <= 4) return; d.moved = true; if (d.was) tPause(); }
+    T.seek = Math.max(0, Math.min(tDur(), d.seek - dx / px)); tUpdateUI();
+  }
 });
-["pointerup", "pointercancel"].forEach(n => $("tCanvas").addEventListener(n, () => {
-  if (!tEvDrag) return;
-  if (!tEvDragged) T.undo.pop();
-  tEvDrag = null; T.ev.sort((a, b) => a.t - b.t); tUpdateOut();
+["pointerup", "pointercancel"].forEach(name => $("tCanvas").addEventListener(name, e => {
+  if (tEvDrag) {
+    if (!tEvDragged) T.undo.pop();
+    tEvDrag = null; T.ev.sort((a, b) => a.t - b.t); tUpdateOut(); return;
+  }
+  if (tNoteDrag) {
+    const d = tNoteDrag; tNoteDrag = null;
+    if (name === "pointercancel") { T.notes = d.snap; tResched(); tUpdateOut(); return; }
+    if (!d.moved) T.notes.splice(T.notes.indexOf(d.n), 1);    // 그냥 누르면 지움
+    else {   // 옮긴 노트는 새 객체로 바꾸고 원래 객체는 그대로 둠(되돌리기 기록이 원래 값을 가리키게)
+      const nn = { t: d.n.t, k: d.n.k }; T.notes[T.notes.indexOf(d.n)] = nn;
+      d.n.t = d.t; d.n.k = d.k; d.n = nn;
+      if (T.notes.some(q => q !== nn && q.t === nn.t && q.k === nn.k)) T.notes.splice(T.notes.indexOf(nn), 1);   // 같은 자리 겹침은 합침
+    }
+    T.undo.push({ snapshot: d.snap });
+    T.notes.sort((a, b) => a.t - b.t); tResched(); tUpdateOut(); return;
+  }
+  if (tBgDrag) {
+    const d = tBgDrag; tBgDrag = null;
+    if (d.moved) { if (d.was) tPlay(); tResched(); return; }
+    if (name === "pointercancel") return;
+    // 빈 곳 누르기 → 노트 넣기
+    const cv = $("tCanvas"), r = cv.getBoundingClientRect(), { s } = tCanvasX2S(cv, e.clientX - r.left);
+    if (s < 0 || s > tDur()) return;
+    let t = Math.round(s * 1000); if (T.grid.snap && gridGeo() && !e.altKey) t = snapMs(t);
+    const k = tRowOf(cv, e.clientY - r.top);
+    if (T.notes.some(x => x.k === k && Math.abs(x.t - t) < 5)) return;
+    const n = { t, k };
+    let i = T.notes.findIndex(x => x.t > n.t); if (i < 0) i = T.notes.length;
+    T.notes.splice(i, 0, n); tResched(); T.undo.push(n); tUpdateOut();
+    if (T.inSnd) tick(ctx.currentTime, k);
+  }
 }));
 
 // ================= 잘자콘 게임 (채보 + 판정) =================
@@ -2044,7 +2117,7 @@ $("calFirstClose").addEventListener("click", () => ($("calFirst").hidden = true)
 requestAnimationFrame(frame);
 </script>
 <!-- 팬클럽 (베타): 개구리 모델(팔꿈치 관절) + 게임 -->
-<script src="fanclub/frog.js?v=2026.11.29-23"></script>
-<script src="fanclub/fanclub.js?v=2026.11.29-23"></script>
+<script src="fanclub/frog.js?v=2026.12.01-1"></script>
+<script src="fanclub/fanclub.js?v=2026.12.01-1"></script>
 <!-- 채보 제작기: 범용 게임 채보 (이벤트 1~9 · 텍스트) -->
-<script src="gen.js?v=2026.11.29-23"></script>
+<script src="gen.js?v=2026.12.01-1"></script>
