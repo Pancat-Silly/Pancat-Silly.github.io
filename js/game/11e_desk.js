@@ -66,6 +66,34 @@ const SITE = {
     setTimeout(check, 20000); setInterval(check, 180000);
     document.addEventListener('visibilitychange', () => { if (!document.hidden) check(); });
   },
+  // ---------- patch notes ----------
+  // localStorage site_lastver = the last version this browser opened. When the site has moved past it, show the
+  // patchnotes.json entries in between (newest first). First visit (nothing saved) just records the version.
+  verCmp(a, b) { const A = String(a).split(/[.-]/).map(Number), B = String(b).split(/[.-]/).map(Number); for (let i = 0; i < 4; i++) { const d = (A[i] || 0) - (B[i] || 0); if (d) return d; } return 0; },
+  patchNotes() {
+    if (this.inFrame || !this.VER || !window.SITE_MULTI || !/^https?:$/.test(location.protocol)) return;
+    let last = null; try { last = localStorage.getItem('site_lastver'); localStorage.setItem('site_lastver', this.VER); } catch (e) { return; }
+    if (!last || this.verCmp(this.VER, last) <= 0) return;
+    fetch(new URL('patchnotes.json?v=' + this.VER, document.baseURI), { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(list => {
+      if (!Array.isArray(list)) return;
+      const news = list.filter(e => e && e.ver && e.ver !== 'next' && this.verCmp(e.ver, last) > 0 && this.verCmp(e.ver, this.VER) <= 0 && Array.isArray(e.items) && e.items.length)
+        .sort((a, b) => this.verCmp(b.ver, a.ver));
+      if (news.length) this.showPatchNotes(news, last);
+    }).catch(() => { });
+  },
+  showPatchNotes(news, last) {
+    const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+    let d = document.getElementById('sitePatch'); if (d) d.remove();
+    d = document.createElement('div'); d.id = 'sitePatch';
+    d.innerHTML = '<div class="spin"><div class="spt">패치노트</div><div class="sps">v' + esc(last) + ' → <b>v' + esc(this.VER) + '</b> · 마지막으로 접속한 뒤 바뀐 것들</div><div class="spl">'
+      + news.map(e => '<div class="spv"><div class="spvh">v' + esc(e.ver) + (e.date ? ' <small>' + esc(e.date) + '</small>' : '') + '</div><ul>' + e.items.map(i => '<li>' + esc(i) + '</li>').join('') + '</ul></div>').join('')
+      + '</div><button class="spok">확인</button></div>';
+    document.body.appendChild(d);
+    const close = () => { d.remove(); removeEventListener('keydown', key, true); };
+    const key = e => { if (e.key === 'Escape' || e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); close(); } };
+    addEventListener('keydown', key, true);
+    d.querySelector('.spok').onclick = close; d.onmousedown = e => { if (e.target === d) close(); };
+  },
   verNotice(ver) {
     let d = document.getElementById('siteVerNote'); if (d) d.remove();
     d = document.createElement('div'); d.id = 'siteVerNote';
