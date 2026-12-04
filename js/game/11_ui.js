@@ -141,7 +141,6 @@ const UI = {
     for (const k of ['vSfx', 'vAb']) $(k).oninput = e => { AU.setVol(k, +e.target.value); this.save(); };
     $('pResume').onclick = () => this.resume();
     $('pStart').onclick = () => { G.startMatch(true); this.resume(); };
-    $('pView').onclick = () => { R.third = (R.third + 1) % 3; };
     $('pLobby').onclick = () => this.toLobby();
     $('pRes').onchange = e => { this.resScale = +e.target.value; };
     $('pDeath').value = this.deathMode; $('pDeath').onchange = e => { this.deathMode = e.target.value; this.save(); };
@@ -242,13 +241,16 @@ const UI = {
     const kbBox = []; if (!this.mobile) { for (const [a, nm] of this.BINDS) { const bt = document.createElement('button'); bt.className = 'mcbtn mckb pconly'; bt.dataset.act = a; bt.onclick = () => this.kbAsk(bt); kbBox.push(bt); }
       const rs = document.createElement('button'); rs.className = 'mcbtn pconly'; rs.textContent = '키 설정 초기화'; rs.onclick = () => { localStorage.removeItem('apvp_keys'); this.kbLoad(); this.kbShow(); }; kbBox.push([rs, 'pfull']); }
     const pj = document.createElement('div'); pj.id = 'pJobs'; // 능력 바꾸기 page: filled by pauseJobs() each time it opens
+    // 랜덤블록처럼 간단하게: 게임 메뉴는 돌아가기 · 능력 바꾸기 · 경기 설정 · 시점 · 설정 · 로비 · 바탕화면만, 나머지는 한 단계 안쪽
+    const jobNav = this.pjNav = nav('능력 바꾸기...', 'job'); jobNav.onclick = () => { if (!G.match) this.mcPage('job'); };
+    $('pView').onclick = () => { R.third = (R.third + 1) % 3; this.mcRefresh(); };
     this.PAGES = {
-      main: { t: '게임 메뉴', up: null, el: [[$('pResume'), 'pfull'], [nav('능력 바꾸기...', 'job'), 'pfull'], nav('경기 설정...', 'match', 'gameonly'), $('pStart'), $('pView'), nav('설정...', 'set'), $('pDeskX'), $('pWinMode'), [$('pLobby'), 'pfull']] },
+      main: { t: '게임 메뉴', up: null, el: [[$('pResume'), 'pfull'], [jobNav, 'pfull'], nav('경기 설정...', 'match', 'gameonly'), $('pView'), nav('설정...', 'set'), $('pLobby'), [$('pDeskX'), 'pfull']] },
       job: { t: '능력 바꾸기', up: 'main', el: [[pj, 'pfull']] },
-      match: { t: '경기 설정', up: 'main', el: [byIn('pGod'), byIn('pNoAI'), byIn('pMode'), byIn('pUniq')] },
-      set: { t: '설정', up: 'main', el: [byIn('pFov'), nav('볼륨 설정...', 'sound'), byIn('pP2P'), byIn('pLock'), nav('화면 설정...', 'video'), nav('조작 설정...', 'ctrl')] },
+      match: { t: '경기 설정', up: 'main', el: [[$('pStart'), 'pfull'], byIn('pMode'), byIn('pUniq'), byIn('pGod'), byIn('pNoAI')] },
+      set: { t: '설정', up: 'main', el: [nav('볼륨 설정...', 'sound'), nav('화면 설정...', 'video'), nav('조작 설정...', 'ctrl'), byIn('pP2P')] },
       sound: { t: '볼륨 설정', up: 'set', el: [[byIn('vol'), 'pfull'], byIn('vSfx'), byIn('vAb')] },
-      video: { t: '화면 설정', up: 'set', el: [byIn('pRes'), byIn('pHp'), byIn('pBob'), byIn('pDeath')] },
+      video: { t: '화면 설정', up: 'set', el: [byIn('pFov'), byIn('pRes'), byIn('pHp'), byIn('pBob'), byIn('pDeath'), byIn('pLock'), $('pWinMode')] },
       ctrl: { t: '조작 설정', up: 'set', el: [[sensL, this.mobile ? '' : 'pfull'], byIn('pAssist'), byIn('pCtl'), byIn('pMove'), byIn('pSneakM'), $('pEdit'), ...kbBox] },
     };
     for (const k in this.PAGES) this.PAGES[k].el = this.PAGES[k].el.map(e => { const [el, cls] = Array.isArray(e) ? e : [e]; if (!el) return null; if (cls) el.classList.add(cls); el.dataset.pg = k; grid.appendChild(el); return el; }).filter(Boolean);
@@ -257,7 +259,10 @@ const UI = {
   },
   mcPage(pg) { this.pg = pg; const P = this.PAGES[pg]; $('pTitle').textContent = P.t; for (const k in this.PAGES) for (const el of this.PAGES[k].el) el.classList.toggle('pon', k === pg);
     const top = document.body.classList.contains('setmenu') ? 'set' : 'main'; $('pClose').classList.toggle('phide', pg === 'main'); $('pClose').textContent = '완료'; if (pg === 'job') { this.pjPick = null; this.pjCat = null; this._pjScroll = 0; this.pauseJobs(); } this.mcRefresh(); const g = document.querySelector('#pause .pgrid'); if (g) g.scrollTop = 0; },
-  mcRefresh() { for (const lb of document.querySelectorAll('#pause .mcw')) if (lb._mcShow) lb._mcShow(); this.kbShow(); },
+  mcRefresh() { for (const lb of document.querySelectorAll('#pause .mcw')) if (lb._mcShow) lb._mcShow(); this.kbShow();
+    const v = $('pView'); if (v) v.textContent = '시점: ' + ['1인칭', '3인칭 (뒤)', '3인칭 (앞)'][R.third | 0];
+    const jn = this.pjNav; if (jn) { jn.classList.toggle('dis', !!G.match); jn.textContent = G.match ? '능력 바꾸기 (경기 중에는 못 바꿔요)' : '능력 바꾸기...'; jn.title = G.match ? '경기 시작 전(사망 수를 세지 않는 동안)에만 바꿀 수 있어요' : ''; }
+    if (this.pg === 'job' && G.match) this.mcPage('main'); },
   kbShow() { for (const bt of document.querySelectorAll('#pause .mckb')) { const a = bt.dataset.act; const nm = this.BINDS.find(x => x[0] === a)[1]; const c = this.kb[a]; const dup = c && Object.entries(this.kb).some(([k, v]) => k !== a && v === c);
     bt.innerHTML = this.kbWait === bt ? '<span style="color:#ffff60">&gt; ' + nm + ': 키를 누르세요 &lt;</span>' : '<span>' + nm + ': <span style="color:' + (dup ? '#ff5555' : '#fff') + '">' + this.keyName(c) + '</span></span>'; } },
   // MC style: click a binding, then press any key or mouse button (Esc = 없음 / cancel)
@@ -282,6 +287,7 @@ const UI = {
   },
   changeJob(id) {
     const me = G.me; if (!me || !JOBS[id] || id === me.job || G.phase !== 'game') return;
+    if (G.match) { this.chat('§c경기 중에는 능력을 바꿀 수 없어요 (경기 시작 전에만 가능)'); return; }
     if (me.spectator) { this.chat('§c관전 중에는 능력을 바꿀 수 없어요'); return; }
     SK.onDeath(me); // job leftovers: 360 song, dude 댄스 …
     me.job = id; this.job = id; this.jobT = Date.now(); me.cds = {}; me.cdLen = {}; me.effects = {}; me.fire = 0; me.vx = me.vy = me.vz = 0; me.fallDist = 0; me.blockT = 0; me.drawT = 0; me.lastAtk = null; me.sel = 0;
