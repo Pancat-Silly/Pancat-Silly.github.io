@@ -58,22 +58,36 @@ const BP = {
 const LADDER_DIR = { 30: [-1, 0], 31: [1, 0], 32: [0, 1], 33: [0, -1] }; // the wall a ladder hangs on (push into it to climb)
 // walk the path in ai.path toward the next node; false = no usable path (caller falls back to the old direct chase)
 function botFollow(b, I, ai, t) {
-  if (ai.pathT === undefined || ai.t >= ai.pathT || !ai.path) {
-    ai.path = BP.find(b, t); ai.pi = 0; ai.pathT = ai.t + 20 + randi(0, 6); ai.off = 0;
-    if (!ai.path) { ai.bad[t.id] = ai.t + 100; ai.target = null; return false; } // can't get any closer: pick someone else for 5 s
+  // two bots chasing each other between floors could walk the long way round, pass each other and swap floors again and again
+  // (looked like magnets pushing apart). When a mutual chase stops getting closer for 1.5 s, the higher one (same height: the
+  // lower id) waits 4 s and lets the other come
+  const ta = t.ai, d3 = dist3(b, t);
+  if (ta && ta.target === b && ta.path) {
+    if (ai.mutId !== t.id || d3 < ai.mutBest - .5) { ai.mutId = t.id; ai.mutBest = d3; ai.mutT = ai.t; }
+    if (ai.t - ai.mutT > 30 && (b.y > t.y + .5 || (Math.abs(b.y - t.y) <= .5 && b.id < t.id))) { ai.waitUntil = ai.t + 80; ai.mutT = ai.t; ai.mutBest = d3; }
+  } else ai.mutId = null;
+  if (ai.waitUntil > ai.t && ta && ta.target === b) { ai.path = null; b.yaw = lerpA(b.yaw, yawTo(t.x - b.x, t.z - b.z), .3); I.f = 0; I.s = 0; I.sprint = false; return true; }
+  const moved = ai.goal && Math.abs(Math.floor(t.x) - ai.goal[0]) + Math.abs(Math.floor(t.y + .01) - ai.goal[1]) + Math.abs(Math.floor(t.z) - ai.goal[2]) > 2 && ai.t >= (ai.pathT0 || 0) + 5;
+  if (ai.pathT === undefined || ai.t >= ai.pathT || moved || (!ai.path && ai.t >= (ai.pathT0 || 0) + 10)) { // no path found: try again only every 0.5 s
+    ai.path = BP.find(b, t); ai.pi = 0; ai.pathT0 = ai.t; ai.pathT = ai.t + 20 + randi(0, 6); ai.off = 0; ai.goal = [Math.floor(t.x), Math.floor(t.y + .01), Math.floor(t.z)];
+    if (!ai.path) { // can't get any closer: chase someone else for 5 s; nobody else -> stay, watch them and let them come (wandering off looked like being pushed away)
+      if (otherPlayers(b, 60).some(q => q !== t && !(ai.bad[q.id] > ai.t))) { ai.bad[t.id] = ai.t + 100; ai.target = null; return false; }
+    }
+  }
+  if (!ai.path) { b.yaw = lerpA(b.yaw, yawTo(t.x - b.x, t.z - b.z), .3); I.f = 0; I.s = 0; I.sprint = false; return true;
   }
   const P = ai.path, cx = Math.floor(b.x), cy = Math.floor(b.y + .01), cz = Math.floor(b.z);
   for (let j = ai.pi; j < Math.min(P.length, ai.pi + 6); j++) if (P[j][0] === cx && P[j][1] === cy && P[j][2] === cz) { ai.pi = j; ai.off = 0; break; }
   if (++ai.off > 40) { ai.pathT = 0; ai.off = 0; } // fell off the path / stuck: plan again
   const n = P[Math.min(ai.pi + 1, P.length - 1)];
-  if (ai.pi >= P.length - 1) { ai.path = null; return false; } // arrived: close enough to fight normally
+  if (ai.pi >= P.length - 1) { ai.path = null; ai.pathT0 = -99; return false; } // arrived: close enough to fight normally
   const W = G.world, lad = LADDER_DIR[W.get(cx, cy, cz)] || LADDER_DIR[W.get(cx, cy + 1, cz)];
   if (n[0] === cx && n[2] === cz) { // straight up / down a ladder
     if (n[1] > cy && lad) { b.yaw = lerpA(b.yaw, yawTo(lad[0], lad[1]), .6); I.f = 1; } else I.f = 0;
     I.sprint = false; return true;
   }
   b.yaw = lerpA(b.yaw, yawTo(n[0] + .5 - b.x, n[2] + .5 - b.z), .5); I.f = 1; I.s = 0;
-  const flat = P.slice(ai.pi, ai.pi + 4).every(p => p[1] === cy); I.sprint = flat && !lad;
+  const flat = P.slice(ai.pi, ai.pi + 4).every(p => p[1] === cy); I.sprint = flat && !lad && Math.hypot(t.x - b.x, t.z - b.z) > 5; // like the direct chase: no sprinting in close (a sprint hit knocked both bots far apart)
   if (n[1] > cy && (b.onGround || b.hx)) I.jump = true; else if (b.hx && b.onGround && !lad) I.jump = true;
   return true;
 }
@@ -102,7 +116,7 @@ function botDecide(b, I, ai, L) {
   const reach = b.reach;
   // far away, on another floor or behind a wall: follow a path (stairs · ladders · around walls) instead of running straight at them
   const near = dist < 3.5 && Math.abs(dy) < 1.2 && SK.canSee(b, t);
-  if (near) ai.path = null;
+  if (near) { ai.path = null; ai.pathT0 = -99; }
   if (!near && botFollow(b, I, ai, t)) {
     if (dist < reach + .3 && Math.abs(dy) < 2.5 && b.charge() >= .95 && ai.t % L.atk[0] < L.every && Math.random() < L.atk[1] && SK.canSee(b, t)) { b.yaw = wantYaw; b.attack(); }
     if (ai.t < ai.react) return;
@@ -110,7 +124,7 @@ function botDecide(b, I, ai, L) {
   if (!ai.target) return;
   b.yaw = lerpA(b.yaw, wantYaw + Math.sin(ai.t * .07) * .05, L.turn);
   // movement
-  if (dist > reach * .85) { I.f = 1; I.sprint = dist > 5; } else if (dist < 1.3) I.f = -.6; else I.f = .15;
+  if (dist > reach * .85) { I.f = 1; I.sprint = dist > 5; } else if (dist < .8) I.f = -.25; else I.f = .15; // only step back when really inside each other (both backing off at 1.3 looked like magnets pushing apart)
   if (ai.t % 60 === 0) ai.strafe *= -1; if (dist < 6) I.s = ai.strafe * .6;
   if (b.hurtTime > 4) { I.f = 0; I.s = 0; I.sprint = false; } // knocked back: pause a moment, then come again
   if (b.hx && b.onGround) I.jump = true;

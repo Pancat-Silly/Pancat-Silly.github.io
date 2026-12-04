@@ -1,14 +1,14 @@
 // ===================== 젬웬티 (jemwenti) =====================
 // 직업 정의 → JOBS · 아이템 → ITEMS · 능력 → SK · 이벤트 → JOB_HOOK · 봇 행동 → BOT_JOB
 // 개발 도구 결과물(tools/modjobs_done/jemwenti/)을 게임 코드로 옮긴 것. 동작은 결과물 코드와 같다
-JOBS.jemwenti = { name: '젬웬티', icon: '👻', desc: '미완성 직업 · 원거리 마법형 · 그림자 표식 + 벡스 소환', kit: [['jw_staff'], ['jw_shadow'], ['jw_blast'], ['jw_barrier'], ['jw_ult']], maxHp: 20, wip: true };
+JOBS.jemwenti = { name: '젬웬티', icon: '👻', desc: '미완성 직업 · 마법 그림자로 표식을 쌓아 한꺼번에 터뜨려요 · 벡스 소환', kit: [['jw_staff'], ['jw_shadow'], ['jw_blast'], ['jw_barrier'], ['jw_ult']], maxHp: 20, wip: true };
 
 Object.assign(ITEMS, {
-  jw_staff: { name: '강령술사의 지팡이', icon: '🪄', dmg: 5, spd: 1.6, sword: true, col: [.75, .75, .8], lore: '벡스가 있는 동안 맞힌 적에게 추가타' },
-  jw_shadow: { name: '마법 그림자', icon: '🌑', use: 'skill', cd: 5, group: 'jw_shadow', cast: 'jwShadow', lore: '직선 그림자 마법 2 피해 · 맞은 적에게 표식 +1 · 맞히면 쿨타임 2초 감소 · 사용 시 내 디버프 제거' },
-  jw_blast: { name: '그림자 폭발', icon: '💥', use: 'skill', cd: 12, group: 'jw_blast', cast: 'jwBlast', lore: '표식이 있는 모든 적에게 3초 뒤 폭발 6 피해 · 표식 5개가 쌓인 적은 처형 · 표식 수만큼 힘 레벨 5초 · 표식 소모' },
-  jw_barrier: { name: '그림자 방벽', icon: '🛡️', use: 'skill', cd: 20, group: 'jw_barrier', cast: 'jwBarrier', lore: '6초 동안 다음 1회 피해 무효 · 막은 피해의 50%를 공격자에게 반사' },
-  jw_ult: { name: '유령님 한턴해요', icon: '👻', use: 'skill', cd: 45, group: 'jw_ult', cast: 'jwUlt', lore: '하늘을 날고 벽을 통과하는 벡스 3마리 소환 15초 · 받는 피해 50% 대신 맞음 · 내 공격마다 추가타 3' },
+  jw_staff: { name: '강령술사의 지팡이', icon: '🪄', dmg: 5, spd: 1.6, sword: true, col: [.75, .75, .8], lore: '5 피해 · 벡스가 있으면 맞힌 적을 벡스가 한 번 더 때려요' },
+  jw_shadow: { name: '마법 그림자', icon: '🌑', use: 'skill', cd: 5, group: 'jw_shadow', cast: 'jwShadow', lore: '앞으로 그림자 마법(2 피해) · 맞은 적에게 표식 +1, 맞히면 쿨타임 2초 줄어요 · 쓸 때 내 나쁜 효과가 사라져요' },
+  jw_blast: { name: '그림자 폭발', icon: '💥', use: 'skill', cd: 12, group: 'jw_blast', cast: 'jwBlast', lore: '표식이 있는 모든 적이 3초 뒤 터져요 (6 피해) · 표식 5개인 적은 바로 처치 · 터진 표식 수만큼 5초 힘 · 표식은 사라져요' },
+  jw_barrier: { name: '그림자 방벽', icon: '🛡️', use: 'skill', cd: 20, group: 'jw_barrier', cast: 'jwBarrier', lore: '6초 동안 다음 공격 1번을 막고, 막은 피해의 절반을 되돌려줘요' },
+  jw_ult: { name: '유령님 한턴해요', icon: '👻', use: 'skill', cd: 45, group: 'jw_ult', cast: 'jwUlt', lore: '15초 동안 벽을 뚫고 나는 벡스 3마리 소환 · 내가 받는 피해의 절반을 대신 맞고, 내 공격마다 3 피해를 더해요' },
 });
 Object.assign(ITEM_ART, {
   jw_staff: { l: [['item/bone']], h: 1 }, jw_shadow: { l: [['item/echo_shard']] }, jw_blast: { l: [['item/nether_star']] }, jw_barrier: { l: [['item/phantom_membrane']] }, jw_ult: { l: [['item/ghast_tear']] },

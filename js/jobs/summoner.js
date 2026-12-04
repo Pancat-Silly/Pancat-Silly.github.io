@@ -1,12 +1,12 @@
 // ===================== 소환사 (summoner) =====================
 // 직업 정의 → JOBS · 아이템 → ITEMS · 능력 → SK · 봇 행동 → BOT_JOB. 게임 엔진 쪽 훅(맞을 때·그리기 등)은 05~10 모듈에 그대로 있다
-JOBS.summoner = { name: '소환사', icon: '🐕', desc: '미완성 직업 · 지팡이 + 개 2마리 / 송곳니(직선·원형)', kit: [['sstaff'], ['dogs'], ['fangl'], ['fangc']], wip: true };
+JOBS.summoner = { name: '소환사', icon: '🐕', desc: '미완성 직업 · 개를 부르고 땅에서 송곳니를 솟게 해요', kit: [['sstaff'], ['dogs'], ['fangl'], ['fangc']], wip: true };
 
 Object.assign(ITEMS, {
-  sstaff: { name: '소환사의 지팡이', icon: '🪄', dmg: 5, spd: 1.6, staff: true, col: [.55, .4, .75], lore: '소환사 전용 · 공격력 5 · 맞힌 적을 개가 우선 공격' },
-  dogs: { name: '개 소환', icon: '🐕', use: 'skill', cd: 30, group: 'dogs', cast: 'dogs', lore: '개 2마리 소환 (10초) · 플레이어는 1.5초마다 물기 · 바로 옆에 거미가 있으면 거미 우선 (10 피해 · 0.5초마다)' },
-  fangl: { name: '송곳니 (직선)', icon: '🦷', use: 'skill', cd: 6, group: 'fangl', cast: 'fangLine', lore: '가까운 적에게 유도되며 뻗는 12칸 송곳니 · 2초 유지 · 3 피해 + 구속 II·나약함 I 3초' },
-  fangc: { name: '송곳니 (원형)', icon: '⭕', use: 'skill', cd: 6, group: 'fangc', cast: 'fangCircle', lore: '주위 반경 3칸 원형 · 1초 유지 · 3 피해 + 구속 II·나약함 I 3초' },
+  sstaff: { name: '소환사의 지팡이', icon: '🪄', dmg: 5, spd: 1.6, staff: true, col: [.55, .4, .75], lore: '5 피해 · 맞힌 적을 개가 먼저 노려요' },
+  dogs: { name: '개 소환', icon: '🐕', use: 'skill', cd: 30, group: 'dogs', cast: 'dogs', lore: '개 2마리를 10초 동안 불러요 · 플레이어는 1.5초마다 물어요 · 바로 옆에 거미가 있으면 거미부터 (0.5초마다 10 피해)' },
+  fangl: { name: '송곳니 (직선)', icon: '🦷', use: 'skill', cd: 6, group: 'fangl', cast: 'fangLine', lore: '가까운 적 쪽으로 휘어지며 뻗는 12칸 송곳니 줄 (2초 유지) · 맞으면 3 피해 + 3초 느려지고 약해짐' },
+  fangc: { name: '송곳니 (원형)', icon: '⭕', use: 'skill', cd: 6, group: 'fangc', cast: 'fangCircle', lore: '내 주위 3칸에 원 모양 송곳니 (1초 유지) · 맞으면 3 피해 + 3초 느려지고 약해짐' },
 });
 
 Object.assign(SK, {

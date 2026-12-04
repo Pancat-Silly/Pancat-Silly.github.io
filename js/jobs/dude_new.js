@@ -1,11 +1,11 @@
 // ===================== dude (New) (dude_new) =====================
 // 직업 정의 → JOBS · 아이템 → ITEMS · 능력 → SK · 봇 행동 → BOT_JOB. 게임 엔진 쪽 훅(맞을 때·그리기 등)은 05~10 모듈에 그대로 있다
-JOBS.dude_new = { name: 'dude', icon: '🎣', desc: '미완성 직업 · New · 댄스 (개구리를 모아 버프) + 권총', kit: [['stone_sword'], ['dance'], ['pistol']], maxHp: 40, wip: true, tag: 'New' }; // New variant of dude: picked on the dude card (not in JOB_ORDER)
+JOBS.dude_new = { name: 'dude', icon: '🎣', desc: '미완성 직업 · 춤추며 개구리를 모아 버프 · 총알이 생기면 한 방 권총 · 체력 40', kit: [['stone_sword'], ['dance'], ['pistol']], maxHp: 40, wip: true, tag: 'New' }; // New variant of dude: picked on the dude card (not in JOB_ORDER)
 
 Object.assign(ITEMS, {
-  dance: { name: '댄스', icon: '🕺', use: 'skill', cd: 15, group: 'dance', cast: 'dance', col: [.35, .75, .3], lore: '누르면 춤 시작 / 다시 누르면 그만 · 1초마다 개구리가 모여 같이 춤춤 · 그만두면 모은 개구리만큼 신속·힘·회복·체력 증가 + 개구리당 5% 총알' },
-  dude_bullet: { name: '총알', icon: '🔸', stack: true, col: [.85, .7, .3], lore: '권총에 쓰는 총알 (댄스로 얻음)' },
-  pistol: { name: '권총', icon: '🔫', use: 'gun', col: [.22, .22, .25], lore: '총알 1개 · 꾹 누르면 느려지며 조준, 떼면 일직선으로 발사 · 플레이어를 맞히면 컷씬 후 즉사' },
+  dance: { name: '댄스', icon: '🕺', use: 'skill', cd: 15, group: 'dance', cast: 'dance', col: [.35, .75, .3], lore: '누르면 제자리 춤(못 움직임) · 1초마다 개구리가 하나씩 모여요 · 다시 누르면 그만두고 개구리 수만큼 30초 버프(신속 · 힘 · 체력 증가 + 회복) · 개구리마다 5% 확률로 총알' },
+  dude_bullet: { name: '총알', icon: '🔸', stack: true, col: [.85, .7, .3], lore: '권총 총알 · 춤을 그만둘 때 얻어요' },
+  pistol: { name: '권총', icon: '🔫', use: 'gun', col: [.22, .22, .25], lore: '총알이 있을 때 꾹 눌러 조준(느려짐), 떼면 일직선으로 발사 · 플레이어를 맞히면 컷씬과 함께 바로 처치' },
 });
 
 Object.assign(SK, {

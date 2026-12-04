@@ -1,10 +1,10 @@
 // ===================== 스파이더 (spider) =====================
 // 직업 정의 → JOBS · 아이템 → ITEMS · 능력 → SK · 봇 행동 → BOT_JOB. 게임 엔진 쪽 훅(맞을 때·그리기 등)은 05~10 모듈에 그대로 있다
-JOBS.spider = { name: '스파이더', icon: '🕷️', desc: '소환형 · 사슬 갑옷 · 벽 타기', kit: [['colony'], ['egg']], armor: 'chain' };
+JOBS.spider = { name: '스파이더', icon: '🕷️', desc: '소환형 · 사슬 갑옷 · 벽을 타고 올라가요 · 거미 떼를 불러요', kit: [['colony'], ['egg']], armor: 'chain' };
 
 Object.assign(ITEMS, {
-  colony: { name: '군락', icon: '🕷️', use: 'skill', cd: 20, group: 'colony', cast: 'colony', lore: '거미 4마리 → 3.35초 뒤 동굴거미 13마리(약 3초)' },
-  egg: { name: '알', icon: '🥚', use: 'skill', cd: 20, group: 'egg', cast: 'egg', lore: '큰 거미(HP 40) 소환 · 최대 6초 · 사라지면 작은 거미 13마리(약 4초)' },
+  colony: { name: '군락', icon: '🕷️', use: 'skill', cd: 20, group: 'colony', cast: 'colony', lore: '거미 4마리를 던져요 → 3.35초 뒤 동굴거미로 쪼개져 모두 13마리 (약 3초 동안)' },
+  egg: { name: '알', icon: '🥚', use: 'skill', cd: 20, group: 'egg', cast: 'egg', lore: '큰 거미(체력 40)를 6초 동안 불러요 · 죽거나 시간이 끝나면 작은 거미 13마리로 터져요 (약 4초)' },
 });
 
 Object.assign(SK, {

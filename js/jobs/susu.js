@@ -2,13 +2,13 @@
 // 직업 정의 → JOBS · 아이템 → ITEMS · 능력 → SK · 이벤트 → JOB_HOOK · 봇 행동 → BOT_JOB
 // 개발 도구 결과물(tools/modjobs_done/susu/)을 게임 코드로 옮긴 것. 동작은 결과물 코드와 같다
 // 각도 게이지(p.st.angle, 0~180°): 능력마다 60° 소모 · 0°면 전투불능 5초 뒤 180°로 회복 · 각도가 낮을수록 받는 피해 감소
-JOBS.susu = { name: '수수', icon: '🔺', desc: '미완성 직업 · 딜러형 · 삼각형 각도 게이지', kit: [['ss_shot'], ['ss_leap'], ['ss_half'], ['ss_ult']], maxHp: 20, wip: true };
+JOBS.susu = { name: '수수', icon: '🔺', desc: '미완성 직업 · 딜러형 · 삼각형 각도(최대 180°)를 써서 능력 사용 · 0°가 되면 5초 쓰러짐', kit: [['ss_shot'], ['ss_leap'], ['ss_half'], ['ss_ult']], maxHp: 20, wip: true };
 
 Object.assign(ITEMS, {
-  ss_shot: { name: '삼각형의 한 꼭짓점', icon: '▲', use: 'skill', cd: 3, group: 'ss_shot', cast: 'ssShot', lore: '각도 60° 소모 · 피해 6 (헤드샷 ×1.5) · 180° 레이저+폭발 / 120° 머리 유도 / 60° 직선' },
-  ss_leap: { name: '삼각 도약', icon: '💠', use: 'skill', cd: 10, group: 'ss_leap', cast: 'ssLeap', lore: '각도 60° 소모 · 8칸 순간이동 · 180° 신속 2·재생 2·투명화 2 / 120° 신속 1 / 60° 사용 불가' },
-  ss_half: { name: '절반 조각기', icon: '✂️', use: 'skill', cd: 15, group: 'ss_half', cast: 'ssHalf', lore: '최대 체력의 50%만큼 최대 체력 감소 (이번 목숨 동안) · 각도 180° 회복 (체력 6 이상 · 전투불능 중 사용 가능)' },
-  ss_ult: { name: '일루미나티 파워', icon: '👁️', use: 'skill', cd: 20, group: 'ss_ult', cast: 'ssUlt', lore: '모든 각도 소모 · 즉시 전투불능 · 40칸 안 모든 적에게 피할 수 없는 4 피해 + 구속 II · 나는 재생 III 3초 · 맞은 인원당 최대 체력 +4' },
+  ss_shot: { name: '삼각형의 한 꼭짓점', icon: '▲', use: 'skill', cd: 3, group: 'ss_shot', cast: 'ssShot', lore: '각도 60° 써서 6 피해 (머리면 1.5배) · 쓰기 전 각도가 180°면 레이저+폭발, 120°면 머리 유도, 60°면 직선' },
+  ss_leap: { name: '삼각 도약', icon: '💠', use: 'skill', cd: 10, group: 'ss_leap', cast: 'ssLeap', lore: '각도 60° 써서 8칸 순간이동 · 쓰기 전 180°면 신속 · 재생 · 투명화 II, 120°면 신속 I · 60°일 땐 못 써요' },
+  ss_half: { name: '절반 조각기', icon: '✂️', use: 'skill', cd: 15, group: 'ss_half', cast: 'ssHalf', lore: '최대 체력이 절반으로 줄고(죽기 전까지) 각도 180° 회복 · 체력 6 이상일 때 · 쓰러져 있어도 쓸 수 있어요' },
+  ss_ult: { name: '일루미나티 파워', icon: '👁️', use: 'skill', cd: 20, group: 'ss_ult', cast: 'ssUlt', lore: '각도를 모두 써서 바로 쓰러져요 · 40칸 안 모든 적에게 피할 수 없는 4 피해 + 느려짐 · 나는 3초 재생 III · 맞힌 적 1명당 최대 체력 +4' },
 });
 Object.assign(ITEM_ART, {
   ss_shot: { l: [['item/spectral_arrow']] }, ss_leap: { l: [['item/ender_pearl']] }, ss_half: { l: [['item/amethyst_shard']] }, ss_ult: { l: [['item/end_crystal']] },

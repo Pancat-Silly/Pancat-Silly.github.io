@@ -1,12 +1,12 @@
 // ===================== 세룡이 (seryong) =====================
 // 직업 정의 → JOBS · 아이템 → ITEMS · 능력 → SK · 봇 행동 → BOT_JOB. 게임 엔진 쪽 훅(맞을 때·그리기 등)은 05~10 모듈에 그대로 있다
-JOBS.seryong = { name: '세룡이', icon: '🐷', desc: '미완성 직업 · 근접형 · 성진이 낙하 + 레이저 스턴 + 귀멸의 감옥', kit: [['sr_sword'], ['sr_pig'], ['sr_laser'], ['sr_domain']], wip: true };
+JOBS.seryong = { name: '세룡이', icon: '🐷', desc: '미완성 직업 · 근접형 · 하늘에서 성진이 떨구기, 레이저 기절, 못 빠져나가는 감옥', kit: [['sr_sword'], ['sr_pig'], ['sr_laser'], ['sr_domain']], wip: true };
 
 Object.assign(ITEMS, {
-  sr_sword: { name: '세명컴고 입학증', icon: '🗡️', dmg: 6, spd: 1.6, sword: true, col: [.8, .85, .95], lore: '킬을 딸 때마다 날카로움 +1 (이번 목숨 동안 중첩)' },
-  sr_pig: { name: '성진이 소환', icon: '🐷', use: 'skill', cd: 7, group: 'sr_pig', cast: 'srPig', lore: '상대 위치 위에 성진이를 1초 띄운 뒤 떨굼 · 반경 1.6 피해 5 (바닥 표시를 보고 피할 수 있음)' },
-  sr_laser: { name: '세명컴고가', icon: '🔴', use: 'skill', cd: 9, group: 'sr_laser', cast: 'srLaser', lore: '일직선 레이저(40칸) · 맞은 플레이어 3초 스턴' },
-  sr_domain: { name: '귀멸의 세명컴고', icon: '🌀', use: 'skill', cd: 40, group: 'sr_domain', cast: 'srDomain', lore: '세명컴고가에 맞은 적에게 돌진 · 7초 탈출 불가 공간 · 재생 III + 힘 II · 공간 안 처치마다 최대 체력 +5' },
+  sr_sword: { name: '세명컴고 입학증', icon: '🗡️', dmg: 6, spd: 1.6, sword: true, col: [.8, .85, .95], lore: '6 피해 · 처치할 때마다 더 세져요 (날카로움 +1, 죽기 전까지)' },
+  sr_pig: { name: '성진이 소환', icon: '🐷', use: 'skill', cd: 7, group: 'sr_pig', cast: 'srPig', lore: '상대 머리 위에 성진이를 1초 띄웠다가 떨궈요 · 떨어진 곳 1.6칸 안 5 피해 · 바닥 표시를 보고 피할 수 있어요' },
+  sr_laser: { name: '세명컴고가', icon: '🔴', use: 'skill', cd: 9, group: 'sr_laser', cast: 'srLaser', lore: '일직선 40칸 레이저 · 처음 맞은 적은 3초 기절' },
+  sr_domain: { name: '귀멸의 세명컴고', icon: '🌀', use: 'skill', cd: 40, group: 'sr_domain', cast: 'srDomain', lore: '3초 안에 레이저를 맞힌 적이 있어야 써요 · 그 적 옆으로 돌진해 7초 동안 못 빠져나가는 공간을 열어요 (다른 사람은 밀려나요) · 나는 재생 III + 힘 II · 공간 안에서 처치하면 최대 체력 +5' },
 });
 
 Object.assign(SK, {

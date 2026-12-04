@@ -1,14 +1,14 @@
 // ===================== 윤톰맨 (yuntomman) =====================
 // 직업 정의 → JOBS · 아이템 → ITEMS · 능력 → SK · 이벤트 → JOB_HOOK · 봇 행동 → BOT_JOB
 // 개발 도구 결과물(tools/modjobs_done/yuntomman/)을 게임 코드로 옮긴 것. 동작은 결과물 코드와 같다
-JOBS.yuntomman = { name: '윤톰맨', icon: '💣', desc: '미완성 직업 · 자폭형 · 폭발 + 폭탄 설치 + 30초 자폭', kit: [['yt_blast'], ['yt_surprise'], ['yt_bomb'], ['yt_ult']], maxHp: 15, speedMul: 1.1, wip: true };
+JOBS.yuntomman = { name: '윤톰맨', icon: '💣', desc: '미완성 직업 · 자폭형 · 30초 뒤 자폭(때리면 늘어나요) · 다칠수록 세지는 폭발 공격 · 체력 15', kit: [['yt_blast'], ['yt_surprise'], ['yt_bomb'], ['yt_ult']], maxHp: 15, speedMul: 1.1, wip: true };
 SOUNDS['윤톰맨'] = 'sounds/jobs/yuntomman/윤톰맨.mp3'; // 사용자가 보낸 효과음 (모든 능력에 씀)
 
 Object.assign(ITEMS, {
-  yt_blast: { name: '폭발', icon: '💥', dmg: 1, spd: .6, sword: true, col: [.75, .75, .8], lore: '잃은 체력이 많을수록 강해짐 (3 + 잃은 체력×0.8, 최대 12) · 나에게 4 피해 · 공격 시 자폭 시간 +1초' },
-  yt_surprise: { name: '서프라이즈', icon: '🎁', use: 'skill', cd: 12, group: 'yt_surprise', cast: 'ytSurprise', lore: '40칸 안의 모든 적에게 방어 무시 3 마법 피해 + 위치 표시 · 적중 시 자폭 시간 +1초' },
-  yt_bomb: { name: '폭탄 설치', icon: '🧨', use: 'skill', cd: 20, group: 'yt_bomb', cast: 'ytBomb', lore: '나에게 3 피해 · 내 모든 능력 피해 영구 +30% (최대 3중첩 · 사망 시 사라짐)' },
-  yt_ult: { name: '윤톰맨!', icon: '🦞', use: 'skill', cd: 45, group: 'yt_ult', cast: 'ytUlt', lore: '자폭 시간 10초로 단축 · 적에게 돌격 (가까워질수록 이속 증가) · 닿으면 최대체력 40% 피해 · 체력 50% 미만이면 즉시 처치 · 이후 나도 사망' },
+  yt_blast: { name: '폭발', icon: '💥', dmg: 1, spd: .6, sword: true, col: [.75, .75, .8], lore: '다칠수록 세져요: 3 + 잃은 체력×0.8 피해 (최대 12) · 대신 나도 4 피해 · 적을 때리면 자폭 시간 +1초' },
+  yt_surprise: { name: '서프라이즈', icon: '🎁', use: 'skill', cd: 12, group: 'yt_surprise', cast: 'ytSurprise', lore: '40칸 안 모든 적에게 방어 무시 3 피해 + 위치 표시 · 맞히면 자폭 시간 +1초' },
+  yt_bomb: { name: '폭탄 설치', icon: '🧨', use: 'skill', cd: 20, group: 'yt_bomb', cast: 'ytBomb', lore: '나에게 3 피해 · 대신 내 모든 능력 피해 +30% (최대 3번, 죽으면 사라져요)' },
+  yt_ult: { name: '윤톰맨!', icon: '🦞', use: 'skill', cd: 45, group: 'yt_ult', cast: 'ytUlt', lore: '자폭까지 10초로 줄이고 적에게 돌격 (가까울수록 빨라져요) · 닿으면 최대 체력 40% 피해, 상대 체력이 절반 미만이면 바로 처치 · 그 뒤 나도 죽어요' },
 });
 Object.assign(ITEM_ART, {
   yt_blast: { cube: ['block/tnt_side', 'block/tnt_top'] }, yt_surprise: { l: [['item/firework_rocket']] }, yt_bomb: { l: [['item/gunpowder']] }, yt_ult: { l: [['item/fire_charge']] },

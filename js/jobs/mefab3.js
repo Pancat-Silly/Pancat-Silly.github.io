@@ -1,11 +1,11 @@
 // ===================== 그랩 (mefab3) =====================
 // 직업 정의 → JOBS · 아이템 → ITEMS · 능력 → SK · 봇 행동 → BOT_JOB. 게임 엔진 쪽 훅(맞을 때·그리기 등)은 05~10 모듈에 그대로 있다
-JOBS.mefab3 = { name: '그랩', icon: '⛓️', desc: '끌어오기형 · 웅크려 차징', kit: [['stick_mace'], ['grab'], ['grabex']] };
+JOBS.mefab3 = { name: '그랩', icon: '⛓️', desc: '끌어오기형 · 웅크려서 힘을 모은 뒤 사슬로 적을 끌어와요', kit: [['stick_mace'], ['grab'], ['grabex']] };
 
 Object.assign(ITEMS, {
-  stick_mace: { name: '철퇴', icon: '🔨', dmg: 6, spd: 1, kb: 2, col: [.4, .3, .2], lore: '날카로움 IX · 밀치기 II' },
-  grab: { name: '그랩', icon: '⛓️', use: 'skill', cd: 5, group: 'grab', cast: 'grab', lore: '웅크려서 완충 후 사용' },
-  grabex: { name: '그랩 폭발', icon: '🧨', use: 'skill', cd: 15, group: 'grabex', cast: 'grabex', lore: '다음 그랩 종료 시 폭발 6' },
+  stick_mace: { name: '철퇴', icon: '🔨', dmg: 6, spd: 1, kb: 2, col: [.4, .3, .2], lore: '6 피해 · 세게 밀쳐요 (날카로움 IX · 밀치기 II)' },
+  grab: { name: '그랩', icon: '⛓️', use: 'skill', cd: 5, group: 'grab', cast: 'grab', lore: '웅크린 채 1.1초 모은 뒤 사용 (웅크리기를 풀면 취소) · 보는 쪽으로 20칸 사슬을 던져 걸린 적에게 5 피해 + 내 앞으로 끌어와요' },
+  grabex: { name: '그랩 폭발', icon: '🧨', use: 'skill', cd: 15, group: 'grabex', cast: 'grabex', lore: '켜 두면 다음 그랩이 끝날 때 내 주위가 터져요 (6 피해)' },
 });
 
 Object.assign(SK, {

@@ -1,14 +1,14 @@
 // ===================== 창찬 (bilcorner) =====================
 // 직업 정의 → JOBS · 아이템 → ITEMS · 능력 → SK · 봇 행동 → BOT_JOB. 게임 엔진 쪽 훅(맞을 때·그리기 등)은 05~10 모듈에 그대로 있다
-JOBS.bilcorner = { name: '창찬', icon: '📱', desc: '미완성 직업 · 스킬마다 팔로워↑ · 100명이면 자멸 · 50% 쉰팝 각성', kit: [['chang'], ['gather'], ['bdash'], ['squid'], ['drug']], wip: true };
+JOBS.bilcorner = { name: '창찬', icon: '📱', desc: '미완성 직업 · 능력을 쓸 때와 1초마다 팔로워가 늘어요 · 100명이면 매초 피해 · 그때 죽으면 50%로 쉰팝 각성', kit: [['chang'], ['gather'], ['bdash'], ['squid'], ['drug']], wip: true };
 
 Object.assign(ITEMS, {
-  chang: { name: '창', icon: '💧', dmg: 4, spd: 1.6, chang: true, col: [.4, .75, 1], lore: '창찬 주무기 · 맞히면 주위에 "창!"' },
-  gather: { name: '전원 집합', icon: '🕳️', use: 'skill', cd: 12, group: 'gather', cast: 'gather', lore: '7.5칸 안 적을 끌어모은 뒤 폭발(6)로 날려 보냄' },
-  bdash: { name: '돌진', icon: '🏃', use: 'skill', cd: 5, group: 'bdash', cast: 'bdash', lore: '앞으로 10칸 돌진, 닿은 적에게 5 피해 + 약한 넉백' },
+  chang: { name: '창', icon: '💧', dmg: 4, spd: 1.6, chang: true, col: [.4, .75, 1], lore: '4 피해 · 맞히면 주위에 "창!"' },
+  gather: { name: '전원 집합', icon: '🕳️', use: 'skill', cd: 12, group: 'gather', cast: 'gather', lore: '7.5칸 안 적을 내 쪽으로 빨아들인 뒤 터뜨려 날려 보내요 (6 피해)' },
+  bdash: { name: '돌진', icon: '🏃', use: 'skill', cd: 5, group: 'bdash', cast: 'bdash', lore: '앞으로 10칸 돌진 · 닿은 적에게 5 피해 + 살짝 밀쳐요' },
   squid: { name: '오징어튀김', icon: '🦑', use: 'skill', cd: 6, group: 'squid', cast: 'squid', lore: '체력 6 회복' },
-  harder: { name: '더 세게', icon: '💢', use: 'skill', cd: 6, group: 'squid', cast: 'harder', lore: '쉰팝 전용 · 주위 4 피해 + 넉백, 힘 +1단계' },
-  drug: { name: '약물 복용', icon: '💊', use: 'skill', cd: 15, group: 'drug', cast: 'drug', lore: '신속 III · 힘 I · 저항 II 6초' },
+  harder: { name: '더 세게', icon: '💢', use: 'skill', cd: 6, group: 'squid', cast: 'harder', lore: '쉰팝 각성 뒤 오징어튀김 대신 생겨요 · 주위 적에게 4 피해 + 밀치고, 내 힘이 한 단계 올라가요' },
+  drug: { name: '약물 복용', icon: '💊', use: 'skill', cd: 15, group: 'drug', cast: 'drug', lore: '6초 동안 아주 빨라지고(신속 III) 힘 I · 받는 피해 감소(저항 II)' },
 });
 
 Object.assign(SK, {
