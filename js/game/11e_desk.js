@@ -69,7 +69,7 @@ const SITE = {
   // ---------- patch notes ----------
   // localStorage site_lastver = the last version this browser opened. When the site has moved past it, show the
   // patchnotes.json entries in between (newest first). First visit (nothing saved) just records the version.
-  verCmp(a, b) { const A = String(a).split(/[.-]/).map(Number), B = String(b).split(/[.-]/).map(Number); for (let i = 0; i < 4; i++) { const d = (A[i] || 0) - (B[i] || 0); if (d) return d; } return 0; },
+  verCmp(a, b) { const A = String(a).split(/[.-]/).map(Number), B = String(b).split(/[.-]/).map(Number); for (let i = 0; i < 5; i++) { const d = (A[i] || 0) - (B[i] || 0); if (d) return d; } return 0; },
   patchNotes() {
     if (this.inFrame || !this.VER || !window.SITE_MULTI || !/^https?:$/.test(location.protocol)) return;
     let last = null; try { last = localStorage.getItem('site_lastver'); localStorage.setItem('site_lastver', this.VER); } catch (e) { return; }
