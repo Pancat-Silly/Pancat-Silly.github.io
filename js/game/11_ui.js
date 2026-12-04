@@ -247,8 +247,8 @@ const UI = {
     $('pView').onclick = () => { R.third = (R.third + 1) % 3; this.mcRefresh(); };
     $('pView').classList.add('gameonly'); $('pStart').textContent = '게임 시작'; $('pLobby').textContent = '로비로 돌아가기';
     this.PAGES = {
-      // [게임으로 돌아가기] / [관전하기][능력 바꾸기] / [호스트 설정][설정] / [게임 시작] / [로비로 돌아가기] (사용자 배치)
-      main: { t: '게임 메뉴', up: null, el: [[$('pResume'), 'pfull'], specB, jobNav, nav('호스트 설정...', 'match', 'gameonly'), nav('설정...', 'set'), [$('pStart'), 'pfull'], [$('pLobby'), 'pfull']] },
+      // [게임으로 돌아가기] / [게임 시작] / [관전하기][능력 바꾸기] / [호스트 설정][설정] / [로비로 돌아가기] (사용자 배치)
+      main: { t: '게임 메뉴', up: null, el: [[$('pResume'), 'pfull'], [$('pStart'), 'pfull'], specB, jobNav, nav('호스트 설정...', 'match', 'gameonly'), nav('설정...', 'set'), [$('pLobby'), 'pfull']] },
       job: { t: '능력 바꾸기', up: 'main', el: [[pj, 'pfull']] },
       match: { t: '호스트 설정', up: 'main', el: [byIn('pMode'), byIn('pUniq'), byIn('pGod'), byIn('pNoAI')] },
       set: { t: '설정', up: 'main', el: [$('pView'), byIn('pP2P'), nav('볼륨 설정...', 'sound'), nav('화면 설정...', 'video'), [nav('조작 설정...', 'ctrl'), 'pfull'], [$('pDeskX'), 'pfull gameonly']] },
