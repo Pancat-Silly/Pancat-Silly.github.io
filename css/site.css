@@ -45,7 +45,6 @@ body.devmode #btnPlay{display:none}
 .job .taken{color:#ff8080}
 .job .jvars{display:flex;gap:4px;margin-top:2px}
 .job .jvar{font-size:11px;padding:1px 8px;border:1px solid #222;background:#555;color:#ddd}
-.job .jvar.on{background:#7ec832;color:#fff;text-shadow:1px 1px 0 #333}
 .job.taken{opacity:.45;cursor:not-allowed}
 .wip{background:#a35b00;padding:0 4px;font-size:10px}
 .job{position:relative}.job .jedit{position:absolute;top:3px;right:3px;font-size:12px;padding:0 4px;background:#2c4a6e;border:1px solid #111;cursor:pointer;line-height:18px}.job .jedit:hover{background:#3d679a}
