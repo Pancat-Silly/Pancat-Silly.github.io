@@ -88,14 +88,21 @@ const UI = {
     $('bsGo').disabled = !L.length || !this.job; $('bsGo').textContent = !this.job ? '직업을 먼저 고르세요' : L.length ? '▶ 봇 ' + L.length + '명과 봇전 시작 (' + lvT[this.botLv] + ')' : '봇을 한 명 이상 넣어 주세요';
   },
   botName(i) { const n = BOT_NAMES[i % BOT_NAMES.length]; return i < BOT_NAMES.length ? n : n + (1 + (i / BOT_NAMES.length | 0)); },
-  botPickOpen(i) {
-    const pool = this.botPool(), cur = this.botJobs[i]; $('bsPickT').textContent = this.botName(i) + '의 직업 고르기';
-    const card = id => { const J = JOBS[id]; return '<button class="mcbtn bspj' + (id === cur ? ' sel' : '') + '" data-id="' + id + '"><span>' + J.icon + '</span> ' + esc(J.name) + (J.tag ? ' <small>' + esc(J.tag) + '</small>' : '') + '</button>'; };
-    const cat = id => { const b = document.querySelector('#jobs .job[data-id="' + id + '"]'); return b ? b.dataset.cat : 'new'; };
-    const o = pool.filter(id => cat(id) === 'orig'), n = pool.filter(id => cat(id) !== 'orig');
-    $('bsPickL').innerHTML = '<button class="mcbtn bspj bsrnd" data-id="">🎲 랜덤</button>' + (o.length ? '<div class="bspc">오리지널</div>' + o.map(card).join('') : '') + (n.length ? '<div class="bspc">New</div>' + n.map(card).join('') : '');
-    for (const b of $('bsPickL').querySelectorAll('.bspj')) b.onclick = () => { AU.sfx('click'); this.botJobs[i] = b.dataset.id || this.botRandJobs(1)[0]; this.save(); $('bsPick').classList.add('hide'); this.renderBotSetup(); };
-    $('bsPick').classList.remove('hide');
+  // 봇 직업 고르기: the same look as ESC → 능력 바꾸기 (오리지널 / New tabs on top, cards with 설명, pick one, then 직업 변경 at the bottom)
+  botPickOpen(i, cat, pick) {
+    const cur = this.botJobs[i], catOf = id => { const b = document.querySelector('#jobs .job[data-id="' + id + '"]'); return b ? b.dataset.cat : 'new'; };
+    pick = pick === undefined ? cur : pick; cat = cat || (pick ? catOf(pick) : 'orig');
+    let h = '<div class="bspt">' + esc(this.botName(i)) + '의 직업</div><div class="pjcats">' + JOB_CATS.map(([k, n, svg]) => '<button class="mcbtn jcat' + (k === cat ? ' on' : '') + '" data-cat="' + k + '">' + svg + '<span>' + n + '</span></button>').join('') + '</div><div class="pjgrid">';
+    h += '<button class="mcbtn pjob' + (pick === '' ? ' sel' : '') + '" data-id=""><b>🎲 랜덤</b><small class="desc">아무 직업이나 하나 골라 넣어요</small></button>';
+    for (const id of this.botPool()) { if (catOf(id) !== cat) continue; const J = JOBS[id];
+      h += '<button class="mcbtn pjob' + (id === pick ? ' sel' : '') + '" data-id="' + id + '"><b>' + J.icon + ' ' + esc(J.name) + (id === cur ? ' <small class="pjnow">지금</small>' : '') + '</b><small class="desc">' + esc(J.desc) + '</small>' + (J.tag ? '<span class="jvars"><span class="jvar">' + esc(J.tag) + '</span></span>' : '') + '</button>'; }
+    const P = pick ? JOBS[pick] : null, same = pick === cur;
+    h += '</div><div class="pjfoot"><div class="row"><button class="mcbtn pjgo' + (same ? ' dis' : '') + '">' + (same ? '바꿀 직업을 골라 주세요' : '직업 변경: ' + (P ? P.icon + ' ' + esc(P.name) + (P.tag ? ' ' + esc(P.tag) : '') : '🎲 랜덤')) + '</button><button class="mcbtn bspx">닫기</button></div></div>';
+    const el = $('bsPickL'); el.innerHTML = h; $('bsPick').classList.remove('hide');
+    for (const b of el.querySelectorAll('.jcat')) b.onclick = () => { AU.sfx('click'); this.botPickOpen(i, b.dataset.cat, pick); el.scrollTop = 0; };
+    for (const b of el.querySelectorAll('.pjob')) b.onclick = () => { AU.sfx('click'); const y = el.scrollTop; this.botPickOpen(i, cat, b.dataset.id); el.scrollTop = y; };
+    el.querySelector('.pjgo').onclick = () => { if (same) return; AU.sfx('click'); this.botJobs[i] = pick || this.botRandJobs(1)[0]; this.save(); $('bsPick').classList.add('hide'); this.renderBotSetup(); };
+    el.querySelector('.bspx').onclick = () => { AU.sfx('click'); $('bsPick').classList.add('hide'); };
   },
   bindBotSetup() {
     document.querySelectorAll('#botSetup .bslv .mcbtn').forEach(b => b.onclick = () => { AU.sfx('click'); this.botLv = +b.dataset.lv; this.save(); this.renderBotSetup(); });
@@ -105,7 +112,6 @@ const UI = {
       const c = e.target.closest('.bsbot'); if (c) { AU.sfx('click'); this.botPickOpen(+c.dataset.i); }
     };
     $('bsRand').onclick = () => { AU.sfx('click'); this.botJobs = this.botRandJobs(this.botJobs.length || 3); this.save(); this.renderBotSetup(); };
-    $('bsPickX').onclick = () => $('bsPick').classList.add('hide');
     $('bsPick').onclick = e => { if (e.target === $('bsPick')) $('bsPick').classList.add('hide'); };
     $('bsBack').onclick = () => { AU.sfx('click'); this.botSetup(false); };
     $('bsGo').onclick = () => { if (!this.job || !this.botJobs.length) return; this.save(); this.enter(true, this.botJobs.slice()); };

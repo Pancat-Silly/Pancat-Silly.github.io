@@ -7,6 +7,76 @@ function botUse(b, id, hold) {
   if (D.group && b.cdLeft(D.group) > 0) return false;
   const prev = b.sel; b.sel = i; const r = b.usePress(); b.sel = prev; return !!r;
 }
+// ---------- 길찾기 (BFS on the block grid) ----------
+// A node = the block cell the feet are in. Moves: walk to a side cell, jump up 1, drop down 1~3, climb a ladder up/down.
+// Without it a bot whose target stood on another floor just jumped in place under / above it.
+const BP = {
+  MAX: 9000, st: null, prev: null, q: null, stamp: 0,
+  info: [], // per block id: 1 pass (body fits), 2 low (bottom slab · trapdoor: stand in it), 4 ladder, 8 ground, 16 avoid (lava · powder snow)
+  init(W) {
+    const n = W.sx * W.sy * W.sz; if (!this.st || this.st.length !== n) { this.st = new Int32Array(n); this.prev = new Int32Array(n); this.stamp = 0; }
+    if (!this.q) this.q = new Int32Array(this.MAX);
+    if (!this.info.length) for (let i = 0; i < 256; i++) { const B = BL[i]; if (!B) { this.info[i] = 1; continue; } let f = 0; const top = B.boxes ? Math.max(...B.boxes.map(x => x[4])) : 1;
+      if (!B.solid || B.ladder) f |= 1; else if (B.boxes && top <= .55) f |= 2; else f |= 8; if (B.ladder) f |= 4; if (B.lava || B.snow) f |= 16; this.info[i] = f; }
+  },
+  f(W, x, y, z) { return W.inB(x, y, z) ? this.info[W.get(x, y, z)] : (y < 0 ? 8 : 1); },
+  // feet at (x,y,z): body fits and something holds you up (ground below, a slab you stand in, or a ladder)
+  stand(W, x, y, z) {
+    if (x < 1 || z < 1 || x >= W.sx - 1 || z >= W.sz - 1 || y < 1 || y >= W.sy - 2) return false;
+    const a = this.f(W, x, y, z), h = this.f(W, x, y + 1, z); if (!(a & 3) || !(h & 1) || (a | h) & 16) return false;
+    if (a & 6) return true; const g = this.f(W, x, y - 1, z); return !!(g & 8) && !(g & 16);
+  },
+  free(W, x, y, z) { const a = this.f(W, x, y, z); return (a & 3) && !(a & 16); }, // the body can pass through this cell
+  // path from bot b to near player t: array of [x,y,z] (start first) or null. Goes as close as it can if t can't be reached exactly.
+  find(b, t) {
+    const W = G.world; this.init(W); const sx = W.sx, sz = W.sz, K = (x, y, z) => (y * sz + z) * sx + x;
+    const s0 = [Math.floor(b.x), Math.floor(b.y + .01), Math.floor(b.z)], tx = Math.floor(t.x), ty = Math.floor(t.y + .01), tz = Math.floor(t.z);
+    if (!W.inB(...s0)) return null;
+    const S = ++this.stamp, st = this.st, prev = this.prev, q = this.q; let qh = 0, qt = 0;
+    const k0 = K(...s0); st[k0] = S; prev[k0] = -1; q[qt++] = k0;
+    const hOf = (x, y, z) => Math.abs(x - tx) + Math.abs(z - tz) + 2 * Math.abs(y - ty); let best = k0, bh = hOf(...s0), goal = -1;
+    const push = (x, y, z, from) => { const k = K(x, y, z); if (st[k] === S || qt >= this.MAX) return; st[k] = S; prev[k] = from; q[qt++] = k; };
+    while (qh < qt) {
+      const k = q[qh++], x = k % sx, z = ((k / sx) | 0) % sz, y = (k / (sx * sz)) | 0;
+      if (Math.abs(x - tx) <= 1 && Math.abs(z - tz) <= 1 && Math.abs(y - ty) <= 1) { goal = k; break; }
+      const h = hOf(x, y, z); if (h < bh) { bh = h; best = k; }
+      // ladder up / down
+      if ((this.f(W, x, y, z) | this.f(W, x, y + 1, z)) & 4 && this.free(W, x, y + 2, z) && this.stand(W, x, y + 1, z)) push(x, y + 1, z, k);
+      if (this.f(W, x, y - 1, z) & 4 && this.stand(W, x, y - 1, z)) push(x, y - 1, z, k);
+      for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const nx = x + dx, nz = z + dz;
+        if (this.stand(W, nx, y, nz)) { push(nx, y, nz, k); continue; }
+        if (this.free(W, x, y + 2, z) && this.stand(W, nx, y + 1, nz)) { push(nx, y + 1, nz, k); continue; } // jump up
+        if (!this.free(W, nx, y, nz) || !this.free(W, nx, y + 1, nz)) continue;
+        for (let d = 1; d <= 3; d++) { if (this.stand(W, nx, y - d, nz)) { push(nx, y - d, nz, k); break; } if (!this.free(W, nx, y - d, nz)) break; } // drop (no fall damage)
+      }
+    }
+    let e = goal >= 0 ? goal : best; if (e === k0) return null;
+    const out = []; for (; e >= 0; e = prev[e]) out.push([e % sx, (e / (sx * sz)) | 0, ((e / sx) | 0) % sz]); return out.reverse();
+  },
+};
+const LADDER_DIR = { 30: [-1, 0], 31: [1, 0], 32: [0, 1], 33: [0, -1] }; // the wall a ladder hangs on (push into it to climb)
+// walk the path in ai.path toward the next node; false = no usable path (caller falls back to the old direct chase)
+function botFollow(b, I, ai, t) {
+  if (ai.pathT === undefined || ai.t >= ai.pathT || !ai.path) {
+    ai.path = BP.find(b, t); ai.pi = 0; ai.pathT = ai.t + 20 + randi(0, 6); ai.off = 0;
+    if (!ai.path) { ai.bad[t.id] = ai.t + 100; ai.target = null; return false; } // can't get any closer: pick someone else for 5 s
+  }
+  const P = ai.path, cx = Math.floor(b.x), cy = Math.floor(b.y + .01), cz = Math.floor(b.z);
+  for (let j = ai.pi; j < Math.min(P.length, ai.pi + 6); j++) if (P[j][0] === cx && P[j][1] === cy && P[j][2] === cz) { ai.pi = j; ai.off = 0; break; }
+  if (++ai.off > 40) { ai.pathT = 0; ai.off = 0; } // fell off the path / stuck: plan again
+  const n = P[Math.min(ai.pi + 1, P.length - 1)];
+  if (ai.pi >= P.length - 1) { ai.path = null; return false; } // arrived: close enough to fight normally
+  const W = G.world, lad = LADDER_DIR[W.get(cx, cy, cz)] || LADDER_DIR[W.get(cx, cy + 1, cz)];
+  if (n[0] === cx && n[2] === cz) { // straight up / down a ladder
+    if (n[1] > cy && lad) { b.yaw = lerpA(b.yaw, yawTo(lad[0], lad[1]), .6); I.f = 1; } else I.f = 0;
+    I.sprint = false; return true;
+  }
+  b.yaw = lerpA(b.yaw, yawTo(n[0] + .5 - b.x, n[2] + .5 - b.z), .5); I.f = 1; I.s = 0;
+  const flat = P.slice(ai.pi, ai.pi + 4).every(p => p[1] === cy); I.sprint = flat && !lad;
+  if (n[1] > cy && (b.onGround || b.hx)) I.jump = true; else if (b.hx && b.onGround && !lad) I.jump = true;
+  return true;
+}
 // 봇 난이도 (UI.botLv): 2 어려움 = the original speed; 1 보통 / 0 쉬움 decide every 2nd / 3rd tick (holding the last inputs
 // in between), turn slower, react and attack later and use skills less often.
 const BOT_LV = [{ every: 3, turn: .12, react: 3, atk: [6, .45], tgt: 45, skill: 3 }, { every: 2, turn: .2, react: 2, atk: [4, .6], tgt: 30, skill: 2 }, { every: 1, turn: .3, react: 1, atk: [2, .8], tgt: 15, skill: 1 }];
@@ -16,20 +86,29 @@ function botThink(b) {
   I.f = 0; I.s = 0; I.jump = false; I.sprint = false; I.use = false;
   if (!b.alive || b.spectator) return;
   if (UI.botAI === false) { I.sneak = false; return; } // 봇 AI 끄기: training dummies
-  const ai = b.ai || (b.ai = { t: 0, target: null, strafe: Math.random() < .5 ? 1 : -1, wander: rand(-3, 3), react: randi(4, 10) * L.react, charge: 0, bow: 0, sneak: false });
+  const ai = b.ai || (b.ai = { bad: {}, t: 0, target: null, strafe: Math.random() < .5 ? 1 : -1, wander: rand(-3, 3), react: randi(4, 10) * L.react, charge: 0, bow: 0, sneak: false });
   ai.t++;
   try { botDecide(b, I, ai, L); } finally { ai.last = { f: I.f, s: I.s, jump: false, sprint: I.sprint, use: I.use, sneak: I.sneak }; }
 }
 function botDecide(b, I, ai, L) {
-  if (ai.t % L.tgt < L.every || !ai.target || !ai.target.alive || ai.target.spectator) ai.target = nearestOf(b, otherPlayers(b, 60));
+  if (ai.t % L.tgt < L.every || !ai.target || !ai.target.alive || ai.target.spectator) ai.target = nearestOf(b, otherPlayers(b, 60).filter(q => !(ai.bad[q.id] > ai.t)));
   const t = ai.target;
   // weapon slot = first non-skill item
   const wi = b.inv.findIndex(s => s && !ITEMS[s.id].use); if (b.drawT === 0 && !ai.sneak) b.sel = wi >= 0 ? wi : 0;
   if (!t) { b.yaw += .02; I.f = groundBelow(b.x - Math.sin(b.yaw) * 1.5, b.y, b.z + Math.cos(b.yaw) * 1.5, 4) ? .5 : 0; return; }
   const dx = t.x - b.x, dz = t.z - b.z, dist = Math.hypot(dx, dz), dy = t.y - b.y;
-  const wantYaw = yawTo(dx, dz); b.yaw = lerpA(b.yaw, wantYaw + Math.sin(ai.t * .07) * .05, L.turn);
+  const wantYaw = yawTo(dx, dz);
   b.pitch = lerp(b.pitch, clamp(-Math.atan2(t.y + t.h * .6 - (b.y + b.eye), dist), -1.4, 1.4), L.turn);
   const reach = b.reach;
+  // far away, on another floor or behind a wall: follow a path (stairs · ladders · around walls) instead of running straight at them
+  const near = dist < 3.5 && Math.abs(dy) < 1.2 && SK.canSee(b, t);
+  if (near) ai.path = null;
+  if (!near && botFollow(b, I, ai, t)) {
+    if (dist < reach + .3 && Math.abs(dy) < 2.5 && b.charge() >= .95 && ai.t % L.atk[0] < L.every && Math.random() < L.atk[1] && SK.canSee(b, t)) { b.yaw = wantYaw; b.attack(); }
+    if (ai.t < ai.react) return;
+  } else {
+  if (!ai.target) return;
+  b.yaw = lerpA(b.yaw, wantYaw + Math.sin(ai.t * .07) * .05, L.turn);
   // movement
   if (dist > reach * .85) { I.f = 1; I.sprint = dist > 5; } else if (dist < 1.3) I.f = -.6; else I.f = .15;
   if (ai.t % 60 === 0) ai.strafe *= -1; if (dist < 6) I.s = ai.strafe * .6;
@@ -51,6 +130,7 @@ function botDecide(b, I, ai, L) {
   // shield
   if (b.off && dist < 3.5 && b.charge() < .6 && Math.random() < .5 && !b.held().use) I.use = true;
   if (ai.t < ai.react) return;
+  }
   if (L.skill > 1 && Math.random() > 1 / L.skill) { if (b.job !== 'mefab3') I.sneak = false; return; } // slower bots think about skills less often
   const r = Math.random();
   const jb = BOT_JOB[b.job]; // 직업별 봇 행동 (js/jobs/<직업>.js)
