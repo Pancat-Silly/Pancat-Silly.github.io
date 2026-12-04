@@ -33,7 +33,7 @@ const UI = {
     this.kbLoad(); setTimeout(() => this.mcPause(), 0);
     this.mobile = matchMedia('(pointer: coarse)').matches || ('ontouchstart' in window && navigator.maxTouchPoints > 0);
     document.body.classList.toggle('mobile', this.mobile);
-    try { const s = JSON.parse(localStorage.getItem('apvp') || '{}'); this.name = s.name || ''; this.skinName = s.skin || ''; this.deathMode = s.death || 'simple'; this.persona = s.persona | 0; this.sens = s.sens || 1; this.pcLock = s.pcLock !== false; R.fov = clamp(+s.fov || 70, 30, 110); this.vol = s.vol === undefined ? .8 : s.vol; AU.vSfx = s.vSfx === undefined ? 1 : +s.vSfx; AU.vAb = s.vAb === undefined ? 1 : +s.vAb; this.room = s.room || 'main'; this.botLv = s.botLv === undefined ? 1 : clamp(s.botLv | 0, 0, 2); } catch (e) { this.room = 'main'; this.vol = .8; }
+    try { const s = JSON.parse(localStorage.getItem('apvp') || '{}'); this.name = s.name || ''; this.skinName = s.skin || ''; this.deathMode = s.death || 'simple'; this.persona = s.persona | 0; this.sens = s.sens || 1; this.pcLock = s.pcLock !== false; R.fov = clamp(+s.fov || 70, 30, 110); this.vol = s.vol === undefined ? .8 : s.vol; AU.vSfx = s.vSfx === undefined ? 1 : +s.vSfx; AU.vAb = s.vAb === undefined ? 1 : +s.vAb; this.room = s.room || 'main'; this.botLv = s.botLv === undefined ? 1 : clamp(s.botLv | 0, 0, 2); this.botJobs = Array.isArray(s.botJobs) ? s.botJobs.filter(j => typeof j === 'string').slice(0, this.BOT_MAX) : null; } catch (e) { this.room = 'main'; this.vol = .8; }
     if (!this.name) this.name = '플레이어' + randi(100, 999);
     $('nick').value = this.name; $('skinName').value = this.skinName || ''; $('room').value = this.room; $('sens').value = this.sens; $('pFov').value = R.fov; $('fovv').textContent = R.fov; $('vol').value = this.vol; $('vSfx').value = AU.vSfx; $('vAb').value = AU.vAb;
     this.buildMenu(); this.bindInput(); this.buildHotbar(); this.layout();
@@ -63,6 +63,52 @@ const UI = {
     // dev tool: ✏️ on every card = edit this job (its current code/definition goes into the AI prompt)
     if (typeof DEV !== 'undefined' && DEV.on) { const e = document.createElement('span'); e.className = 'jedit'; e.title = '이 직업 수정하기 (개발 도구)'; e.textContent = '✏️'; e.onclick = ev => { ev.stopPropagation(); DEV.edit(id); }; b.appendChild(e); if (DEV.editId === id) b.classList.add('editing'); }
     const dev = DEV_JOBS.has(id) || J.custom || J.uploaded || J.builtin; const ref = dev ? $('btnNewJob') : $('jobSep'); if (ref) jb.insertBefore(b, ref); else jb.appendChild(b);
+  },
+  // ---------- 봇전 설정 화면 (#botSetup): bot squares (job per bot, duplicates ok) + ＋ / ✕ / 🎲 일괄 랜덤 + 난이도 ----------
+  BOT_MAX: 15, botJobs: null,
+  // jobs a bot can use = the job cards in the lobby (JOB_ORDER + custom · uploaded · dev-tool jobs), in that order
+  botPool() { return [...document.querySelectorAll('#jobs .job')].map(b => b.dataset.id).filter(id => JOBS[id]); },
+  botRandJobs(n) { const pool = this.botPool(); let bag = []; const out = []; for (let i = 0; i < n; i++) { if (!bag.length) bag = pool.slice().sort(() => Math.random() - .5); out.push(bag.pop()); } return out; },
+  botSetup(on) {
+    $('botSetup').classList.toggle('hide', !on); document.querySelector('#menu > .panel:not(#botSetup)').classList.toggle('hide', !!on); $('bsPick').classList.add('hide');
+    if (!on) return;
+    const pool = this.botPool(); if (!this.botJobs) this.botJobs = this.botRandJobs(3);
+    this.botJobs = this.botJobs.map(j => JOBS[j] ? j : this.botRandJobs(1)[0]).filter(Boolean); // a saved job that no longer exists (mod job …) -> random
+    if (!pool.length) this.botJobs = [];
+    this.renderBotSetup(); $('menu').scrollTop = 0;
+  },
+  renderBotSetup() {
+    const L = this.botJobs, lvT = ['쉬움', '보통', '어려움'];
+    document.querySelectorAll('#botSetup .bslv .mcbtn').forEach(b => b.classList.toggle('sel', +b.dataset.lv === this.botLv));
+    $('bsLvNote').textContent = ['판단 · 조준 · 공격 · 스킬 사용이 많이 느려요', '판단 · 조준 · 공격 · 스킬 사용이 조금 느려요', '봇이 가장 빠르게 판단하고 싸워요'][this.botLv];
+    $('bsN').textContent = L.length + '/' + this.BOT_MAX + '명';
+    let h = L.map((id, i) => { const J = JOBS[id]; return '<div class="bsbot" data-i="' + i + '" title="눌러서 직업 바꾸기"><span class="bsx" data-x="' + i + '" title="이 봇 빼기">✕</span><small>' + esc(this.botName(i)) + '</small><span class="bsic">' + J.icon + '</span><b>' + esc(J.name) + '</b>' + (J.tag ? '<small class="bstag">' + esc(J.tag) + '</small>' : '') + '</div>'; }).join('');
+    if (L.length < this.BOT_MAX) h += '<button class="mcbtn bsadd" title="봇 추가">＋</button>';
+    $('bsList').innerHTML = h;
+    $('bsGo').disabled = !L.length || !this.job; $('bsGo').textContent = !this.job ? '직업을 먼저 고르세요' : L.length ? '▶ 봇 ' + L.length + '명과 봇전 시작 (' + lvT[this.botLv] + ')' : '봇을 한 명 이상 넣어 주세요';
+  },
+  botName(i) { const n = BOT_NAMES[i % BOT_NAMES.length]; return i < BOT_NAMES.length ? n : n + (1 + (i / BOT_NAMES.length | 0)); },
+  botPickOpen(i) {
+    const pool = this.botPool(), cur = this.botJobs[i]; $('bsPickT').textContent = this.botName(i) + '의 직업 고르기';
+    const card = id => { const J = JOBS[id]; return '<button class="mcbtn bspj' + (id === cur ? ' sel' : '') + '" data-id="' + id + '"><span>' + J.icon + '</span> ' + esc(J.name) + (J.tag ? ' <small>' + esc(J.tag) + '</small>' : '') + '</button>'; };
+    const cat = id => { const b = document.querySelector('#jobs .job[data-id="' + id + '"]'); return b ? b.dataset.cat : 'new'; };
+    const o = pool.filter(id => cat(id) === 'orig'), n = pool.filter(id => cat(id) !== 'orig');
+    $('bsPickL').innerHTML = '<button class="mcbtn bspj bsrnd" data-id="">🎲 랜덤</button>' + (o.length ? '<div class="bspc">오리지널</div>' + o.map(card).join('') : '') + (n.length ? '<div class="bspc">New</div>' + n.map(card).join('') : '');
+    for (const b of $('bsPickL').querySelectorAll('.bspj')) b.onclick = () => { AU.sfx('click'); this.botJobs[i] = b.dataset.id || this.botRandJobs(1)[0]; this.save(); $('bsPick').classList.add('hide'); this.renderBotSetup(); };
+    $('bsPick').classList.remove('hide');
+  },
+  bindBotSetup() {
+    document.querySelectorAll('#botSetup .bslv .mcbtn').forEach(b => b.onclick = () => { AU.sfx('click'); this.botLv = +b.dataset.lv; this.save(); this.renderBotSetup(); });
+    $('bsList').onclick = e => {
+      const x = e.target.closest('.bsx'); if (x) { AU.sfx('click'); this.botJobs.splice(+x.dataset.x, 1); this.save(); this.renderBotSetup(); return; }
+      if (e.target.closest('.bsadd')) { AU.sfx('click'); if (this.botJobs.length < this.BOT_MAX) { const j = this.botRandJobs(1)[0]; if (j) this.botJobs.push(j); } this.save(); this.renderBotSetup(); return; }
+      const c = e.target.closest('.bsbot'); if (c) { AU.sfx('click'); this.botPickOpen(+c.dataset.i); }
+    };
+    $('bsRand').onclick = () => { AU.sfx('click'); this.botJobs = this.botRandJobs(this.botJobs.length || 3); this.save(); this.renderBotSetup(); };
+    $('bsPickX').onclick = () => $('bsPick').classList.add('hide');
+    $('bsPick').onclick = e => { if (e.target === $('bsPick')) $('bsPick').classList.add('hide'); };
+    $('bsBack').onclick = () => { AU.sfx('click'); this.botSetup(false); };
+    $('bsGo').onclick = () => { if (!this.job || !this.botJobs.length) return; this.save(); this.enter(true, this.botJobs.slice()); };
   },
   // practice / dev tool test options: 무적 (I take no damage) and 봇 AI 끄기 (bots stand still as training dummies)
   god: false, botAI: true,
@@ -106,7 +152,7 @@ const UI = {
     if (c === b.fwd) { const n = performance.now(); if (n - this.lastW < 280) this.sprintW = true; this.lastW = n; }
   },
   release(c) { const b = this.kb; if (c === b.attack) this.mouse.l = false; if (c === b.use) this.mouse.r = false; if (c === b.list) { this.tabOpen = false; $('tab').classList.add('hide'); } },
-  save() { try { localStorage.setItem('apvp', JSON.stringify({ name: this.name, skin: this.skinName, death: this.deathMode, persona: this.persona, sens: this.sens, pcLock: this.pcLock, botLv: this.botLv, fov: R.fov, vol: this.vol, vSfx: AU.vSfx, vAb: AU.vAb, room: this.room })); } catch (e) { } },
+  save() { try { localStorage.setItem('apvp', JSON.stringify({ name: this.name, skin: this.skinName, death: this.deathMode, persona: this.persona, sens: this.sens, pcLock: this.pcLock, botLv: this.botLv, botJobs: this.botJobs, fov: R.fov, vol: this.vol, vSfx: AU.vSfx, vAb: AU.vAb, room: this.room })); } catch (e) { } },
   // ---------- menu ----------
   buildMenu() {
     const pe = $('personas'); pe.innerHTML = '';
@@ -127,9 +173,8 @@ const UI = {
     setTimeout(() => { if (this.skinName) { SKIN.get(this.skinName); this.onSkin(this.skinName); } }, 300);
     $('room').onchange = e => { this.room = e.target.value.trim().toLowerCase() || 'main'; this.save(); this.connect(); };
     $('btnPlay').onclick = () => this.enter(false);
-    $('btnPractice').onclick = () => this.enter(true);
-    $('botLv').value = String(this.botLv); $('botLv').onchange = e => { this.botLv = +e.target.value; this.save(); };
-    $('botn').oninput = e => { this.botCount = +e.target.value; $('botv').textContent = this.botCount; };
+    $('btnPractice').onclick = () => { AU.init(); AU.sfx('click'); this.botSetup(true); };
+    this.bindBotSetup();
     $('btnHelp').onclick = () => $('help').classList.toggle('hide');
     $('sens').oninput = e => { this.sens = +e.target.value; this.save(); };
     for (const k of ['mode', 'pMode']) $(k).onchange = e => this.pickRoom(e.target.value === 'ffa', G.uniq);
@@ -184,12 +229,12 @@ const UI = {
     const list = [...G.remotes.values()]; $('plist').innerHTML = list.length ? list.map(r => '<div>' + mcfmt('§x' + PERSONAS[r.persona].color + '■ ') + esc(r.name) + ' <small>' + (r.job ? JOBS[r.job] ? JOBS[r.job].name : '' : '직업 미선택') + ' · ' + (r.ph === 'game' ? '경기 중' : '로비') + '</small></div>').join('') : '<small>아직 같은 방에 아무도 없어요. 이 페이지를 공유한 사람이 같은 방 코드로 들어오면 여기에 표시돼요.</small>';
     const J = this.job ? JOBS[this.job] : null;
     $('jobinfo').innerHTML = J ? (J.uploaded ? '<div class="uplwarn">⚠ 이 직업은 방장이 임의로 업로드한 직업이며, 원활하게 작동되지 않을 수도 있어요.</div>' : '') + '<b>' + J.icon + ' ' + J.name + '</b> — ' + J.desc + '<ul>' + J.kit.filter(Boolean).map(k => { const D = ITEMS[k[0]]; return '<li>' + ART.iconHTML(k[0]) + ' <b>' + D.name + '</b>' + (D.cd ? ' <small>(쿨타임 ' + D.cd + '초)</small>' : '') + (D.lore ? ' — ' + D.lore : '') + '</li>'; }).join('') + (J.off ? '<li>' + ITEMS[J.off].icon + ' ' + ITEMS[J.off].name + ' (보조손)</li>' : '') + '</ul>' : '직업을 선택하세요. ' + (G.uniq ? '한 판에 직업당 1명만 고를 수 있어요.' : '이 방은 같은 직업을 여러 명이 고를 수 있어요.') + '';
-    $('btnPlay').disabled = !this.job; $('btnPractice').disabled = !this.job;
+    $('btnPlay').disabled = !this.job; $('btnPractice').disabled = !this.job; if (!$('botSetup').classList.contains('hide')) this.renderBotSetup();
   },
   async connect() { if (!DEV.on && !SITE.p2pNow()) { NET.disconnect(); NET.status = '🔒 P2P 멀티플레이 꺼짐 · ⚙️ 설정에서 켤 수 있어요 (연습 모드는 가능)'; this.menuDirty = true; return; } if (DEV.on) { NET.disconnect(); NET.status = '🛠 개발 도구: 오프라인 (연습 모드만)'; this.menuDirty = true; return; } NET.status = '연결 중…'; this.menuDirty = true; G.remotes.clear(); G.rmobs.clear(); await NET.connect(this.room); this.menuDirty = true; },
-  enter(practice) {
+  enter(practice, botJobs) {
     document.body.classList.toggle('practice', !!practice || DEV.on);
-    if (!this.job) return; AU.init(); this.name = ($('nick').value || this.name).slice(0, 16); this.save();
+    if (!this.job) return; if ($('botSetup')) this.botSetup(false); AU.init(); this.name = ($('nick').value || this.name).slice(0, 16); this.save();
     if (!this.jobT) this.jobT = Date.now();
     this.resetInput();
     G.practice = practice; G.bots = []; G.mobs = []; G.arrows = []; G.drops = []; G.chains = []; G.vigs = []; G.match = false; G.kills = {};
@@ -197,8 +242,10 @@ const UI = {
     G.resetWorld();
     const me = new Player(G.nid, this.name, this.persona, this.job); me.skin = this.skinName; G.me = me; me.respawn();
     if (practice) {
+      // 봇전 설정 화면: the chosen job per bot. Dev tool (devPlay): botCount random jobs other than mine
       const pool = JOB_ORDER.filter(j => j !== this.job).sort(() => Math.random() - .5);
-      for (let i = 0; i < this.botCount; i++) { const b = new Player('bot' + i, BOT_NAMES[i % BOT_NAMES.length], randi(0, 4), pool[i % pool.length], true); b.skin = BOT_SKINS[i % BOT_SKINS.length]; b.pad = (me.pad + 1 + i) % 4; b.respawn(); G.bots.push(b); }
+      const jobs = botJobs && botJobs.length ? botJobs.filter(j => JOBS[j]) : Array.from({ length: this.botCount }, (_, i) => pool[i % pool.length]); this.botCount = jobs.length;
+      for (let i = 0; i < jobs.length; i++) { const b = new Player('bot' + i, this.botName(i), randi(0, 4), jobs[i], true); b.skin = BOT_SKINS[i % BOT_SKINS.length]; b.pad = (me.pad + 1 + i) % 4; b.respawn(); G.bots.push(b); }
       G.match = true;
     }
     G.phase = 'game'; $('menu').classList.add('hide'); $('hud').classList.remove('hide'); this.layout();
