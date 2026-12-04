@@ -1,5 +1,11 @@
 // ===================== UI / HUD / input =====================
 const $ = id => document.getElementById(id);
+// job picker categories: 오리지널 = the original map's jobs (러셔 … 비글); New = everything else, incl. jobs added from now on
+const ORIG_JOBS = new Set(['rusher', 'policer', 'spider', '360', 'ice_wizard', 'randomizer', 'suno', 'mefab3', 'slime', 'viggle']);
+const JOB_CATS = [
+  ['orig', '오리지널', '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"><path d="M12 2 21 7v10l-9 5-9-5V7z"/><path d="M3 7l9 5 9-5M12 12v10"/></svg>'],
+  ['new', 'New', '<svg viewBox="0 0 24 24" fill="#fff"><path d="M12 1.5l2.6 6.9 6.9 2.6-6.9 2.6L12 20.5l-2.6-6.9L2.5 11l6.9-2.6zM19.5 16l1 2.5 2.5 1-2.5 1-1 2.5-1-2.5-2.5-1 2.5-1z"/></svg>'],
+];
 const DEV_JOBS = new Set(['seryong', 'ai', 'dude', 'jemwenti', 'yuntomman', 'susu']); // shown under the 개발중 divider
 const MCC = { '0': '#000', '1': '#00A', '2': '#0A0', '3': '#0AA', '4': '#A00', '5': '#A0A', '6': '#FA0', '7': '#AAA', '8': '#555', '9': '#55F', 'a': '#5F5', 'b': '#5FF', 'c': '#F55', 'd': '#F5F', 'e': '#FF5', 'f': '#FFF' };
 function esc(s) { return String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]); }
@@ -48,9 +54,11 @@ const UI = {
     UI.chat('§e방 설정: ' + (G.ffa ? '개인전 (모두가 적)' : '팀전 (같은 인격끼리 아군)') + ' · ' + (G.uniq ? '직업당 1명' : '직업 중복 가능'));
   },
   jobVar: {}, // last-picked variant per job card
+  jobCat: null, // 'orig' | 'new' (job picker tab; #jobs.cat-<k> hides the other category's cards)
+  setJobCat(k) { this.jobCat = k; const jb = $('jobs'); if (jb) { jb.classList.toggle('cat-orig', k === 'orig'); jb.classList.toggle('cat-new', k === 'new'); } for (const c of document.querySelectorAll('#jobCats .jcat')) c.classList.toggle('on', c.dataset.cat === k); },
   addJobButton(id) {
     const jb = $('jobs'); if (!jb) return; const J = JOBS[id]; const old = jb.querySelector('.job[data-id="' + id + '"]'); if (old) old.remove();
-    const b = document.createElement('button'); b.className = 'mcbtn job'; b.dataset.id = id; b.innerHTML = '<b>' + J.icon + ' ' + esc(J.name) + (J.uploaded ? ' <small class="upl">업로드됨</small>' : J.wip ? ' <small class="wip">' + (J.custom && !J.builtin ? '커스텀' : '미완성') + '</small>' : '') + '</b><small class="desc">' + esc(J.desc) + '</small>' + (J.vars ? '<span class="jvars">' + J.vars.map(v => '<span class="jvar" data-v="' + v[0] + '">' + v[1] + '</span>').join('') + '</span>' : '') + '<small class="taken"></small>';
+    const b = document.createElement('button'); b.className = 'mcbtn job'; b.dataset.id = id; b.dataset.cat = ORIG_JOBS.has(id) && !J.custom && !J.uploaded && !J.builtin ? 'orig' : 'new'; b.innerHTML = '<b>' + J.icon + ' ' + esc(J.name) + (J.uploaded ? ' <small class="upl">업로드됨</small>' : J.wip ? ' <small class="wip">' + (J.custom && !J.builtin ? '커스텀' : '미완성') + '</small>' : '') + '</b><small class="desc">' + esc(J.desc) + '</small>' + (J.vars ? '<span class="jvars">' + J.vars.map(v => '<span class="jvar" data-v="' + v[0] + '">' + v[1] + '</span>').join('') + '</span>' : '') + '<small class="taken"></small>';
     // variants (dude New/old): click the toggle while the card is selected -> switch to the other variant; card click picks the last-used variant
     if (J.vars) b.querySelector('.jvars').onclick = e => { e.stopPropagation(); if (b.classList.contains('taken')) return; const vs = J.vars.map(v => v[0]), cur = vs.indexOf(this.job);
       this.job = cur >= 0 ? vs[(cur + 1) % vs.length] : (this.jobVar[id] || id); this.jobVar[id] = this.job; this.jobT = Date.now(); AU.init(); AU.sfx('click'); this.refreshMenu(); };
@@ -106,7 +114,12 @@ const UI = {
   buildMenu() {
     const pe = $('personas'); pe.innerHTML = '';
     PERSONAS.forEach((P, i) => { const b = document.createElement('button'); b.className = 'mcbtn persona'; b.innerHTML = '<span style="color:' + P.color + '">■</span> ' + P.name; b.onclick = () => { this.persona = i; AU.init(); AU.play(P.snd); this.refreshMenu(); NET.connected && 0; }; b.dataset.i = i; pe.appendChild(b); });
-    const jb = $('jobs'); jb.innerHTML = ''; const sep = document.createElement('div'); sep.id = 'jobSep'; sep.className = 'jobsep'; sep.textContent = '🛠 개발중'; jb.appendChild(sep);
+    const jb = $('jobs'); jb.innerHTML = '';
+    let jc = $('jobCats'); if (!jc) { jc = document.createElement('div'); jc.id = 'jobCats'; jb.parentNode.insertBefore(jc, jb); }
+    jc.innerHTML = JOB_CATS.map(([k, n, svg]) => '<button class="mcbtn jcat" data-cat="' + k + '" title="' + n + '">' + svg + '<span>' + n + '</span></button>').join('');
+    for (const c of jc.children) c.onclick = () => { AU.init(); AU.sfx('click'); this.setJobCat(c.dataset.cat); };
+    this.setJobCat(this.jobCat || (typeof DEV !== 'undefined' && DEV.on ? 'new' : 'orig'));
+    const sep = document.createElement('div'); sep.id = 'jobSep'; sep.className = 'jobsep'; sep.textContent = '🛠 개발중'; jb.appendChild(sep);
     const nb = document.createElement('button'); nb.className = 'mcbtn jobnew'; nb.id = 'btnNewJob'; nb.innerHTML = '<b>＋ 능력 새로 추가하기</b><small class="desc">(또는 시스템 수정하기) · 내 AI로 직업을 만들어 테스트</small>';
     nb.onclick = () => { AU.init(); AU.sfx('click'); if (DEV.on) { $('devPanel').classList.remove('fold'); $('devPanel').scrollIntoView({ block: 'nearest' }); return; } $('newJobPop').classList.remove('hide'); }; jb.appendChild(nb);
     JOB_ORDER.forEach(id => this.addJobButton(id));
