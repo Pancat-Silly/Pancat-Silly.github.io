@@ -264,3 +264,13 @@ body.apvpcut #hud{display:none!important}
 #jobCats .jcat svg{width:20px;height:20px;flex:none;filter:drop-shadow(1px 1px 0 #333)}
 #jobCats .jcat.on{opacity:1;outline:2px solid #fff;outline-offset:-2px}
 #jobs .jobsep,#jobs.cat-orig .job[data-cat="new"],#jobs.cat-orig .jobnew,#jobs.cat-new .job[data-cat="orig"]{display:none}
+
+/* ESC → 능력 바꾸기 */
+#pause #pJobs{display:flex;flex-direction:column;gap:6px}
+#pause .pjcats{display:flex;gap:6px;justify-content:center}
+#pause .pjcats .jcat{flex:1;gap:6px;opacity:.6}#pause .pjcats .jcat svg{width:20px;height:20px}#pause .pjcats .jcat.on{opacity:1;outline:2px solid #fff;outline-offset:-2px}
+#pause .pjgrid{display:grid;grid-template-columns:1fr 1fr;gap:6px 10px}
+#pause .pjob{gap:6px}#pause .pjob small{font-size:11px;color:#ddd}#pause .pjob .jvar{padding:0 6px;border:1px solid #222;background:#555}
+#pause .pjob.sel{background:#4c7a2a;box-shadow:inset 2px 2px 0 #8fd060,inset -2px -3px 0 #2f4f18;color:#fff}
+#pause .pjob.taken{color:#a0a0a0;background:#3c3c3c;box-shadow:none;cursor:default}
+#pause .pjnote{text-align:center;font-size:12px;color:#ccc;text-shadow:1px 1px 0 #222}
