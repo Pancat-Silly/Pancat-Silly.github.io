@@ -280,3 +280,8 @@ body.apvpcut #hud{display:none!important}
 #pause .pjnote{text-align:center;font-size:12px;color:#ccc;text-shadow:1px 1px 0 #222}
 #pause .pjob .jvars{display:flex;gap:4px;margin-top:2px}#pause .pjob .jvar{font-size:11px;padding:1px 8px;border:1px solid #222;background:#555;color:#ddd}
 #pause .mcbtn.dis{color:#a0a0a0;background:#3c3c3c;box-shadow:none;cursor:default}#pause .mcbtn.dis:hover{color:#a0a0a0;background:#3c3c3c;box-shadow:none}
+/* 4중인격 ESC: 방장(자유대전 중)에게 게임 시작 강조 — 금테 초록 버튼이 천천히 빛남 */
+#pause .mcbtn#pStart.hostgo{background:#3f8f2a;color:#fff;text-shadow:2px 2px 0 #1d4a10;box-shadow:inset 2px 2px 0 #8fe060,inset -2px -3px 0 #24561a,0 0 0 2px #ffd75e;animation:hostGo 1.4s ease-in-out infinite}
+#pause .mcbtn#pStart.hostgo:hover{background:#4ea735;color:#ffffa0}
+#pause #pStart .hgi{display:inline-block;margin:0 6px;text-shadow:none}
+@keyframes hostGo{0%,100%{box-shadow:inset 2px 2px 0 #8fe060,inset -2px -3px 0 #24561a,0 0 0 2px #ffd75e,0 0 6px 1px rgba(255,215,94,.35)}50%{box-shadow:inset 2px 2px 0 #8fe060,inset -2px -3px 0 #24561a,0 0 0 2px #ffd75e,0 0 16px 4px rgba(255,215,94,.8)}}

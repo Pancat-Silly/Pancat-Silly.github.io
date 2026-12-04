@@ -265,6 +265,7 @@ const UI = {
   mcRefresh() { for (const lb of document.querySelectorAll('#pause .mcw')) if (lb._mcShow) lb._mcShow(); this.kbShow();
     const v = $('pView'); if (v) v.textContent = '시점: ' + ['1인칭', '3인칭 (뒤)', '3인칭 (앞)'][R.third | 0];
     const jn = this.pjNav; if (jn) { jn.classList.toggle('dis', !!G.match); jn.textContent = G.match ? '능력 바꾸기 (경기 중에는 못 바꿔요)' : '능력 바꾸기...'; jn.title = G.match ? '경기 시작 전(사망 수를 세지 않는 동안)에만 바꿀 수 있어요' : ''; }
+    { const st = $('pStart'), hostGo = !G.match && !G.practice && G.isHost(); if (st) { st.classList.toggle('hostgo', hostGo); st.innerHTML = hostGo ? '<span class="hgi">👑</span> 게임 시작 <span class="hgi">▶</span>' : '게임 시작'; st.title = hostGo ? '방장인 내가 눌러서 모두의 경기를 시작해요 (사망 수 초기화 · 이후 능력 변경 불가)' : ''; } } // 방장에게 게임 시작 강조
     const sb = this.specBtn, me = G.me; if (sb && me) { const out = G.match && me.deaths >= 11; sb.textContent = me.spectator ? (out ? '관전 중 (탈락)' : '관전 끝내기') : '관전하기'; sb.classList.toggle('dis', !!(me.spectator && out)); }
     if (this.pg === 'job' && G.match) this.mcPage('main'); },
   // 관전하기: fly around and watch (nobody can hit you). 관전 끝내기 = back at the spawn pad (not after being knocked out of a match)
