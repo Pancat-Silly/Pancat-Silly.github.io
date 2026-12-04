@@ -85,8 +85,14 @@ const SITE = {
     const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
     let d = document.getElementById('sitePatch'); if (d) d.remove();
     d = document.createElement('div'); d.id = 'sitePatch';
-    d.innerHTML = '<div class="spin"><div class="spt">패치노트</div><div class="sps">v' + esc(last) + ' → <b>v' + esc(this.VER) + '</b> · 마지막으로 접속한 뒤 바뀐 것들</div><div class="spl">'
-      + news.map(e => '<div class="spv"><div class="spvh">v' + esc(e.ver) + (e.date ? ' <small>' + esc(e.date) + '</small>' : '') + '</div><ul>' + e.items.map(i => '<li>' + esc(i) + '</li>').join('') + '</ul></div>').join('')
+    // 게임별로 나눔: 항목 앞의 "4중인격: / 랜덤블록: / 빡따빡 …:"로 고르고 그 말은 떼서 보여 줌, 나머지는 그 외. 게임마다 버전을 눌러서 펼침(가장 새 버전만 펼친 채)
+    const G = [['4중인격 PvP', /^4중인격(?:\s*PvP)?\s*:\s*/], ['랜덤블록 서바이벌', /^랜덤블록(?:\s*서바이벌)?\s*:\s*/], ['빡따빡', /^빡따빡\s*(?::\s*)?/], ['그 외', null]];
+    const groups = G.map(([name]) => ({ name, vers: [] }));
+    for (const e of news) { const per = G.map(() => []); for (const it of e.items) { const s = String(it); const gi = G.findIndex(([, re]) => !re || re.test(s)); per[gi].push(G[gi][1] ? s.replace(G[gi][1], '') : s); }
+      per.forEach((L, i) => { if (L.length) groups[i].vers.push({ ver: e.ver, date: e.date, items: L }); }); }
+    d.innerHTML = '<div class="spin"><div class="spt">패치노트</div><div class="sps">v' + esc(last) + ' → <b>v' + esc(this.VER) + '</b> · 마지막으로 접속한 뒤 바뀐 것들 · 버전을 누르면 펼쳐져요</div><div class="spl">'
+      + groups.filter(g => g.vers.length).map(g => '<div class="spg"><div class="spgh">' + esc(g.name) + '</div>'
+        + g.vers.map((v, i) => '<details class="spv"' + (i ? '' : ' open') + '><summary class="spvh">v' + esc(v.ver) + (v.date ? ' <small>' + esc(v.date) + '</small>' : '') + ' <small>· ' + v.items.length + '개</small></summary><ul>' + v.items.map(t => '<li>' + esc(t) + '</li>').join('') + '</ul></details>').join('') + '</div>').join('')
       + '</div><button class="spok">확인</button></div>';
     document.body.appendChild(d);
     const close = () => { d.remove(); removeEventListener('keydown', key, true); };
