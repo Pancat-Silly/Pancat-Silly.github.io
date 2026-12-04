@@ -203,7 +203,7 @@ const UI = {
     }
     G.phase = 'game'; $('menu').classList.add('hide'); $('hud').classList.remove('hide'); this.layout();
     this.buildHotbar(); this.chat('§e[' + JOBS[this.job].name + '] §f직업으로 입장했습니다. ' + (practice ? '봇 ' + this.botCount + '명과 대전합니다.' : '바닥의 색 콘크리트 위에서 §e' + (this.mobile ? '[스폰]' : '[E]') + '§f로 스폰포인트를 찍을 수 있어요.'));
-    if (!practice) this.chat('§7메뉴(' + (this.mobile ? '☰' : 'Esc') + ') → "경기 시작"을 누르면 모두의 사망 수가 초기화되고 경기가 시작돼요.');
+    if (!practice) { this.chat('§7메뉴(' + (this.mobile ? '☰' : 'Esc') + ') → "게임 시작"을 누르면 모두의 사망 수가 초기화되고 경기가 시작돼요.'); if (!G.match) this.title('§b자유대전 모드', '§7게임 시작을 기다리는 중...'); }
     if (!this.mobile) this.lock();
   },
   resetInput() { this.paused = false; this.keys = {}; this.mouse.l = this.mouse.r = false; Object.assign(this.touch, { f: 0, s: 0, use: false, jump: false, sprint: false, attackHold: false, sneak: false }); this.sneakToggle = false; this.sprintW = false; const ts = $('tSneak'); if (ts) ts.classList.remove('lock'); const j = $('joy'); if (j) j.style.display = 'none'; if (this.chatOpen) this.closeChat(); if (this.resetTouch) this.resetTouch(); if (this.closeMenu) this.closeMenu(); },
@@ -243,17 +243,20 @@ const UI = {
     const pj = document.createElement('div'); pj.id = 'pJobs'; // 능력 바꾸기 page: filled by pauseJobs() each time it opens
     // 랜덤블록처럼 간단하게: 게임 메뉴는 돌아가기 · 능력 바꾸기 · 경기 설정 · 시점 · 설정 · 로비 · 바탕화면만, 나머지는 한 단계 안쪽
     const jobNav = this.pjNav = nav('능력 바꾸기...', 'job'); jobNav.onclick = () => { if (!G.match) this.mcPage('job'); };
+    const specB = this.specBtn = document.createElement('button'); specB.className = 'mcbtn'; specB.onclick = () => this.toggleSpec();
     $('pView').onclick = () => { R.third = (R.third + 1) % 3; this.mcRefresh(); };
+    $('pView').classList.add('gameonly'); $('pStart').textContent = '게임 시작'; $('pLobby').textContent = '로비로 돌아가기';
     this.PAGES = {
-      main: { t: '게임 메뉴', up: null, el: [[$('pResume'), 'pfull'], [jobNav, 'pfull'], nav('경기 설정...', 'match', 'gameonly'), $('pView'), nav('설정...', 'set'), $('pLobby'), [$('pDeskX'), 'pfull']] },
+      // [게임으로 돌아가기] / [관전하기][능력 바꾸기] / [호스트 설정][설정] / [게임 시작] / [로비로 돌아가기] (사용자 배치)
+      main: { t: '게임 메뉴', up: null, el: [[$('pResume'), 'pfull'], specB, jobNav, nav('호스트 설정...', 'match', 'gameonly'), nav('설정...', 'set'), [$('pStart'), 'pfull'], [$('pLobby'), 'pfull']] },
       job: { t: '능력 바꾸기', up: 'main', el: [[pj, 'pfull']] },
-      match: { t: '경기 설정', up: 'main', el: [[$('pStart'), 'pfull'], byIn('pMode'), byIn('pUniq'), byIn('pGod'), byIn('pNoAI')] },
-      set: { t: '설정', up: 'main', el: [nav('볼륨 설정...', 'sound'), nav('화면 설정...', 'video'), nav('조작 설정...', 'ctrl'), byIn('pP2P')] },
+      match: { t: '호스트 설정', up: 'main', el: [byIn('pMode'), byIn('pUniq'), byIn('pGod'), byIn('pNoAI')] },
+      set: { t: '설정', up: 'main', el: [$('pView'), byIn('pP2P'), nav('볼륨 설정...', 'sound'), nav('화면 설정...', 'video'), [nav('조작 설정...', 'ctrl'), 'pfull'], [$('pDeskX'), 'pfull gameonly']] },
       sound: { t: '볼륨 설정', up: 'set', el: [[byIn('vol'), 'pfull'], byIn('vSfx'), byIn('vAb')] },
       video: { t: '화면 설정', up: 'set', el: [byIn('pFov'), byIn('pRes'), byIn('pHp'), byIn('pBob'), byIn('pDeath'), byIn('pLock'), $('pWinMode')] },
       ctrl: { t: '조작 설정', up: 'set', el: [[sensL, this.mobile ? '' : 'pfull'], byIn('pAssist'), byIn('pCtl'), byIn('pMove'), byIn('pSneakM'), $('pEdit'), ...kbBox] },
     };
-    for (const k in this.PAGES) this.PAGES[k].el = this.PAGES[k].el.map(e => { const [el, cls] = Array.isArray(e) ? e : [e]; if (!el) return null; if (cls) el.classList.add(cls); el.dataset.pg = k; grid.appendChild(el); return el; }).filter(Boolean);
+    for (const k in this.PAGES) this.PAGES[k].el = this.PAGES[k].el.map(e => { const [el, cls] = Array.isArray(e) ? e : [e]; if (!el) return null; if (cls) el.classList.add(...cls.split(' ')); el.dataset.pg = k; grid.appendChild(el); return el; }).filter(Boolean);
     for (const el of [...inner.children]) if (el !== mid && el !== $('pClose') && el !== $('pTitle')) el.remove(); // nothing left outside the pages
     $('pClose').onclick = () => { const P = this.PAGES[this.pg]; const top = document.body.classList.contains('setmenu') ? 'set' : 'main'; if (!P || this.pg === top) { if (top === 'set') this.closeSettings(); else this.resume(); } else this.mcPage(P.up); };
   },
@@ -262,7 +265,10 @@ const UI = {
   mcRefresh() { for (const lb of document.querySelectorAll('#pause .mcw')) if (lb._mcShow) lb._mcShow(); this.kbShow();
     const v = $('pView'); if (v) v.textContent = '시점: ' + ['1인칭', '3인칭 (뒤)', '3인칭 (앞)'][R.third | 0];
     const jn = this.pjNav; if (jn) { jn.classList.toggle('dis', !!G.match); jn.textContent = G.match ? '능력 바꾸기 (경기 중에는 못 바꿔요)' : '능력 바꾸기...'; jn.title = G.match ? '경기 시작 전(사망 수를 세지 않는 동안)에만 바꿀 수 있어요' : ''; }
+    const sb = this.specBtn, me = G.me; if (sb && me) { const out = G.match && me.deaths >= 11; sb.textContent = me.spectator ? (out ? '관전 중 (탈락)' : '관전 끝내기') : '관전하기'; sb.classList.toggle('dis', !!(me.spectator && out)); }
     if (this.pg === 'job' && G.match) this.mcPage('main'); },
+  // 관전하기: fly around and watch (nobody can hit you). 관전 끝내기 = back at the spawn pad (not after being knocked out of a match)
+  toggleSpec() { const me = G.me; if (!me || G.phase !== 'game') return; if (me.spectator) { if (G.match && me.deaths >= 11) return; me.spectator = false; me.respawn(); this.chat('§7관전을 끝냈어요'); } else { SK.onDeath(me); me.spectator = true; me.alive = true; me.hp = me.maxHp(); me.vx = me.vy = me.vz = 0; this.chat('§7관전 중 · 메뉴에서 관전 끝내기'); if (G.match) G.checkWin(); } this.resume(); },
   kbShow() { for (const bt of document.querySelectorAll('#pause .mckb')) { const a = bt.dataset.act; const nm = this.BINDS.find(x => x[0] === a)[1]; const c = this.kb[a]; const dup = c && Object.entries(this.kb).some(([k, v]) => k !== a && v === c);
     bt.innerHTML = this.kbWait === bt ? '<span style="color:#ffff60">&gt; ' + nm + ': 키를 누르세요 &lt;</span>' : '<span>' + nm + ': <span style="color:' + (dup ? '#ff5555' : '#fff') + '">' + this.keyName(c) + '</span></span>'; } },
   // MC style: click a binding, then press any key or mouse button (Esc = 없음 / cancel)
@@ -393,7 +399,7 @@ const UI = {
     // effects
     const ef = Object.entries(me.effects).filter(([n]) => EFF[n]); const ek = ef.map(([n, e]) => n + e.amp + (e.t > 72000 ? '∞' : Math.ceil(e.t / 20))).join(); if (ek !== this._ek) { this._ek = ek; $('effects').innerHTML = ef.map(([n, e]) => '<div style="border-color:' + EFF[n][1] + '"><b style="color:' + EFF[n][1] + '">' + EFF[n][0] + (e.amp > 0 ? ' ' + roman(e.amp) : '') + '</b> ' + (e.t > 72000 ? '∞' : Math.floor(Math.ceil(e.t / 20) / 60) + ':' + String(Math.ceil(e.t / 20) % 60).padStart(2, '0')) + '</div>').join(''); }
     // info
-    const ik = JOBS[me.job].name + me.deaths + me.spectator + G.match + NET.status + (me.st.grabArmed ? 1 : 0) + (me.st.spinArmed ? 1 : 0) + Math.max(0, Math.ceil(((me.prot || 0) - G.tick) / 20)); if (ik !== this._ik) { this._ik = ik; $('info').innerHTML = mcfmt('§e' + JOBS[me.job].icon + ' ' + JOBS[me.job].name + '§r  ·  사망 ' + me.deaths + (G.match ? '/10' : '') + (me.spectator ? ' §c(관전)' : '') + (me.st.grabArmed ? '  §a[그랩 폭발 준비]' : '') + (me.st.spinArmed ? '  §d[360도 회전 준비]' : '') + (G.tick < (me.prot || 0) ? '  §b[스폰 보호 ' + Math.ceil((me.prot - G.tick) / 20) + '초 · 공격하면 해제]' : '')) + '<br><small>' + esc(G.practice ? '연습 모드 (봇)' : NET.status) + '</small>'; }
+    const ik = JOBS[me.job].name + me.deaths + me.spectator + G.match + NET.status + (me.st.grabArmed ? 1 : 0) + (me.st.spinArmed ? 1 : 0) + Math.max(0, Math.ceil(((me.prot || 0) - G.tick) / 20)); if (ik !== this._ik) { this._ik = ik; $('info').innerHTML = mcfmt('§e' + JOBS[me.job].icon + ' ' + JOBS[me.job].name + (G.match ? '' : '  §b[자유대전]') + '§r  ·  사망 ' + me.deaths + (G.match ? '/10' : '') + (me.spectator ? ' §c(관전)' : '') + (me.st.grabArmed ? '  §a[그랩 폭발 준비]' : '') + (me.st.spinArmed ? '  §d[360도 회전 준비]' : '') + (G.tick < (me.prot || 0) ? '  §b[스폰 보호 ' + Math.ceil((me.prot - G.tick) / 20) + '초 · 공격하면 해제]' : '')) + '<br><small>' + esc(G.practice ? '연습 모드 (봇)' : NET.status) + '</small>'; }
     // pad prompt
     const pr = $('prompt'); if (me.onPad && !me.spectator) { const k = PAD_ORDER.indexOf(me.onPad); pr.style.display = 'block'; pr.innerHTML = me.pad === k ? mcfmt('§a✔ ' + PAD_KO[me.onPad] + ' 스폰포인트') : mcfmt((this.mobile ? '' : '§e[E] ') + '§f' + PAD_KO[me.onPad] + ' 스폰포인트 설정'); pr.onclick = () => this.setSpawn(); } else pr.style.display = 'none';
     $('tSpawn') && ($('tSpawn').style.display = me.onPad && PAD_ORDER.indexOf(me.onPad) !== me.pad ? 'flex' : 'none');
