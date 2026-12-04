@@ -1,6 +1,6 @@
 // ===================== dude (New) (dude_new) =====================
 // 직업 정의 → JOBS · 아이템 → ITEMS · 능력 → SK · 봇 행동 → BOT_JOB. 게임 엔진 쪽 훅(맞을 때·그리기 등)은 05~10 모듈에 그대로 있다
-JOBS.dude_new = { name: 'dude', icon: '🎣', desc: '미완성 직업 · New · 댄스 (개구리를 모아 버프) + 권총', kit: [['stone_sword'], ['dance'], ['pistol']], maxHp: 40, wip: true, varOf: 'dude' }; // New variant of dude: picked on the dude card (not in JOB_ORDER)
+JOBS.dude_new = { name: 'dude', icon: '🎣', desc: '미완성 직업 · New · 댄스 (개구리를 모아 버프) + 권총', kit: [['stone_sword'], ['dance'], ['pistol']], maxHp: 40, wip: true, tag: 'New' }; // New variant of dude: picked on the dude card (not in JOB_ORDER)
 
 Object.assign(ITEMS, {
   dance: { name: '댄스', icon: '🕺', use: 'skill', cd: 15, group: 'dance', cast: 'dance', col: [.35, .75, .3], lore: '누르면 춤 시작 / 다시 누르면 그만 · 1초마다 개구리가 모여 같이 춤춤 · 그만두면 모은 개구리만큼 신속·힘·회복·체력 증가 + 개구리당 5% 총알' },

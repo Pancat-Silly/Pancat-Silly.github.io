@@ -35,5 +35,5 @@ const BUILTIN_JOBS = [];
 // (모드 API의 tick/hit/hurt/kill/death/respawn과 같은 자리에서 불림: 05_player.js, 09_game.js)
 const JOB_HOOK = {};
 function jobHook(p, ev, ...a) { const H = JOB_HOOK[p.job], f = H && H[ev]; if (f) f(p, ...a); }
-const JOB_ORDER = ['rusher', 'policer', 'spider', '360', 'ice_wizard', 'randomizer', 'suno', 'mefab3', 'slime', 'viggle', 'summoner', 'seryong', 'ai', 'bilcorner', 'dude', 'jemwenti', 'yuntomman', 'susu'];
+const JOB_ORDER = ['rusher', 'policer', 'spider', '360', 'ice_wizard', 'randomizer', 'suno', 'mefab3', 'slime', 'viggle', 'summoner', 'seryong', 'ai', 'bilcorner', 'dude', 'dude_new', 'jemwenti', 'yuntomman', 'susu'];
 function mkSlot(id, count = 1) { return { id, count }; }

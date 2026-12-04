@@ -268,7 +268,7 @@ const DEV = {
   edit(id, quiet) {
     if (id && !JOBS[id]) return;
     this.editId = id || null; const el = $('devEdit'), J = id && JOBS[id];
-    for (const b of document.querySelectorAll('#jobs .job')) { const BJ = JOBS[b.dataset.id]; b.classList.toggle('editing', !!id && (b.dataset.id === id || !!(BJ && BJ.vars && BJ.vars.some(v => v[0] === id)))); }
+    for (const b of document.querySelectorAll('#jobs .job')) { const BJ = JOBS[b.dataset.id]; b.classList.toggle('editing', !!id && b.dataset.id === id); }
     if (!J) { el.classList.add('hide'); el.innerHTML = ''; $('devJob').placeholder = '새 직업: 이름, 무기, 능력, 쿨타임, 효과음 등을 자유롭게'; if (!quiet) this.log('info', '수정 취소 → 새 직업 만들기로 돌아왔어요'); return; }
     const code = MOD.src[id];
     el.innerHTML = '✏️ 수정 중: <b>' + J.icon + ' ' + esc(J.name) + '</b> (id ' + id + ') · ' + (code ? '지금 코드가 프롬프트에 들어가요' : '정식 직업 → 지금 아이템·능력 정보와 게임 코드가 프롬프트에 들어가요') + '<button class="mcbtn" id="devEditX">✕ 수정 취소</button>';

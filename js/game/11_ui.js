@@ -1,12 +1,12 @@
 // ===================== UI / HUD / input =====================
 const $ = id => document.getElementById(id);
 // job picker categories: 오리지널 = the original map's jobs (러셔 … 비글); New = everything else, incl. jobs added from now on
-const ORIG_JOBS = new Set(['rusher', 'policer', 'spider', '360', 'ice_wizard', 'randomizer', 'suno', 'mefab3', 'slime', 'viggle']);
+const ORIG_JOBS = new Set(['rusher', 'policer', 'spider', '360', 'ice_wizard', 'randomizer', 'suno', 'mefab3', 'slime', 'viggle', 'dude']); // dude = old dude (dude_new is in New)
 const JOB_CATS = [
   ['orig', '오리지널', '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"><path d="M12 2 21 7v10l-9 5-9-5V7z"/><path d="M3 7l9 5 9-5M12 12v10"/></svg>'],
   ['new', 'New', '<svg viewBox="0 0 24 24" fill="#fff"><path d="M12 1.5l2.6 6.9 6.9 2.6-6.9 2.6L12 20.5l-2.6-6.9L2.5 11l6.9-2.6zM19.5 16l1 2.5 2.5 1-2.5 1-1 2.5-1-2.5-2.5-1 2.5-1z"/></svg>'],
 ];
-const DEV_JOBS = new Set(['seryong', 'ai', 'dude', 'jemwenti', 'yuntomman', 'susu']); // shown under the 개발중 divider
+const DEV_JOBS = new Set(['seryong', 'ai', 'dude', 'dude_new', 'jemwenti', 'yuntomman', 'susu']); // shown under the 개발중 divider
 const MCC = { '0': '#000', '1': '#00A', '2': '#0A0', '3': '#0AA', '4': '#A00', '5': '#A0A', '6': '#FA0', '7': '#AAA', '8': '#555', '9': '#55F', 'a': '#5F5', 'b': '#5FF', 'c': '#F55', 'd': '#F5F', 'e': '#FF5', 'f': '#FFF' };
 function esc(s) { return String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]); }
 function mcfmt(s, user) {
@@ -53,18 +53,15 @@ const UI = {
     G.setMode(ffa, 0, uniq); NET.emit({ k: 'mode', ffa: G.ffa, uniq: G.uniq, t: G.modeT });
     UI.chat('§e방 설정: ' + (G.ffa ? '개인전 (모두가 적)' : '팀전 (같은 인격끼리 아군)') + ' · ' + (G.uniq ? '직업당 1명' : '직업 중복 가능'));
   },
-  jobVar: {}, // last-picked variant per job card
   jobCat: null, // 'orig' | 'new' (job picker tab; #jobs.cat-<k> hides the other category's cards)
   setJobCat(k) { this.jobCat = k; const jb = $('jobs'); if (jb) { jb.classList.toggle('cat-orig', k === 'orig'); jb.classList.toggle('cat-new', k === 'new'); } for (const c of document.querySelectorAll('#jobCats .jcat')) c.classList.toggle('on', c.dataset.cat === k); },
   addJobButton(id) {
     const jb = $('jobs'); if (!jb) return; const J = JOBS[id]; const old = jb.querySelector('.job[data-id="' + id + '"]'); if (old) old.remove();
-    const b = document.createElement('button'); b.className = 'mcbtn job'; b.dataset.id = id; b.dataset.cat = ORIG_JOBS.has(id) && !J.custom && !J.uploaded && !J.builtin ? 'orig' : 'new'; b.innerHTML = '<b>' + J.icon + ' ' + esc(J.name) + (J.uploaded ? ' <small class="upl">업로드됨</small>' : J.wip ? ' <small class="wip">' + (J.custom && !J.builtin ? '커스텀' : '미완성') + '</small>' : '') + '</b><small class="desc">' + esc(J.desc) + '</small>' + (J.vars ? '<span class="jvars">' + J.vars.map(v => '<span class="jvar" data-v="' + v[0] + '">' + v[1] + '</span>').join('') + '</span>' : '') + '<small class="taken"></small>';
-    // variants (dude New/old): click the toggle while the card is selected -> switch to the other variant; card click picks the last-used variant
-    if (J.vars) b.querySelector('.jvars').onclick = e => { e.stopPropagation(); if (b.classList.contains('taken')) return; const vs = J.vars.map(v => v[0]), cur = vs.indexOf(this.job);
-      this.job = cur >= 0 ? vs[(cur + 1) % vs.length] : (this.jobVar[id] || id); this.jobVar[id] = this.job; this.jobT = Date.now(); AU.init(); AU.sfx('click'); this.refreshMenu(); };
-    b.onclick = () => { if (b.classList.contains('taken')) return; const pick = J.vars ? (this.jobVar[id] || id) : id; const on = this.job === id || (J.vars && J.vars.some(v => v[0] === this.job)); this.job = on ? null : pick; this.jobT = Date.now(); AU.init(); AU.sfx('click'); if (this.job && JOBS[id].uploaded) this.chat('§b' + JOBS[id].name + '§f: 방장이 임의로 업로드한 직업이며, 원활하게 작동되지 않을 수도 있어요'); this.refreshMenu(); };
+    const b = document.createElement('button'); b.className = 'mcbtn job'; b.dataset.id = id; b.dataset.cat = ORIG_JOBS.has(id) && !J.custom && !J.uploaded && !J.builtin ? 'orig' : 'new'; b.innerHTML = '<b>' + J.icon + ' ' + esc(J.name) + (J.uploaded ? ' <small class="upl">업로드됨</small>' : J.wip ? ' <small class="wip">' + (J.custom && !J.builtin ? '커스텀' : '미완성') + '</small>' : '') + '</b><small class="desc">' + esc(J.desc) + '</small>' + (J.tag ? '<span class="jvars"><span class="jvar on">' + esc(J.tag) + '</span></span>' : '') + '<small class="taken"></small>';
+    // J.tag (dude old / New): a plain label showing which version this card is
+    b.onclick = () => { if (b.classList.contains('taken')) return; this.job = this.job === id ? null : id; this.jobT = Date.now(); AU.init(); AU.sfx('click'); if (this.job && JOBS[id].uploaded) this.chat('§b' + JOBS[id].name + '§f: 방장이 임의로 업로드한 직업이며, 원활하게 작동되지 않을 수도 있어요'); this.refreshMenu(); };
     // dev tool: ✏️ on every card = edit this job (its current code/definition goes into the AI prompt)
-    if (typeof DEV !== 'undefined' && DEV.on) { const e = document.createElement('span'); e.className = 'jedit'; e.title = '이 직업 수정하기 (개발 도구)'; e.textContent = '✏️'; e.onclick = ev => { ev.stopPropagation(); DEV.edit(J.vars ? (this.jobVar[id] || id) : id); }; b.appendChild(e); if (DEV.editId === id || (J.vars && J.vars.some(v => v[0] === DEV.editId))) b.classList.add('editing'); }
+    if (typeof DEV !== 'undefined' && DEV.on) { const e = document.createElement('span'); e.className = 'jedit'; e.title = '이 직업 수정하기 (개발 도구)'; e.textContent = '✏️'; e.onclick = ev => { ev.stopPropagation(); DEV.edit(id); }; b.appendChild(e); if (DEV.editId === id) b.classList.add('editing'); }
     const dev = DEV_JOBS.has(id) || J.custom || J.uploaded || J.builtin; const ref = dev ? $('btnNewJob') : $('jobSep'); if (ref) jb.insertBefore(b, ref); else jb.appendChild(b);
   },
   // practice / dev tool test options: 무적 (I take no damage) and 봇 AI 끄기 (bots stand still as training dummies)
@@ -182,7 +179,7 @@ const UI = {
   refreshMenu() {
     document.querySelectorAll('.persona').forEach(b => b.classList.toggle('sel', +b.dataset.i === this.persona));
     const taken = NET.mode !== 'off' ? this.takenJobs() : {};
-    document.querySelectorAll('.job').forEach(b => { const id = b.dataset.id; const tk = taken[id]; b.classList.toggle('sel', this.job === id || !!(this.job && JOBS[this.job] && JOBS[this.job].varOf === id)); b.querySelectorAll('.jvar').forEach(s => s.classList.toggle('on', s.dataset.v === this.job)); b.classList.toggle('taken', !!tk); b.querySelector('.taken').textContent = tk ? '사용 중: ' + tk : ''; if (tk && this.job === id) { this.job = null; this.chatToast = '§c' + tk + ' 님이 먼저 ' + JOBS[id].name + '을(를) 골랐어요'; } });
+    document.querySelectorAll('.job').forEach(b => { const id = b.dataset.id; const tk = taken[id]; b.classList.toggle('sel', this.job === id); b.classList.toggle('taken', !!tk); b.querySelector('.taken').textContent = tk ? '사용 중: ' + tk : ''; if (tk && this.job === id) { this.job = null; this.chatToast = '§c' + tk + ' 님이 먼저 ' + JOBS[id].name + '을(를) 골랐어요'; } });
     if (this.chatToast) { $('jobinfo').innerHTML = mcfmt(this.chatToast); this.chatToast = null; return; }
     $('netstat').textContent = NET.status; this.modeSync();
     const list = [...G.remotes.values()]; $('plist').innerHTML = list.length ? list.map(r => '<div>' + mcfmt('§x' + PERSONAS[r.persona].color + '■ ') + esc(r.name) + ' <small>' + (r.job ? JOBS[r.job] ? JOBS[r.job].name : '' : '직업 미선택') + ' · ' + (r.ph === 'game' ? '경기 중' : '로비') + '</small></div>').join('') : '<small>아직 같은 방에 아무도 없어요. 이 페이지를 공유한 사람이 같은 방 코드로 들어오면 여기에 표시돼요.</small>';

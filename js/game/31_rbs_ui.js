@@ -212,7 +212,7 @@ const RUI = {
       h += R('시야각', 50, 110, 1, this.fov, v => String(Math.round(v)), v => { this.fov = v; });
       const RES = [[1, '기본'], [.75, '낮게 (빠름)'], [.5, '매우 낮게']]; const ri = Math.max(0, RES.findIndex(r => r[0] === this.res));
       h += B('해상도: ' + RES[ri][1], () => { this.res = RES[(ri + 1) % RES.length][0]; this.save(); this.menuDraw(); });
-      h += R('경기장 렌더 거리', .1, 3, .1, this.rdist, v => (+v).toFixed(1) + '청크', v => { this.rdist = Math.round(v * 10) / 10; }); // arena only: chunks farther than this (around the camera's chunk) are not drawn
+      h += R('렌더 거리', .1, 3, .1, this.rdist, v => (Math.round(v * 10) / 10) + '청크', v => { this.rdist = Math.round(v * 10) / 10; }); // arena only: chunks farther than this (around the camera's chunk) are not drawn
       const PM = [[0, '끔'], [500, '적게'], [3000, '보통'], [10000, '많이']]; const pi = Math.max(0, PM.findIndex(r => r[0] === this.pmax));
       h += B('파티클: ' + PM[pi][1], () => { this.pmax = PM[(pi + 1) % PM.length][0]; this.save(); this.menuDraw(); }, '', '블록 부수기 · 타격 파티클 최대 개수 (끔 0 / 적게 500 / 보통 3000 / 많이 10000) · 보이는 곳에만 만들어요');
       h += T('화면 흔들림', this.bob, () => { this.bob = !this.bob; this.save(); this.menuDraw(); });
