@@ -77,25 +77,41 @@ const PACK = {
       let done = 0; const total = jobs.length; let q = 0;
       await Promise.all(Array.from({ length: 6 }, async () => { while (q < jobs.length) { const j = jobs[q++]; await j(); UI.packStatus('받는 중… ' + (++done) + '/' + total); } }));
       if (!nt && !ns) throw new Error('에셋 서버에 연결하지 못했어요. 인터넷 연결을 확인하고 다시 눌러 주세요');
-      this.data = { tex, itex, snd, name: '1.21.4 바닐라', nt, ns, at: Date.now() }; this.has = true;
+      const miss = names.filter(n => !tex[n]).map(n => 'block/' + n).concat(ITEM_TEX_PATHS().filter(p => !itex[p])); // not on the asset server: don't offer them as an update
+      this.data = { tex, itex, snd, name: '1.21.4 바닐라', nt, ns, miss: nt ? miss : [], ver: typeof SITE_VER !== 'undefined' ? SITE_VER : '', at: Date.now() }; this.has = true;
       try { await IDB.set('pack', this.data); } catch (e) { }
       this.on = true; try { localStorage.setItem('apvp_pack_on', '1'); } catch (e) { }
       this.bufs = {}; this.slots = null; await this.apply(); UI.packStatus();
     } catch (e) { UI.packStatus('적용 실패: ' + (e.message || e)); }
     this.busy = false;
   },
+  // textures this version of the game uses that the saved pack doesn't have yet (added after the player downloaded it):
+  // shown as the '리소스팩 업데이트' button. data.miss = paths the asset server didn't have (not offered again)
+  missing() {
+    if (!this.has || !this.data) return []; const D = this.data, T = D.tex || {}, I = D.itex || {}, no = new Set(D.miss || []);
+    const blk = [...new Set(Object.values(PACK_BLOCKS).flatMap(v => [].concat(v)))].filter(n => !T[n]).map(n => 'block/' + n);
+    return [...new Set(blk.concat(ITEM_TEX_PATHS().filter(p => !I[p])))].filter(p => !no.has(p));
+  },
+  async update() {
+    const miss = this.missing(); if (this.busy || !miss.length) return; this.busy = true; UI.packStatus('새 텍스처 받는 중… 0/' + miss.length);
+    const D = this.data, T = D.tex || (D.tex = {}), I = D.itex || (D.itex = {}), blk = new Set(Object.values(PACK_BLOCKS).flatMap(v => [].concat(v))), itm = new Set(ITEM_TEX_PATHS());
+    let n = 0, done = 0; const got = new Set();
+    await Promise.all(miss.map(async p => { const d = await this.get('textures/' + p + '.png'); if (d) { const b = new Blob([d], { type: 'image/png' }); const nm = p.slice(6); if (p.startsWith('block/') && blk.has(nm)) T[nm] = b; if (itm.has(p)) I[p] = b; got.add(p); n++; } UI.packStatus('새 텍스처 받는 중… ' + (++done) + '/' + miss.length); }));
+    if (n) { D.miss = (D.miss || []).concat(miss.filter(p => !got.has(p))); D.nt = (D.nt || 0) + n; D.ver = typeof SITE_VER !== 'undefined' ? SITE_VER : D.ver; try { await IDB.set('pack', D); } catch (e) { } if (this.on) await this.apply(); }
+    this.busy = false; UI.packStatus(n ? '리소스팩 업데이트 완료 · 새 텍스처 ' + n + '개' : '업데이트 실패: 에셋 서버에 연결하지 못했어요. 인터넷 연결을 확인하고 다시 눌러 주세요');
+  },
   // textures that items added later need (dev-tool / uploaded jobs, new native items) but the saved pack doesn't have yet:
-  // fetched once on demand, saved with the pack, then the art is rebuilt
+  // fetched once on demand, saved with the pack, then the art is rebuilt (what this misses stays on the update button)
   async ensure() {
     if (!this.has || !this.on || !this.data || this._ens) return; this.tried = this.tried || new Set();
     const T = this.data.itex || (this.data.itex = {}); const miss = ITEM_TEX_PATHS().filter(p => !T[p] && !this.tried.has(p));
     const texOf = A => A.cube ? A.cube : A.l.map(l => l[0]); const stale = () => Object.keys(ITEM_ART).some(id => !this.art[id] && texOf(ITEM_ART[id]).every(p => T[p]));
-    if (!miss.length) { if (stale()) await this.apply(); return; }
+    if (!miss.length) { if (stale()) await this.apply(); UI.packStatus(); return; }
     this._ens = true; let n = 0;
     try { await Promise.all(miss.map(async p => { this.tried.add(p); try { const d = await this.get('textures/' + p + '.png'); if (d) { T[p] = new Blob([d], { type: 'image/png' }); n++; } } catch (e) { } }));
       if (n) { try { await IDB.set('pack', this.data); } catch (e) { } } if (n || stale()) await this.apply();
       if (DEV.on) DEV.log(n === miss.length ? 'ok' : 'warn', '리소스팩: 새 아이템 텍스처 ' + n + '/' + miss.length + '개 받음' + (n < miss.length ? ' (없는 이름: ' + miss.filter(p => !T[p]).join(', ') + ')' : ''));
-    } finally { this._ens = false; }
+    } finally { this._ens = false; UI.packStatus(); }
   },
   async apply() {
     if (!this.data) return; const gfx = R.gfx; if (!gfx || !gfx.atlasCv) return;

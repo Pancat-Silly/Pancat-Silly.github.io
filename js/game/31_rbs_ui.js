@@ -196,6 +196,8 @@ const RUI = {
     } else if (pg === 'ext') {
       h += '<div class="rmnote">게임에 들어 있지 않은 파일을 이 기기의 브라우저가 외부에서 직접 받아 저장해요</div>';
       h += B('리소스팩: ' + RPACK.label(), () => RPACK.click(0), RPACK.on ? 'on' : '', '마인크래프트 1.21.4 바닐라 텍스처 · 사운드 (공식 미러) · 받은 뒤에는 눌러서 켜기/끄기');
+      const nUpd = RPACK.missing().length;
+      if (nUpd) h += B('§e리소스팩 업데이트 (새 텍스처 ' + nUpd + '개)', () => RPACK.update(), RPACK.busy ? 'dis full' : 'full', '받아 둔 리소스팩에 없는, 이번 버전에서 새로 쓰는 텍스처만 받아요');
       h += B(RPACK.has ? '리소스팩 다시 받기' : '리소스팩 받기', () => RPACK.click(2), RPACK.busy ? 'dis' : '');
       h += B('배경음악: ' + RBGM.label(), () => { if (!RBGM.has) RBGM.download(); }, RBGM.has ? 'on' : '', Object.keys(RBGM.T).length + '곡 · 약 ' + RBGM.totalMb() + 'MB (YouTube 오디오 보관함 · NCS)');
       h += B(RBGM.has ? '배경음악 다시 받기' : '배경음악 받기', () => RBGM.download(), RBGM.busy ? 'dis' : '');

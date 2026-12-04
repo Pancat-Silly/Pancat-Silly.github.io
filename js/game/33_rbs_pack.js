@@ -15,9 +15,27 @@ const RPACK = {
   },
   MATS: { stone: 'stone', wood: 'wood', gravel: 'gravel', grass: 'grass', sand: 'sand', glass: 'glass', metal: 'metal', cloth: 'wool', nether: 'netherrack', ladder: 'ladder' },
   label() { return this.busy ? (this.msg || '받는 중…') : !this.has ? '받지 않음' : this.on ? '§a켜짐 (1.21.4 바닐라)' : '§7꺼짐'; },
-  async boot() { try { const d = await IDB.get('rbs_pack'); if (d && d.tex) { this.data = d; this.has = true; this.on = localStorage.getItem('rbs_pack_on') !== '0'; if (this.on) await this.apply(); } } catch (e) { } },
+  async boot() { try { const d = await IDB.get('rbs_pack'); if (d && d.tex) { this.data = d; this.has = true; this.on = localStorage.getItem('rbs_pack_on') !== '0'; if (this.on) await this.apply(); } } catch (e) { }
+    setTimeout(() => { try { const n = this.missing().length; if (n) RUI.chat('§e리소스팩에 새 텍스처 ' + n + '개가 생겼어요 · 설정 → 외부 다운로드 콘텐츠 → 리소스팩 업데이트'); } catch (e) { } }, 4000); },
   click(b) { if (this.busy) return; if (!this.has || b === 2) { this.download(); return; } this.on = !this.on; try { localStorage.setItem('rbs_pack_on', this.on ? '1' : '0'); } catch (e) { } if (this.on) this.apply(); else this.off(); RUI.refresh(); },
   status(m) { this.msg = m; if (RUI.paused && RUI.pg === 'ext') RUI.menuDraw(); },
+  // textures this version of the game uses that the saved pack doesn't have yet (added after the player downloaded it):
+  // shown as the '리소스팩 업데이트' button. data.miss = names the asset server didn't have (not offered again)
+  need() { for (const k in RIT) { const I = RIT[k]; if (I.tex) RTEX.T(I.tex); } for (let i = 0; i < 10; i++) RTEX.T('destroy_stage_' + i); return [...RTEX.map.keys()].filter(n => !this.KEEP.has(n)).concat(['fire_0', '__chest', 'item/potion_overlay']); },
+  missing() {
+    if (!this.has || !this.data || !this.data.tex) return []; const T = this.data.tex, no = new Set(this.data.miss || []);
+    return [...new Set(this.need())].filter(n => !T[n] && !no.has(n) && !/_rp$/.test(n));
+  },
+  async update() {
+    const miss = this.missing(); if (this.busy || !miss.length) return; this.busy = true; RAU.init(); this.status('새 텍스처 받는 중… 0/' + miss.length);
+    const T = this.data.tex; let n = 0, done = 0;
+    await Promise.all(miss.map(async k => { try { const d = await PACK.get(k === '__chest' ? 'textures/entity/chest/normal.png' : this.path(k)); if (d) { T[k] = new Blob([d], { type: 'image/png' }); n++; } } catch (e) { } this.status('새 텍스처 받는 중… ' + (++done) + '/' + miss.length); }));
+    if (n) {
+      this.data.miss = (this.data.miss || []).concat(miss.filter(k => !T[k])); this.data.ver = typeof SITE_VER !== 'undefined' ? SITE_VER : this.data.ver;
+      try { await IDB.set('rbs_pack', this.data); } catch (e) { } if (this.on) await this.apply(); RUI.chat('§a리소스팩을 업데이트했어요 (새 텍스처 ' + n + '개)');
+    } else RUI.chat('§c리소스팩 업데이트 실패: 에셋 서버에 연결하지 못했어요');
+    this.busy = false; this.status('');
+  },
   path(name) { if (this.REN[name]) { const r = this.REN[name]; return 'textures/' + (r.includes('/') ? r : 'block/' + r) + '.png'; } if (name.startsWith('item/')) return 'textures/' + name + '.png'; return 'textures/block/' + name + '.png'; },
   async download() {
     this.busy = true; RAU.init(); this.status('연결하는 중…');
@@ -33,7 +51,8 @@ const RPACK = {
       let done = 0, q = 0; const total = jobs.length;
       await Promise.all(Array.from({ length: 6 }, async () => { while (q < jobs.length) { const j = jobs[q++]; try { await j(); } catch (e) { } this.status('받는 중… ' + (++done) + '/' + total); } }));
       if (!nt && !ns) throw new Error('에셋 서버에 연결하지 못했어요');
-      this.data = { tex, snd, at: Date.now() }; this.has = true; this.on = true; try { localStorage.setItem('rbs_pack_on', '1'); } catch (e) { } try { await IDB.set('rbs_pack', this.data); } catch (e) { }
+      const miss = nt ? names.filter(n => !tex[n]).concat(['__chest', 'item/potion_overlay'].filter(n => !tex[n])) : []; // not on the asset server: not offered as an update
+      this.data = { tex, snd, miss, ver: typeof SITE_VER !== 'undefined' ? SITE_VER : '', at: Date.now() }; this.has = true; this.on = true; try { localStorage.setItem('rbs_pack_on', '1'); } catch (e) { } try { await IDB.set('rbs_pack', this.data); } catch (e) { }
       await this.apply(); RUI.chat('§a마인크래프트 바닐라 리소스팩을 적용했어요 (텍스처 ' + nt + '개 · 사운드 ' + ns + '개)');
     } catch (e) { RUI.chat('§c리소스팩 받기 실패: ' + (e.message || e)); }
     this.busy = false; this.status('');

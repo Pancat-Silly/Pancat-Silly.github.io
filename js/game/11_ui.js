@@ -69,11 +69,13 @@ const UI = {
   packStatus(msg) {
     const st = $('packSt'); if (!st) return; const on = $('packOn'), del = $('packDel'), get = $('packGet'); get.disabled = PACK.busy; get.textContent = PACK.has ? '🔄 바닐라 리소스팩 다시 받기' : '⬇️ 바닐라 리소스팩 받아서 적용';
     on.disabled = !PACK.has || PACK.busy; on.checked = PACK.on; del.disabled = !PACK.has || PACK.busy;
+    const upd = $('packUpd'), nm = PACK.missing().length; if (upd) { upd.style.display = nm ? '' : 'none'; upd.disabled = PACK.busy; upd.textContent = '✨ 리소스팩 업데이트 (새 텍스처 ' + nm + '개)'; }
     if (msg) { st.textContent = msg; return; }
     st.textContent = PACK.has ? ('저장됨: ' + (PACK.data.name || 'ZIP') + ' · 텍스처 ' + PACK.data.nt + '개 · 소리 ' + PACK.data.ns + '개 · ' + (PACK.on ? '사용 중' : '꺼짐')) : '불러온 리소스팩 없음 · 기본 텍스처/효과음 사용 중';
   },
   initPack() {
     $('packGet').onclick = () => PACK.download();
+    $('packUpd').onclick = () => PACK.update();
     $('packOn').onchange = e => { AU.init(); PACK.setOn(e.target.checked); };
     $('packDel').onclick = () => { if (confirm('저장된 리소스팩을 지울까요?')) PACK.clear(); };
     PACK.boot();
