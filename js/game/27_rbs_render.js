@@ -20,10 +20,12 @@ const RR = {
   planes(m) { const r = i => [m[i], m[4 + i], m[8 + i], m[12 + i]], R0 = r(0), R1 = r(1), R2 = r(2), R3 = r(3), P = [];
     for (const [a, s] of [[R0, 1], [R0, -1], [R1, 1], [R1, -1], [R2, 1], [R2, -1]]) P.push([R3[0] + s * a[0], R3[1] + s * a[1], R3[2] + s * a[2], R3[3] + s * a[3]]); return P; },
   boxVis(x0, y0, z0, x1, y1, z1) { const F = this.fr; if (!F) return true; for (const p of F) if (p[0] * (p[0] > 0 ? x1 : x0) + p[1] * (p[1] > 0 ? y1 : y0) + p[2] * (p[2] > 0 ? z1 : z0) + p[3] < 0) return false; return true; },
+  rdB() { const r = RUI.rdist; return (r > 0 ? r : .5) * CH; }, // 경기장 렌더 거리 in blocks (0.1 ~ 3 chunks; 3 = all of the 25-player arena)
   chunkVis(k) { const W = RW.w, cx = k % W.cx, cz = Math.floor(k / W.cx) % W.cz, cy = Math.floor(k / (W.cx * W.cz)); const y0 = cy * CH, y1 = y0 + CH;
     const z = this.camZ; if (z >= 0) { const Z = this.ZONES[z]; if (y1 <= Z[0] || y0 >= Z[1]) return false; }
     const x0 = cx * CH, z0 = cz * CH, e = this.cam.eye;
-    if (z === 0) { const rd = RUI.rdist || 8; if (Math.max(Math.abs(cx - Math.floor(e.x / CH)), Math.abs(cz - Math.floor(e.z / CH)), Math.abs(cy - Math.floor(e.y / CH))) > rd) return false; } /* 설정 '경기장 렌더 거리' (chunks around the camera's chunk) */ const dx = Math.max(x0 - e.x, 0, e.x - x0 - CH), dy = Math.max(y0 - e.y, 0, e.y - y1), dz = Math.max(z0 - e.z, 0, e.z - z0 - CH); if (dx * dx + dy * dy + dz * dz > this.fogB * this.fogB) return false;
+    const dx = Math.max(x0 - e.x, 0, e.x - x0 - CH), dy = Math.max(y0 - e.y, 0, e.y - y1), dz = Math.max(z0 - e.z, 0, e.z - z0 - CH);
+    if (z === 0 && Math.max(dx, dy, dz) > this.rdB()) return false; /* 설정 '경기장 렌더 거리': chunk's nearest point within rdist chunks (in blocks, any axis) of the camera */ if (dx * dx + dy * dy + dz * dz > this.fogB * this.fogB) return false;
     return this.boxVis(x0, y0, z0, x0 + CH, y1, z0 + CH); },
   // particles are only made where this player can see them (same area, close, roughly on screen): a round start breaks the
   // blocks around every spawn at once, which used to build thousands of particles nobody could see
@@ -108,7 +110,7 @@ const RR = {
     const up = { x: Math.sin(roll) * Math.cos(yaw), y: Math.cos(roll), z: Math.sin(roll) * Math.sin(yaw) };
     const vp = M4.mul(proj, M4.lookAt(eye, { x: eye.x + d.x, y: eye.y + d.y, z: eye.z + d.z }, up)); this.vp = vp; this.W = W; this.H = H; this.proj = proj; this.rayF = { d, up, t: Math.tan(fov * D2R / 2), asp: W / H };
     gl.clearColor(g.sky[0], g.sky[1], g.sky[2], 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-    let fogA = nether ? 40 : 90, fogB = nether ? 110 : 220; if (this.camZ === 0) { fogB = Math.min(fogB, (RUI.rdist || 8) * CH); fogA = Math.min(fogA, fogB * .6); } /* arena: fog ends at the render distance */ g.setU(vp, eye, fogA, fogB); g.bind();
+    let fogA = nether ? 40 : 90, fogB = nether ? 110 : 220; if (this.camZ === 0) { fogB = Math.min(fogB, this.rdB() * 1.42 + CH); fogA = Math.min(fogA, fogB * .6); } /* arena: fog ends just past the render distance */ g.setU(vp, eye, fogA, fogB); g.bind();
     this.fr = this.planes(vp); this.fogB = fogB; const vis = new Set(); for (const k of g.chunks.keys()) if (this.chunkVis(k)) vis.add(k); const visF = k => vis.has(k); this.visN = vis.size;
     gl.disable(gl.BLEND); gl.depthMask(true); g.drawChunks('o', eye, visF);
     const b = this.bo; b.reset(); const bt = this.bt; bt.reset();
