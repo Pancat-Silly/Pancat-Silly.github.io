@@ -265,4 +265,4 @@ body.apvpcut #hud{display:none!important}
 #jobCats .jcat{display:flex;align-items:center;gap:6px;padding:5px 12px;font-size:14px;color:#fff;opacity:.6}
 #jobCats .jcat svg{width:20px;height:20px;flex:none;filter:drop-shadow(1px 1px 0 #333)}
 #jobCats .jcat.on{opacity:1;outline:2px solid #fff;outline-offset:-2px}
-#jobs.cat-orig .job[data-cat="new"],#jobs.cat-orig .jobsep,#jobs.cat-orig .jobnew,#jobs.cat-new .job[data-cat="orig"]{display:none}
+#jobs .jobsep,#jobs.cat-orig .job[data-cat="new"],#jobs.cat-orig .jobnew,#jobs.cat-new .job[data-cat="orig"]{display:none}
