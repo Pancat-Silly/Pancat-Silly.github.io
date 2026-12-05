@@ -823,7 +823,7 @@
 const $ = id => document.getElementById(id);
 
 // 사이트 버전 (tools/bump_version.py가 커밋마다 채움): 채보·가사를 받을 때 ?v= 로 붙여 옛날 캐시를 안 씀
-const ZALZA_VER = '2026.12.05-2-6';
+const ZALZA_VER = '2026.12.05-3-1';
 const withVer = u => ZALZA_VER ? u + (u.includes("?") ? "&" : "?") + "v=" + ZALZA_VER : u;
 // ================= 저장 =================
 const store = {
@@ -2177,10 +2177,99 @@ function zrFinal(fast) {
   R.classList.remove("shake"); R.classList.add("p2", "g", "p3"); $("resLayer").classList.add("lit");
   ["zrWho", "zrM1", "zrM2"].forEach(id => $(id).classList.add("on"));
   R.style.setProperty("--gc", ZR_GRADE[ZR.gi].c3);
-  zrSet(1); zrDraw(1);
+  zrSet(1); zrDraw(1); ZM.start();   // 최종 결과 음악
   if (fast) requestAnimationFrame(() => requestAnimationFrame(() => R.classList.remove("fast")));
   else setTimeout(() => { if (!$("resLayer").hidden) zrDraw(1); }, 850);   // 상자 크기가 다 바뀐 뒤 다시 그림
 }
+// ---- 최종 결과 음악 (합성음, 8마디 반복) ----
+// 멜로디(2마디): C6(D5에서 끌어올림) 점4분 – A♭5 8분 G5 4분 – A♭5 8분 G5 4분 – D♭5 8분 C5 4분 – D♭5(G4에서 끌어올림) C5 D♭5 C5 8분
+// 화음 Fm | C | D♭ | C (프리지안 도미넌트 느낌), 5~8마디는 같은 멜로디에 한 옥타브 위 종소리를 겹침
+const ZM_BPM = 112;
+const ZM_MEL = [[0, 84, 1.5, 74], [1.5, 80, 0.5], [2, 79, 1], [3, 80, 0.5], [3.5, 79, 1], [4.5, 73, 0.5], [5, 72, 1],
+  [6, 73, 0.5, 67], [6.5, 72, 0.5], [7, 73, 0.5], [7.5, 72, 0.5]];   // [박, 미디, 길이(박), 끌어올리는 시작음]
+const ZM_CH = [[41, [65, 68, 72]], [36, [64, 67, 72]], [37, [65, 68, 73]], [36, [64, 67, 70]]];   // 마디마다 [베이스, 화음]
+const zmF = m => 440 * Math.pow(2, (m - 69) / 12);
+const ZM = {
+  bus: null, timer: 0, t0: 0, step: 0,
+  start() {
+    ZM.stop(true);
+    const b = ZM.bus = ctx.createGain(), t = ctx.currentTime;
+    b.gain.setValueAtTime(0.0001, t); b.gain.exponentialRampToValueAtTime(0.55, t + 0.6); b.connect(musicGain);
+    ZM.t0 = t + 0.08; ZM.step = 0;
+    ZM.timer = setInterval(ZM.pump, 40); ZM.pump();
+  },
+  stop(now) {
+    clearInterval(ZM.timer); ZM.timer = 0;
+    const b = ZM.bus; if (!b) return; ZM.bus = null;
+    const t = ctx.currentTime, d = now ? 0.05 : 0.35;
+    b.gain.cancelScheduledValues(t); b.gain.setValueAtTime(b.gain.value, t); b.gain.linearRampToValueAtTime(0, t + d);
+    setTimeout(() => { try { b.disconnect(); } catch (e) {} }, d * 1000 + 600);   // 미리 예약해 둔 음도 같이 끊김
+  },
+  pump() {   // 0.3초 앞까지 8분음표 단위로 예약
+    if (!ZM.bus) return;
+    const e8 = 30 / ZM_BPM;
+    if (ZM.t0 + ZM.step * e8 < ctx.currentTime - 0.1) { ZM.t0 = ctx.currentTime + 0.05; ZM.step = 0; }   // 탭이 멈췄다 돌아오면 처음부터
+    while (ZM.t0 + ZM.step * e8 < ctx.currentTime + 0.3) { ZM.play(ZM.step % 64, ZM.t0 + ZM.step * e8, e8); ZM.step++; }
+  },
+  play(s, t, e8) {   // s = 8마디 안의 8분음표 번호
+    const bar = s >> 3, i = s & 7, beat = e8 * 2, [bass, ch] = ZM_CH[bar & 3], second = bar >= 4;
+    // 드럼: 킥 1·3박(+ 4마디마다 3박 뒤 8분), 박수 2·4박, 하이햇 뒷박
+    if (i === 0 || i === 4 || (i === 5 && (bar & 3) === 3)) ZM.kick(t);
+    if (i === 2 || i === 6) ZM.clap(t);
+    ZM.hat(t, i & 1 ? 0.16 : (second ? 0.07 : 0));
+    // 베이스: 근음 – 옥타브 위 통통
+    ZM.tone(t, zmF(bass + (i & 1 ? 12 : 0)), "triangle", 0.42, e8 * 0.9, 900);
+    // 화음: 뒷박에 짧게 끊음
+    if (i & 1) ch.forEach(m => ZM.tone(t, zmF(m), "square", 0.045, e8 * 0.55, 1800));
+    // 멜로디 (2마디마다 반복)
+    const at = (s % 16) / 2;
+    for (const [b0, m, len, from] of ZM_MEL) if (b0 === at) {
+      ZM.lead(t, m, len * beat, from);
+      if (second) ZM.tone(t, zmF(m + 12), "sine", 0.09, Math.min(len * beat, 0.5), 0, true);
+    }
+  },
+  out(g, cut) {
+    if (!cut) return g.connect(ZM.bus);
+    const f = ctx.createBiquadFilter(); f.type = "lowpass"; f.frequency.value = cut; g.connect(f).connect(ZM.bus);
+  },
+  tone(t, f, type, vol, dur, cut, bell) {
+    const o = ctx.createOscillator(), g = ctx.createGain(); o.type = type; o.frequency.value = f;
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.008);
+    g.gain.exponentialRampToValueAtTime(bell ? 0.001 : vol * 0.5, t + (bell ? dur : dur * 0.6)); g.gain.linearRampToValueAtTime(0, t + dur + 0.03);
+    o.connect(g); ZM.out(g, cut); o.start(t); o.stop(t + dur + 0.05);
+  },
+  lead(t, m, dur, from) {   // 네모파 + 세모파, 끌어올리는 음은 시작음에서 미끄러져 올라감, 긴 음엔 비브라토
+    const f = zmF(m), g = ctx.createGain(), os = [["square", 0.06], ["triangle", 0.16]].map(([ty, v]) => {
+      const o = ctx.createOscillator(), og = ctx.createGain(); o.type = ty; og.gain.value = v;
+      if (from) { o.frequency.setValueAtTime(zmF(from), t); o.frequency.exponentialRampToValueAtTime(f, t + 0.11); }
+      else o.frequency.setValueAtTime(f, t);
+      o.connect(og).connect(g); return o;
+    });
+    if (dur > 0.4) {
+      const l = ctx.createOscillator(), lg = ctx.createGain(); l.frequency.value = 5.5;
+      lg.gain.setValueAtTime(0, t); lg.gain.linearRampToValueAtTime(f * 0.012, t + dur * 0.8);
+      l.connect(lg); os.forEach(o => lg.connect(o.frequency)); l.start(t); l.stop(t + dur + 0.1);
+    }
+    const end = t + dur * 0.92;
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(1, t + 0.012);
+    g.gain.exponentialRampToValueAtTime(0.7, t + 0.12); g.gain.setValueAtTime(0.7, end - 0.03); g.gain.linearRampToValueAtTime(0, end + 0.04);
+    ZM.out(g, 3200); os.forEach(o => { o.start(t); o.stop(end + 0.08); });
+  },
+  kick(t) {
+    const o = ctx.createOscillator(), g = ctx.createGain();
+    o.frequency.setValueAtTime(140, t); o.frequency.exponentialRampToValueAtTime(40, t + 0.12);
+    g.gain.setValueAtTime(0.75, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.28);
+    o.connect(g).connect(ZM.bus); o.start(t); o.stop(t + 0.3);
+  },
+  nz(t, type, fq, q, vol, dur) {
+    const s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain();
+    s.buffer = noise(); f.type = type; f.frequency.value = fq; f.Q.value = q;
+    g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+    s.connect(f).connect(g).connect(ZM.bus); s.start(t); s.stop(t + dur + 0.02);
+  },
+  clap(t) { ZM.nz(t, "bandpass", 1500, 0.9, 0.5, 0.13); ZM.nz(t + 0.012, "bandpass", 1500, 0.9, 0.3, 0.1); },
+  hat(t, v) { if (v) ZM.nz(t, "highpass", 7500, 0.7, v, 0.04); },
+};
 var RES = {   // var: go()가 이 줄보다 먼저 불려도 되게
   o: null,
   get on() { return !$("resLayer").hidden; },
@@ -2188,7 +2277,7 @@ var RES = {   // var: go()가 이 줄보다 먼저 불려도 되게
     RES.o = o;
     const ns = (o.notes || []).filter(n => isFinite(n.t)).slice().sort((a, b) => a.t - b.t), acc = zrAcc(ns);
     const R = $("zRes"), gi = ZR_GRADE.findIndex(g => acc >= g.min);
-    ZR.timers.forEach(clearTimeout); ZR.snd.forEach(n => { try { n.stop(); } catch (e) {} });
+    ZR.timers.forEach(clearTimeout); ZR.snd.forEach(n => { try { n.stop(); } catch (e) {} }); ZM.stop(true);
     R.querySelectorAll(".zrP").forEach(p => p.remove());
     const tok = ZR.tok + 1;
     ZR = { tok, ns, gi, done: false, timers: [], snd: [] };
@@ -2205,7 +2294,7 @@ var RES = {   // var: go()가 이 줄보다 먼저 불려도 되게
   },
   hide() {
     ZR.tok++; ZR.done = true; ZR.timers.forEach(clearTimeout); ZR.timers = [];
-    ZR.snd.forEach(n => { try { n.stop(); } catch (e) {} }); ZR.snd = [];
+    ZR.snd.forEach(n => { try { n.stop(); } catch (e) {} }); ZR.snd = []; ZM.stop();
     $("resLayer").hidden = true; RES.o = null;
   },
   // 한 단계 앞으로: 훑는 중이면 훑기를 끝까지, 아니면 기다리던 다음 단계를 바로
@@ -2456,6 +2545,7 @@ function zBgStop() {
   const play = (screen === "zalza" && G.src) || (screen === "fanclub" && window.FC && FC.F.src) || (screen === "alien" && window.AL && AL.A.src);
   if (play) { go(screen === "zalza" ? SCREENS.zalza.parent : "select"); toast("화면을 벗어나서 게임을 멈췄어요"); }
   if (screen === "timing") tPause();
+  if (RES.on) ZM.stop();   // 결과 음악도 멈춤 (다시 하기·나가기 전까지)
 }
 document.addEventListener("visibilitychange", () => { if (document.hidden) zBgStop(); });
 window.addEventListener("pagehide", zBgStop);
@@ -2497,9 +2587,9 @@ $("calFirstClose").addEventListener("click", () => ($("calFirst").hidden = true)
 requestAnimationFrame(frame);
 </script>
 <!-- 팬클럽 (베타): 개구리 모델(팔꿈치 관절) + 게임 -->
-<script src="fanclub/frog.js?v=2026.12.05-2-6"></script>
-<script src="fanclub/fanclub.js?v=2026.12.05-2-6"></script>
+<script src="fanclub/frog.js?v=2026.12.05-3-1"></script>
+<script src="fanclub/fanclub.js?v=2026.12.05-3-1"></script>
 <!-- 듀드 통역 (베타) -->
-<script src="alien/alien.js?v=2026.12.05-2-6"></script>
+<script src="alien/alien.js?v=2026.12.05-3-1"></script>
 <!-- 채보 제작기: 범용 게임 채보 (이벤트 1~9 · 텍스트) -->
-<script src="gen.js?v=2026.12.05-2-6"></script>
+<script src="gen.js?v=2026.12.05-3-1"></script>
