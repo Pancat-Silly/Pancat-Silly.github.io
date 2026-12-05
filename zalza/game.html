@@ -138,6 +138,9 @@
   /* 잘자콘 게임 */
   #app.zdark .topbar { display: none; }
   #scr-zalza { padding: 0; }
+  /* 세로로 긴 화면: 게임 무대는 16:9, 위아래는 검은 레터박스 (fitStages) */
+  #scr-zalza .stageBox, #scr-fanclub .stageBox, #scr-alien .stageBox { background: #000; }
+  #scr-zalza .stage { background: var(--bg); overflow: hidden; }
   /* 터치: 누름 패드도 무대 안(양쪽 아래 모서리)이라 같이 커지고 작아짐. 댄서는 빡 패드 옆으로 비킴 */
   body.touch #dancer { right: 150px; }
   #zExit { position: absolute; z-index: 5; left: 24px; top: 16px;
@@ -826,7 +829,7 @@
 const $ = id => document.getElementById(id);
 
 // 사이트 버전 (tools/bump_version.py가 커밋마다 채움): 채보·가사를 받을 때 ?v= 로 붙여 옛날 캐시를 안 씀
-const ZALZA_VER = '2026.12.06-2-1';
+const ZALZA_VER = '2026.12.06-2-2';
 const withVer = u => ZALZA_VER ? u + (u.includes("?") ? "&" : "?") + "v=" + ZALZA_VER : u;
 // ================= 저장 =================
 const store = {
@@ -1011,7 +1014,9 @@ function fitStages() {
     const b = st.parentElement, w = b.clientWidth, h = b.clientHeight;
     if (!w || !h) return;
     const k = Math.min(w / 960, h / 540);
-    st.style.setProperty("--s", k); st.style.width = w / k + "px"; st.style.height = h / k + "px";
+    // 게임 화면(잘자콘·팬클럽·듀드 통역)은 세로로 긴 화면에서 16:9로 레터박스(남는 위아래는 검은색). 가로로 넓은 화면은 그대로 늘려 채움
+    const lb = !!b.closest("#scr-zalza, #scr-fanclub, #scr-alien");
+    st.style.setProperty("--s", k); st.style.width = w / k + "px"; st.style.height = (lb ? Math.min(h / k, w / k * 9 / 16) : h / k) + "px";
   });
   if (screen === "select") selFit();
 }
@@ -2754,9 +2759,9 @@ $("calFirstClose").addEventListener("click", () => ($("calFirst").hidden = true)
 requestAnimationFrame(frame);
 </script>
 <!-- 팬클럽 (베타): 개구리 모델(팔꿈치 관절) + 게임 -->
-<script src="fanclub/frog.js?v=2026.12.06-2-1"></script>
-<script src="fanclub/fanclub.js?v=2026.12.06-2-1"></script>
+<script src="fanclub/frog.js?v=2026.12.06-2-2"></script>
+<script src="fanclub/fanclub.js?v=2026.12.06-2-2"></script>
 <!-- 듀드 통역 (베타) -->
-<script src="alien/alien.js?v=2026.12.06-2-1"></script>
+<script src="alien/alien.js?v=2026.12.06-2-2"></script>
 <!-- 채보 제작기: 범용 게임 채보 (이벤트 1~9 · 텍스트) -->
-<script src="gen.js?v=2026.12.06-2-1"></script>
+<script src="gen.js?v=2026.12.06-2-2"></script>

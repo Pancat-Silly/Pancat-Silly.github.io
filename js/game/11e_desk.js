@@ -81,6 +81,13 @@ const SITE = {
       if (news.length) this.showPatchNotes(news, last);
     }).catch(() => { });
   },
+  // 바탕화면 '패치노트' 앱: 지금까지 나온 모든 패치노트
+  allPatchNotes() {
+    fetch(new URL('patchnotes.json?v=' + (this.VER || Date.now()), document.baseURI), { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(list => {
+      if (!Array.isArray(list)) throw 0;
+      this.showPatchNotes(list.filter(e => e && e.ver && e.ver !== 'next' && Array.isArray(e.items) && e.items.length).sort((a, b) => this.verCmp(b.ver, a.ver)), null);
+    }).catch(() => alert('패치노트를 불러오지 못했어요.'));
+  },
   showPatchNotes(news, last) {
     const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
     let d = document.getElementById('sitePatch'); if (d) d.remove();
@@ -90,7 +97,7 @@ const SITE = {
     const groups = G.map(([name]) => ({ name, vers: [] }));
     for (const e of news) { const per = G.map(() => []); for (const it of e.items) { const s = String(it); const gi = G.findIndex(([, re]) => !re || re.test(s)); per[gi].push(G[gi][1] ? s.replace(G[gi][1], '') : s); }
       per.forEach((L, i) => { if (L.length) groups[i].vers.push({ ver: e.ver, date: e.date, items: L }); }); }
-    d.innerHTML = '<div class="spin"><div class="spt">패치노트</div><div class="sps">v' + esc(last) + ' → <b>v' + esc(this.VER) + '</b> · 마지막으로 접속한 뒤 바뀐 것들 · 게임 · 버전을 누르면 펼쳐져요</div><div class="spl">'
+    d.innerHTML = '<div class="spin"><div class="spt">패치노트</div><div class="sps">' + (last ? 'v' + esc(last) + ' → <b>v' + esc(this.VER) + '</b> · 마지막으로 접속한 뒤 바뀐 것들' : '지금까지의 모든 패치노트 · 지금 버전 <b>v' + esc(this.VER || '?') + '</b>') + ' · 게임 · 버전을 누르면 펼쳐져요</div><div class="spl">'
       + groups.filter(g => g.vers.length).map((g, _, A) => '<details class="spg"' + (A.length === 1 ? ' open' : '') + '><summary class="spgh">' + esc(g.name) + ' <small>· 버전 ' + g.vers.length + '개</small></summary>'
         + g.vers.map((v, i) => '<details class="spv"' + (i ? '' : ' open') + '><summary class="spvh">v' + esc(v.ver) + (v.date ? ' <small>' + esc(v.date) + '</small>' : '') + ' <small>· ' + v.items.length + '개</small></summary><ul>' + v.items.map(t => '<li>' + esc(t) + '</li>').join('') + '</ul></details>').join('') + '</details>').join('')
       + '</div><button class="spok">확인</button></div>';
@@ -219,6 +226,7 @@ const DESK = {
   focus(id) { const W = this.wins[id]; if (!W || this.top() === W) return; const prev = this.top(); W.z = ++this.z; if (prev && prev !== W) this.blurApp(prev); this.sync(); },
   open(id) {
     const L = this.APPS.find(a => a.id === id); if (L && L.url) { window.open(L.url, '_blank', 'noopener'); this.startMenu(false); return; } // link apps
+    if (L && L.act) { this.startMenu(false); L.act(); return; } // action apps (no window)
     const W = this.wins[id] || this.mkWin(id); if (!W) return; const was = W.closed; const prev = this.top(); W.min = false; W.closed = false; if (W.mode === 'full' && !(this.mobile && W.A.game)) W.mode = this.mobile ? 'max' : 'normal'; if (this.mobile && W.A.game) W.mode = 'full'; W.z = ++this.z; if (prev && prev !== W) this.blurApp(prev);
     this.startMenu(false); this.sync(); this.save();
     if (was) { if (W.A.frame) this.loadFrame(W); else if (W.A.game) this.gameStart(W); else if (W.A.build) W.A.build(W.body, W); }
@@ -307,6 +315,7 @@ DESK.addApp({ id: 'apvp_dev', app: 'apvp', dev: true, offline: true, hidden: tru
 // 가사 맞추기 (베타): 노래 가사를 문장·단어·글자 단위로 TAP해서 시간을 찍는 도구 (lyrics/index.html, 게임과 따로인 한 파일) -> 확장 LRC
 DESK.addApp({ id: 'lyrics', icon: '🎵', label: '가사 맞추기 <b class="dkbeta">베타</b>', title: '가사 맞추기 · 베타', frame: 'lyrics/index.html', w: 900, h: 760, bg: 'linear-gradient(#b05cff,#5a2a9a)' });
 // 내 정보: a link app — opens pancat-silly.carrd.co in a new browser tab (Carrd can't be shown inside a window: X-Frame-Options: deny)
+DESK.addApp({ id: 'patch', icon: '📜', label: '패치노트', title: '패치노트', act: () => SITE.allPatchNotes(), bg: 'linear-gradient(#5fbf5f,#2f7d32)' }); // 지금까지의 모든 패치노트 (창 없이 팝업)
 DESK.addApp({ id: 'me', icon: '🥞', label: '내 정보', title: '내 정보', url: 'https://pancat-silly.carrd.co/', bg: 'linear-gradient(#ffb347,#f0801c)' });
 DESK.addApp({ id: 'github', icon: '🐙', img: 'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxNiAxNiI+PHBhdGggZmlsbD0iI2ZmZiIgZD0iTTggMEMzLjU4IDAgMCAzLjU4IDAgOGMwIDMuNTQgMi4yOSA2LjUzIDUuNDcgNy41OS40LjA3LjU1LS4xNy41NS0uMzggMC0uMTktLjAxLS44Mi0uMDEtMS40OS0yLjAxLjM3LTIuNTMtLjQ5LTIuNjktLjk0LS4wOS0uMjMtLjQ4LS45NC0uODItMS4xMy0uMjgtLjE1LS42OC0uNTItLjAxLS41My42My0uMDEgMS4wOC41OCAxLjIzLjgyLjcyIDEuMjEgMS44Ny44NyAyLjMzLjY2LjA3LS41Mi4yOC0uODcuNTEtMS4wNy0xLjc4LS4yLTMuNjQtLjg5LTMuNjQtMy45NSAwLS44Ny4zMS0xLjU5LjgyLTIuMTUtLjA4LS4yLS4zNi0xLjAyLjA4LTIuMTIgMCAwIC42Ny0uMjEgMi4yLjgyLjY0LS4xOCAxLjMyLS4yNyAyLS4yNy42OCAwIDEuMzYuMDkgMiAuMjcgMS41My0xLjA0IDIuMi0uODIgMi4yLS44Mi40NCAxLjEuMTYgMS45Mi4wOCAyLjEyLjUxLjU2LjgyIDEuMjcuODIgMi4xNSAwIDMuMDctMS44NyAzLjc1LTMuNjUgMy45NS4yOS4yNS41NC43My41NCAxLjQ4IDAgMS4wNy0uMDEgMS45My0uMDEgMi4yIDAgLjIxLjE1LjQ2LjU1LjM4QTguMDEzIDguMDEzIDAgMDAxNiA4YzAtNC40Mi0zLjU4LTgtOC04eiIvPjwvc3ZnPg==', label: 'GitHub', title: 'GitHub', url: 'https://github.com/Pancat-Silly/Pancat-Silly.github.io', bg: 'linear-gradient(#3b4250,#161b22)' }); // link app: this site's repository in a new tab
 DESK.addApp({ id: 'settings', icon: '⚙️', label: '설정', title: '설정', w: 460, h: 520, bg: 'linear-gradient(#6a7480,#3f4650)',
