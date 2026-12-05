@@ -298,7 +298,7 @@
   }
 
   // ---------------- 판정 ----------------
-  // 내가 누를 때 나는 박수·환호(노트음): 설정 '노트음'(settings.noteSnd)을 따름. 관객 박수·환호는 무대 소리라 그대로
+  // 내가 누를 때 나는 박수·환호(노트음): 설정 '노트음'(settings.noteSnd)을 따름(끄면 채보대로 저절로 남). 관객 박수·환호는 무대 소리라 그대로
   const myClap = () => { if (settings.noteSnd !== false) clapSnd(ctx.currentTime, 0.75); };
   const myCheer = () => { if (settings.noteSnd !== false) cheerSnd(ctx.currentTime, 0.18); };
   function judge(n, jd, dms) {
@@ -881,7 +881,8 @@
       for (const n of F.notes) { if (n.t > tj) break; if (!n.j && tj - n.t > late) judge(n, MISS); }
       // 관객 박수·환호 소리 예약 (음악 시각 그대로 → 오디오 출력 지연도 같이 받음)
       const now = ctx.currentTime;
-      for (const n of F.notes) { if (n.sch) continue; const at = F.startAt + n.t / DEVF.rate; if (at > now + 0.3) break; n.sch = true; if (at < now - 0.02) continue; if (n.k === 'C') crowdClap(at); else cheerSnd(at, 0.12); }
+      for (const n of F.notes) { if (n.sch) continue; const at = F.startAt + n.t / DEVF.rate; if (at > now + 0.3) break; n.sch = true; if (at < now - 0.02) continue; if (n.k === 'C') crowdClap(at); else cheerSnd(at, 0.12);
+        if (settings.noteSnd === false) n.k === 'C' ? clapSnd(at, 0.75) : cheerSnd(at, 0.18); }   // 노트음을 껐으면 내 박수·환호를 채보대로
       lyTick(tj + LEAD);
     }
     const S = idolState(t), k = R.s * R.dpr;

@@ -5,7 +5,7 @@
 // - 채보: alien/chart.json = 채보 제작기 '범용' 결과물 그대로. 이벤트 뜻:
 //     1 = 사람이 말함(개구리 글자 하나 + 목소리 B·C·D)   2 = 내가 누르는 노트(같은 시각 텍스트 T = 그 노트의 대사)
 //     3 = 사람이 손을 옆으로 내밂(내 차례, 챙)            4 = 끄덕임(목소리 A)            5 = 외계인들이 쳐다보는 화면으로 1박 장면 전환
-//   채보 제작기 범용 곡 '듀드 통역 음악'(gen_alien)에서 고치면 그 채보로 함 (처음엔 chart.json을 넣어 둠)
+//   채보 제작기 '듀드 통역' 게임의 '듀드 통역 음악'(gen_alien, 편집은 범용 화면 그대로)에서 고치면 그 채보로 함 (처음엔 chart.json을 넣어 둠)
 // - 싱크·판정: 빡따빡 엔진 그대로 (audibleCtxTime, settings.offset/visOffset, JUDGE/MISS/WIN)
 // - 그림: alien/img (사람 프레임·외계인 모니터 얼굴·모니터 테두리·외계인 무리 장면). 배경(정글)은 임시로 캔버스에 그림
 // 조작: 스페이스/K/D/J/F/엔터/방향키 또는 화면 누르기 = 통역
@@ -64,7 +64,7 @@
   const grid = $('selGrid'); grid.insertBefore(card, grid.querySelector('.slotEmpty'));
   card.addEventListener('click', () => enter());
   // 채보 제작기 범용 곡 목록에 이 음악
-  SONGS.push({ id: 'gen_alien', game: 'gen', gen: true, title: '듀드 통역 음악', src: SRC });
+  SONGS.push({ id: 'gen_alien', game: 'alien', gen: true, title: '듀드 통역 음악', src: SRC });
 
   // ---------------- 그림 · 소리 ----------------
   const IMG = {};
@@ -196,7 +196,7 @@
   function reset() {
     stop();
     A.cnt = { p: 0, g: 0, o: 0, m: 0 }; A.pts = A.combo = A.maxCombo = 0; A.pops = []; A.keys.clear(); A.faceAt = -1e9;
-    A.notes.forEach(n => (n.j = null)); A.tgs.forEach(g => (g.miss = false)); A.ev.forEach(e => (e.sch = false));
+    A.notes.forEach(n => (n.j = null, n.hs = false)); A.tgs.forEach(g => (g.miss = false)); A.ev.forEach(e => (e.sch = false));
     $('alRes').hidden = true; hud();
   }
   function start() {
@@ -411,6 +411,8 @@
         if (e.sch) continue; const at = A.startAt + e.t / DEVF.rate; if (at > now + 0.3) break; e.sch = true; if (at < now - 0.02) continue;
         if (e.k === '1') play('v' + e.voice, at, 0.9); else if (e.k === '3') play('chang', at, 0.9); else if (e.k === '4') play('vA', at, 0.9);
       }
+      // 노트음을 껐으면 내 저음 목소리를 채보대로
+      if (settings.noteSnd === false) for (const n of A.notes) { if (n.hs) continue; const at = A.startAt + n.t / DEVF.rate; if (at > now + 0.3) break; n.hs = true; if (at >= now - 0.02) play('low', at, 0.9); }
     }
     draw($('alCv').getContext('2d'), t);
   }

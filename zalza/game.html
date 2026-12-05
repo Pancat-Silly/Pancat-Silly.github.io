@@ -825,7 +825,7 @@
 const $ = id => document.getElementById(id);
 
 // 사이트 버전 (tools/bump_version.py가 커밋마다 채움): 채보·가사를 받을 때 ?v= 로 붙여 옛날 캐시를 안 씀
-const ZALZA_VER = '2026.12.05-4-2';
+const ZALZA_VER = '2026.12.05-5-1';
 const withVer = u => ZALZA_VER ? u + (u.includes("?") ? "&" : "?") + "v=" + ZALZA_VER : u;
 // ================= 저장 =================
 const store = {
@@ -1218,8 +1218,8 @@ function drawMeter(cv, errs, cur, res) {
 }
 
 // ================= 채보 제작기 =================
-// 채보 제작기의 게임 → 채보 선택. 곡마다 game(어느 게임 채보인지): 잘자콘 = R/L 타임라인, 팬클럽 = fanclub.js FC.ed, 범용 = gen.js GEN
-const TGAMES = [{ id: "zalza", title: "잘자콘" }, { id: "fanclub", title: "팬클럽" }, { id: "gen", title: "범용 (출시 전 게임)" }];
+// 채보 제작기의 게임 → 채보 선택. 곡마다 game(어느 게임 채보인지): 잘자콘 = R/L 타임라인, 팬클럽 = fanclub.js FC.ed, 듀드 통역·범용 = gen.js GEN (gen: true)
+const TGAMES = [{ id: "zalza", title: "잘자콘" }, { id: "fanclub", title: "팬클럽" }, { id: "alien", title: "듀드 통역" }, { id: "gen", title: "범용 (출시 전 게임)" }];
 const SONGS = [{ id: "zalza", game: "zalza", title: "잘자콘", src: "music/zalza.mp3", chart: "charts/zalza.json",
   grid: { bpm: 180, div: 2, swing: 50, phase: 149, snap: false } },
   { id: "zalza_remix", game: "zalza", title: "잘자콘 Remix", src: "music/zalza_remix.mp3", chart: "charts/zalza_remix.json", hit: "tick",
@@ -1561,7 +1561,7 @@ $("tFile").addEventListener("change", async e => {
     const buf = await ctx.decodeAudioData(await f.arrayBuffer());
     const id = "file:" + T.game + ":" + f.name;
     let s = SONGS.find(x => x.id === id);
-    if (!s) { s = { id, title: f.name, game: T.game, gen: T.game === "gen" }; SONGS.push(s); }
+    if (!s) { s = { id, title: f.name, game: T.game, gen: T.game === "gen" || T.game === "alien" }; SONGS.push(s); }
     s.buffer = buf; tFillSongs(); $("tSong").value = s.id; tLoad(s, buf);
   } catch (err) { $("tStatus").textContent = "이 파일은 재생할 수 없어요."; }
   e.target.value = "";
@@ -2595,6 +2595,11 @@ function zTick() {
   // 놓친 노트 (판정 시간 기준)
   if (DEVF.auto) for (const n of G.notes) { if (n.t > tj) break; if (!n.j) { zHitSnd(n.k, n.sfx); G.lastSfx = n.sfx; zApply(n, JUDGE[0], 0); } }   // 개발자: 자동 플레이
   for (const n of G.notes) { if (n.t > tj) break; if (!n.j && tj - n.t > late) zApply(n, MISS); }
+  // 노트음을 껐으면 (잘자콘 원곡 말고) 누르는 대신 채보대로 노트음을 음악 시각에 예약
+  if (settings.noteSnd === false && G.song && G.song.hit === "tick") {
+    const now = ctx.currentTime;
+    for (const n of G.notes) { if (n.hs) continue; const at = G.startAt + n.t / r; if (at > now + 0.3) break; n.hs = true; if (at >= now - 0.02) tick(at, n.k); }
+  }
   // 말풍선: 첫 노트 1박 전에 등장, 마지막 노트 뒤 잠시 후 사라짐
   let cur = -1; for (let i = 0; i < G.phr.length && G.phr[i].showAt <= t; i++) cur = i;
   if (cur >= 0 && t > G.phr[cur].last + 0.6 && G.phr[cur].notes.every(n => n.j)) cur = -1;
@@ -2699,9 +2704,9 @@ $("calFirstClose").addEventListener("click", () => ($("calFirst").hidden = true)
 requestAnimationFrame(frame);
 </script>
 <!-- 팬클럽 (베타): 개구리 모델(팔꿈치 관절) + 게임 -->
-<script src="fanclub/frog.js?v=2026.12.05-4-2"></script>
-<script src="fanclub/fanclub.js?v=2026.12.05-4-2"></script>
+<script src="fanclub/frog.js?v=2026.12.05-5-1"></script>
+<script src="fanclub/fanclub.js?v=2026.12.05-5-1"></script>
 <!-- 듀드 통역 (베타) -->
-<script src="alien/alien.js?v=2026.12.05-4-2"></script>
+<script src="alien/alien.js?v=2026.12.05-5-1"></script>
 <!-- 채보 제작기: 범용 게임 채보 (이벤트 1~9 · 텍스트) -->
-<script src="gen.js?v=2026.12.05-4-2"></script>
+<script src="gen.js?v=2026.12.05-5-1"></script>

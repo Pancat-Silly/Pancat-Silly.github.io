@@ -42,7 +42,7 @@
   #genPads button { flex: 1 0 9%; height: 54px; border-radius: 10px; border: none; color: #fff; font-size: 17px; font-weight: 800; touch-action: none; }
   #genPads button.down { filter: brightness(1.2); transform: scale(.96); }
   #genSelInfo { font-size: 13px; font-variant-numeric: tabular-nums; }
-  #genPads button.off { opacity: .35; }
+  #genPads button.off { display: none; }   /* 꺼 둔 줄은 넣기 버튼에서도 뺌 (키보드로 누르면 다시 켜짐) */
   body.touch #genNames b { min-width: 34px; height: 34px; font-size: 14px; }
   body.touch #genNames input, body.touch #genTxt { min-height: 40px; font-size: 16px; }
   @container (max-height: 420px) { #genPads button { height: 42px; } }`;
