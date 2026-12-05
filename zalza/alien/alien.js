@@ -77,6 +77,13 @@
   const imgP = Promise.all(['person', 'creature', 'frame', 'aliens'].map(n => new Promise(ok => {
     const im = new Image(); im.onload = im.onerror = () => ok(); im.src = withVer(DIR + 'img/' + n + '.webp'); IMG[n] = im;
   }))).then(() => cardArt());
+  // 관중 실루엣: 사용자가 준 GIF(1920×501, 30ms × 299프레임)를 흰 바탕 검은 실루엣 영상으로 줄인 것(768×202). multiply로 그려 흰색은 투명.
+  // 약 12프레임마다 한 번 들썩여서, 그게 1박(104BPM)이 되게 0.625배속 (BEAT / (12 × 30ms))
+  const CROWD = document.createElement('video');
+  Object.assign(CROWD, { muted: true, loop: true, playsInline: true, preload: 'auto' }); CROWD.setAttribute('playsinline', ''); CROWD.setAttribute('muted', '');
+  CROWD.src = withVer(DIR + 'img/crowd.mp4');
+  const crowdRate = () => Math.min(2, Math.max(0.25, BEAT / (12 * 0.03)));
+  const crowdPlay = on => { try { if (on) { CROWD.playbackRate = crowdRate(); const q = CROWD.play(); if (q && q.catch) q.catch(() => { }); } else CROWD.pause(); } catch (e) { } };
   const PW = 290, PH = 305, CW = 434, CH = 256;   // 사람 프레임(front0~3, turned0~3, belly, stand0~3) · 외계인(기본/소리침/물결)
   const SFX = {};
   let sfxP = null;
@@ -197,7 +204,7 @@
     const s = ctx.createBufferSource(); s.buffer = A.buf; s.connect(musicGain);
     A.startAt = ctx.currentTime + 0.6; s.start(A.startAt);
     s.onended = () => { if (A.src === s) { A.src = null; A.playing = false; result(); } };
-    A.src = s; A.playing = true;
+    A.src = s; A.playing = true; crowdPlay(true);
   }
   function stop() {
     A.token++; stopLive();
@@ -323,7 +330,9 @@
     }
     g.restore();
     if (IMG.frame.complete) g.drawImage(IMG.frame, 0, 0, 960, 576);
-    crowd(g, -ox / fk, (W - ox) / fk, t >= 0 ? beat : 0);
+    if (CROWD.readyState >= 2) {   // 박스 아래쪽에 GIF 비율 그대로, reference처럼 아래로 조금 내려 아랫부분은 화면 밖
+      g.globalCompositeOperation = 'multiply'; g.drawImage(CROWD, 0, 352, 960, 252); g.globalCompositeOperation = 'source-over';
+    } else crowd(g, -ox / fk, (W - ox) / fk, t >= 0 ? beat : 0);   // 영상이 아직이면 그려 둔 관중
     // 사람 말풍선 (개구리 글자)
     const fg = A.fgs.find(x => t >= x.t0 - 0.02 && t < x.end);
     if (fg) {
@@ -388,7 +397,7 @@
     }
     draw($('alCv').getContext('2d'), t);
   }
-  function onGo(name, prev) { if (prev === 'alien' && name !== 'alien') stop(); }
+  function onGo(name, prev) { if (prev === 'alien' && name !== 'alien') { stop(); crowdPlay(false); } if (name === 'alien') crowdPlay(true); }
   function cardArt() {
     const c = card.querySelector('canvas'), g = c.getContext('2d');
     g.drawImage(jungle(), 180, 40, 600, 520, 0, 0, 300, 300);
