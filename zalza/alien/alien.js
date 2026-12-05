@@ -1,11 +1,11 @@
 'use strict';
-// ===================== 빡따빡 · 외계 통역 (베타) =====================
+// ===================== 빡따빡 · 듀드 통역 (베타) =====================
 // 사람이 개구리 말(🐸)로 말하고 손을 옆으로 내밀면(내 차례), 내가 그 말을 박자에 맞춰 통역한다 (외계인 모니터 얼굴이 말함).
 // - 음악: music/alien.mp3 (파일 이름·메타데이터 지움)
 // - 채보: alien/chart.json = 채보 제작기 '범용' 결과물 그대로. 이벤트 뜻:
 //     1 = 사람이 말함(개구리 글자 하나 + 목소리 B·C·D)   2 = 내가 누르는 노트(같은 시각 텍스트 T = 그 노트의 대사)
 //     3 = 사람이 손을 옆으로 내밂(내 차례, 챙)            4 = 끄덕임(목소리 A)            5 = 외계인들이 쳐다보는 화면으로 1박 장면 전환
-//   채보 제작기 범용 곡 '외계 통역 음악'(gen_alien)에서 고치면 그 채보로 함 (처음엔 chart.json을 넣어 둠)
+//   채보 제작기 범용 곡 '듀드 통역 음악'(gen_alien)에서 고치면 그 채보로 함 (처음엔 chart.json을 넣어 둠)
 // - 싱크·판정: 빡따빡 엔진 그대로 (audibleCtxTime, settings.offset/visOffset, JUDGE/MISS/WIN)
 // - 그림: alien/img (사람 프레임·외계인 모니터 얼굴·모니터 테두리·외계인 무리 장면). 배경(정글)은 임시로 캔버스에 그림
 // 조작: 스페이스/K/D/J/F/엔터/방향키 또는 화면 누르기 = 통역
@@ -46,25 +46,25 @@
   sec.innerHTML = `<div class="stageBox"><div class="stage" id="alStage"><div id="alBox">
     <canvas id="alCv"></canvas>
     <button id="alExit" aria-label="나가기 (ESC)"><i>✕</i><small>ESC</small></button>
-    <div id="alTitle">외계 통역<small id="alAcc">100.00%</small></div>
+    <div id="alTitle">듀드 통역<small id="alAcc">100.00%</small></div>
     <div id="alCombo"></div>
     <div id="alLoad" hidden>불러오는 중…</div>
     <div class="alCard" id="alRes" hidden>
-      <div class="muted">외계 통역</div>
+      <div class="muted">듀드 통역</div>
       <div id="alResAcc"></div><div id="alResRank"></div>
       <div id="alResRows"></div>
       <button class="btn primary" id="alAgain">다시 하기</button> <button class="btn" id="alClose">나가기</button>
     </div>
   </div></div></div>`;
   $('app').appendChild(sec);
-  SCREENS.alien = { title: '외계 통역', parent: 'select' };
+  SCREENS.alien = { title: '듀드 통역', parent: 'select' };
   const card = document.createElement('button'); card.className = 'gameCard'; card.dataset.game = 'alien'; card.dataset.sub = '베타';
   card.dataset.desc = '사람이 개구리 말로 이야기하면, 손을 내밀 때 같은 리듬으로 통역해 주세요!';
-  card.innerHTML = '<div class="art"><canvas width="300" height="300"></canvas></div><b>외계 통역</b><span>베타</span>';
+  card.innerHTML = '<div class="art"><canvas width="300" height="300"></canvas></div><b>듀드 통역</b><span>베타</span>';
   const grid = $('selGrid'); grid.insertBefore(card, grid.querySelector('.slotEmpty'));
   card.addEventListener('click', () => enter());
   // 채보 제작기 범용 곡 목록에 이 음악
-  SONGS.push({ id: 'gen_alien', game: 'gen', gen: true, title: '외계 통역 음악', src: SRC });
+  SONGS.push({ id: 'gen_alien', game: 'gen', gen: true, title: '듀드 통역 음악', src: SRC });
 
   // ---------------- 그림 · 소리 ----------------
   const IMG = {};
