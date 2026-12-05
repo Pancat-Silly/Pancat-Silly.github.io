@@ -758,7 +758,7 @@
       <h2>🛠 개발자 메뉴</h2>
       <div class="devSec">결과 화면 보기 <small>가짜 판정 기록 · 최고 기록 안 남음 · 누르면 한 단계씩, Tab은 끝까지</small></div>
       <select id="devResGame" aria-label="결과 화면 게임"><option value="zalza">잘자콘</option><option value="zalza_remix">잘자콘 Remix</option><option value="fanclub">팬클럽</option><option value="alien">듀드 통역</option></select>
-      <div class="devRow"><button class="btn primary" data-devres="3">만점</button><button class="btn" data-devres="0" title="참 잘했어요!">참 잘함</button><button class="btn" data-devres="1" title="평범했어요">평범</button><button class="btn" data-devres="2" title="다시 한번 해 봐요">다시</button></div>
+      <div class="devRow"><button class="btn primary" data-devres="ap" title="전부 PERFECT">ALL PERFECT</button><button class="btn primary" data-devres="fc" title="MISS 없음 (참 잘했어요)">FULL COMBO</button><button class="btn" data-devres="0" title="참 잘했어요! (MISS 1개)">참 잘함</button><button class="btn" data-devres="1" title="평범했어요">평범</button><button class="btn" data-devres="2" title="다시 한번 해 봐요">다시</button></div>
       <div class="devSec">게임 바로 시작 <small>설명 창 없이</small></div>
       <div class="devRow"><select id="devPlayGame" aria-label="시작할 게임"><option value="zalza">잘자콘</option><option value="zalza_remix">잘자콘 Remix</option><option value="fanclub">팬클럽</option><option value="alien">듀드 통역</option></select><button class="btn primary" id="devPlay">시작 ▶</button></div>
       <label class="devChk"><input type="checkbox" id="devAuto"> 자동 플레이 (모든 게임, 모든 노트 PERFECT)</label>
@@ -876,7 +876,7 @@
 const $ = id => document.getElementById(id);
 
 // 사이트 버전 (tools/bump_version.py가 커밋마다 채움): 채보·가사를 받을 때 ?v= 로 붙여 옛날 캐시를 안 씀
-const ZALZA_VER = '2026.12.06-3-3';
+const ZALZA_VER = '2026.12.06-3-4';
 const withVer = u => ZALZA_VER ? u + (u.includes("?") ? "&" : "?") + "v=" + ZALZA_VER : u;
 // ================= 저장 =================
 const store = {
@@ -2605,20 +2605,36 @@ const DEV_RES = {
   fanclub: () => ({ title: "팬클럽", who: "아이돌", kinds: { C: "박수", J: "점프" }, k: ["C", "C", "C", "J"] }),
   alien: () => ({ title: "듀드 통역", who: "외계인", k: [undefined] }),
 };
+// 개발자: 가짜 판정 기록으로 결과 화면 보기. lvl = "ap" ALL PERFECT / "fc" FULL COMBO / 0 참 잘했어요(MISS 있음) / 1 평범 / 2 다시.
+// 판정 수(MISS·GOOD·GREAT)를 무작위로 뽑아 zrGrade·풀콤보 여부가 고른 것과 맞을 때까지 다시 뽑음 (등급 기준이 바뀌어도 늘 맞는 결과)
+const DEV_RES_N = 120;
+const DEV_RES_RANGE = {   // [MISS 최소, 최대], [GOOD …], [GREAT …] (노트 120개)
+  ap: [[0, 0], [0, 0], [0, 0]], fc: [[0, 0], [0, 4], [0, 15]], 0: [[1, 1], [0, 1], [0, 3]], 1: [[0, 4], [0, 13], [0, 36]], 2: [[3, 14], [4, 22], [8, 32]],
+};
 function devResShow(game, lvl) {
-  const d = DEV_RES[game](), P = [[0.82, 0.12, 0.04], [0.4, 0.25, 0.15], [0.2, 0.15, 0.15], [1, 0, 0]][lvl];
-  const bias = (Math.random() - 0.5) * 50, notes = [];
-  for (let i = 0; i < 120; i++) {
-    const r = Math.random(), j = r < P[0] ? "p" : r < P[0] + P[1] ? "g" : r < P[0] + P[1] + P[2] ? "o" : "m";
-    const lo = { p: 0, g: JUDGE[0].win, o: JUDGE[1].win }[j], hi = { p: JUDGE[0].win, g: JUDGE[1].win, o: JUDGE[2].win }[j];
-    const sgn = Math.random() * 100 - 50 < bias ? 1 : -1;
-    notes.push({ t: i * 0.45 + (i % 8 === 7 ? 0.2 : 0), k: d.k[i % d.k.length], j, d: j === "m" ? undefined : sgn * (lo + Math.random() * (hi - lo)) });
+  const d = DEV_RES[game](), R = DEV_RES_RANGE[lvl], want = { ap: [0, 2], fc: [0, 1] }[lvl] || [lvl, -1];
+  const rnd = ([a, b]) => a + Math.floor(Math.random() * (b - a + 1)), bias = (Math.random() - 0.5) * 50;
+  let notes = [];
+  for (let tries = 0; tries < 2000; tries++) {
+    const [m, o, g] = R.map(rnd), js = [...Array(m).fill("m"), ...Array(o).fill("o"), ...Array(g).fill("g")];
+    if (lvl === "fc" && !js.length) continue;   // 하나는 PERFECT가 아니어야 FULL COMBO
+    while (js.length < DEV_RES_N) js.push("p");
+    for (let i = js.length - 1; i > 0; i--) { const k = Math.floor(Math.random() * (i + 1)); [js[i], js[k]] = [js[k], js[i]]; }
+    notes = js.map((j, i) => {
+      const lo = { p: 0, g: JUDGE[0].win, o: JUDGE[1].win }[j], hi = { p: JUDGE[0].win, g: JUDGE[1].win, o: JUDGE[2].win }[j];
+      const sgn = Math.random() * 100 - 50 < bias ? 1 : -1;
+      return { t: i * 0.45 + (i % 8 === 7 ? 0.2 : 0), k: d.k[i % d.k.length], j, d: j === "m" ? undefined : sgn * (lo + Math.random() * (hi - lo)) };
+    });
+    if (game === "fanclub") notes.forEach((n, i) => {   // 팬클럽: MISS 절반은 채보에 없는 누르기(stray)로 (노트는 PERFECT로 두고 stray MISS를 따로 넣음)
+      if (n.j === "m" && Math.random() < 0.5) { n.j = "p"; n.d = 3; notes.push({ t: n.t + 0.2, j: "m", stray: 1 }); }
+    });
+    const fc = notes.every(n => n.j && n.j !== "m") ? (notes.every(n => n.j === "p") ? 2 : 1) : 0;
+    if (zrGrade(notes) === want[0] && (want[1] < 0 ? fc === 0 || lvl === 2 || lvl === 1 : fc === want[1])) break;
   }
-  if (game === "fanclub" && lvl && lvl < 3) for (let i = 0; i < 3 * lvl; i++) notes.push({ t: Math.random() * 54, j: "m", stray: 1 });
   const o = { title: d.title, who: d.who, kinds: d.kinds, notes, onAgain: () => devResShow(game, lvl) };
   $("devMenu").hidden = true; unlock(); RES.show(o);
 }
-document.querySelectorAll("[data-devres]").forEach(b => b.addEventListener("click", () => devResShow($("devResGame").value, +b.dataset.devres)));
+document.querySelectorAll("[data-devres]").forEach(b => b.addEventListener("click", () => { const v = b.dataset.devres; devResShow($("devResGame").value, isNaN(v) ? v : +v); }));
 // 예전 등급(정확도 80% / 60%)으로 받은 최고 기록을 새 기준으로 다시 매김 (한 번만, zalza.gradeV).
 // 예전 기록엔 정확도만 남아 있어서 정확도로 어림: 97% 이상 = 참 잘했어요, 94% 이상 = 평범했어요
 // (허용 범위를 MISS·GOOD·GREAT에 고르게 나눠 쓴 경우의 정확도: 참 잘했어요 97.2%, 평범했어요 94%). 바뀐 게임이 있으면 팝업
@@ -2871,9 +2887,9 @@ $("calFirstClose").addEventListener("click", () => ($("calFirst").hidden = true)
 requestAnimationFrame(frame);
 </script>
 <!-- 팬클럽 (베타): 개구리 모델(팔꿈치 관절) + 게임 -->
-<script src="fanclub/frog.js?v=2026.12.06-3-3"></script>
-<script src="fanclub/fanclub.js?v=2026.12.06-3-3"></script>
+<script src="fanclub/frog.js?v=2026.12.06-3-4"></script>
+<script src="fanclub/fanclub.js?v=2026.12.06-3-4"></script>
 <!-- 듀드 통역 (베타) -->
-<script src="alien/alien.js?v=2026.12.06-3-3"></script>
+<script src="alien/alien.js?v=2026.12.06-3-4"></script>
 <!-- 채보 제작기: 범용 게임 채보 (이벤트 1~9 · 텍스트) -->
-<script src="gen.js?v=2026.12.06-3-3"></script>
+<script src="gen.js?v=2026.12.06-3-4"></script>
