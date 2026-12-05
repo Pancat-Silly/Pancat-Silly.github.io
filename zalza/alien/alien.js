@@ -72,6 +72,7 @@
     const im = new Image(); im.onload = im.onerror = () => ok(); im.src = withVer(DIR + 'img/' + n + '.webp'); IMG[n] = im;
   }))).then(() => cardArt());
   // 관중 실루엣: 사용자가 준 GIF(1920×501, 30ms × 299프레임)를 흰 바탕 검은 실루엣 영상으로 줄인 것(768×202). multiply로 그려 흰색은 투명.
+  // 원본은 끝과 처음이 이어지지 않아 루프 때 튀어서, 마지막 45프레임을 처음 45프레임으로 서서히 겹쳐 이어지게 만든 254프레임 영상(끝 → 처음이 자연스럽게 이어짐)
   // 재생 속도는 영상 시간 기준(화면 주사율과 상관없음). 0.8배속 (사용자 요청: 원래 1.6배로 돌던 것의 절반)
   const CROWD = document.createElement('video');
   Object.assign(CROWD, { muted: true, loop: true, playsInline: true, preload: 'auto' }); CROWD.setAttribute('playsinline', ''); CROWD.setAttribute('muted', '');
@@ -160,7 +161,7 @@
         if (!tg) { tg = { t0: e.t, notes: [], end: Infinity, miss: false }; tgs.push(tg); }
         const tx = texts.find(x => Math.abs(x.t - e.t) < 0.012);
         const n = { t: e.t, txt: tx ? tx.txt : '', j: null, g: tg }; tg.notes.push(n); notes.push(n);
-        if (!nx || nx.k !== '2') { tg.end = Math.min(nx ? nx.t : Infinity, e.t + BEAT * 1.5); tg = null; }
+        if (!nx || nx.k !== '2') { tg.end = nx && nx.k === '5' ? nx.t : Math.min(nx ? nx.t : Infinity, e.t + BEAT * 1.5); tg = null; }   // 바로 뒤가 외계인 장면(5)이면 장면이 바뀔 때까지 (마지막 '봉화산 …')
       }
       if (e.k === '1' || e.k === '3' || e.k === '4') pev.push(e);
       if (e.k === '4') { const pv = main[i - 1]; e.second = !!(pv && pv.k === '4' && e.t - pv.t < BEAT * 0.75); }   // 두 번째 끄덕
