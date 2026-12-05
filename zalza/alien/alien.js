@@ -230,10 +230,10 @@
     A.faceAt = performance.now();
     if (settings.noteSnd !== false) play('low', ctx.currentTime, 0.9);
     if (!A.src) return;
-    const p = pressPos(e), w = WIN / 1000;
+    const p = pressPos(e), w = WIN / 1000 * DEVF.rate;   // 판정 범위·보정은 실제 시간 → 곡 시간으로는 × 배속
     let best = null;
     for (const n of A.notes) { if (n.t - p > w) break; if (n.j || p - n.t > w) continue; if (!best || Math.abs(n.t - p) < Math.abs(best.t - p)) best = n; }
-    if (best) { const dms = (p - best.t) * 1000; judge(best, JUDGE.find(j => Math.abs(dms) <= j.win), dms); }
+    if (best) { const dms = (p - best.t) * 1000 / DEVF.rate; judge(best, JUDGE.find(j => Math.abs(dms) <= j.win), dms); }
   }
   $('alStage').addEventListener('pointerdown', e => { if (e.target.closest('button,.alCard')) return; e.preventDefault(); press(e); });
   const KEYS = ['Space', 'KeyK', 'KeyD', 'KeyJ', 'KeyF', 'Enter', 'NumpadEnter', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'];
@@ -399,9 +399,9 @@
   }
   function tick() {
     resize();
-    const tj = A.playing ? pos() - settings.offset / 1000 : -1, t = tj + (settings.visOffset || 0) / 1000;
+    const tj = A.playing ? pos() - settings.offset / 1000 * DEVF.rate : -1, t = tj + (settings.visOffset || 0) / 1000 * DEVF.rate;
     if (A.playing) {
-      const late = WIN / 1000;
+      const late = WIN / 1000 * DEVF.rate;
       if (DEVF.auto) for (const n of A.notes) { if (n.t > tj) break; if (n.j) continue;   // 개발자: 자동 플레이
         A.faceAt = performance.now(); if (settings.noteSnd !== false) play('low', ctx.currentTime, 0.9); judge(n, JUDGE[0], 0); }
       for (const n of A.notes) { if (n.t > tj) break; if (!n.j && tj - n.t > late) judge(n, MISS); }

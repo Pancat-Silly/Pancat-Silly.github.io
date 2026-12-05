@@ -823,7 +823,7 @@
 const $ = id => document.getElementById(id);
 
 // 사이트 버전 (tools/bump_version.py가 커밋마다 채움): 채보·가사를 받을 때 ?v= 로 붙여 옛날 캐시를 안 씀
-const ZALZA_VER = '2026.12.05-2-5';
+const ZALZA_VER = '2026.12.05-2-6';
 const withVer = u => ZALZA_VER ? u + (u.includes("?") ? "&" : "?") + "v=" + ZALZA_VER : u;
 // ================= 저장 =================
 const store = {
@@ -1998,13 +1998,13 @@ function zHitSnd(k, i, rate) {
 function zPress(k, e) {
   if (!G.src) return zHitSnd(k, k === "R" ? 0 : 1);
   // 입력 순간 들리던 음악 위치 - 보정값 (초)
-  const p = (audibleCtxTime(evTime(e)) - settings.offset / 1000 - G.startAt) * DEVF.rate, w = WIN / 1000;
+  const p = (audibleCtxTime(evTime(e)) - settings.offset / 1000 - G.startAt) * DEVF.rate, w = WIN / 1000 * DEVF.rate;
   let other = null;
   for (const n of G.notes) {
     if (n.t - p > w) break;
     if (n.j || p - n.t > w) continue;
     if (n.k !== k) { other = other || n; continue; }
-    const dms = (p - n.t) * 1000;
+    const dms = (p - n.t) * 1000 / DEVF.rate;   // 실제 시간 오차 (배속이어도 판정 범위는 그대로)
     zHitSnd(k, n.sfx); G.lastSfx = n.sfx;
     zApply(n, JUDGE.find(j => Math.abs(dms) <= j.win), dms);
     return;
@@ -2393,7 +2393,8 @@ function zTick() {
   if (!G.src) return;
   // 게임 시계 tj = 귀에 실제로 들리는 음악 위치 (= 음악을 오디오 보정값만큼 일찍 내보낸 것과 같음)
   // 판정·놓침·가사는 이 시계, 화면(말풍선·게이지·진행 바)은 여기에 화면 보정값만 더함
-  const tj = zPos() - settings.offset / 1000, t = tj + (settings.visOffset || 0) / 1000, late = WIN / 1000;
+  // 보정값은 실제 시간(ms)이라 곡 시간으로는 × 배속
+  const r = DEVF.rate, tj = zPos() - settings.offset / 1000 * r, t = tj + (settings.visOffset || 0) / 1000 * r, late = WIN / 1000 * r;
   // 놓친 노트 (판정 시간 기준)
   if (DEVF.auto) for (const n of G.notes) { if (n.t > tj) break; if (!n.j) { zHitSnd(n.k, n.sfx); G.lastSfx = n.sfx; zApply(n, JUDGE[0], 0); } }   // 개발자: 자동 플레이
   for (const n of G.notes) { if (n.t > tj) break; if (!n.j && tj - n.t > late) zApply(n, MISS); }
@@ -2496,9 +2497,9 @@ $("calFirstClose").addEventListener("click", () => ($("calFirst").hidden = true)
 requestAnimationFrame(frame);
 </script>
 <!-- 팬클럽 (베타): 개구리 모델(팔꿈치 관절) + 게임 -->
-<script src="fanclub/frog.js?v=2026.12.05-2-5"></script>
-<script src="fanclub/fanclub.js?v=2026.12.05-2-5"></script>
+<script src="fanclub/frog.js?v=2026.12.05-2-6"></script>
+<script src="fanclub/fanclub.js?v=2026.12.05-2-6"></script>
 <!-- 듀드 통역 (베타) -->
-<script src="alien/alien.js?v=2026.12.05-2-5"></script>
+<script src="alien/alien.js?v=2026.12.05-2-6"></script>
 <!-- 채보 제작기: 범용 게임 채보 (이벤트 1~9 · 텍스트) -->
-<script src="gen.js?v=2026.12.05-2-5"></script>
+<script src="gen.js?v=2026.12.05-2-6"></script>

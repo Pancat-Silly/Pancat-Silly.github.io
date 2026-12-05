@@ -327,20 +327,20 @@
     if (F.held) return;
     F.held = true; const p = F.src ? pressPos(e) : -1; F.heldAt = p;
     if (!F.src) { if (settings.noteSnd !== false) clapSnd(ctx.currentTime, 0.6); F.me.clapAt = 1e9; return; }
-    const w = WIN / 1000;
+    const w = WIN / 1000 * DEVF.rate;   // 판정 범위는 실제 시간 → 곡 시간으로는 × 배속
     let best = null;
     for (const n of F.notes) { if (n.t - p > w) break; if (n.j || n.k !== 'C' || p - n.t > w) continue; if (!best || Math.abs(n.t - p) < Math.abs(best.t - p)) best = n; }
     // 박수 노트가 없고 곧 점프면 차징일 수 있으니 떼는 순간에 판단 (F.pend), 아니면 박수 — 노트가 없으면 채보에 없는 박수 = MISS
     F.pend = false; F.pressMiss = false;
     if (!best && nextJ(p)) { F.pend = true; return; }
     F.me.clapAt = p; myClap();
-    if (best) { const dms = (p - best.t) * 1000; judge(best, JUDGE.find(j => Math.abs(dms) <= j.win), dms); }
+    if (best) { const dms = (p - best.t) * 1000 / DEVF.rate; judge(best, JUDGE.find(j => Math.abs(dms) <= j.win), dms); }
     else { stray(p); F.pressMiss = true; }   // 누른 박수가 이미 MISS면, 이어서 뛰어도 MISS를 또 세지 않음 (쳐다보기만)
   }
   function up(e) {
     if (!F.held) return;
     F.held = false; if (!F.src) return;
-    const p = pressPos(e), dur = p - F.heldAt, w = WIN / 1000;
+    const p = pressPos(e), dur = p - F.heldAt, w = WIN / 1000 * DEVF.rate;
     const pend = F.pend; F.pend = false;
     if (dur < BEAT * CHARGE) {                               // 차징 전에 뗌: 박수였던 것
       if (pend) { F.me.clapAt = p; myClap(); stray(p); }   // 차징인 줄 알고 미뤄 둔 박수 → 노트 없는 박수 = MISS
@@ -348,7 +348,7 @@
     }
     const n = F.notes.find(q => q.k === 'J' && !q.j && Math.abs(q.t - p) <= w);
     F.me.jumpAt = p;
-    if (n) { const dms = (p - n.t) * 1000; myCheer(); judge(n, JUDGE.find(j => Math.abs(dms) <= j.win), dms); return; }
+    if (n) { const dms = (p - n.t) * 1000 / DEVF.rate; myCheer(); judge(n, JUDGE.find(j => Math.abs(dms) <= j.win), dms); return; }
     // 채보에 없는 점프: 곧 점프 노트가 있으면(너무 일찍 뗌) 그 노트를 MISS, 아니면 노트 없는 MISS. 둘 다 주변이 쳐다봄
     const early = F.notes.find(q => q.k === 'J' && !q.j && q.t - p > w && q.t - p < BEAT * 2.5);
     if (early) { judge(early, MISS); lookAtMe(p); } else if (F.pressMiss) lookAtMe(p); else stray(p);
@@ -872,10 +872,10 @@
   }
   function tick() {
     perf(); resize();
-    const tj = F.playing ? pos() - settings.offset / 1000 : -1, t = tj + (settings.visOffset || 0) / 1000;
+    const tj = F.playing ? pos() - settings.offset / 1000 * DEVF.rate : -1, t = tj + (settings.visOffset || 0) / 1000 * DEVF.rate;   // 보정값(실제 ms) × 배속
     if (F.playing) {
       // 놓친 노트
-      const late = WIN / 1000;
+      const late = WIN / 1000 * DEVF.rate;
       if (DEVF.auto) for (const n of F.notes) { if (n.t > tj) break; if (n.j) continue;   // 개발자: 자동 플레이
         if (n.k === 'C') { F.me.clapAt = n.t; myClap(); } else { F.me.jumpAt = n.t; myCheer(); } judge(n, JUDGE[0], 0); }
       for (const n of F.notes) { if (n.t > tj) break; if (!n.j && tj - n.t > late) judge(n, MISS); }
