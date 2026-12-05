@@ -825,7 +825,7 @@
 const $ = id => document.getElementById(id);
 
 // 사이트 버전 (tools/bump_version.py가 커밋마다 채움): 채보·가사를 받을 때 ?v= 로 붙여 옛날 캐시를 안 씀
-const ZALZA_VER = '2026.12.06-1-5';
+const ZALZA_VER = '2026.12.06-1-6';
 const withVer = u => ZALZA_VER ? u + (u.includes("?") ? "&" : "?") + "v=" + ZALZA_VER : u;
 // ================= 저장 =================
 const store = {
@@ -2212,9 +2212,10 @@ function zmScore(parts) {
   }
   return { N, ch, len: at };
 }
-// 매쉬업 (14마디): A 첫 멜로디 두 번 → B 두 번째 멜로디 높게·낮게 → C 한 마디씩 주고받다가
+// 매쉬업 (18마디): A 첫 멜로디 네 번 → B 두 번째 멜로디 높게·낮게 → C 한 마디씩 주고받다가
 // 두 번째의 C D C D C D가 첫 번째의 D♭ C D♭ C D♭ C로 이어지며 처음으로
 const ZM_SEL = zmScore([
+  [ZM_MEL1T, 0, 24, 0, 0, ["Fm", "Fm", "C", "C"]], [ZM_MEL1T, 0, 24, 0, 1, ["Db", "Db", "C7", "C7"]],
   [ZM_MEL1T, 0, 24, 0, 0, ["Fm", "Fm", "C", "C"]], [ZM_MEL1T, 0, 24, 0, 1, ["Db", "Db", "C7", "C7"]],
   [ZM_MEL2, 0, 24, 0, 0, ["Am7", "D7", "F7M", "G"]], [ZM_MEL2, 0, 24, -12, 1, ["Am7", "D7", "F7M", "G"]],
   [ZM_MEL1T, 0, 12, 0, 1, ["Fm", "Fm"]], [ZM_MEL2, 0, 12, 0, 1, ["Am7", "D7"]], [ZM_MEL1T, 0, 12, 0, 1, ["Db", "Db"]],
@@ -2227,7 +2228,7 @@ const ZM_RIFF = [[0, 77, 0.5], [0.5, 80, 0.5], [1, 77, 0.5], [1.5, 73, 0.5], [2.
 const ZM_STYLES = {
   result:   { name: "최종 결과", bpm: 112, vol: 0.55, ch: ["Fm", "C", "Db", "C7"], phr: [0, 0, 0, 0], bell: [0, 0, 1, 1], lead: "chip", drum: "pop", bass: "oct", comp: "off" },
   menu:     { name: "메인 화면", bpm: 126, vol: 0.5, ch: ["Ab", "C", "Fm", "C7"], phr: [0, 0, 0, 0], bell: [0, 1, 0, 1], lead: "chip", drum: "four", bass: "oct", comp: "arp", echo: true },
-  select:   { name: "게임 선택", bpm: 137, vol: 0.5, score: ZM_SEL, tri: true, crash: [0, 4, 8], fill: [3, 7, 13], lead: "chip", echo: true },   // 두 멜로디 매쉬업, 12/8 셔플 (ZM.playTri)
+  select:   { name: "게임 선택", bpm: 137, vol: 0.5, score: ZM_SEL, tri: true, crash: [0, 4, 8, 12], fill: [3, 7, 11, 17], lead: "chip", echo: true },   // 두 멜로디 매쉬업, 12/8 셔플 (ZM.playTri)
   tutorial: { name: "튜토리얼", bpm: 120, vol: 0.5, ch: ["Fm", "C", "Db", "C7"], phr: [0, "r", 0, "r"], bell: [0, 1, 0, 1], lead: "pluck", drum: "bounce", bass: "bounce", comp: "stab", swing: 0.34 },
   calib:    { name: "오디오 보정", bpm: 100, vol: 0.5, ch: ["Fm", "C", "Db", "C7"], phr: [0, 0], bell: [0, 1], lead: "chip", drum: "cal", bass: "oct", comp: "off", hide: true },   // 보정 드럼(킥·하이햇은 보정이 침) 위에 4마디만, ZM.calib
   orgel:    { name: "오르골 (잔잔한 곡)", bpm: 92, vol: 0.5, ch: ["Fm", "C", "Db", "C"], phr: [0, null, 0, -12], bell: [0, 0, 0, 0], lead: "box", drum: "tut", bass: "long", comp: "pad" },
@@ -2741,9 +2742,9 @@ $("calFirstClose").addEventListener("click", () => ($("calFirst").hidden = true)
 requestAnimationFrame(frame);
 </script>
 <!-- 팬클럽 (베타): 개구리 모델(팔꿈치 관절) + 게임 -->
-<script src="fanclub/frog.js?v=2026.12.06-1-5"></script>
-<script src="fanclub/fanclub.js?v=2026.12.06-1-5"></script>
+<script src="fanclub/frog.js?v=2026.12.06-1-6"></script>
+<script src="fanclub/fanclub.js?v=2026.12.06-1-6"></script>
 <!-- 듀드 통역 (베타) -->
-<script src="alien/alien.js?v=2026.12.06-1-5"></script>
+<script src="alien/alien.js?v=2026.12.06-1-6"></script>
 <!-- 채보 제작기: 범용 게임 채보 (이벤트 1~9 · 텍스트) -->
-<script src="gen.js?v=2026.12.06-1-5"></script>
+<script src="gen.js?v=2026.12.06-1-6"></script>
