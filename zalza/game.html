@@ -86,7 +86,8 @@
   #scr-select .stageBox { top: 0; }   /* 무대가 화면 전체 → 설명 창이 화면 정가운데. 아이콘 줄은 위쪽 바만큼 아래에서 */
   body.sel .topbar .title { color: #fff; text-shadow: 0 2px 0 #0004; }
   /* 게임은 위에서 아래로 한 줄(5칸)씩, 넘치면 오른쪽 줄로 이어짐. 아직 없는 게임 자리는 빈 네모(.slotEmpty) */
-  #selRows { position: absolute; left: 0; right: 0; top: 52px; bottom: 88px; display: flex; align-items: center; justify-content: safe center; padding: 0 60px; overflow-x: auto; }
+  #selRows { position: absolute; left: 0; right: 0; top: 52px; bottom: 88px; display: flex; align-items: center; justify-content: safe center; padding: 0 60px; overflow-x: auto; overflow-y: hidden; }
+  /* 아이콘 줄 크기는 selFit이 남는 높이(세로 화면이면 너비도)에 맞춰 zoom으로 키우고 줄임 */
   /* 마우스: 리듬세상 Wii 리모컨 포인터처럼 흰 장갑 손 커서, 올리면 고름(selPick) */
   #scr-select, #scr-select * { cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32'%3E%3Cpath d='M9 2c1.7 0 3 1.3 3 3v8l1-.2c1.2-.2 2.3.4 2.8 1.4 1-.6 2.4-.4 3.2.6 1-.5 2.3-.2 3 .7l2 3c.6.9.9 2 .9 3V26c0 2.2-1.8 4-4 4h-8c-1.3 0-2.5-.6-3.2-1.7L4.4 19.6c-.7-1-.4-2.3.6-3 .9-.6 2.1-.5 2.9.3L6 15V5c0-1.7 1.3-3 3-3z' fill='white' stroke='%231d1b22' stroke-width='2' stroke-linejoin='round'/%3E%3C/svg%3E") 9 2, pointer; }
   #selGrid { display: grid; grid-template-rows: repeat(5, 72px); grid-auto-columns: 72px; gap: 12px 40px; padding: 10px; }
@@ -825,7 +826,7 @@
 const $ = id => document.getElementById(id);
 
 // 사이트 버전 (tools/bump_version.py가 커밋마다 채움): 채보·가사를 받을 때 ?v= 로 붙여 옛날 캐시를 안 씀
-const ZALZA_VER = '2026.12.06-1-6';
+const ZALZA_VER = '2026.12.06-2-1';
 const withVer = u => ZALZA_VER ? u + (u.includes("?") ? "&" : "?") + "v=" + ZALZA_VER : u;
 // ================= 저장 =================
 const store = {
@@ -1012,6 +1013,7 @@ function fitStages() {
     const k = Math.min(w / 960, h / 540);
     st.style.setProperty("--s", k); st.style.width = w / k + "px"; st.style.height = h / k + "px";
   });
+  if (screen === "select") selFit();
 }
 new ResizeObserver(fitStages).observe($("app"));
 addEventListener("resize", () => {
@@ -1917,6 +1919,16 @@ function selLayout() {
   gr.querySelectorAll(".slotEmpty").forEach((el, i) => (el.style.display = i < keep ? "" : "none"));
   [...gr.children].filter(el => el.style.display !== "none").forEach((el, i) => { el.style.gridColumn = Math.floor(i / 5) + 1; el.style.gridRow = 5 - i % 5; });
 }
+// 아이콘 줄을 남는 칸에 맞춤: 높이는 꼭 맞추고(가로 화면에서 넘쳐 스크롤바 생기던 것), 세로 화면처럼 남으면 키움(최대 SEL_ZMAX배)
+const SEL_ZMAX = 2.4;
+function selFit() {
+  const rows = $("selRows"), gr = $("selGrid"), h = rows.clientHeight, w = rows.clientWidth - 120;
+  if (!h || w <= 0) return;
+  gr.style.zoom = 1;
+  const zH = h / gr.offsetHeight, zW = w / gr.offsetWidth;
+  // 너비는 설계 크기(1배)까지만 줄임: 게임이 많아 줄이 길어지면 옆으로 스크롤
+  gr.style.zoom = Math.max(0.3, Math.min(SEL_ZMAX, zH, Math.max(zW, Math.min(1, zH))));
+}
 // 설명 창: 아이콘을 누르면(캡처 단계에서 가로챔) 바로 시작하지 않고 설명 창 → 시작하기!면 원래 클릭(zEnter / 팬클럽 enter)
 let selGoing = false;
 function selDlgOpen(c) {
@@ -1940,7 +1952,7 @@ $("selDlgPlay").addEventListener("click", selDlgPlay);
 $("selDlgBack").addEventListener("click", selDlgClose);
 $("selDlg").addEventListener("pointerdown", e => { if (e.target.id === "selDlg") selDlgClose(); });
 function selInit() {
-  selLayout(); selDlgClose();
+  selLayout(); selDlgClose(); selFit();
   selCards().forEach(c => { if (c._sel) return; c._sel = 1; c.addEventListener("pointerenter", e => { if (e.pointerType === "mouse") selPick(c); }); c.addEventListener("focus", () => selPick(c)); });
   selRefresh(); selPick(selCur || selCards()[0]);
 }
@@ -2742,9 +2754,9 @@ $("calFirstClose").addEventListener("click", () => ($("calFirst").hidden = true)
 requestAnimationFrame(frame);
 </script>
 <!-- 팬클럽 (베타): 개구리 모델(팔꿈치 관절) + 게임 -->
-<script src="fanclub/frog.js?v=2026.12.06-1-6"></script>
-<script src="fanclub/fanclub.js?v=2026.12.06-1-6"></script>
+<script src="fanclub/frog.js?v=2026.12.06-2-1"></script>
+<script src="fanclub/fanclub.js?v=2026.12.06-2-1"></script>
 <!-- 듀드 통역 (베타) -->
-<script src="alien/alien.js?v=2026.12.06-1-6"></script>
+<script src="alien/alien.js?v=2026.12.06-2-1"></script>
 <!-- 채보 제작기: 범용 게임 채보 (이벤트 1~9 · 텍스트) -->
-<script src="gen.js?v=2026.12.06-1-6"></script>
+<script src="gen.js?v=2026.12.06-2-1"></script>
