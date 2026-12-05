@@ -103,6 +103,13 @@
     border: 3px solid #1d1b22; z-index: 2; pointer-events: none; }
   .gameCard .medal::after { content: ""; position: absolute; left: 2px; top: 14px; width: 12px; height: 13px; background: linear-gradient(90deg, #e53935 50%, #b71c1c 50%);
     clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 70%, 0 100%); z-index: -1; }
+  /* FULL COMBO(초록) / ALL PERFECT(무지개) 받은 게임: 검은 테두리 자리에 그라데이션 외곽선 */
+  .gameCard.fc::after, .gameCard.ap::after { content: ""; position: absolute; inset: -5px; padding: 5px; border-radius: 16px; pointer-events: none;
+    background: linear-gradient(135deg, #15803d, #22c55e, #86efac, #22c55e, #15803d);
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; }
+  .gameCard.ap::after { background: linear-gradient(135deg, #ff4d4d, #ffa64d, #ffe94d, #4dff7a, #4dd2ff, #7a6bff, #ff6bd6, #ff4d4d) 0 0 / 300% 300%; animation: selRain 3s linear infinite; }
+  @keyframes selRain { to { background-position: 150% 150%; } }
+  .gameCard .medal { z-index: 1; }
   .gameCard.sel { transform: scale(1.1); box-shadow: 0 0 0 5px #ff3da0, 0 0 0 8px #fff, 0 6px 0 8px #0003; z-index: 2; }
   .gameCard:active { transform: scale(1.02); }
   #selBar { position: absolute; left: 0; right: 0; bottom: 0; height: 88px; background: #111; display: flex; align-items: center; gap: 18px; padding: 0 24px; }
@@ -114,6 +121,17 @@
   #selGo { flex: none; width: 66px; height: 66px; border-radius: 50%; border: 4px solid #fff; background: #222; color: #fff; font-size: 28px; font-weight: 900; display: grid; place-items: center; }
   #selGo:active { transform: scale(.94); }
   /* 게임 설명 창: 고르면(클릭·탭·Enter) 뜨고 시작하기! / 돌아가기 */
+  #gradeDlg { position: fixed; inset: 0; z-index: 60; background: rgba(0,0,0,.55); display: grid; place-items: center; }
+  #gradeDlg[hidden] { display: none; }
+  #gradeDlg .box { position: relative; width: min(600px, 94vw); max-height: 94vh; overflow: auto; background: #52dcf0; border: 4px solid #e9fbff; border-radius: 26px; box-shadow: 0 10px 30px #0006; padding: 86px 26px 0; box-sizing: border-box; }
+  #gradeDlg .ribbon { position: absolute; left: 30px; right: 30px; top: 18px; height: 54px; background: #fff; border-radius: 10px; display: grid; place-items: center; font-size: 24px; font-weight: 900; color: #0d5f80; }
+  #gradeText { background: #a8eef8; border-radius: 20px; padding: 18px 26px; color: #0d4a5f; font-size: 16px; line-height: 1.55; }
+  #gradeText p { margin: 0 0 10px; }
+  #gradeList { list-style: none; margin: 0 0 10px; padding: 0; }
+  #gradeList li { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: baseline; padding: 6px 10px; background: #fff8; border-radius: 10px; margin-bottom: 6px; }
+  #gradeList span { font-weight: 900; } #gradeList i { font-style: normal; color: #3f7f8f; }
+  #gradeDlg .foot { margin: 18px -26px 0; background: #33b8cf; border-radius: 0 0 22px 22px; display: flex; justify-content: center; padding: 14px; }
+  #gradeOk { min-width: 170px; padding: 10px 22px; border-radius: 999px; border: 3px solid #fff; font-size: 22px; font-weight: 900; color: #fff; background: #ff5d8f; box-shadow: 0 4px 0 #b8325c; cursor: pointer; }
   #selDlg { position: absolute; inset: 0; z-index: 10; background: rgba(0,0,0,.55); display: grid; place-items: center; }
   #selDlg .box { position: relative; width: 600px; background: #52dcf0; border: 4px solid #e9fbff; border-radius: 26px; box-shadow: 0 10px 30px #0006;
     padding: 70px 26px 0; overflow: visible; animation: dlgIn .22s cubic-bezier(.2,.9,.3,1.3); }
@@ -306,6 +324,22 @@
     background: #fff; box-shadow: 0 4px 12px rgba(0,0,0,.12); text-shadow: none; animation: none; }
   #zRes.p3 #zrBox, #zRes.p3 .zrC, #zRes.p3 .zrMsg, #zRes.p3 #zrPct { filter: none; }
   #zRes.p3 #zrBtns { opacity: 1; transition-delay: .6s; }
+  /* FULL COMBO(초록) / ALL PERFECT(무지개) 도장: 등급 도장 조금 뒤에 쾅 */
+  #zRes { --fcg-fc: linear-gradient(90deg, #15803d, #22c55e, #86efac, #22c55e, #15803d);
+    --fcg-ap: linear-gradient(90deg, #ff4d4d, #ffa64d, #ffe94d, #4dff7a, #4dd2ff, #7a6bff, #ff6bd6, #ff4d4d); }
+  #zrFc { left: 480px; top: 376px; transform: translate(-50%, -50%) rotate(5deg); font-size: 36px; font-weight: 900; letter-spacing: .04em;
+    padding: 2px 20px 5px; border: 6px solid transparent; border-radius: 16px; opacity: 0; --fcg: var(--fcg-fc);
+    background: linear-gradient(rgba(8,10,20,.9), rgba(8,10,20,.9)) padding-box, var(--fcg) border-box; box-shadow: 0 0 30px rgba(74,222,128,.45); }
+  #zrFc.ap { --fcg: var(--fcg-ap); box-shadow: 0 0 34px rgba(255,255,255,.4); }
+  #zrFc span { background: var(--fcg); background-size: 200% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; }
+  #zrFc.ap span { animation: zrRain 2.4s linear infinite; }
+  @keyframes zrRain { to { background-position: -200% 0; } }
+  #zRes.g #zrFc.fc, #zRes.g #zrFc.ap { opacity: 1; animation: zrStamp2 .34s .38s both cubic-bezier(.3,1.5,.5,1); }
+  @keyframes zrStamp2 { from { opacity: 0; transform: translate(-50%, -50%) rotate(22deg) scale(2.6); } to { opacity: 1; transform: translate(-50%, -50%) rotate(5deg) scale(1); } }
+  #zRes.p3 #zrFc { left: 598px; top: 250px; font-size: 22px; padding: 1px 12px 3px; border-width: 4px; border-radius: 12px; animation: none;
+    background: linear-gradient(#fff, #fff) padding-box, var(--fcg) border-box; box-shadow: 0 4px 12px rgba(0,0,0,.12); }
+  #zRes.p3 #zrFc.fc { --fcg: linear-gradient(90deg, #166534, #16a34a, #4ade80, #16a34a, #166534); }   /* 흰 카드 위라 진하게 */
+  #zRes.p3 #zrFc.ap { --fcg: linear-gradient(90deg, #e11d48, #ea580c, #ca8a04, #16a34a, #0284c7, #7c3aed, #db2777, #e11d48); }
   #zRes.fast, #zRes.fast * { transition: none !important; animation: none !important; }
   #zLoad { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); color: var(--muted); }
 
@@ -714,6 +748,7 @@
         <div class="zrC" id="zrC0"></div><div class="zrC" id="zrC1"></div><div class="zrC" id="zrC2"></div><div class="zrC" id="zrC3"></div>
         <div id="zrRays"></div>
         <div id="zrGrade"></div>
+        <div id="zrFc"><span></span></div>
         <div id="zrBtns"><button class="btn primary" id="resAgain">다시 하기</button> <button class="btn" id="resClose">나가기</button></div>
       </div>
   </div></div></div>
@@ -772,6 +807,18 @@
   <div id="toast"></div>
 </div>
 
+<div id="gradeDlg" hidden>
+  <div class="box" role="dialog" aria-labelledby="gradeTitle">
+    <div class="ribbon" id="gradeTitle">등급 기준이 바뀌었어요</div>
+    <div id="gradeText">
+      <p>이제 등급은 노트 100개마다 이만큼까지 봐줘요.<br><b>참 잘했어요</b> MISS 1개 · GOOD 5개 · GREAT 15개<br><b>평범했어요</b> MISS 3개 · GOOD 10개 · GREAT 30개<br><small>(섞이면 비율대로 더해요)</small></p>
+      <p>예전 최고 기록을 새 기준으로 다시 매겼더니 이렇게 바뀌었어요.</p>
+      <ul id="gradeList"></ul>
+      <small>예전 기록엔 정확도만 남아 있어서 정확도로 어림했어요. 다시 플레이하면 정확한 등급이 남아요.</small>
+    </div>
+    <div class="foot"><button id="gradeOk">확인</button></div>
+  </div>
+</div>
 <script type="text/plain" id="lrcZalzaRemix">
 [00:00.34]<00:00.34>고<00:00.50>통<00:00.66>과 <00:01.00>절<00:01.31>망, <00:01.82>혼<00:02.17>돈 <00:02.34>속<00:02.53>에 <00:02.84>갇<00:03.16>혀
 [00:05.51]<00:05.51>부<00:05.65>조<00:05.81>리<00:05.98>한 <00:06.33>현<00:06.64>실, <00:07.16>고<00:07.35>독 <00:07.51>속<00:07.67>에 <00:07.84>몸<00:08.19>부<00:08.36>림<00:08.52>쳐
@@ -829,7 +876,7 @@
 const $ = id => document.getElementById(id);
 
 // 사이트 버전 (tools/bump_version.py가 커밋마다 채움): 채보·가사를 받을 때 ?v= 로 붙여 옛날 캐시를 안 씀
-const ZALZA_VER = '2026.12.06-3-2';
+const ZALZA_VER = '2026.12.06-3-3';
 const withVer = u => ZALZA_VER ? u + (u.includes("?") ? "&" : "?") + "v=" + ZALZA_VER : u;
 // ================= 저장 =================
 const store = {
@@ -1891,13 +1938,18 @@ $("zVid").addEventListener("ended", () => $("zVid").classList.remove("on"));
 document.querySelectorAll("[data-song]").forEach(b => b.addEventListener("click", () => zEnter(b.dataset.song)));
 
 // ---- 게임 선택 화면 (리듬세상 Wii 식) ----
-// 최고 기록 zalza.best = {게임 id: 정확도}. MEDAL_AT% 이상이면 메달. 마우스를 올리거나 방향키로 고르면 아래 띠에 이름·기록, 클릭·Enter로 시작
-const MEDAL_AT = 80;
-function selBest(id, acc) {
-  const b = store.get("zalza.best", {});
+// 최고 기록 zalza.best = {게임 id: 정확도}, 최고 등급 zalza.grade = {게임 id: 0 참 잘했어요 / 1 평범 / 2 다시}. 참 잘했어요를 받은 게임은 메달.
+// 마우스를 올리거나 방향키로 고르면 아래 띠에 이름·기록, 클릭·Enter로 시작
+function selBest(id, acc) {   // 결과 화면(RES.show) 바로 뒤에 부름: 등급은 그 결과(ZR.gi)
+  const b = store.get("zalza.best", {}), gr = store.get("zalza.grade", {});
   if (!(b[id] >= acc)) { b[id] = Math.round(acc * 100) / 100; store.set("zalza.best", b); }
+  if (ZR.gi != null && !(gr[id] <= ZR.gi)) { gr[id] = ZR.gi; store.set("zalza.grade", gr); }
+  const fc = store.get("zalza.fc", {});   // zalza.fc = {게임 id: 1 FULL COMBO / 2 ALL PERFECT} (가장 좋은 것)
+  if (ZR.fc && !(fc[id] >= ZR.fc)) { fc[id] = ZR.fc; store.set("zalza.fc", fc); }
   selRefresh();
 }
+const selMedal = id => store.get("zalza.grade", {})[id] === 0;
+const selFc = id => store.get("zalza.fc", {})[id] || 0, selFcTxt = id => ["", " · FULL COMBO", " · ALL PERFECT"][selFc(id)];
 function selCards() { return [...document.querySelectorAll("#scr-select .gameCard")]; }
 function selId(c) { return c.dataset.song || c.dataset.game || ""; }
 let selCur = null;
@@ -1906,12 +1958,13 @@ function selPick(c) {
   selCards().forEach(x => x.classList.toggle("sel", x === c)); selCur = c;
   const best = store.get("zalza.best", {})[selId(c)];
   $("selName").textContent = c.querySelector("b").textContent;
-  $("selSub").textContent = (c.dataset.sub || "") + " · " + (best != null ? "최고 기록 " + best.toFixed(2) + "%" + (best >= MEDAL_AT ? " 🏅" : "") : "아직 안 해 봤어요");
+  $("selSub").textContent = (c.dataset.sub || "") + " · " + (best != null ? "최고 기록 " + best.toFixed(2) + "%" + (selMedal(selId(c)) ? " 🏅" : "") + selFcTxt(selId(c)) : "아직 안 해 봤어요");
 }
 function selRefresh() {
   const b = store.get("zalza.best", {}), cs = selCards(); let n = 0;
   cs.forEach(c => {
-    const on = b[selId(c)] >= MEDAL_AT; n += on;
+    const on = selMedal(selId(c)), f = selFc(selId(c)); n += on;
+    c.classList.toggle("fc", f === 1); c.classList.toggle("ap", f === 2);
     let m = c.querySelector(".medal"); if (on && !m) { m = document.createElement("div"); m.className = "medal"; c.appendChild(m); } else if (!on && m) m.remove();
   });
   $("selMedals").textContent = "🏅 " + n + " / " + cs.length;
@@ -1941,7 +1994,7 @@ function selDlgOpen(c) {
   const best = store.get("zalza.best", {})[selId(c)];
   $("selDlgName").textContent = c.querySelector("b").textContent;
   $("selDlgDesc").textContent = c.dataset.desc || "";
-  $("selDlgBest").textContent = best != null ? "최고 기록 " + best.toFixed(2) + "%" + (best >= MEDAL_AT ? " 🏅" : "") : "";
+  $("selDlgBest").textContent = best != null ? "최고 기록 " + best.toFixed(2) + "%" + (selMedal(selId(c)) ? " 🏅" : "") + selFcTxt(selId(c)) : "";
   $("selDlg").hidden = false; document.body.classList.add("dlg"); $("selDlgPlay").focus({ preventScroll: true });
 }
 let selDlgShut = 0;
@@ -2043,11 +2096,20 @@ bindPads($("scr-zalza"), (k, e) => zPress(k, e));
 // p1 어두운 화면에 "ㅇㅇ의 말" → 메시지 1 → 메시지 2 (차례로) / p2 글자가 위로 작아지고 판정 기록 상자를 왼쪽→오른쪽으로 훑음
 // (올라가는 효과음, 아래 판정 수·퍼센트가 훑은 만큼) / g 등급 도장 쾅 / p3 밝은 카드 화면. 누르거나 Enter면 바로 최종, Esc = 나가기
 const ZR_PTS = { p: 100, g: 70, o: 40, m: 0 };
-const ZR_GRADE = [   // 리듬세상처럼 80% 이상(메달) / 60% 이상 / 그 밑
-  { min: MEDAL_AT, t: "참 잘했어요!", c: "#ff5a5a", c3: "#dc2626" },
-  { min: 60, t: "평범했어요", c: "#fde047", c3: "#b45309" },
-  { min: -Infinity, t: "다시 한번 해 봐요", c: "#7dd3fc", c3: "#2563eb" },
+const ZR_GRADE = [   // zrGrade 결과 순서 (참 잘했어요 = 메달)
+  { t: "참 잘했어요!", c: "#ff5a5a", c3: "#dc2626" },
+  { t: "평범했어요", c: "#fde047", c3: "#b45309" },
+  { t: "다시 한번 해 봐요", c: "#7dd3fc", c3: "#2563eb" },
 ];
+// 등급 허용 범위 (노트 100개 기준, 사용자 요청): 참 잘했어요 = MISS ~1개 or GOOD ~5개 or GREAT ~15개 / 평범했어요 = MISS ~3개 or GOOD ~10개 or GREAT ~30개.
+// 섞이면 비율로 더함: MISS/1 + GOOD/5 + GREAT/15 ≤ 노트 수/100 이면 참 잘했어요. 채보에 없던 누르기(stray, 팬클럽)는 MISS로 세지만 노트 수엔 안 넣음
+const ZR_ALLOW = [{ m: 1, o: 5, g: 15 }, { m: 3, o: 10, g: 30 }];
+function zrGrade(ns) {
+  const N = ns.filter(n => !n.stray).length, c = { m: 0, o: 0, g: 0 };
+  for (const n of ns) { const j = n.j || "m"; if (j in c) c[j]++; }
+  const i = ZR_ALLOW.findIndex(a => c.m / a.m + c.o / a.o + c.g / a.g <= N / 100 + 1e-9);
+  return i < 0 ? 2 : i;
+}
 const ZR_COL = { p: ["#67e8f9", "#0891b2"], g: ["#86efac", "#16a34a"], o: ["#fdba74", "#ea580c"], m: ["#f87171", "#dc2626"] };
 let ZR = { done: true, timers: [], snd: [], ns: [], tok: 0 };
 const zrAcc = ns => ns.length ? ns.reduce((s, n) => s + ZR_PTS[n.j || "m"], 0) / ns.length : 100;
@@ -2101,6 +2163,10 @@ function zrBoom(gi) {
   s.connect(f).connect(g).connect(sfxGain); s.start(t); track(s, t + 0.2);
   const ns = gi === 0 ? [523, 659, 784, 1047] : gi === 1 ? [523, 659] : [330, 247];
   ns.forEach((fq, i) => zrTone(t + 0.15 + i * (gi === 0 ? 0.07 : 0.2), fq, "triangle", 0.22, gi === 0 && i === 3 ? 0.9 : 0.45));
+  if (ZR.fc) {   // FULL COMBO / ALL PERFECT 도장 (0.38초 뒤): 작은 쿵 + 반짝이는 높은 음
+    const t2 = t + 0.38; zrTone(t2, 130, "sine", 0.6, 0.35, 45);
+    (ZR.fc === 2 ? [1047, 1319, 1568, 2093, 2637] : [1047, 1319, 1568]).forEach((fq, i) => zrTone(t2 + 0.05 + i * 0.06, fq, "sine", 0.13, 0.5));
+  }
 }
 function zrXf(n) { const ns = ZR.ns, t0 = ns[0].t, t1 = ns[ns.length - 1].t; return t1 > t0 ? (n.t - t0) / (t1 - t0) : 0.5; }
 // 훑은 만큼(u: 0~1) 판정 수·퍼센트
@@ -2457,11 +2523,13 @@ var RES = {   // var: go()가 이 줄보다 먼저 불려도 되게
   show(o) {
     RES.o = o;
     const ns = (o.notes || []).filter(n => isFinite(n.t)).slice().sort((a, b) => a.t - b.t), acc = zrAcc(ns);
-    const R = $("zRes"), gi = ZR_GRADE.findIndex(g => acc >= g.min);
+    const R = $("zRes"), gi = zrGrade(ns);
     ZR.timers.forEach(clearTimeout); ZR.snd.forEach(n => { try { n.stop(); } catch (e) {} }); ZM.stop(true);
     R.querySelectorAll(".zrP").forEach(p => p.remove());
     const tok = ZR.tok + 1;
-    ZR = { tok, ns, gi, done: false, timers: [], snd: [] };
+    const fc = ns.length && ns.every(n => n.j && n.j !== "m") ? (ns.every(n => n.j === "p") ? 2 : 1) : 0;   // 1 FULL COMBO / 2 ALL PERFECT
+    ZR = { tok, ns, gi, fc, done: false, timers: [], snd: [] };
+    $("zrFc").className = ["", "fc", "ap"][fc]; $("zrFc").firstChild.textContent = ["", "FULL COMBO", "ALL PERFECT"][fc];
     const [m1, m2] = zrComment(ns, gi, o.kinds);
     R.className = ""; $("resLayer").className = ""; $("resLayer").hidden = false; fitStages();
     $("zrName").textContent = o.title || "";
@@ -2516,7 +2584,7 @@ $("devBgmStop").addEventListener("click", () => { ZM.stop(); ZM.pin = true; });
 $("devAuto").addEventListener("change", e => { DEVF.auto = e.target.checked; toast(DEVF.auto ? "자동 플레이 켬" : "자동 플레이 끔"); });
 $("devRate").addEventListener("change", e => { DEVF.rate = +e.target.value || 1; toast(DEVF.rate === 1 ? "보통 속도" : "×" + DEVF.rate + " 배속"); });
 $("devCalib").addEventListener("click", () => { $("devMenu").hidden = true; go("calib"); });
-$("devBest").addEventListener("click", () => { if (!confirm("최고 기록과 메달을 모두 지울까요?")) return; store.set("zalza.best", {}); devOpen(); toast("최고 기록을 지웠어요"); });
+$("devBest").addEventListener("click", () => { if (!confirm("최고 기록과 메달을 모두 지울까요?")) return; store.set("zalza.best", {}); store.set("zalza.grade", {}); store.set("zalza.fc", {}); selRefresh(); devOpen(); toast("최고 기록을 지웠어요"); });
 $("devHints").addEventListener("click", () => { ["zalza.firstRun", "zalza.landHint"].forEach(k => localStorage.removeItem(k)); toast("새로고침하면 첫 안내가 다시 나와요"); });
 // 게임 바로 시작: 게임 선택 화면의 그 카드를 설명 창 없이 누름 (zEnter / 팬클럽·듀드 통역 enter)
 $("devPlay").addEventListener("click", () => {
@@ -2551,6 +2619,29 @@ function devResShow(game, lvl) {
   $("devMenu").hidden = true; unlock(); RES.show(o);
 }
 document.querySelectorAll("[data-devres]").forEach(b => b.addEventListener("click", () => devResShow($("devResGame").value, +b.dataset.devres)));
+// 예전 등급(정확도 80% / 60%)으로 받은 최고 기록을 새 기준으로 다시 매김 (한 번만, zalza.gradeV).
+// 예전 기록엔 정확도만 남아 있어서 정확도로 어림: 97% 이상 = 참 잘했어요, 94% 이상 = 평범했어요
+// (허용 범위를 MISS·GOOD·GREAT에 고르게 나눠 쓴 경우의 정확도: 참 잘했어요 97.2%, 평범했어요 94%). 바뀐 게임이 있으면 팝업
+const ZR_OLD = a => a >= 80 ? 0 : a >= 60 ? 1 : 2, ZR_EST = a => a >= 97 ? 0 : a >= 94 ? 1 : 2;
+function gradeMigrate() {
+  if (store.get("zalza.gradeV", 0) >= 1) return;
+  const b = store.get("zalza.best", {}), gr = store.get("zalza.grade", {}), ch = [];
+  for (const id in b) {
+    if (gr[id] != null || typeof b[id] !== "number") continue;
+    const o = ZR_OLD(b[id]), n = ZR_EST(b[id]); gr[id] = n;
+    if (o !== n) ch.push([id, b[id], o, n]);
+  }
+  store.set("zalza.grade", gr); store.set("zalza.gradeV", 1); selRefresh();
+  if (ch.length) gradeNote(ch);
+}
+function gradeNote(ch) {
+  const name = id => { const c = selCards().find(c => selId(c) === id); return c ? c.querySelector("b").textContent : id; };
+  const T = gi => `<b style="color:${ZR_GRADE[gi].c3}">${ZR_GRADE[gi].t}</b>`;
+  $("gradeList").innerHTML = ch.map(([id, a, o, n]) => `<li><span>${name(id)}</span><i>${a.toFixed(2)}%</i>${T(o)}${o === 0 ? " 🏅" : ""} → ${T(n)}${n === 0 ? " 🏅" : ""}</li>`).join("");
+  $("gradeDlg").hidden = false; $("gradeOk").focus({ preventScroll: true });
+}
+$("gradeOk").addEventListener("click", () => { $("gradeDlg").hidden = true; });
+addEventListener("load", () => setTimeout(gradeMigrate, 300));   // 팬클럽·듀드 통역 카드가 들어간 뒤
 function zShowResult() {
   const acc = RES.show({ title: G.song ? G.song.title : "", who: (G.song && G.song.who) || "댄서", kinds: { R: "빡", L: "따" },
     notes: (G.notes || []).map(n => ({ t: n.t, k: n.k, j: n.j, d: n.d })),
@@ -2780,9 +2871,9 @@ $("calFirstClose").addEventListener("click", () => ($("calFirst").hidden = true)
 requestAnimationFrame(frame);
 </script>
 <!-- 팬클럽 (베타): 개구리 모델(팔꿈치 관절) + 게임 -->
-<script src="fanclub/frog.js?v=2026.12.06-3-2"></script>
-<script src="fanclub/fanclub.js?v=2026.12.06-3-2"></script>
+<script src="fanclub/frog.js?v=2026.12.06-3-3"></script>
+<script src="fanclub/fanclub.js?v=2026.12.06-3-3"></script>
 <!-- 듀드 통역 (베타) -->
-<script src="alien/alien.js?v=2026.12.06-3-2"></script>
+<script src="alien/alien.js?v=2026.12.06-3-3"></script>
 <!-- 채보 제작기: 범용 게임 채보 (이벤트 1~9 · 텍스트) -->
-<script src="gen.js?v=2026.12.06-3-2"></script>
+<script src="gen.js?v=2026.12.06-3-3"></script>
