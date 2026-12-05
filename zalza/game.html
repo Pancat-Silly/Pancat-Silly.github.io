@@ -725,6 +725,8 @@
       <label class="devChk"><input type="checkbox" id="devAuto"> 자동 플레이 (모든 게임, 모든 노트 PERFECT)</label>
       <div class="devRow devRate"><span>배속</span><select id="devRate" aria-label="배속"><option value="0.5">×0.5</option><option value="0.75">×0.75</option><option value="1">×1 (보통)</option><option value="1.25">×1.25</option><option value="1.5">×1.5</option><option value="2">×2</option></select></div>
       <div class="devNote">자동·배속 플레이는 최고 기록이 안 남아요 (새로고침하면 꺼짐)</div>
+      <div class="devSec">배경음악 듣기 <small>모두 같은 멜로디 · 화면을 옮기면 원래 곡으로</small></div>
+      <div class="devRow"><select id="devBgm" aria-label="배경음악"></select><button class="btn primary" id="devBgmPlay">듣기 ▶</button><button class="btn" id="devBgmStop">멈춤</button></div>
       <div class="devSec">도구</div>
       <div class="devRow"><button class="btn" id="devTiming">채보 제작기</button><button class="btn" id="devCalib">보정</button></div>
       <div class="devRow"><button class="btn" id="devBest">최고 기록·메달 지우기</button><button class="btn" id="devHints">첫 안내 다시 보기</button></div>
@@ -823,7 +825,7 @@
 const $ = id => document.getElementById(id);
 
 // 사이트 버전 (tools/bump_version.py가 커밋마다 채움): 채보·가사를 받을 때 ?v= 로 붙여 옛날 캐시를 안 씀
-const ZALZA_VER = '2026.12.05-3-1';
+const ZALZA_VER = '2026.12.05-3-2';
 const withVer = u => ZALZA_VER ? u + (u.includes("?") ? "&" : "?") + "v=" + ZALZA_VER : u;
 // ================= 저장 =================
 const store = {
@@ -945,6 +947,7 @@ function go(name) {
   document.body.classList.toggle("sel", name === "select");
   if (name === "select") selInit();
   if (name === "calib") calTab === "video" ? drawVisMeter() : drawCalMeter();
+  try { ZM.pin = false; zBgm(); } catch (e) {}   // 처음 불릴 땐 ZM이 아직 없을 수 있음
 }
 document.querySelectorAll("[data-go]").forEach(b => b.addEventListener("click", () => go(b.dataset.go)));
 // 채보 제작기 (숨김): 메뉴의 댄서를 9번 누르면 들어감. 누를 때마다 효과음 9.wav → 17.wav(마지막)를 차례로 재생
@@ -2177,29 +2180,44 @@ function zrFinal(fast) {
   R.classList.remove("shake"); R.classList.add("p2", "g", "p3"); $("resLayer").classList.add("lit");
   ["zrWho", "zrM1", "zrM2"].forEach(id => $(id).classList.add("on"));
   R.style.setProperty("--gc", ZR_GRADE[ZR.gi].c3);
-  zrSet(1); zrDraw(1); ZM.start();   // 최종 결과 음악
+  zrSet(1); zrDraw(1); ZM.pin = false; ZM.start("result");   // 최종 결과 음악
   if (fast) requestAnimationFrame(() => requestAnimationFrame(() => R.classList.remove("fast")));
   else setTimeout(() => { if (!$("resLayer").hidden) zrDraw(1); }, 850);   // 상자 크기가 다 바뀐 뒤 다시 그림
 }
-// ---- 최종 결과 음악 (합성음, 8마디 반복) ----
+// ---- 배경음악 (합성음, 8마디 반복, 모두 같은 멜로디) ----
 // 멜로디(2마디): C6(D5에서 끌어올림) 점4분 – A♭5 8분 G5 4분 – A♭5 8분 G5 4분 – D♭5 8분 C5 4분 – D♭5(G4에서 끌어올림) C5 D♭5 C5 8분
-// 화음 Fm | C | D♭ | C (프리지안 도미넌트 느낌), 5~8마디는 같은 멜로디에 한 옥타브 위 종소리를 겹침
-const ZM_BPM = 112;
+// 곡마다 템포·화음·편곡만 다름: result 최종 결과 / menu 메인 화면 / select 게임 선택 / tutorial 튜토리얼(나중에 쓸 것, ZM.start("tutorial"))
 const ZM_MEL = [[0, 84, 1.5, 74], [1.5, 80, 0.5], [2, 79, 1], [3, 80, 0.5], [3.5, 79, 1], [4.5, 73, 0.5], [5, 72, 1],
   [6, 73, 0.5, 67], [6.5, 72, 0.5], [7, 73, 0.5], [7.5, 72, 0.5]];   // [박, 미디, 길이(박), 끌어올리는 시작음]
-const ZM_CH = [[41, [65, 68, 72]], [36, [64, 67, 72]], [37, [65, 68, 73]], [36, [64, 67, 70]]];   // 마디마다 [베이스, 화음]
+const ZM_C = { Fm: [41, [65, 68, 72]], C: [36, [64, 67, 72]], C7: [36, [64, 67, 70]], Db: [37, [65, 68, 73]], Ab: [44, [63, 68, 72]],
+  Fm7: [41, [63, 68, 72]], C79: [36, [64, 70, 73]], Dbm7: [37, [65, 72, 77]] };
+// phr = 2마디 묶음 4개의 멜로디 옥타브(null = 멜로디 쉼), bell = 그 묶음에 한 옥타브 위 종소리 겹침
+const ZM_STYLES = {
+  result:   { name: "최종 결과", bpm: 112, vol: 0.55, ch: ["Fm", "C", "Db", "C7"], phr: [0, 0, 0, 0], bell: [0, 0, 1, 1], lead: "chip", drum: "pop", bass: "oct", comp: "off" },
+  menu:     { name: "메인 화면", bpm: 126, vol: 0.5, ch: ["Ab", "C", "Fm", "C7"], phr: [0, 0, 0, 0], bell: [0, 1, 0, 1], lead: "chip", drum: "four", bass: "oct", comp: "arp", echo: true },
+  select:   { name: "게임 선택", bpm: 100, vol: 0.45, ch: ["Fm7", "C79", "Dbm7", "C79"], phr: [0, 0, -12, 0], bell: [0, 0, 0, 1], lead: "soft", drum: "bossa", bass: "bossa", comp: "bossa" },
+  tutorial: { name: "튜토리얼", bpm: 92, vol: 0.5, ch: ["Fm", "C", "Db", "C"], phr: [0, null, 0, -12], bell: [0, 0, 0, 0], lead: "box", drum: "tut", bass: "long", comp: "pad" },
+};
 const zmF = m => 440 * Math.pow(2, (m - 69) / 12);
 const ZM = {
-  bus: null, timer: 0, t0: 0, step: 0,
-  start() {
+  bus: null, fx: null, style: null, S: null, timer: 0, t0: 0, step: 0,
+  start(style) {
+    if (ZM.bus && ZM.style === style) return;
     ZM.stop(true);
+    const S = ZM.S = ZM_STYLES[style]; if (!S) return; ZM.style = style;
     const b = ZM.bus = ctx.createGain(), t = ctx.currentTime;
-    b.gain.setValueAtTime(0.0001, t); b.gain.exponentialRampToValueAtTime(0.55, t + 0.6); b.connect(musicGain);
+    b.gain.setValueAtTime(0.0001, t); b.gain.exponentialRampToValueAtTime(S.vol, t + 0.6); b.connect(musicGain);
+    ZM.fx = null;
+    if (S.echo) {   // 멜로디 메아리 (3/4박 뒤)
+      const d = ctx.createDelay(1), fb = ctx.createGain(), w = ctx.createGain();
+      d.delayTime.value = 45 / S.bpm; fb.gain.value = 0.3; w.gain.value = 0.22;
+      d.connect(fb).connect(d); d.connect(w).connect(b); ZM.fx = d;
+    }
     ZM.t0 = t + 0.08; ZM.step = 0;
     ZM.timer = setInterval(ZM.pump, 40); ZM.pump();
   },
   stop(now) {
-    clearInterval(ZM.timer); ZM.timer = 0;
+    clearInterval(ZM.timer); ZM.timer = 0; ZM.style = null;
     const b = ZM.bus; if (!b) return; ZM.bus = null;
     const t = ctx.currentTime, d = now ? 0.05 : 0.35;
     b.gain.cancelScheduledValues(t); b.gain.setValueAtTime(b.gain.value, t); b.gain.linearRampToValueAtTime(0, t + d);
@@ -2207,30 +2225,54 @@ const ZM = {
   },
   pump() {   // 0.3초 앞까지 8분음표 단위로 예약
     if (!ZM.bus) return;
-    const e8 = 30 / ZM_BPM;
+    const e8 = 30 / ZM.S.bpm;
     if (ZM.t0 + ZM.step * e8 < ctx.currentTime - 0.1) { ZM.t0 = ctx.currentTime + 0.05; ZM.step = 0; }   // 탭이 멈췄다 돌아오면 처음부터
     while (ZM.t0 + ZM.step * e8 < ctx.currentTime + 0.3) { ZM.play(ZM.step % 64, ZM.t0 + ZM.step * e8, e8); ZM.step++; }
   },
   play(s, t, e8) {   // s = 8마디 안의 8분음표 번호
-    const bar = s >> 3, i = s & 7, beat = e8 * 2, [bass, ch] = ZM_CH[bar & 3], second = bar >= 4;
-    // 드럼: 킥 1·3박(+ 4마디마다 3박 뒤 8분), 박수 2·4박, 하이햇 뒷박
-    if (i === 0 || i === 4 || (i === 5 && (bar & 3) === 3)) ZM.kick(t);
-    if (i === 2 || i === 6) ZM.clap(t);
-    ZM.hat(t, i & 1 ? 0.16 : (second ? 0.07 : 0));
-    // 베이스: 근음 – 옥타브 위 통통
-    ZM.tone(t, zmF(bass + (i & 1 ? 12 : 0)), "triangle", 0.42, e8 * 0.9, 900);
-    // 화음: 뒷박에 짧게 끊음
-    if (i & 1) ch.forEach(m => ZM.tone(t, zmF(m), "square", 0.045, e8 * 0.55, 1800));
+    const S = ZM.S, bar = s >> 3, i = s & 7, beat = e8 * 2, ph = bar >> 1, [bass, ch] = ZM_C[S.ch[bar & 3]], s16 = s & 15;
+    // 드럼
+    if (S.drum === "pop") {   // 킥 1·3박(+ 4마디마다 3박 뒤 8분), 박수 2·4박, 하이햇 뒷박
+      if (i === 0 || i === 4 || (i === 5 && (bar & 3) === 3)) ZM.kick(t, 0.75);
+      if (i === 2 || i === 6) ZM.clap(t, 0.5);
+      ZM.hat(t, i & 1 ? 0.16 : (bar >= 4 ? 0.07 : 0));
+    } else if (S.drum === "four") {   // 매 박 킥, 2·4박 박수, 8분 하이햇 + 마지막 마디 박수 몰아치기
+      if (!(i & 1)) ZM.kick(t, 0.7);
+      if (i === 2 || i === 6 || (bar === 7 && i >= 5)) ZM.clap(t, 0.45);
+      ZM.hat(t, i & 1 ? 0.18 : 0.06); if (i & 1) ZM.hat(t + e8 / 2, 0.05);
+    } else if (S.drum === "bossa") {   // 약한 킥, 3-2 클라베 림, 16분 셰이커
+      if (i === 0 || i === 3 || i === 4 || i === 7) ZM.kick(t, i & 1 ? 0.25 : 0.4);
+      if ([0, 3, 6, 10, 12].includes(s16)) ZM.rim(t);
+      ZM.shk(t, i & 1 ? 0.05 : 0.09); ZM.shk(t + e8 / 2, 0.035);
+    } else if (S.drum === "tut") {   // 첫 박 부드러운 킥, 2·4박 나무 딱
+      if (i === 0) ZM.kick(t, 0.45);
+      if (i === 2 || i === 6) ZM.wood(t, i === 6 ? 0.2 : 0.14);
+    }
+    // 베이스
+    if (S.bass === "oct") ZM.tone(t, zmF(bass + (i & 1 ? 12 : 0)), "triangle", 0.42, e8 * 0.9, 900);   // 근음 – 옥타브 위 통통
+    else if (S.bass === "bossa") {   // 근음(길게) · 5도 · 5도(길게) · 근음
+      const B = { 0: [0, 3], 3: [7, 1], 4: [7, 3], 7: [0, 1] }[i];
+      if (B) ZM.tone(t, zmF(bass + B[0]), "sine", 0.55, e8 * B[1] * 0.9, 0);
+    } else if (S.bass === "long" && (i === 0 || i === 4)) ZM.tone(t, zmF(bass + (i ? 7 : 0)), "sine", 0.5, e8 * 3.6, 0);
+    // 반주
+    if (S.comp === "off" && (i & 1)) ch.forEach(m => ZM.tone(t, zmF(m), "square", 0.045, e8 * 0.55, 1800));   // 뒷박에 짧게
+    else if (S.comp === "arp") {   // 화음을 16분으로 굴림 (한 옥타브 위)
+      const A = [0, 1, 2, 1];
+      [0, 1].forEach(h => ZM.tone(t + h * e8 / 2, zmF(ch[A[(i * 2 + h) & 3]] + 12), "sine", 0.06, e8 * 0.45, 0, true));
+      if (i === 0) ch.forEach(m => ZM.tone(t, zmF(m - 12), "sawtooth", 0.03, beat * 3.8, 1100));
+    } else if (S.comp === "bossa" && [0, 3, 6].includes(i)) ch.forEach(m => ZM.tone(t, zmF(m), "triangle", 0.07, e8 * (i === 6 ? 1.6 : 1.2), 2200));
+    else if (S.comp === "pad" && i === 0) ch.forEach(m => ZM.pad(t, zmF(m), beat * 4));
     // 멜로디 (2마디마다 반복)
-    const at = (s % 16) / 2;
-    for (const [b0, m, len, from] of ZM_MEL) if (b0 === at) {
-      ZM.lead(t, m, len * beat, from);
-      if (second) ZM.tone(t, zmF(m + 12), "sine", 0.09, Math.min(len * beat, 0.5), 0, true);
+    const oc = S.phr[ph], at = (s % 16) / 2;
+    if (oc != null) for (const [b0, m, len, from] of ZM_MEL) if (b0 === at) {
+      ZM.lead(t, m + oc, len * beat, from != null ? from + oc : null);
+      if (S.bell[ph]) ZM.tone(t, zmF(m + oc + 12), "sine", 0.09, Math.min(len * beat, 0.5), 0, true);
     }
   },
-  out(g, cut) {
-    if (!cut) return g.connect(ZM.bus);
-    const f = ctx.createBiquadFilter(); f.type = "lowpass"; f.frequency.value = cut; g.connect(f).connect(ZM.bus);
+  out(g, cut, fx) {
+    let n = g;
+    if (cut) { const f = ctx.createBiquadFilter(); f.type = "lowpass"; f.frequency.value = cut; n = g.connect(f); }
+    n.connect(ZM.bus); if (fx && ZM.fx) n.connect(ZM.fx);
   },
   tone(t, f, type, vol, dur, cut, bell) {
     const o = ctx.createOscillator(), g = ctx.createGain(); o.type = type; o.frequency.value = f;
@@ -2238,27 +2280,44 @@ const ZM = {
     g.gain.exponentialRampToValueAtTime(bell ? 0.001 : vol * 0.5, t + (bell ? dur : dur * 0.6)); g.gain.linearRampToValueAtTime(0, t + dur + 0.03);
     o.connect(g); ZM.out(g, cut); o.start(t); o.stop(t + dur + 0.05);
   },
-  lead(t, m, dur, from) {   // 네모파 + 세모파, 끌어올리는 음은 시작음에서 미끄러져 올라감, 긴 음엔 비브라토
-    const f = zmF(m), g = ctx.createGain(), os = [["square", 0.06], ["triangle", 0.16]].map(([ty, v]) => {
+  pad(t, f, dur) {   // 천천히 커지는 부드러운 화음 (살짝 어긋난 두 음)
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.05, t + dur * 0.35); g.gain.linearRampToValueAtTime(0, t + dur + 0.1);
+    [-4, 4].forEach(c => { const o = ctx.createOscillator(); o.type = "triangle"; o.frequency.value = f; o.detune.value = c; o.connect(g); o.start(t); o.stop(t + dur + 0.15); });
+    ZM.out(g, 1400);
+  },
+  lead(t, m, dur, from) {
+    const f = zmF(m), g = ctx.createGain(), L = ZM.S.lead;
+    // chip = 네모파 + 세모파 / soft = 사인 + 세모 (부드러운 피리) / box = 오르골 (사인 배음, 저절로 사라짐)
+    const parts = L === "chip" ? [["square", 0.06, 1], ["triangle", 0.16, 1]]
+      : L === "soft" ? [["sine", 0.22, 1], ["triangle", 0.06, 1]]
+      : [["sine", 0.22, 1], ["sine", 0.06, 2], ["sine", 0.025, 3]];
+    const os = parts.map(([ty, v, h]) => {
       const o = ctx.createOscillator(), og = ctx.createGain(); o.type = ty; og.gain.value = v;
-      if (from) { o.frequency.setValueAtTime(zmF(from), t); o.frequency.exponentialRampToValueAtTime(f, t + 0.11); }
-      else o.frequency.setValueAtTime(f, t);
+      if (from != null) { o.frequency.setValueAtTime(zmF(from) * h, t); o.frequency.exponentialRampToValueAtTime(f * h, t + 0.11); }
+      else o.frequency.setValueAtTime(f * h, t);
       o.connect(og).connect(g); return o;
     });
-    if (dur > 0.4) {
-      const l = ctx.createOscillator(), lg = ctx.createGain(); l.frequency.value = 5.5;
+    if (dur > 0.4 && L !== "box") {   // 긴 음엔 비브라토
+      const l = ctx.createOscillator(), lg = ctx.createGain(); l.frequency.value = L === "soft" ? 5 : 5.5;
       lg.gain.setValueAtTime(0, t); lg.gain.linearRampToValueAtTime(f * 0.012, t + dur * 0.8);
       l.connect(lg); os.forEach(o => lg.connect(o.frequency)); l.start(t); l.stop(t + dur + 0.1);
     }
-    const end = t + dur * 0.92;
-    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(1, t + 0.012);
-    g.gain.exponentialRampToValueAtTime(0.7, t + 0.12); g.gain.setValueAtTime(0.7, end - 0.03); g.gain.linearRampToValueAtTime(0, end + 0.04);
-    ZM.out(g, 3200); os.forEach(o => { o.start(t); o.stop(end + 0.08); });
+    let end;
+    if (L === "box") {
+      end = t + Math.max(dur, 0.9);
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(1, t + 0.005); g.gain.exponentialRampToValueAtTime(0.001, end);
+    } else {
+      end = t + dur * 0.92; const atk = L === "soft" ? 0.04 : 0.012;
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(1, t + atk);
+      g.gain.exponentialRampToValueAtTime(0.7, t + 0.12); g.gain.setValueAtTime(0.7, end - 0.03); g.gain.linearRampToValueAtTime(0, end + 0.04);
+    }
+    ZM.out(g, L === "chip" ? 3200 : 2600, true); os.forEach(o => { o.start(t); o.stop(end + 0.08); });
   },
-  kick(t) {
+  kick(t, v) {
     const o = ctx.createOscillator(), g = ctx.createGain();
     o.frequency.setValueAtTime(140, t); o.frequency.exponentialRampToValueAtTime(40, t + 0.12);
-    g.gain.setValueAtTime(0.75, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.28);
+    g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.28);
     o.connect(g).connect(ZM.bus); o.start(t); o.stop(t + 0.3);
   },
   nz(t, type, fq, q, vol, dur) {
@@ -2267,9 +2326,19 @@ const ZM = {
     g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
     s.connect(f).connect(g).connect(ZM.bus); s.start(t); s.stop(t + dur + 0.02);
   },
-  clap(t) { ZM.nz(t, "bandpass", 1500, 0.9, 0.5, 0.13); ZM.nz(t + 0.012, "bandpass", 1500, 0.9, 0.3, 0.1); },
+  clap(t, v) { ZM.nz(t, "bandpass", 1500, 0.9, v, 0.13); ZM.nz(t + 0.012, "bandpass", 1500, 0.9, v * 0.6, 0.1); },
   hat(t, v) { if (v) ZM.nz(t, "highpass", 7500, 0.7, v, 0.04); },
+  shk(t, v) { ZM.nz(t, "bandpass", 6000, 1.2, v, 0.05); },
+  rim(t) { ZM.tone(t, 1750, "square", 0.05, 0.03, 4000, true); ZM.nz(t, "bandpass", 2500, 3, 0.18, 0.03); },
+  wood(t, v) { ZM.tone(t, 1050, "sine", v, 0.09, 0, true); ZM.tone(t, 2300, "sine", v * 0.3, 0.04, 0, true); },
 };
+// 화면에 맞는 배경음악: 메인 = menu, 게임 선택 = select, 결과(다 나온 뒤) = result, 그 밖(게임·보정·채보 제작기 …)은 조용히
+// 개발자 메뉴에서 듣기로 튼 곡(ZM.pin)은 화면을 옮길 때까지 그대로
+function zBgm() {
+  const want = document.hidden ? null : RES.on ? (ZR.done ? "result" : null) : screen === "menu" ? "menu" : screen === "select" ? "select" : null;
+  if (ZM.pin && ZM.bus) return;
+  if (want) ZM.start(want); else ZM.stop();
+}
 var RES = {   // var: go()가 이 줄보다 먼저 불려도 되게
   o: null,
   get on() { return !$("resLayer").hidden; },
@@ -2295,7 +2364,7 @@ var RES = {   // var: go()가 이 줄보다 먼저 불려도 되게
   hide() {
     ZR.tok++; ZR.done = true; ZR.timers.forEach(clearTimeout); ZR.timers = [];
     ZR.snd.forEach(n => { try { n.stop(); } catch (e) {} }); ZR.snd = []; ZM.stop();
-    $("resLayer").hidden = true; RES.o = null;
+    $("resLayer").hidden = true; RES.o = null; setTimeout(zBgm, 0);
   },
   // 한 단계 앞으로: 훑는 중이면 훑기를 끝까지, 아니면 기다리던 다음 단계를 바로
   skip() { if (ZR.done) return; if (ZR.sweeping) { if (ZR.sweepFin) ZR.sweepFin(); } else if (ZR.pend) zrRun(ZR.tok); },
@@ -2329,6 +2398,9 @@ function devOpen() {
   ].join(String.fromCharCode(10));
 }
 $("devClose").addEventListener("click", () => { $("devMenu").hidden = true; });
+$("devBgm").innerHTML = Object.keys(ZM_STYLES).map(k => `<option value="${k}">${ZM_STYLES[k].name}</option>`).join("");
+$("devBgmPlay").addEventListener("click", () => { unlock(); ZM.stop(true); ZM.pin = true; ZM.start($("devBgm").value); });
+$("devBgmStop").addEventListener("click", () => { ZM.stop(); ZM.pin = true; });
 $("devAuto").addEventListener("change", e => { DEVF.auto = e.target.checked; toast(DEVF.auto ? "자동 플레이 켬" : "자동 플레이 끔"); });
 $("devRate").addEventListener("change", e => { DEVF.rate = +e.target.value || 1; toast(DEVF.rate === 1 ? "보통 속도" : "×" + DEVF.rate + " 배속"); });
 $("devCalib").addEventListener("click", () => { $("devMenu").hidden = true; go("calib"); });
@@ -2545,10 +2617,14 @@ function zBgStop() {
   const play = (screen === "zalza" && G.src) || (screen === "fanclub" && window.FC && FC.F.src) || (screen === "alien" && window.AL && AL.A.src);
   if (play) { go(screen === "zalza" ? SCREENS.zalza.parent : "select"); toast("화면을 벗어나서 게임을 멈췄어요"); }
   if (screen === "timing") tPause();
-  if (RES.on) ZM.stop();   // 결과 음악도 멈춤 (다시 하기·나가기 전까지)
+  ZM.pin = false; ZM.stop();   // 배경음악도 멈춤 (돌아와서 누르면 다시)
 }
 document.addEventListener("visibilitychange", () => { if (document.hidden) zBgStop(); });
 window.addEventListener("pagehide", zBgStop);
+// 배경음악: 처음 열 때, 돌아왔을 때(보이게 되거나 누르면) 다시
+document.addEventListener("visibilitychange", () => { if (!document.hidden) zBgm(); });
+["pointerdown", "keydown"].forEach(t => window.addEventListener(t, () => { if (!ZM.bus && !ZM.pin) zBgm(); }, { capture: true }));
+zBgm();
 window.addEventListener("message", e => { if (e.data && e.data.site && e.data.t === "blur") zBgStop(); });
 
 // ================= 프레임 루프 =================
@@ -2587,9 +2663,9 @@ $("calFirstClose").addEventListener("click", () => ($("calFirst").hidden = true)
 requestAnimationFrame(frame);
 </script>
 <!-- 팬클럽 (베타): 개구리 모델(팔꿈치 관절) + 게임 -->
-<script src="fanclub/frog.js?v=2026.12.05-3-1"></script>
-<script src="fanclub/fanclub.js?v=2026.12.05-3-1"></script>
+<script src="fanclub/frog.js?v=2026.12.05-3-2"></script>
+<script src="fanclub/fanclub.js?v=2026.12.05-3-2"></script>
 <!-- 듀드 통역 (베타) -->
-<script src="alien/alien.js?v=2026.12.05-3-1"></script>
+<script src="alien/alien.js?v=2026.12.05-3-2"></script>
 <!-- 채보 제작기: 범용 게임 채보 (이벤트 1~9 · 텍스트) -->
-<script src="gen.js?v=2026.12.05-3-1"></script>
+<script src="gen.js?v=2026.12.05-3-2"></script>
