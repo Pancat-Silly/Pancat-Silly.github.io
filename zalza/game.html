@@ -825,7 +825,7 @@
 const $ = id => document.getElementById(id);
 
 // 사이트 버전 (tools/bump_version.py가 커밋마다 채움): 채보·가사를 받을 때 ?v= 로 붙여 옛날 캐시를 안 씀
-const ZALZA_VER = '2026.12.05-4-1';
+const ZALZA_VER = '2026.12.05-4-2';
 const withVer = u => ZALZA_VER ? u + (u.includes("?") ? "&" : "?") + "v=" + ZALZA_VER : u;
 // ================= 저장 =================
 const store = {
@@ -1041,18 +1041,20 @@ function calStart() {
     if (i < C.countIn) stick(t, i === 0);
     else { kick(t); hat(t, 0.35); hat(t + C.iv / 2, 0.18); }
   }
+  ZM.calib(C.t0 + C.countIn * C.iv, C.iv);   // 킥에 맞춰 멜로디 (보정 드럼 100 BPM = C.iv 0.6초)
   C.timer = setTimeout(calFinish, (C.t0 + total * C.iv - ctx.currentTime) * 1000 + 350);
   $("calStart").textContent = "중지"; $("calApply").disabled = true;
   $("calResult").textContent = "준비…"; drawCalMeter();
 }
 function calStop(showMsg = true) {
   if (!C.running) return;
-  C.running = false; clearTimeout(C.timer); stopLive();
+  C.running = false; clearTimeout(C.timer); stopLive(); ZM.stop(true);
   $("calStart").textContent = "자동보정 시작"; $("calDrum").textContent = "♩"; $("calDrum").style.transform = "";
   if (showMsg) $("calResult").textContent = "중지했어요.";
 }
 function calFinish() {
-  C.running = false; $("calStart").textContent = "다시 측정"; $("calDrum").textContent = "♩";
+  C.running = false; $("calStart").textContent = "다시 측정";
+  setTimeout(() => { if (!C.running && ZM.style === "calib") ZM.stop(); }, 1500);   // 마무리 화음이 끝나면 $("calDrum").textContent = "♩";
   const e = C.errs.slice().sort((a, b) => a - b);
   if (e.length < 6) { $("calResult").textContent = `탭이 ${e.length}개뿐이에요. 다시 측정해 주세요.`; drawCalMeter(); return; }
   const cut = e.length >= 8 ? Math.floor(e.length * 0.2) : 0;           // 위아래 20% 버리고 평균
@@ -2201,6 +2203,7 @@ const ZM_STYLES = {
   menu:     { name: "메인 화면", bpm: 126, vol: 0.5, ch: ["Ab", "C", "Fm", "C7"], phr: [0, 0, 0, 0], bell: [0, 1, 0, 1], lead: "chip", drum: "four", bass: "oct", comp: "arp", echo: true },
   select:   { name: "게임 선택", bpm: 100, vol: 0.45, ch: ["Fm7", "C79", "Dbm7", "C79"], phr: [0, 0, -12, 0], bell: [0, 0, 0, 1], lead: "soft", drum: "bossa", bass: "bossa", comp: "bossa" },
   tutorial: { name: "튜토리얼", bpm: 120, vol: 0.5, ch: ["Fm", "C", "Db", "C7"], phr: [0, "r", 0, "r"], bell: [0, 1, 0, 1], lead: "pluck", drum: "bounce", bass: "bounce", comp: "stab", swing: 0.34 },
+  calib:    { name: "오디오 보정", bpm: 100, vol: 0.5, ch: ["Fm", "C", "Db", "C7"], phr: [0, 0], bell: [0, 1], lead: "chip", drum: "cal", bass: "oct", comp: "off", hide: true },   // 보정 드럼(킥·하이햇은 보정이 침) 위에 4마디만, ZM.calib
   orgel:    { name: "오르골 (잔잔한 곡)", bpm: 92, vol: 0.5, ch: ["Fm", "C", "Db", "C"], phr: [0, null, 0, -12], bell: [0, 0, 0, 0], lead: "box", drum: "tut", bass: "long", comp: "pad" },
 };
 const zmF = m => 440 * Math.pow(2, (m - 69) / 12);
@@ -2256,6 +2259,8 @@ const ZM = {
       if (i === 2 || i === 6 || (i === 7 && (bar & 3) === 3)) ZM.clap(t, i === 7 ? 0.3 : 0.5);
       ZM.hat(t, i & 1 ? 0.09 : 0.15);
       if (i === 7) ZM.wood(t, 0.16);
+    } else if (S.drum === "cal") {   // 킥·하이햇은 보정이 직접 침 → 2·4박 손뼉만 얹음
+      if (i === 2 || i === 6) ZM.clap(t, 0.35);
     } else if (S.drum === "tut") {   // 첫 박 부드러운 킥, 2·4박 나무 딱
       if (i === 0) ZM.kick(t, 0.45);
       if (i === 2 || i === 6) ZM.wood(t, i === 6 ? 0.2 : 0.14);
@@ -2353,6 +2358,16 @@ const ZM = {
   rim(t) { ZM.tone(t, 1750, "square", 0.05, 0.03, 4000, true); ZM.nz(t, "bandpass", 2500, 3, 0.18, 0.03); },
   wood(t, v) { ZM.tone(t, 1050, "sine", v, 0.09, 0, true); ZM.tone(t, 2300, "sine", v * 0.3, 0.04, 0, true); },
 };
+// 오디오 보정 드럼에 멜로디 얹기: t0 = 첫 킥, 킥 16번(4마디) 동안 멜로디 두 번 + 끝에 C 화음 마무리. calStop/calFinish가 ZM.stop
+ZM.calib = function (t0, iv) {
+  ZM.stop(true); ZM.pin = false;
+  const S = ZM.S = ZM_STYLES.calib, e8 = iv / 2, b = ZM.bus = ctx.createGain(); ZM.style = "calib"; ZM.fx = null;
+  b.gain.value = S.vol; b.connect(musicGain);
+  for (let s = 0; s < 32; s++) ZM.play(s, t0 + s * e8, e8);
+  const te = t0 + 32 * e8;   // 마무리: C 화음 + C5 + 낮은 C
+  ZM.lead(te, 72, e8 * 4); [64, 67, 72].forEach(m => ZM.tone(te, zmF(m), "square", 0.05, e8 * 3, 1800));
+  ZM.tone(te, zmF(36), "triangle", 0.45, e8 * 3, 900); ZM.clap(te, 0.4);
+};
 // 화면에 맞는 배경음악: 메인 = menu, 게임 선택 = select, 결과(다 나온 뒤) = result, 그 밖(게임·보정·채보 제작기 …)은 조용히
 // 개발자 메뉴에서 듣기로 튼 곡(ZM.pin)은 화면을 옮길 때까지 그대로
 function zBgm() {
@@ -2419,7 +2434,7 @@ function devOpen() {
   ].join(String.fromCharCode(10));
 }
 $("devClose").addEventListener("click", () => { $("devMenu").hidden = true; });
-$("devBgm").innerHTML = Object.keys(ZM_STYLES).map(k => `<option value="${k}">${ZM_STYLES[k].name}</option>`).join("");
+$("devBgm").innerHTML = Object.keys(ZM_STYLES).filter(k => !ZM_STYLES[k].hide).map(k => `<option value="${k}">${ZM_STYLES[k].name}</option>`).join("");
 $("devBgmPlay").addEventListener("click", () => { unlock(); ZM.stop(true); ZM.pin = true; ZM.start($("devBgm").value); });
 $("devBgmStop").addEventListener("click", () => { ZM.stop(); ZM.pin = true; });
 $("devAuto").addEventListener("change", e => { DEVF.auto = e.target.checked; toast(DEVF.auto ? "자동 플레이 켬" : "자동 플레이 끔"); });
@@ -2684,9 +2699,9 @@ $("calFirstClose").addEventListener("click", () => ($("calFirst").hidden = true)
 requestAnimationFrame(frame);
 </script>
 <!-- 팬클럽 (베타): 개구리 모델(팔꿈치 관절) + 게임 -->
-<script src="fanclub/frog.js?v=2026.12.05-4-1"></script>
-<script src="fanclub/fanclub.js?v=2026.12.05-4-1"></script>
+<script src="fanclub/frog.js?v=2026.12.05-4-2"></script>
+<script src="fanclub/fanclub.js?v=2026.12.05-4-2"></script>
 <!-- 듀드 통역 (베타) -->
-<script src="alien/alien.js?v=2026.12.05-4-1"></script>
+<script src="alien/alien.js?v=2026.12.05-4-2"></script>
 <!-- 채보 제작기: 범용 게임 채보 (이벤트 1~9 · 텍스트) -->
-<script src="gen.js?v=2026.12.05-4-1"></script>
+<script src="gen.js?v=2026.12.05-4-2"></script>
