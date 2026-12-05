@@ -218,7 +218,7 @@
 
   // ---------------- 판정 ----------------
   function judge(n, jd, dms) {
-    n.j = jd.key; A.cnt[jd.key]++;
+    n.j = jd.key; n.d = dms; A.cnt[jd.key]++;
     if (jd === MISS) { A.combo = 0; n.g.miss = true; }
     else { A.pts += jd.pts; A.combo++; A.maxCombo = Math.max(A.maxCombo, A.combo); }
     A.pops.push({ t0: performance.now(), txt: jd.name, col: jd.color, ms: jd === MISS ? null : dms });
@@ -246,12 +246,10 @@
   }
   window.addEventListener('keyup', e => { if (screen === 'alien') key(e, false); });
   function result() {
-    const c = A.cnt, a = acc();
-    $('alResAcc').textContent = a.toFixed(2) + '%';
-    $('alResRank').textContent = a >= 90 ? '완벽한 통역이에요! 🛸' : a >= 70 ? '그럭저럭 뜻은 통했어요 👽' : '외계인들이 어리둥절해요…';
-    $('alResRows').innerHTML = [...JUDGE, MISS].map(j => `<div><b style="color:${j.color}">${j.name}</b><span>${c[j.key]}</span></div>`).join('') + `<div><b>최대 콤보</b><span>${A.maxCombo}</span></div>`;
-    $('alRes').hidden = false;
-    if (typeof selBest === 'function') selBest('alien', a);
+    // 공용 결과 화면 (game.html RES)
+    RES.show({ title: '듀드 통역', who: '외계인', notes: A.notes.map(n => ({ t: n.t, j: n.j, d: n.d })),
+      onAgain: () => start(), onClose: () => go('select') });
+    if (typeof selBest === 'function') selBest('alien', acc());
   }
 
   // ---------------- 그리기 ----------------

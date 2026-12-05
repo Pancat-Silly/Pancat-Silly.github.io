@@ -243,7 +243,7 @@
   $('fcGo').addEventListener('click', e => { e.stopPropagation(); store.set('zalza.fcHow', true); $('fcHow').hidden = true; start(); });
   function reset() {
     stop();
-    F.cnt = { p: 0, g: 0, o: 0, m: 0 }; F.combo = F.maxCombo = F.pts = 0; F.held = false; F.keys.clear();
+    F.cnt = { p: 0, g: 0, o: 0, m: 0 }; F.strays = []; F.combo = F.maxCombo = F.pts = 0; F.held = false; F.keys.clear();
     F.me = { clapAt: -9, jumpAt: -9, crouch: 0, flash: -9, flashCol: '' }; F.lookB = F.lookE = null; F.pend = false; CROWD.forEach(c => { c.lw = 0; c.lt = null; }); F.pops = []; F.stars = []; F.sched = 0;
     F.lyIdx = F.bgIdx = -2; $('fcLyCur').textContent = ''; $('fcLyBg').textContent = ''; $('fcRes').hidden = true; hud();
   }
@@ -302,7 +302,7 @@
   const myClap = () => { if (settings.noteSnd !== false) clapSnd(ctx.currentTime, 0.75); };
   const myCheer = () => { if (settings.noteSnd !== false) cheerSnd(ctx.currentTime, 0.18); };
   function judge(n, jd, dms) {
-    n.j = jd.key; F.cnt[jd.key]++;
+    n.j = jd.key; n.d = dms; F.cnt[jd.key]++;
     if (jd === MISS) { F.combo = 0; F.me.flash = pos(); F.me.flashCol = 'miss'; boo(ctx.currentTime); }
     else { F.pts += jd.pts; F.combo++; F.maxCombo = Math.max(F.maxCombo, F.combo); if (jd === JUDGE[0]) F.me.flash = pos(), F.me.flashCol = 'ok'; }
     F.pops.push({ t0: performance.now(), txt: jd.name, col: jd.color, ms: jd === MISS ? null : dms });
@@ -316,7 +316,7 @@
   }
   // 채보에 없는 박수·점프: 노트 없이 MISS 하나 + 주변 개구리들이 4박 동안 나를 쳐다봄
   function stray(p) {
-    F.cnt.m++; F.combo = 0; F.me.flash = pos(); F.me.flashCol = 'miss'; boo(ctx.currentTime);
+    F.cnt.m++; F.strays.push(p); F.combo = 0; F.me.flash = pos(); F.me.flashCol = 'miss'; boo(ctx.currentTime);
     F.pops.push({ t0: performance.now(), txt: MISS.name, col: MISS.color, ms: null });
     lookAtMe(p); hud();
   }
@@ -368,13 +368,11 @@
   window.addEventListener('keyup', e => { if (screen === 'fanclub') key(e, false); });
 
   function result() {
-    const c = F.cnt, a = acc();
-    $('fcResSong').textContent = '팬클럽 · ' + SONG.title;
-    $('fcResAcc').textContent = a.toFixed(2) + '%';
-    $('fcResRank').textContent = a >= 90 ? '최고의 팬이에요! 💖' : a >= 70 ? '괜찮은 응원이었어요 👏' : '조금 더 힘내서 응원해 줘요…';
-    $('fcResRows').innerHTML = [...JUDGE, MISS].map(j => `<div><b style="color:${j.color}">${j.name}</b><span>${c[j.key]}</span></div>`).join('') + `<div><b>최대 콤보</b><span>${F.maxCombo}</span></div>`;
-    $('fcRes').hidden = false;
-    if (typeof selBest === 'function') selBest('fanclub', a);
+    // 공용 결과 화면 (game.html RES). 채보에 없던 박수·점프(stray)도 MISS로 기록에 넣음
+    RES.show({ title: '팬클럽', who: '아이돌', kinds: { C: '박수', J: '점프' },
+      notes: F.notes.map(n => ({ t: n.t, k: n.k, j: n.j, d: n.d })).concat((F.strays || []).map(t => ({ t, j: 'm', stray: 1 }))),
+      onAgain: () => start(), onClose: () => go('select') });
+    if (typeof selBest === 'function') selBest('fanclub', acc());
   }
 
   // ---------------- 가사 표시 ----------------

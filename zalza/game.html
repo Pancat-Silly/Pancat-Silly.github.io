@@ -220,18 +220,24 @@
   #zMeter + .lbl { display: flex; justify-content: space-between; font-size: 10px; color: var(--muted); }
 
   /* 결과 (리듬세상식). 960×540 무대 좌표. p1 어두운 화면 말 → p2 판정 기록 → g 등급 도장 쾅 → p3 밝은 카드 화면. --gc = 등급 색 */
-  #zRes { position: absolute; inset: 0; z-index: 9; color: #fff; overflow: hidden; cursor: default; font-variant-numeric: tabular-nums;
-    background: radial-gradient(ellipse at 50% 40%, #1d2238 0%, #0b0d18 55%, #030308 100%); transition: color .7s; }
-  #zRes::before { content: ""; position: absolute; inset: 0; opacity: 0; transition: opacity .8s;
+  #resLayer { position: absolute; inset: 0; z-index: 15; background: radial-gradient(ellipse at 50% 40%, #1d2238 0%, #0b0d18 55%, #030308 100%); }
+  #resLayer::before { content: ""; position: absolute; inset: 0; opacity: 0; transition: opacity .8s;
     background: repeating-linear-gradient(45deg, rgba(120,80,20,.045) 0 16px, transparent 16px 32px), linear-gradient(#fff8ea, #ffe9cc); }
+  #resLayer.lit::before { opacity: 1; }
+  #resLayer[hidden], #devMenu[hidden] { display: none; }
+  #devMenu { position: absolute; inset: 0; z-index: 21; background: rgba(20, 18, 26, .45); display: grid; place-items: center; padding: 16px; }
+  #devMenu .card { width: min(440px, 100%); display: flex; flex-direction: column; gap: 12px; }
+  #devMenu .devRow { display: flex; gap: 8px; flex-wrap: wrap; } #devMenu .devRow .btn { flex: 1; }
+  #scr-menu .logo [data-dev] { cursor: pointer; display: inline-block; transition: transform .08s; }
+  #scr-menu .logo [data-dev].pop { transform: translateY(4px) scale(.94); }
+  #zRes { position: absolute; left: 50%; top: 50%; width: 960px; height: 540px; margin: -270px 0 0 -480px; z-index: 9; color: #fff; cursor: default;
+    font-variant-numeric: tabular-nums; transition: color .7s; }
   #zRes > * { position: absolute; white-space: nowrap; box-sizing: border-box;
     transition: left .8s cubic-bezier(.5,0,.2,1), top .8s cubic-bezier(.5,0,.2,1), font-size .8s cubic-bezier(.5,0,.2,1), transform .8s cubic-bezier(.5,0,.2,1),
       width .8s cubic-bezier(.5,0,.2,1), height .8s cubic-bezier(.5,0,.2,1), opacity .45s, color .7s, background .7s, border-color .7s, box-shadow .7s, filter .4s, translate .5s cubic-bezier(.2,1.4,.4,1); }
-  /* 말 태그: 둥근 사각형 */
-  #zrWho { left: 28px; top: 28px; padding: 10px 30px; border: 2.5px solid #fff; border-radius: 16px; background: rgba(255,255,255,.07);
-    font-size: 22px; font-weight: 800; letter-spacing: .04em; opacity: 0; translate: 0 -10px; }
-  #zrWho::after { content: ""; position: absolute; left: 26px; bottom: -11px; width: 16px; height: 16px; background: inherit;
-    border: 2.5px solid #fff; border-width: 0 2.5px 2.5px 0; border-radius: 0 0 4px 0; transform: rotate(45deg); background: #141829; transition: background .7s, border-color .7s; }
+  /* 말 태그: 꼬리 없는 길고 흰 둥근 사각형 */
+  #zrWho { left: 28px; top: 28px; width: 320px; height: 52px; display: grid; place-items: center; border-radius: 14px; background: #fff; color: #1b1f2e;
+    font-size: 22px; font-weight: 900; letter-spacing: .04em; opacity: 0; translate: 0 -10px; box-shadow: 0 0 24px rgba(160,180,255,.25); }
   .zrMsg { left: 480px; transform: translateX(-50%); font-size: 52px; font-weight: 800; opacity: 0; translate: 0 18px; text-shadow: 0 0 24px rgba(140,170,255,.35); }
   #zrM1 { top: 188px; } #zrM2 { top: 276px; }
   #zRes .on { opacity: 1; translate: 0 0; }
@@ -270,15 +276,13 @@
   #zrBtns button:active { transform: translateY(3px); box-shadow: 0 1px 0 #c94a22; }
   /* p3: 밝은 카드 화면 */
   #zRes.p3 { color: #2b2f3a; }
-  #zRes.p3::before { opacity: 1; }
   #zrPanel { left: 24px; top: 20px; width: 380px; height: 290px; border-radius: 20px; overflow: hidden;
     background: linear-gradient(135deg, #ff9a4d, #ff6a3d) 0 0 / 100% 74px no-repeat, #fff; box-shadow: 0 6px 0 rgba(120,80,20,.12), 0 14px 30px rgba(120,80,20,.12); }
   #zrName { position: absolute; left: 20px; top: 14px; font-size: 34px; font-weight: 900; color: #fff; text-shadow: 0 2px 0 rgba(0,0,0,.15); }
   #zrSpeech { left: 424px; top: 20px; width: 512px; height: 200px; border-radius: 20px; background: #fff;
     box-shadow: 0 6px 0 rgba(120,80,20,.12), 0 14px 30px rgba(120,80,20,.12); }
   #zRes.p3 #zrPanel, #zRes.p3 #zrSpeech { opacity: 1; }
-  #zRes.p3 #zrWho { left: 446px; top: 6px; font-size: 17px; padding: 6px 18px; border-radius: 12px; border-color: #2b2f3a; background: #2b2f3a; color: #fff; }
-  #zRes.p3 #zrWho::after { background: #2b2f3a; border-color: #2b2f3a; }
+  #zRes.p3 #zrWho { left: 446px; top: 0px; width: 260px; height: 40px; font-size: 18px; border-radius: 12px; box-shadow: 0 3px 10px rgba(120,80,20,.18), 0 0 0 2px #f0e4d0; }
   #zRes.p3 .zrMsg { left: 456px; transform: none; font-size: 25px; text-shadow: none; }
   #zRes.p3 #zrM1 { top: 70px; } #zRes.p3 #zrM2 { top: 112px; }
   #zRes.p3 #zrPct { left: 384px; top: 26px; font-size: 30px; opacity: 1; color: #fff; text-shadow: 0 2px 0 rgba(0,0,0,.15); }
@@ -292,7 +296,7 @@
     background: #fff; box-shadow: 0 4px 12px rgba(0,0,0,.12); text-shadow: none; animation: none; }
   #zRes.p3 #zrBox, #zRes.p3 .zrC, #zRes.p3 .zrMsg, #zRes.p3 #zrPct { filter: none; }
   #zRes.p3 #zrBtns { opacity: 1; transition-delay: .6s; }
-  #zRes.fast, #zRes.fast *, #zRes.fast::before { transition: none !important; animation: none !important; }
+  #zRes.fast, #zRes.fast * { transition: none !important; animation: none !important; }
   #zLoad { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); color: var(--muted); }
 
   .pad { position: absolute; z-index: 7; bottom: 22px; width: 112px; height: 112px;
@@ -461,7 +465,7 @@
   <section class="screen" id="scr-menu">
     <div class="stageBox"><div class="stage">
     <div class="menuCol">
-      <div class="logo"><b>빡</b><i>따</i>빡</div>
+      <div class="logo"><b data-dev="0">빡</b><i data-dev="1">따</i><span data-dev="2">빡</span></div>
       <button class="menuBtn" data-go="select">게임 시작 <span>▶</span></button>
       <button class="menuBtn" data-go="calib">보정 <span id="menuOff">0ms</span></button>
     </div>
@@ -516,20 +520,6 @@
       <div class="lbl"><span>빠름</span><span>느림</span></div>
     </div>
     <div id="zLoad" hidden>불러오는 중…</div>
-    <!-- 결과 (리듬세상식): 검은 화면 말 → 판정 기록 훑기 → 등급 쾅 → 밝은 화면 정리 -->
-    <div id="zRes" hidden>
-      <div id="zrPanel"><b id="zrName"></b></div>
-      <div id="zrSpeech"></div>
-      <div id="zrWho"><span></span></div>
-      <div class="zrMsg" id="zrM1"></div>
-      <div class="zrMsg" id="zrM2"></div>
-      <div id="zrPct">100.0%</div>
-      <div id="zrBox"><canvas id="zrCv"></canvas></div>
-      <div class="zrC" id="zrC0"></div><div class="zrC" id="zrC1"></div><div class="zrC" id="zrC2"></div><div class="zrC" id="zrC3"></div>
-      <div id="zrRays"></div>
-      <div id="zrGrade"></div>
-      <div id="zrBtns"><button class="btn primary" id="zAgain">다시 하기</button> <button class="btn" id="zClose">나가기</button></div>
-    </div>
     <button class="pad L" data-key="L">따</button>
     <button class="pad R" data-key="R">빡</button>
     </div></div>
@@ -701,6 +691,33 @@
       <select id="tRate" title="재생 속도" aria-label="재생 속도"><option value="1">1.0×</option><option value="0.75">0.75×</option><option value="0.5">0.5×</option></select>
     </div>
   </section>
+  <div id="resLayer" hidden><div class="stageBox"><div class="stage">
+    <!-- 결과 (리듬세상식, 모든 게임 공용 RES): 어두운 화면 말 → 판정 기록 훑기 → 등급 도장 쾅 → 밝은 카드 화면 -->
+      <div id="zRes">
+        <div id="zrPanel"><b id="zrName"></b></div>
+        <div id="zrSpeech"></div>
+        <div id="zrWho"><span></span></div>
+        <div class="zrMsg" id="zrM1"></div>
+        <div class="zrMsg" id="zrM2"></div>
+        <div id="zrPct">100.0%</div>
+        <div id="zrBox"><canvas id="zrCv"></canvas></div>
+        <div class="zrC" id="zrC0"></div><div class="zrC" id="zrC1"></div><div class="zrC" id="zrC2"></div><div class="zrC" id="zrC3"></div>
+        <div id="zrRays"></div>
+        <div id="zrGrade"></div>
+        <div id="zrBtns"><button class="btn primary" id="resAgain">다시 하기</button> <button class="btn" id="resClose">나가기</button></div>
+      </div>
+  </div></div></div>
+  <!-- 개발자 메뉴: 메인 메뉴 로고를 빡(빨강)→따(파랑)→빡(검정) 순서로 누르면 열림 -->
+  <div id="devMenu" hidden>
+    <div class="card" role="dialog" aria-label="개발자 메뉴">
+      <h2>🛠 개발자 메뉴</h2>
+      <div class="setRow"><label for="devResGame">결과 화면 보기</label>
+        <select id="devResGame"><option value="zalza">잘자콘</option><option value="zalza_remix">잘자콘 Remix</option><option value="fanclub">팬클럽</option><option value="alien">듀드 통역</option></select></div>
+      <div class="devRow"><button class="btn primary" data-devres="0">참 잘했어요!</button><button class="btn" data-devres="1">평범했어요</button><button class="btn" data-devres="2">다시 한번</button></div>
+      <div class="devRow"><button class="btn" id="devTiming">채보 제작기 열기</button></div>
+      <button class="btn" id="devClose">닫기</button>
+    </div>
+  </div>
   <!-- 설정 -->
   <div id="settings" hidden>
     <div class="card" role="dialog" aria-label="설정">
@@ -792,7 +809,7 @@
 const $ = id => document.getElementById(id);
 
 // 사이트 버전 (tools/bump_version.py가 커밋마다 채움): 채보·가사를 받을 때 ?v= 로 붙여 옛날 캐시를 안 씀
-const ZALZA_VER = '2026.12.05-2-2';
+const ZALZA_VER = '2026.12.05-2-3';
 const withVer = u => ZALZA_VER ? u + (u.includes("?") ? "&" : "?") + "v=" + ZALZA_VER : u;
 // ================= 저장 =================
 const store = {
@@ -900,6 +917,7 @@ function go(name) {
   if (screen === "calib") { calStop(false); vStop(false); }
   if (screen === "timing") tPause();
   if (screen === "zalza" && name !== "zalza") zStopMusic();
+  if (RES.on) RES.hide();
   if (window.FC) FC.onGo(name, screen);
   if (window.AL) AL.onGo(name, screen);
   screen = name;
@@ -1784,7 +1802,7 @@ function zReset() {
   zVidStop();
   G.shown = -1; $("zBubble").classList.remove("show"); $("zSq").innerHTML = ""; $("zCount").textContent = ""; $("zCount").classList.remove("on");
   $("zTicks").innerHTML = ""; $("zAvg").style.left = "50%";
-  $("zRes").hidden = true; zJudgeText(""); zHud(); zLyShow(-1, true);
+  RES.hide(); zJudgeText(""); zHud(); zLyShow(-1, true);
 }
 // test = 채보 제작기의 "이 채보로 플레이" ({bpm, notes, events}): 기록 안 남기고, 나가면 제작기로
 async function zEnter(id, test) {
@@ -1913,8 +1931,6 @@ function selMove(dx, dy) {   // 한 줄 5칸(아래부터): 위아래 = ∓1, �
 }
 $("selGo").addEventListener("click", () => selCur && selDlgOpen(selCur));
 $("zExit").addEventListener("click", () => go(SCREENS.zalza.parent));
-$("zAgain").addEventListener("click", () => zStart());
-$("zClose").addEventListener("click", () => go(SCREENS.zalza.parent));
 
 // ---- 판정 표시 ----
 let zJudgeT;
@@ -1983,9 +1999,10 @@ function zPress(k, e) {
 }
 bindPads($("scr-zalza"), (k, e) => zPress(k, e));
 
-// ---- 결과 (리듬세상식) ----
-// p1 검은 화면에 "ㅇㅇ의 말" → 메시지 1 → 메시지 2 (차례로) / p2 글자가 위로 작아지고 판정 기록 상자를 왼쪽→오른쪽으로 훑음
-// (올라가는 효과음, 아래 판정 수·퍼센트가 훑은 만큼) / g 등급 글자 대각선으로 쾅 / p3 밝은 배경으로 최종 배치. 누르거나 Enter면 바로 최종
+// ---- 결과 (리듬세상식, 모든 게임 공용) ----
+// RES.show({ title, who, notes:[{t, k, j, d}], kinds:{키: 이름}, onAgain, onClose }) — j = 판정 키(p/g/o/m), d = 오차 ms
+// p1 어두운 화면에 "ㅇㅇ의 말" → 메시지 1 → 메시지 2 (차례로) / p2 글자가 위로 작아지고 판정 기록 상자를 왼쪽→오른쪽으로 훑음
+// (올라가는 효과음, 아래 판정 수·퍼센트가 훑은 만큼) / g 등급 도장 쾅 / p3 밝은 카드 화면. 누르거나 Enter면 바로 최종, Esc = 나가기
 const ZR_PTS = { p: 100, g: 70, o: 40, m: 0 };
 const ZR_GRADE = [   // 리듬세상처럼 80% 이상(메달) / 60% 이상 / 그 밑
   { min: MEDAL_AT, t: "참 잘했어요!", c: "#ff5a5a", c3: "#dc2626" },
@@ -1993,25 +2010,30 @@ const ZR_GRADE = [   // 리듬세상처럼 80% 이상(메달) / 60% 이상 / 그
   { min: -Infinity, t: "다시 한번 해 봐요", c: "#7dd3fc", c3: "#2563eb" },
 ];
 const ZR_COL = { p: ["#67e8f9", "#0891b2"], g: ["#86efac", "#16a34a"], o: ["#fdba74", "#ea580c"], m: ["#f87171", "#dc2626"] };
-let ZR = { done: true, timers: [], snd: [] };
-// 메시지 두 줄: 빡/따, 앞/뒤 절반, 빠름/느림 버릇, 놓친 것 없음 중에서 잘한 것·아쉬운 것을 골라 등급에 맞게
-function zrComment(ns, gi) {
-  const acc = a => a.reduce((s, n) => s + ZR_PTS[n.j || "m"], 0) / a.length;
-  const good = [], bad = [], half = Math.ceil(ns.length / 2);
-  const chk = (a, g, b) => { if (a.length < 4) return; const v = acc(a); if (v >= 90) good.push({ s: v, t: g }); else if (v < 72) bad.push({ s: v, t: b }); };
-  chk(ns.filter(n => n.k === "R"), "빡은 정말 잘 맞췄어요.", "빡 박자가 조금 아쉬웠어요.");
-  chk(ns.filter(n => n.k === "L"), "따는 정말 잘 맞췄어요.", "따 박자가 조금 아쉬웠어요.");
-  chk(ns.slice(0, half), "시작부터 아주 좋았어요.", "앞부분이 조금 불안했어요.");
-  chk(ns.slice(half), "끝까지 집중력이 대단했어요.", "뒷부분에서 흔들렸어요.");
-  const e = G.errs.length >= 8 ? G.errs.reduce((a, b) => a + b, 0) / G.errs.length : 0;
+let ZR = { done: true, timers: [], snd: [], ns: [], tok: 0 };
+const zrAcc = ns => ns.length ? ns.reduce((s, n) => s + ZR_PTS[n.j || "m"], 0) / ns.length : 100;
+// 받침 있으면 "은", 없으면 "는"
+const zrJosa = w => { const c = w.charCodeAt(w.length - 1); return c >= 0xac00 && c <= 0xd7a3 && (c - 0xac00) % 28 ? "은" : "는"; };
+// 메시지 두 줄: 종류별(빡/따, 박수/점프 …), 앞/뒤 절반, 빠름/느림 버릇, 놓친 것 없음 중에서 잘한 것·아쉬운 것을 골라 등급에 맞게
+function zrComment(ns, gi, kinds) {
+  const good = [], bad = [], real = ns.filter(n => !n.stray), half = Math.ceil(real.length / 2);
+  const chk = (a, g, b) => { if (a.length < 4) return; const v = zrAcc(a); if (v >= 90) good.push({ s: v, t: g }); else if (v < 72) bad.push({ s: v, t: b }); };
+  const ks = Object.keys(kinds || {});
+  if (ks.length > 1) ks.forEach(k => { const w = kinds[k]; chk(real.filter(n => n.k === k), `${w}${zrJosa(w)} 정말 잘 맞췄어요.`, `${w} 박자가 조금 아쉬웠어요.`); });
+  chk(real.slice(0, half), "시작부터 아주 좋았어요.", "앞부분이 조금 불안했어요.");
+  chk(real.slice(half), "끝까지 집중력이 대단했어요.", "뒷부분에서 흔들렸어요.");
+  const ds = ns.filter(n => n.d != null && n.j && n.j !== "m").map(n => n.d);
+  const e = ds.length >= 8 ? ds.reduce((a, b) => a + b, 0) / ds.length : 0;
   if (e < -22) bad.push({ s: 70, t: "조금 서둘러 누르는 버릇이 있어요." });
   if (e > 22) bad.push({ s: 70, t: "조금 늦게 누르는 버릇이 있어요." });
+  const strays = ns.filter(n => n.stray).length;
+  if (strays >= 3) bad.push({ s: 60, t: "필요 없는 곳에서 누른 게 많았어요." });
   if (ns.length && !ns.some(n => !n.j || n.j === "m")) good.push({ s: 101, t: "하나도 놓치지 않았어요!" });
   good.sort((a, b) => b.s - a.s); bad.sort((a, b) => a.s - b.s);
   const G2 = good.map(x => x.t), B2 = bad.map(x => x.t);
   const m = gi === 0 ? [...G2, "리듬감이 아주 좋아요!", "이대로만 하면 돼요!"]
     : gi === 1 ? [G2[0] || "나쁘지 않았어요.", B2[0] || "조금만 더 정확하게 눌러 봐요."]
-    : [...B2, "박자를 잘 듣고 다시 해 봐요.", "말풍선 신호를 잘 봐요."];
+    : [...B2, "박자를 잘 듣고 다시 해 봐요.", "신호를 잘 보고 눌러 봐요."];
   return [...new Set(m)].slice(0, 2);
 }
 function zrTone(t, f, type, vol, dur, f2) {
@@ -2044,9 +2066,9 @@ function zrBoom(gi) {
 function zrXf(n) { const ns = ZR.ns, t0 = ns[0].t, t1 = ns[ns.length - 1].t; return t1 > t0 ? (n.t - t0) / (t1 - t0) : 0.5; }
 // 훑은 만큼(u: 0~1) 판정 수·퍼센트
 function zrSet(u) {
-  const c = { p: 0, g: 0, o: 0, m: 0 }; let pts = 0, n = 0;
-  for (const x of ZR.ns) { if (zrXf(x) > u) continue; const k = x.j || "m"; c[k]++; pts += ZR_PTS[k]; n++; }
-  $("zrPct").textContent = (n ? pts / n : 100).toFixed(1) + "%";
+  const c = { p: 0, g: 0, o: 0, m: 0 }, seen = [];
+  for (const x of ZR.ns) { if (zrXf(x) > u) continue; c[x.j || "m"]++; seen.push(x); }
+  $("zrPct").textContent = zrAcc(seen).toFixed(1) + "%";
   const L = $("zRes").classList.contains("p3") ? 1 : 0;
   [...JUDGE, MISS].forEach((j, i) => { $("zrC" + i).innerHTML = `<i style="color:${ZR_COL[j.key][L]}">${j.name}</i><b>${c[j.key]}</b>`; });
 }
@@ -2068,31 +2090,32 @@ function zrDraw(u = 1) {
     const f = zrXf(n); if (f > u) continue;
     const k = n.j || "m", x = X(f);
     if (k === "m") {
-      c.globalAlpha = 0.5; c.fillStyle = ZR_COL.m[L]; c.fillRect(x - H * 0.007, mid - amp, H * 0.014, amp * 2); c.globalAlpha = 1;
+      c.globalAlpha = n.stray ? 0.3 : 0.5; c.fillStyle = ZR_COL.m[L]; c.fillRect(x - H * 0.007, mid - amp, H * 0.014, amp * 2); c.globalAlpha = 1;
     } else {
       c.fillStyle = ZR_COL[k][L]; c.shadowColor = light ? "transparent" : ZR_COL[k][0]; c.shadowBlur = light ? 0 : H * 0.06;
       c.beginPath(); c.arc(x, mid + Math.max(-1, Math.min(1, (n.d || 0) / WIN)) * amp, H * 0.034, 0, 7); c.fill(); c.shadowBlur = 0;
     }
   }
-  if (u < 1) {   // 훑는 머리: 빛나는 세로 막대
+  if (u < 1) {   // 훑는 머리: 빛 꼬리 + 빛나는 세로 막대
     const g = c.createLinearGradient(X(u) - 40 * dpr, 0, X(u), 0); g.addColorStop(0, "rgba(255,255,255,0)"); g.addColorStop(1, "rgba(255,255,255,.25)");
     c.fillStyle = g; c.fillRect(X(u) - 40 * dpr, 0, 40 * dpr, H);
+    c.fillStyle = "#fff"; c.shadowColor = "#fff"; c.shadowBlur = 12 * dpr; c.fillRect(X(u) - 1.5 * dpr, 0, 3 * dpr, H); c.shadowBlur = 0;
   }
-  if (u < 1) { c.fillStyle = "#fff"; c.shadowColor = "#fff"; c.shadowBlur = 12 * dpr; c.fillRect(X(u) - 1.5 * dpr, 0, 3 * dpr, H); c.shadowBlur = 0; }
 }
+const zrLive = tok => ZR.tok === tok && !ZR.done;
 function zrSweep(tok) {
   const dur = Math.max(1.8, Math.min(3.2, 1.2 + ZR.ns.length * 0.01)), t0 = performance.now();
   zrSweepSnd(dur);
   const step = () => {
-    if (G.token !== tok || ZR.done) return;
+    if (!zrLive(tok)) return;
     const u = Math.min(1, (performance.now() - t0) / 1000 / dur);
     zrSet(u); zrDraw(u);
     if (u < 1) return requestAnimationFrame(step);
     ZR.timers.push(setTimeout(() => {
-      if (G.token !== tok || ZR.done) return;
+      if (!zrLive(tok)) return;
       const R = $("zRes"); R.classList.add("g", "shake"); zrBoom(ZR.gi); zrBurst(R);
       ZR.timers.push(setTimeout(() => R.classList.remove("shake"), 320));
-      ZR.timers.push(setTimeout(() => { if (G.token === tok && !ZR.done) zrFinal(false); }, 1800));
+      ZR.timers.push(setTimeout(() => { if (zrLive(tok)) zrFinal(false); }, 1800));
     }, 450));
   };
   requestAnimationFrame(step);
@@ -2112,36 +2135,95 @@ function zrFinal(fast) {
   const R = $("zRes"); ZR.done = true; ZR.timers.forEach(clearTimeout); ZR.timers = [];
   ZR.snd.forEach(n => { try { n.stop(); } catch (e) {} }); ZR.snd = [];
   if (fast) R.classList.add("fast");
-  R.classList.remove("shake"); R.classList.add("p2", "g", "p3");
+  R.classList.remove("shake"); R.classList.add("p2", "g", "p3"); $("resLayer").classList.add("lit");
   ["zrWho", "zrM1", "zrM2"].forEach(id => $(id).classList.add("on"));
   R.style.setProperty("--gc", ZR_GRADE[ZR.gi].c3);
   zrSet(1); zrDraw(1);
   if (fast) requestAnimationFrame(() => requestAnimationFrame(() => R.classList.remove("fast")));
-  else setTimeout(() => { if (!R.hidden) zrDraw(1); }, 850);   // 상자 크기가 다 바뀐 뒤 다시 그림
+  else setTimeout(() => { if (!$("resLayer").hidden) zrDraw(1); }, 850);   // 상자 크기가 다 바뀐 뒤 다시 그림
 }
+var RES = {   // var: go()가 이 줄보다 먼저 불려도 되게
+  o: null,
+  get on() { return !$("resLayer").hidden; },
+  show(o) {
+    RES.o = o;
+    const ns = (o.notes || []).filter(n => isFinite(n.t)).slice().sort((a, b) => a.t - b.t), acc = zrAcc(ns);
+    const R = $("zRes"), gi = ZR_GRADE.findIndex(g => acc >= g.min);
+    ZR.timers.forEach(clearTimeout); ZR.snd.forEach(n => { try { n.stop(); } catch (e) {} });
+    R.querySelectorAll(".zrP").forEach(p => p.remove());
+    const tok = ZR.tok + 1;
+    ZR = { tok, ns, gi, done: false, timers: [], snd: [] };
+    const [m1, m2] = zrComment(ns, gi, o.kinds);
+    R.className = ""; $("resLayer").className = ""; $("resLayer").hidden = false; fitStages();
+    $("zrName").textContent = o.title || "";
+    $("zrWho").querySelector("span").textContent = (o.who || "댄서") + "의 말";
+    $("zrM1").textContent = m1; $("zrM2").textContent = m2 || "";
+    $("zrGrade").textContent = ZR_GRADE[gi].t; R.style.setProperty("--gc", ZR_GRADE[gi].c);
+    ["zrWho", "zrM1", "zrM2"].forEach(id => $(id).classList.remove("on"));
+    zrSet(0); zrDraw(0);
+    const at = (ms, f) => ZR.timers.push(setTimeout(() => { if (zrLive(tok)) f(); }, ms));
+    at(500, () => { $("zrWho").classList.add("on"); zrBlip(520); });
+    at(1600, () => { $("zrM1").classList.add("on"); zrBlip(660); });
+    at(2800, () => { $("zrM2").classList.add("on"); zrBlip(660); });
+    at(4200, () => R.classList.add("p2"));
+    at(5300, () => zrSweep(tok));
+    return acc;
+  },
+  hide() {
+    ZR.tok++; ZR.done = true; ZR.timers.forEach(clearTimeout); ZR.timers = [];
+    ZR.snd.forEach(n => { try { n.stop(); } catch (e) {} }); ZR.snd = [];
+    $("resLayer").hidden = true; RES.o = null;
+  },
+  skip() { if (!ZR.done) zrFinal(true); },
+  again() { const o = RES.o; RES.hide(); if (o && o.onAgain) o.onAgain(); },
+  close() { const o = RES.o; RES.hide(); if (o && o.onClose) o.onClose(); },
+  key(e) {   // Enter·Space = 연출 건너뛰기, 다 나왔으면 다시 하기 / Esc = 나가기
+    if (e.key === "Escape") { e.preventDefault(); RES.close(); }
+    else if ((e.key === "Enter" || e.key === " ") && !e.repeat) { e.preventDefault(); ZR.done ? RES.again() : RES.skip(); }
+  },
+};
+$("zRes").addEventListener("pointerdown", e => { if (!e.target.closest("button")) RES.skip(); });
+$("resAgain").addEventListener("click", () => RES.again());
+$("resClose").addEventListener("click", () => RES.close());
+// ---- 개발자 메뉴: 메인 메뉴 로고를 빡(빨강) → 따(파랑) → 빡(검정) 순서로 누르면 열림 ----
+let devSeq = 0;
+document.querySelectorAll("#scr-menu .logo [data-dev]").forEach(el => el.addEventListener("click", () => {
+  const i = +el.dataset.dev;
+  tick(ctx.currentTime, i === 1 ? "L" : "R");
+  el.classList.remove("pop"); void el.offsetWidth; el.classList.add("pop"); setTimeout(() => el.classList.remove("pop"), 90);
+  devSeq = i === devSeq ? devSeq + 1 : i === 0 ? 1 : 0;   // 틀리면 처음부터 (빡을 누르면 1번째로 침)
+  if (devSeq === 3) { devSeq = 0; $("devMenu").hidden = false; }
+}));
+$("devClose").addEventListener("click", () => { $("devMenu").hidden = true; });
+$("devMenu").addEventListener("click", e => { if (e.target === $("devMenu")) $("devMenu").hidden = true; });
+$("devTiming").addEventListener("click", () => { $("devMenu").hidden = true; go("timing"); });
+// 결과 화면 보기: 고른 게임·등급으로 가짜 판정 기록을 만들어 띄움 (기록은 안 남김)
+const DEV_RES = {
+  zalza: () => ({ title: "잘자콘", who: "댄서", kinds: { R: "빡", L: "따" }, k: ["R", "L"] }),
+  zalza_remix: () => ({ title: "잘자콘 Remix", who: "댄서", kinds: { R: "빡", L: "따" }, k: ["R", "L"] }),
+  fanclub: () => ({ title: "팬클럽", who: "아이돌", kinds: { C: "박수", J: "점프" }, k: ["C", "C", "C", "J"] }),
+  alien: () => ({ title: "듀드 통역", who: "외계인", k: [undefined] }),
+};
+function devResShow(game, lvl) {
+  const d = DEV_RES[game](), P = [[0.82, 0.12, 0.04], [0.4, 0.25, 0.15], [0.2, 0.15, 0.15]][lvl];
+  const bias = (Math.random() - 0.5) * 50, notes = [];
+  for (let i = 0; i < 120; i++) {
+    const r = Math.random(), j = r < P[0] ? "p" : r < P[0] + P[1] ? "g" : r < P[0] + P[1] + P[2] ? "o" : "m";
+    const lo = { p: 0, g: JUDGE[0].win, o: JUDGE[1].win }[j], hi = { p: JUDGE[0].win, g: JUDGE[1].win, o: JUDGE[2].win }[j];
+    const sgn = Math.random() * 100 - 50 < bias ? 1 : -1;
+    notes.push({ t: i * 0.45 + (i % 8 === 7 ? 0.2 : 0), k: d.k[i % d.k.length], j, d: j === "m" ? undefined : sgn * (lo + Math.random() * (hi - lo)) });
+  }
+  if (game === "fanclub" && lvl) for (let i = 0; i < 3 * lvl; i++) notes.push({ t: Math.random() * 54, j: "m", stray: 1 });
+  const o = { title: d.title, who: d.who, kinds: d.kinds, notes, onAgain: () => devResShow(game, lvl) };
+  $("devMenu").hidden = true; unlock(); RES.show(o);
+}
+document.querySelectorAll("[data-devres]").forEach(b => b.addEventListener("click", () => devResShow($("devResGame").value, +b.dataset.devres)));
 function zShowResult() {
-  const acc = zAcc();
+  const acc = RES.show({ title: G.song ? G.song.title : "", who: (G.song && G.song.who) || "댄서", kinds: { R: "빡", L: "따" },
+    notes: (G.notes || []).map(n => ({ t: n.t, k: n.k, j: n.j, d: n.d })),
+    onAgain: () => zStart(), onClose: () => go(SCREENS.zalza.parent) });
   if (G.song && !G.test) selBest(G.song.id, acc);
-  const R = $("zRes"), tok = G.token, gi = ZR_GRADE.findIndex(g => acc >= g.min);
-  ZR.timers.forEach(clearTimeout);
-  R.querySelectorAll(".zrP").forEach(p => p.remove());
-  ZR = { tok, ns: (G.notes || []).slice(), gi, done: false, timers: [], snd: [] };
-  const [m1, m2] = zrComment(ZR.ns, gi);
-  R.className = ""; R.hidden = false;
-  $("zrName").textContent = G.song ? G.song.title : "";
-  $("zrWho").querySelector("span").textContent = ((G.song && G.song.who) || "댄서") + "의 말";
-  $("zrM1").textContent = m1; $("zrM2").textContent = m2 || "";
-  $("zrGrade").textContent = ZR_GRADE[gi].t; R.style.setProperty("--gc", ZR_GRADE[gi].c);
-  ["zrWho", "zrM1", "zrM2"].forEach(id => $(id).classList.remove("on"));
-  zrSet(0); zrDraw(0);
-  const at = (ms, f) => ZR.timers.push(setTimeout(() => { if (G.token === tok && !ZR.done) f(); }, ms));
-  at(500, () => { $("zrWho").classList.add("on"); zrBlip(520); });
-  at(1600, () => { $("zrM1").classList.add("on"); zrBlip(660); });
-  at(2800, () => { $("zrM2").classList.add("on"); zrBlip(660); });
-  at(4200, () => R.classList.add("p2"));
-  at(5300, () => zrSweep(tok));
 }
-$("zRes").addEventListener("pointerdown", e => { if (!e.target.closest("button") && !ZR.done) zrFinal(true); });
 
 // ---- 말풍선 ----
 // 1~3줄 배치: 가장 긴 줄이 최대한 짧아지도록 (같으면 쉬는 칸이 긴 곳에서) 줄을 나누고,
@@ -2274,6 +2356,8 @@ function zTick() {
 window.addEventListener("keydown", e => {
   if (e.target.tagName === "INPUT" || e.target.tagName === "TEXTAREA" || e.target.tagName === "SELECT") return;
   if (!$("settings").hidden) { if (e.key === "Escape") $("settings").hidden = true; return; }
+  if (!$("devMenu").hidden) { if (e.key === "Escape") $("devMenu").hidden = true; return; }
+  if (RES.on) return RES.key(e);   // 결과 화면이 떠 있으면 게임 키는 막음
   if (screen === "select" && !$("selDlg").hidden) {   // 설명 창: Enter·Space = 시작하기!, Esc·Backspace = 돌아가기
     if (e.key === "Escape" || e.key === "Backspace") { e.preventDefault(); selDlgClose(); }
     else if ((e.key === "Enter" || e.key === " ") && !e.repeat) { e.preventDefault(); selDlgPlay(); }
@@ -2285,9 +2369,6 @@ window.addEventListener("keydown", e => {
   const zk = e.code === "KeyD" ? "L" : e.code === "KeyK" ? "R" : k;
   if (screen === "fanclub") { if (window.FC) FC.key(e, true); }
   else if (screen === "alien") { if (window.AL) AL.key(e, true); }
-  else if (screen === "zalza" && !$("zRes").hidden) {   // 결과: Enter·Space = 연출 건너뛰기, 다 나왔으면 다시 하기
-    if (e.key === "Enter" || e.key === " ") { e.preventDefault(); ZR.done ? zStart() : zrFinal(true); }
-  }
   else if (screen === "zalza") { if (zk) { e.preventDefault(); zPress(zk, e); } }
   else if (screen === "select") {
     const d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
@@ -2354,9 +2435,9 @@ $("calFirstClose").addEventListener("click", () => ($("calFirst").hidden = true)
 requestAnimationFrame(frame);
 </script>
 <!-- 팬클럽 (베타): 개구리 모델(팔꿈치 관절) + 게임 -->
-<script src="fanclub/frog.js?v=2026.12.05-2-2"></script>
-<script src="fanclub/fanclub.js?v=2026.12.05-2-2"></script>
+<script src="fanclub/frog.js?v=2026.12.05-2-3"></script>
+<script src="fanclub/fanclub.js?v=2026.12.05-2-3"></script>
 <!-- 듀드 통역 (베타) -->
-<script src="alien/alien.js?v=2026.12.05-2-2"></script>
+<script src="alien/alien.js?v=2026.12.05-2-3"></script>
 <!-- 채보 제작기: 범용 게임 채보 (이벤트 1~9 · 텍스트) -->
-<script src="gen.js?v=2026.12.05-2-2"></script>
+<script src="gen.js?v=2026.12.05-2-3"></script>
