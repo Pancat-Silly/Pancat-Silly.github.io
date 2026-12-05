@@ -714,7 +714,7 @@
 const $ = id => document.getElementById(id);
 
 // 사이트 버전 (tools/bump_version.py가 커밋마다 채움): 채보·가사를 받을 때 ?v= 로 붙여 옛날 캐시를 안 씀
-const ZALZA_VER = '2026.12.05-1-2';
+const ZALZA_VER = '2026.12.05-1-3';
 const withVer = u => ZALZA_VER ? u + (u.includes("?") ? "&" : "?") + "v=" + ZALZA_VER : u;
 // ================= 저장 =================
 const store = {
@@ -1794,7 +1794,10 @@ function selRefresh() {
 }
 // 칸 배치: 아래에서 위로 5칸씩 (DOM 순서 0번 = 맨 아래), 넘치면 오른쪽 줄
 function selLayout() {
-  [...$("selGrid").children].forEach((el, i) => { el.style.gridColumn = Math.floor(i / 5) + 1; el.style.gridRow = 5 - i % 5; });
+  // 빈 네모는 지금 줄(5칸)의 남는 자리만 채움: 다음 줄로 넘어간 빈 네모는 숨김
+  const gr = $("selGrid"), nCard = gr.querySelectorAll(".gameCard").length, keep = Math.ceil(nCard / 5) * 5 - nCard;
+  gr.querySelectorAll(".slotEmpty").forEach((el, i) => (el.style.display = i < keep ? "" : "none"));
+  [...gr.children].filter(el => el.style.display !== "none").forEach((el, i) => { el.style.gridColumn = Math.floor(i / 5) + 1; el.style.gridRow = 5 - i % 5; });
 }
 // 설명 창: 아이콘을 누르면(캡처 단계에서 가로챔) 바로 시작하지 않고 설명 창 → 시작하기!면 원래 클릭(zEnter / 팬클럽 enter)
 let selGoing = false;
@@ -2120,9 +2123,9 @@ $("calFirstClose").addEventListener("click", () => ($("calFirst").hidden = true)
 requestAnimationFrame(frame);
 </script>
 <!-- 팬클럽 (베타): 개구리 모델(팔꿈치 관절) + 게임 -->
-<script src="fanclub/frog.js?v=2026.12.05-1-2"></script>
-<script src="fanclub/fanclub.js?v=2026.12.05-1-2"></script>
+<script src="fanclub/frog.js?v=2026.12.05-1-3"></script>
+<script src="fanclub/fanclub.js?v=2026.12.05-1-3"></script>
 <!-- 외계 통역 (베타) -->
-<script src="alien/alien.js?v=2026.12.05-1-2"></script>
+<script src="alien/alien.js?v=2026.12.05-1-3"></script>
 <!-- 채보 제작기: 범용 게임 채보 (이벤트 1~9 · 텍스트) -->
-<script src="gen.js?v=2026.12.05-1-2"></script>
+<script src="gen.js?v=2026.12.05-1-3"></script>

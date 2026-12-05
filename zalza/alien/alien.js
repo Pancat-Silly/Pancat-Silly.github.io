@@ -21,7 +21,8 @@
   // ---------------- 화면 ----------------
   const css = `
   #scr-alien { padding: 0; }
-  #scr-alien .stage { overflow: hidden; background: #1c2a2c; touch-action: none; }
+  #scr-alien .stage { overflow: hidden; background: #000; touch-action: none; }
+  #alBox { position: absolute; overflow: hidden; background: #1c2a2c; }   /* 게임 화면은 16:9 고정, 남는 곳은 검은 레터박스 (resize가 크기·위치를 정함) */
   #alCv { position: absolute; left: 0; top: 0; width: 100%; height: 100%; display: block; }
   #alExit { position: absolute; z-index: 5; left: 24px; top: 16px; display: flex; flex-direction: column; align-items: center; gap: 2px; background: none; border: none; padding: 0; color: #fff; text-shadow: 0 1px 3px #0006; }
   #alExit i { width: 56px; height: 56px; border: 4px solid #fff; border-radius: 30%; display: grid; place-items: center; font-style: normal; font-weight: 900; font-size: 30px; background: #8b4cc9; box-shadow: 0 3px 0 #0003; }
@@ -42,7 +43,7 @@
   `;
   const st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
   const sec = document.createElement('section'); sec.className = 'screen'; sec.id = 'scr-alien'; sec.hidden = true;
-  sec.innerHTML = `<div class="stageBox"><div class="stage" id="alStage">
+  sec.innerHTML = `<div class="stageBox"><div class="stage" id="alStage"><div id="alBox">
     <canvas id="alCv"></canvas>
     <button id="alExit" aria-label="나가기 (ESC)"><i>✕</i><small>ESC</small></button>
     <div id="alTitle">외계 통역<small id="alAcc">100.00%</small></div>
@@ -60,7 +61,7 @@
       <div id="alResRows"></div>
       <button class="btn primary" id="alAgain">다시 하기</button> <button class="btn" id="alClose">나가기</button>
     </div>
-  </div></div>`;
+  </div></div></div>`;
   $('app').appendChild(sec);
   SCREENS.alien = { title: '외계 통역', parent: 'select' };
   const card = document.createElement('button'); card.className = 'gameCard'; card.dataset.game = 'alien'; card.dataset.sub = '베타';
@@ -154,7 +155,7 @@
       }
       if (e.k === '1' || e.k === '3' || e.k === '4') pev.push(e);
       if (e.k === '4') e.tg = tgs[tgs.length - 1] || null;
-      if (e.k === '5') cuts.push(e);
+      if (e.k === '5') { cuts.push(e); e.last = !nx; }   // 채보 마지막 5 = 외계인들이 쳐다보는 화면으로 끝까지
     });
     Object.assign(A, { ev: main, notes, fgs, tgs, pev, cuts });
   }
@@ -249,23 +250,27 @@
   const R = { W: 960, H: 540, s: 1, dpr: 1, q: 1, done: 0 };
   function resize() {
     const stEl = $('alStage'); if (!stEl || stEl.offsetParent === null) return;
-    const s = parseFloat(stEl.style.getPropertyValue('--s')) || 1, W = stEl.clientWidth || 960, H = stEl.clientHeight || 540;
+    const s = parseFloat(stEl.style.getPropertyValue('--s')) || 1, SW = stEl.clientWidth || 960, SH = stEl.clientHeight || 540;
+    const W = Math.min(SW, SH * 16 / 9), H = W * 9 / 16, box = $('alBox');
+    Object.assign(box.style, { left: (SW - W) / 2 + 'px', top: (SH - H) / 2 + 'px', width: W + 'px', height: H + 'px' });
     const dpr = Math.max(0.5, Math.min(isTouch ? 1.5 : 2, window.devicePixelRatio || 1, 1920 / (W * s)));
     if (R.W === W && R.H === H && R.s === s && R.dpr === dpr && R.done) return;
     Object.assign(R, { W, H, s, dpr, done: 1 });
     const c = $('alCv'); c.width = Math.round(W * s * dpr); c.height = Math.round(H * s * dpr);
   }
   const lastOf = (arr, t) => { let r = null; for (const e of arr) { if (e.t > t) break; r = e; } return r; };
-  // 사람 프레임: 0~3 앞(평소), 4~7 손 내밂(3), 8 고개 돌려 말함(1), 9~12 끄덕(4)
+  // 사람 프레임 (atlas: 0~3 front, 4~7 turned, 8 belly, 9~12 stand). reference 영상대로:
+  //   평소 = stand 첫 프레임 그대로(부동자세) · 말함(1) = 돌아서며 belly 잠깐 → turned(말할 때마다 0→3) · 3 = turned 끝 프레임 → belly → 다시 부동자세
+  //   끄덕(4) = front 4프레임(8fps). 통역을 하나라도 놓친 줄이면 끄덕이지 않음
   function personFrame(t) {
     const e = lastOf(A.pev, t);
     if (e) {
       const d = t - e.t;
-      if (e.k === '1' && t < e.fg.end) return [8, Math.exp(-d * 14)];
-      if (e.k === '3' && d < BEAT * 1.1) return [4 + Math.min(3, Math.floor(d * 12)), 0];
-      if (e.k === '4' && d < BEAT * 0.7) return e.tg && e.tg.miss ? [8, 0] : [9 + Math.min(3, Math.floor(d / (BEAT * 0.7) * 4)), 0];
+      if (e.k === '1' && t < e.fg.end) return t - e.fg.t0 < 0.07 ? [8, 0] : [4 + Math.min(3, Math.floor(d * 12)), 0];
+      if (e.k === '3') { if (d < 0.12) return [7, 0]; if (d < 0.2) return [8, 0]; }
+      if (e.k === '4' && d < BEAT * 0.9 && !(e.tg && e.tg.miss)) return [Math.min(3, Math.floor(d * 8)), 0];
     }
-    return [t < 0 ? 0 : Math.floor(t / BEAT * 2) % 4, 0];
+    return [9, 0];
   }
   function roundRect(g, x, y, w, h, r) { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
   function wrap(g, txt, maxW) {
@@ -290,21 +295,19 @@
     }
   }
   function draw(g, t) {
-    const W = R.W, H = R.H, k = R.s * R.dpr, fk = Math.max(W / 960, Math.min(H / 576, W / 880)), ox = (W - 960 * fk) / 2, oy = (H - 576 * fk) / 2;
+    const W = R.W, H = R.H, k = R.s * R.dpr, fk = W / 960, ox = (W - 960 * fk) / 2, oy = (H - 576 * fk) / 2;
     g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = '#1c2a2c'; g.fillRect(0, 0, g.canvas.width, g.canvas.height);
     g.setTransform(k * fk, 0, 0, k * fk, k * ox, k * oy);
     // 5: 외계인들이 쳐다보는 화면 (1박)
     const cut = lastOf(A.cuts, t);
-    if (cut && t - cut.t < BEAT) { if (IMG.aliens.complete) g.drawImage(IMG.aliens, 0, 0, 960, 576); drawPops(g); return; }
+    if (cut && (t - cut.t < BEAT || cut.last)) { if (IMG.aliens.complete) g.drawImage(IMG.aliens, 0, 0, 960, 576); drawPops(g); return; }
     // 모니터 안: 배경 + 외계인 + 사람
     g.save(); roundRect(g, 38, 42, 892, 424, 70); g.clip();
     g.drawImage(jungle(), 0, 0);
     const beat = t / BEAT, now = performance.now();
     if (IMG.creature.complete) {
       const fd = (now - A.faceAt) / 1000, face = fd < 0.09 ? 1 : fd < 0.18 ? 2 : 0;
-      const by = t >= 0 ? Math.abs(Math.sin(beat * Math.PI)) * -4 : 0, sq = fd < 0.12 ? 1.04 : 1;
-      const w = 330, h = 195;
-      g.drawImage(IMG.creature, face * CW, 0, CW, CH, 95 - (sq - 1) * w / 2, 242 + by - (sq - 1) * h, w * sq, h * sq);
+      g.drawImage(IMG.creature, face * CW, 0, CW, CH, 95, 242, 330, 195);
     }
     if (IMG.person.complete) {
       const [f, pop] = personFrame(t), w = 340, h = 358, sc = 1 + pop * 0.035;
@@ -313,7 +316,6 @@
     g.restore();
     if (IMG.frame.complete) g.drawImage(IMG.frame, 0, 0, 960, 576);
     crowd(g, -ox / fk, (W - ox) / fk, t >= 0 ? beat : 0);
-    g.fillStyle = '#000'; g.fillRect(-ox / fk, 560, W / fk, Math.max(0, (H - oy) / fk - 560));   // 세로로 긴 화면: 관객 아래를 채움
     // 사람 말풍선 (개구리 글자)
     const fg = A.fgs.find(x => t >= x.t0 - 0.02 && t < x.end);
     if (fg) {
@@ -333,19 +335,21 @@
     const tg = A.tgs.find(x => t >= x.t0 - 0.02 && t < x.end);
     if (tg) {
       const txt = tg.notes.filter(n => n.j && n.j !== 'm').map(n => n.txt).join('');
-      const long = tg.notes.reduce((s, n) => s + n.txt.length, 0) > 16;
-      const bw = long ? 820 : 420, bx = 480 - bw / 2;
-      let fs = long ? 26 : 38, lines = [txt];
+      // 말풍선 크기는 그대로. 한 줄에 다 안 들어가면 줄을 바꾸고, 마지막 줄을 말풍선 가운데에 두고 앞 줄들은 위로 넘쳐 나감 (reference 영상처럼)
+      const bw = 420, bh = 76, bx = 480 - bw / 2, byy = 424, fs = 38, lh = fs * 1.2;
       g.font = `${fs}px ${GUNG}`;
-      if (long) { for (; fs > 9; fs -= 1) { g.font = `${fs}px ${GUNG}`; lines = wrap(g, txt, bw - 40); if (lines.length * fs * 1.25 <= 210) break; } }
-      const bh = long ? Math.max(76, lines.length * fs * 1.25 + 28) : 76, byy = long ? 500 - bh : 424;
+      const lines = wrap(g, txt, bw - 44);
       g.fillStyle = 'rgba(240,240,240,.95)'; g.strokeStyle = '#9a9a9a'; g.lineWidth = 4;
       roundRect(g, bx, byy, bw, bh, 22); g.fill(); g.stroke();
       // 꼬리: 통역하는 외계인 쪽(왼쪽 위)
       g.beginPath(); g.moveTo(bx + 70, byy + 2); g.lineTo(bx + 52, byy - 30); g.lineTo(bx + 104, byy + 2); g.fill(); g.stroke();
       g.fillRect(bx + 66, byy + 2, 42, 6);
-      g.fillStyle = '#111'; g.textAlign = 'center'; g.textBaseline = 'middle';
-      lines.forEach((l, i) => g.fillText(l, 480, byy + bh / 2 + (i - (lines.length - 1) / 2) * fs * 1.25));
+      g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
+      lines.forEach((l, i) => {
+        const y = byy + bh / 2 - (lines.length - 1 - i) * lh;
+        if (y < byy + 8) { g.strokeStyle = 'rgba(255,255,255,.85)'; g.lineWidth = 5; g.strokeText(l, 480, y); }   // 말풍선 밖으로 넘친 줄은 흰 테두리
+        g.fillStyle = '#111'; g.fillText(l, 480, y);
+      });
     }
     drawPops(g);
   }
