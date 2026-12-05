@@ -78,11 +78,11 @@
     const im = new Image(); im.onload = im.onerror = () => ok(); im.src = withVer(DIR + 'img/' + n + '.webp'); IMG[n] = im;
   }))).then(() => cardArt());
   // 관중 실루엣: 사용자가 준 GIF(1920×501, 30ms × 299프레임)를 흰 바탕 검은 실루엣 영상으로 줄인 것(768×202). multiply로 그려 흰색은 투명.
-  // 약 12프레임마다 한 번 들썩여서, 그게 1박(104BPM)이 되게 0.625배속 (BEAT / (12 × 30ms))
+  // 재생 속도는 영상 시간 기준(화면 주사율과 상관없음). 0.8배속 (사용자 요청: 원래 1.6배로 돌던 것의 절반)
   const CROWD = document.createElement('video');
   Object.assign(CROWD, { muted: true, loop: true, playsInline: true, preload: 'auto' }); CROWD.setAttribute('playsinline', ''); CROWD.setAttribute('muted', '');
   CROWD.src = withVer(DIR + 'img/crowd.mp4');
-  const crowdRate = () => Math.min(2, Math.max(0.25, BEAT / (12 * 0.03)));
+  const crowdRate = () => 0.8;
   const crowdPlay = on => { try { if (on) { CROWD.playbackRate = crowdRate(); const q = CROWD.play(); if (q && q.catch) q.catch(() => { }); } else CROWD.pause(); } catch (e) { } };
   const PW = 290, PH = 305, CW = 434, CH = 256;   // 사람 프레임(front0~3, turned0~3, belly, stand0~3) · 외계인(기본/소리침/물결)
   const SFX = {};
@@ -313,12 +313,13 @@
     g.setTransform(k * fk, 0, 0, k * fk, k * ox, k * oy);
     // 5: 외계인들이 쳐다보는 화면 (1박)
     const cut = lastOf(A.cuts, t);
-    if (cut && cut.last && t >= cut.t) {   // 마지막: 확대된 외계인들이 4박 동안 뒤로 물러나듯 축소 → 검은 화면
+    if (cut && cut.last && t >= cut.t) {   // 마지막: 확대된 외계인들이 4박 동안 뒤로 물러나듯 축소되며 서서히 검게 → 검은 화면
       const u = (t - cut.t) / (BEAT * 4);
       if (u >= 1) { g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = '#000'; g.fillRect(0, 0, g.canvas.width, g.canvas.height); return; }
       const z = 1 + 0.45 * Math.pow(1 - u, 3);   // 1.45배 → 1배 (처음엔 빠르게, 끝엔 천천히)
       if (IMG.aliens.complete) g.drawImage(IMG.aliens, 480 - 480 * z, 288 - 288 * z, 960 * z, 576 * z);
-      drawPops(g); return;
+      g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = `rgba(0,0,0,${u})`; g.fillRect(0, 0, g.canvas.width, g.canvas.height);   // 검은색이 0 → 100%로 서서히
+      return;
     }
     if (cut && t - cut.t < BEAT) { if (IMG.aliens.complete) g.drawImage(IMG.aliens, 0, 0, 960, 576); drawPops(g); return; }
     // 모니터 안: 배경 + 외계인 + 사람
