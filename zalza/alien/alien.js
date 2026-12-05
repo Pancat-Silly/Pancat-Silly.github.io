@@ -334,7 +334,10 @@
       g.drawImage(IMG.creature, face * CW, 0, CW, CH, 260 - sw / 2, 242 + 22 * q + (195 - sh) * 0.3, sw, sh);
     }
     if (IMG.person.complete) {
-      g.drawImage(IMG.person, personFrame(t) * PW, 0, PW, PH, 520, 92, 340, 358);
+      // 사람이 말할 때(이벤트 1)마다 외계인과 같은 squish, 세기는 절반 (말하는 사진이 한 장뿐이라 허전해서)
+      const e = lastOf(A.pev, t), d = e && e.k === '1' ? t - e.t : 9;
+      const q = d >= 0 && d < SQ_T ? Math.pow(1 - d / SQ_T, 1.5) * 0.5 : 0, pw = 340 * (1 + 0.05 * q), ph = 358 * (1 - 0.07 * q);
+      g.drawImage(IMG.person, personFrame(t) * PW, 0, PW, PH, 690 - pw / 2, 92 + 22 * q + (358 - ph) * 0.3, pw, ph);
     }
     g.restore();
     if (IMG.frame.complete) g.drawImage(IMG.frame, 0, 0, 960, 576);
