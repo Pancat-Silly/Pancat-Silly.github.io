@@ -714,7 +714,7 @@
 const $ = id => document.getElementById(id);
 
 // 사이트 버전 (tools/bump_version.py가 커밋마다 채움): 채보·가사를 받을 때 ?v= 로 붙여 옛날 캐시를 안 씀
-const ZALZA_VER = '2026.12.04-2-3';
+const ZALZA_VER = '2026.12.05-1-1';
 const withVer = u => ZALZA_VER ? u + (u.includes("?") ? "&" : "?") + "v=" + ZALZA_VER : u;
 // ================= 저장 =================
 const store = {
@@ -823,8 +823,9 @@ function go(name) {
   if (screen === "timing") tPause();
   if (screen === "zalza" && name !== "zalza") zStopMusic();
   if (window.FC) FC.onGo(name, screen);
+  if (window.AL) AL.onGo(name, screen);
   screen = name;
-  $("app").classList.toggle("zdark", name === "zalza" || name === "fanclub");
+  $("app").classList.toggle("zdark", name === "zalza" || name === "fanclub" || name === "alien");
   for (const k in SCREENS) $("scr-" + k).hidden = k !== name;
   $("scrTitle").textContent = SCREENS[name].title;
   $("btnBack").hidden = !SCREENS[name].parent;
@@ -886,7 +887,7 @@ $("btnRotate").addEventListener("click", () => {
 });
 // 사이트 데스크톱 창 안: 다른 게임처럼 "게임 끄고 바탕화면으로"(창 닫기, 전체화면도 풀림). 단독 실행에서는 안 보임
 if (inSite) document.body.classList.add("insite");
-$("btnDesk").addEventListener("click", () => { zStopMusic(); if (window.FC) FC.onGo("menu", "fanclub"); try { parent.postMessage({ site: 1, t: "close" }, "*"); } catch (e) { } });
+$("btnDesk").addEventListener("click", () => { zStopMusic(); if (window.FC) FC.onGo("menu", "fanclub"); if (window.AL) AL.onGo("menu", "alien"); try { parent.postMessage({ site: 1, t: "close" }, "*"); } catch (e) { } });
 // 모바일 화면은 랜덤블록처럼: 창은 꽉 찬 화면으로 열리고(앱 game: true), 처음 터치하면 브라우저 전체화면({t:'fs'}),
 // 방향은 폰 회전을 그대로 따름(가로 고정 안 함). 가로로 하고 싶으면 ⟳ 버튼(가로 전체화면 + 가로 고정)
 if (inSite && isTouch) addEventListener("touchend", () => { try { parent.postMessage({ site: 1, t: "fs", lock: false }, "*"); } catch (e) { } }, { once: true, capture: true });
@@ -2052,6 +2053,7 @@ window.addEventListener("keydown", e => {
   const k = e.key === "ArrowRight" ? "R" : e.key === "ArrowLeft" ? "L" : null;
   const zk = e.code === "KeyD" ? "L" : e.code === "KeyK" ? "R" : k;
   if (screen === "fanclub") { if (window.FC) FC.key(e, true); }
+  else if (screen === "alien") { if (window.AL) AL.key(e, true); }
   else if (screen === "zalza") { if (zk) { e.preventDefault(); zPress(zk, e); } }
   else if (screen === "select") {
     const d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
@@ -2074,7 +2076,7 @@ window.addEventListener("keydown", e => {
 // 앱을 내리거나 다른 탭·창으로 가면(휴대폰은 오디오가 멈췄다 다시 돌면서 박자가 어긋남), 데스크톱에서 창을 최소화하거나 다른 창을 누르면(blur)
 // 하던 게임을 끝내고 게임 선택으로 돌아감. 채보 제작기는 일시정지만.
 function zBgStop() {
-  const play = (screen === "zalza" && G.src) || (screen === "fanclub" && window.FC && FC.F.src);
+  const play = (screen === "zalza" && G.src) || (screen === "fanclub" && window.FC && FC.F.src) || (screen === "alien" && window.AL && AL.A.src);
   if (play) { go(screen === "zalza" ? SCREENS.zalza.parent : "select"); toast("화면을 벗어나서 게임을 멈췄어요"); }
   if (screen === "timing") tPause();
 }
@@ -2094,6 +2096,7 @@ function frame() {
   if (screen === "calib" && V.running) vTick();
   if (screen === "zalza") zTick();
   if (screen === "fanclub" && window.FC) FC.tick();
+  if (screen === "alien" && window.AL) AL.tick();
   if (screen === "timing") {
     const p = tPosAudible(), d = tDur();
     $("tTime").textContent = `${fmt(p)} / ${fmtShort(d)}`;
@@ -2117,7 +2120,9 @@ $("calFirstClose").addEventListener("click", () => ($("calFirst").hidden = true)
 requestAnimationFrame(frame);
 </script>
 <!-- 팬클럽 (베타): 개구리 모델(팔꿈치 관절) + 게임 -->
-<script src="fanclub/frog.js?v=2026.12.04-2-3"></script>
-<script src="fanclub/fanclub.js?v=2026.12.04-2-3"></script>
+<script src="fanclub/frog.js?v=2026.12.05-1-1"></script>
+<script src="fanclub/fanclub.js?v=2026.12.05-1-1"></script>
+<!-- 외계 통역 (베타) -->
+<script src="alien/alien.js?v=2026.12.05-1-1"></script>
 <!-- 채보 제작기: 범용 게임 채보 (이벤트 1~9 · 텍스트) -->
-<script src="gen.js?v=2026.12.04-2-3"></script>
+<script src="gen.js?v=2026.12.05-1-1"></script>

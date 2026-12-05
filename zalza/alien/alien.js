@@ -1,0 +1,389 @@
+'use strict';
+// ===================== 빡따빡 · 외계 통역 (베타) =====================
+// 사람이 개구리 말(🐸)로 말하고 손을 옆으로 내밀면(내 차례), 내가 그 말을 박자에 맞춰 통역한다 (외계인 모니터 얼굴이 말함).
+// - 음악: music/alien.mp3 (파일 이름·메타데이터 지움)
+// - 채보: alien/chart.json = 채보 제작기 '범용' 결과물 그대로. 이벤트 뜻:
+//     1 = 사람이 말함(개구리 글자 하나 + 목소리 B·C·D)   2 = 내가 누르는 노트(같은 시각 텍스트 T = 그 노트의 대사)
+//     3 = 사람이 손을 옆으로 내밂(내 차례, 챙)            4 = 끄덕임(목소리 A)            5 = 외계인들이 쳐다보는 화면으로 1박 장면 전환
+//   채보 제작기 범용 곡 '외계 통역 음악'(gen_alien)에서 고치면 그 채보로 함 (처음엔 chart.json을 넣어 둠)
+// - 싱크·판정: 빡따빡 엔진 그대로 (audibleCtxTime, settings.offset/visOffset, JUDGE/MISS/WIN)
+// - 그림: alien/img (사람 프레임·외계인 모니터 얼굴·모니터 테두리·외계인 무리 장면). 배경(정글)은 임시로 캔버스에 그림
+// 조작: 스페이스/K/D/J/F/엔터/방향키 또는 화면 누르기 = 통역
+(() => {
+  const DIR = 'alien/', CHART = DIR + 'chart.json', SRC = 'music/alien.mp3', LOCAL = 'zalza.gen.gen_alien';
+  let BEAT = 60 / 104;
+  // 1번 이벤트 목소리: 원본 효과음 타이밍(1:03~1:47)에서 찾은 조각, 없으면 차례로
+  const VOICE = { 5771: 'D', 6060: 'B', 6348: 'C', 6637: 'B', 6925: 'C', 10387: 'B', 10675: 'B', 10964: 'C', 11541: 'D', 15002: 'B', 15291: 'C', 15868: 'B', 16156: 'D', 16444: 'D', 20771: 'B', 24233: 'C', 24521: 'B', 24810: 'B', 25098: 'D', 25675: 'C', 28848: 'D', 29425: 'B', 29714: 'C', 30002: 'B', 33464: 'C', 33752: 'B', 34041: 'C', 34618: 'D', 34906: 'D', 39233: 'D' };
+  const VSEQ = 'DBCBCDB';
+  const GUNG = "'Gungsuh', '궁서', 'GungSeo', '궁서체', 'Batang', '바탕', serif";   // 통역 대사 글꼴 (사용자 요청: 궁서)
+  const LANE_NAMES = { 1: '사람 말', 2: '통역(플레이어)', 3: '손 내밀기', 4: '끄덕', 5: '외계인 화면' };
+
+  // ---------------- 화면 ----------------
+  const css = `
+  #scr-alien { padding: 0; }
+  #scr-alien .stage { overflow: hidden; background: #1c2a2c; touch-action: none; }
+  #alCv { position: absolute; left: 0; top: 0; width: 100%; height: 100%; display: block; }
+  #alExit { position: absolute; z-index: 5; left: 24px; top: 16px; display: flex; flex-direction: column; align-items: center; gap: 2px; background: none; border: none; padding: 0; color: #fff; text-shadow: 0 1px 3px #0006; }
+  #alExit i { width: 56px; height: 56px; border: 4px solid #fff; border-radius: 30%; display: grid; place-items: center; font-style: normal; font-weight: 900; font-size: 30px; background: #8b4cc9; box-shadow: 0 3px 0 #0003; }
+  #alExit small { font-size: 11px; letter-spacing: .15em; font-weight: 700; }
+  #alTitle { position: absolute; z-index: 4; left: 96px; top: 14px; font-size: 32px; font-weight: 900; color: #fff; text-shadow: 2px 0 #4a1d7a, -2px 0 #4a1d7a, 0 2px #4a1d7a, 0 -2px #4a1d7a, 1.5px 1.5px #4a1d7a, -1.5px 1.5px #4a1d7a, 1.5px -1.5px #4a1d7a, -1.5px -1.5px #4a1d7a, 0 4px 0 #4a1d7a; white-space: nowrap; pointer-events: none; }
+  #alTitle small { display: block; font-size: 15px; text-shadow: 0 1px 2px #0006; font-variant-numeric: tabular-nums; }
+  #alCombo { position: absolute; z-index: 4; right: 26px; top: 18px; font-size: 26px; font-weight: 900; color: #fff; text-shadow: 0 2px 0 #8b4cc9, 0 0 6px #0005; pointer-events: none; }
+  #alLoad { position: absolute; z-index: 6; left: 50%; top: 50%; transform: translate(-50%, -50%); color: #fff; font-size: 22px; font-weight: 800; text-shadow: 0 2px 4px #0008; }
+  .alCard { position: absolute; z-index: 7; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 400px; text-align: center; background: #fff; color: #1d1b22; border-radius: 18px; padding: 18px 20px; box-shadow: 0 8px 0 #0002, 0 10px 30px #0004; border: 4px solid #8b4cc9; }
+  .alCard h3 { margin: 0 0 10px; font-size: 26px; color: #6b2fa8; }
+  .alCard p { margin: 6px 0; font-size: 15px; line-height: 1.5; }
+  .alCard kbd { display: inline-block; padding: 0 6px; border: 1px solid #ccc; border-bottom-width: 3px; border-radius: 5px; font: 700 13px/20px var(--font); background: #fafafa; }
+  .alCard .btn { margin-top: 10px; }
+  #alResAcc { font-size: 46px; font-weight: 900; margin: 4px 0; }
+  #alResRank { font-size: 20px; font-weight: 900; color: #6b2fa8; }
+  #alResRows { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 14px; margin: 10px 0; text-align: left; font-size: 14px; }
+  #alResRows div { display: flex; justify-content: space-between; }
+  `;
+  const st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
+  const sec = document.createElement('section'); sec.className = 'screen'; sec.id = 'scr-alien'; sec.hidden = true;
+  sec.innerHTML = `<div class="stageBox"><div class="stage" id="alStage">
+    <canvas id="alCv"></canvas>
+    <button id="alExit" aria-label="나가기 (ESC)"><i>✕</i><small>ESC</small></button>
+    <div id="alTitle">외계 통역<small id="alAcc">100.00%</small></div>
+    <div id="alCombo"></div>
+    <div id="alLoad" hidden>불러오는 중…</div>
+    <div class="alCard" id="alHow" hidden>
+      <h3>외계 통역</h3>
+      <p>사람이 개구리 말로 이야기하고 <b>손을 옆으로 내밀면</b> 내 차례!</p>
+      <p>방금 들은 리듬 그대로 통역해요 🗣<br><kbd>Space</kbd> <kbd>K</kbd> <kbd>D</kbd> 또는 화면 누르기</p>
+      <button class="btn primary" id="alGo">시작하기</button>
+    </div>
+    <div class="alCard" id="alRes" hidden>
+      <div class="muted">외계 통역</div>
+      <div id="alResAcc"></div><div id="alResRank"></div>
+      <div id="alResRows"></div>
+      <button class="btn primary" id="alAgain">다시 하기</button> <button class="btn" id="alClose">나가기</button>
+    </div>
+  </div></div>`;
+  $('app').appendChild(sec);
+  SCREENS.alien = { title: '외계 통역', parent: 'select' };
+  const card = document.createElement('button'); card.className = 'gameCard'; card.dataset.game = 'alien'; card.dataset.sub = '베타';
+  card.dataset.desc = '사람이 개구리 말로 이야기하면, 손을 내밀 때 같은 리듬으로 통역해 주세요!';
+  card.innerHTML = '<div class="art"><canvas width="300" height="300"></canvas></div><b>외계 통역</b><span>베타</span>';
+  const grid = $('selGrid'); grid.insertBefore(card, grid.querySelector('.slotEmpty'));
+  card.addEventListener('click', () => enter());
+  // 채보 제작기 범용 곡 목록에 이 음악
+  SONGS.push({ id: 'gen_alien', game: 'gen', gen: true, title: '외계 통역 음악', src: SRC });
+
+  // ---------------- 그림 · 소리 ----------------
+  const IMG = {};
+  const imgP = Promise.all(['person', 'creature', 'frame', 'aliens'].map(n => new Promise(ok => {
+    const im = new Image(); im.onload = im.onerror = () => ok(); im.src = withVer(DIR + 'img/' + n + '.webp'); IMG[n] = im;
+  }))).then(() => cardArt());
+  const PW = 290, PH = 305, CW = 434, CH = 256;   // 사람 프레임(front0~3, turned0~3, belly, stand0~3) · 외계인(기본/소리침/물결)
+  const SFX = {};
+  let sfxP = null;
+  const loadSfx = () => sfxP || (sfxP = Promise.all(['vA', 'vB', 'vC', 'vD', 'chang', 'low'].map(n => loadBuffer(withVer(DIR + 'sfx/' + n + '.mp3')).then(b => (SFX[n] = b)).catch(() => { }))));
+  const live = [];
+  function play(name, at, vol = 1) {
+    const b = SFX[name]; if (!b) return;
+    const s = ctx.createBufferSource(), g = ctx.createGain(); s.buffer = b; g.gain.value = vol;
+    s.connect(g).connect(sfxGain); s.start(Math.max(at, ctx.currentTime)); live.push(s);
+    s.onended = () => { const i = live.indexOf(s); if (i >= 0) live.splice(i, 1); };
+  }
+  const stopLive = () => { live.splice(0).forEach(s => { try { s.stop(); } catch (e) { } }); };
+
+  // 개구리 글자 (frog_emoji.svg, viewBox 100×96)
+  const FROG_HEAD = new Path2D('M50 22 C46 12 38 6 29 6 C18 6 10 14 10 25 C10 30 12 33 11 37 C6 45 5 54 5 62 C5 80 25 89 50 89 C75 89 95 80 95 62 C95 54 94 45 89 37 C88 33 90 30 90 25 C90 14 82 6 71 6 C62 6 54 12 50 22 Z');
+  const FROG_MOUTH = new Path2D('M6 66 C14 65 20 58 30 53 C38 49 44 47.5 50 47.5 C56 47.5 62 49 70 53 C80 58 86 65 94 66');
+  function drawFrog(g, x, y, size) {
+    g.save(); g.translate(x - size / 2, y - size * 0.48); g.scale(size / 100, size / 100);
+    g.lineCap = g.lineJoin = 'round';
+    for (const [col, w, r] of [['#6b5a44', 17, 14], ['#fff', 9.5, 11]]) {
+      g.strokeStyle = col; g.lineWidth = w; g.stroke(FROG_HEAD); g.stroke(FROG_MOUTH);
+      g.fillStyle = col; for (const [cx, cy, cr] of [[29, 25, r], [71, 25, r], [45.5, 40.5, r - 7.4], [54.5, 40.5, r - 7.4]]) { g.beginPath(); g.arc(cx, cy, cr, 0, 7); g.fill(); }
+    }
+    g.restore();
+  }
+
+  // 임시 배경 (정글 비슷한 것): 한 번 그려 둠
+  let bgCv = null;
+  function jungle() {
+    if (bgCv) return bgCv;
+    const c = document.createElement('canvas'); c.width = 960; c.height = 576; const g = c.getContext('2d');
+    let sd = 7; const rnd = () => ((sd = (sd * 16807) % 2147483647) / 2147483647);
+    const sk = g.createLinearGradient(0, 40, 0, 470); sk.addColorStop(0, '#cfeefa'); sk.addColorStop(0.55, '#e9f7e4'); sk.addColorStop(1, '#9fd38f'); g.fillStyle = sk; g.fillRect(0, 0, 960, 576);
+    const tree = (x, y, h, col, lc) => {
+      g.strokeStyle = col; g.lineWidth = 7 + h / 40; g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + (rnd() - 0.5) * 30, y - h / 2, x + (rnd() - 0.5) * 16, y - h); g.stroke();
+      const tx = x, ty = y - h; g.fillStyle = lc;
+      for (let k = 0; k < 7; k++) {
+        const a = -Math.PI / 2 + (k - 3) * 0.48 + (rnd() - 0.5) * 0.2, L = h * (0.35 + rnd() * 0.15);
+        g.save(); g.translate(tx, ty); g.rotate(a); g.beginPath(); g.ellipse(L / 2, 0, L / 2, L / 7, 0.15 * (k < 3 ? -1 : 1), 0, 7); g.fill(); g.restore();
+      }
+    };
+    for (let i = 0; i < 16; i++) tree(rnd() * 960, 330 + rnd() * 20, 180 + rnd() * 90, '#9db79a', '#86b585');
+    for (let i = 0; i < 10; i++) tree(rnd() * 960, 360 + rnd() * 20, 220 + rnd() * 90, '#7a9468', '#4f9a4f');
+    g.fillStyle = '#5aa356'; g.fillRect(0, 360, 960, 216);
+    for (let r = 0; r < 4; r++) for (let i = 0; i < 40; i++) {
+      const x = rnd() * 980 - 10, y = 365 + r * 30 + rnd() * 18, s = 26 + r * 10 + rnd() * 10;
+      g.fillStyle = ['#3d8a41', '#4fa24c', '#6dbb5e', '#2f7a37'][(i + r) % 4];
+      g.beginPath(); g.ellipse(x, y, s, s * 0.45, (rnd() - 0.5) * 0.8, 0, 7); g.fill();
+    }
+    return (bgCv = c);
+  }
+
+  // ---------------- 채보 ----------------
+  const A = { buf: null, ev: [], notes: [], fgs: [], tgs: [], pev: [], cuts: [], sched: [], src: null, startAt: 0, playing: false, token: 0,
+    cnt: { p: 0, g: 0, o: 0, m: 0 }, pts: 0, combo: 0, maxCombo: 0, pops: [], faceAt: -1e9, keys: new Set(), from: 'file' };
+  const pos = () => audibleNow() - A.startAt;
+  const pressPos = e => audibleCtxTime(evTime(e)) - settings.offset / 1000 - A.startAt;
+  function parse(d) {
+    if (d.bpm > 0) BEAT = 60 / d.bpm;
+    const ev = (d.events || d.ev || []).filter(a => Array.isArray(a) && isFinite(a[0])).map(a => ({ ms: +a[0], t: a[0] / 1000, k: String(a[1]), txt: a[1] === 'T' ? String(a[2] || '') : null })).sort((a, b) => a.t - b.t);
+    const texts = ev.filter(e => e.k === 'T'), main = ev.filter(e => e.k !== 'T');
+    const notes = [], fgs = [], tgs = [], pev = [], cuts = [];
+    let fg = null, tg = null, vi = 0;
+    main.forEach((e, i) => {
+      const nx = main[i + 1];
+      if (e.k === '1') {
+        if (!fg) { fg = { t0: e.t, times: [], end: Infinity }; fgs.push(fg); vi = 0; }
+        fg.times.push(e.t); e.fg = fg; e.voice = VOICE[e.ms] || VSEQ[vi % VSEQ.length]; vi++;
+        if (!nx || nx.k !== '1') { fg.end = nx ? nx.t : e.t + BEAT; fg = null; }
+      }
+      if (e.k === '2') {
+        if (!tg) { tg = { t0: e.t, notes: [], end: Infinity, miss: false }; tgs.push(tg); }
+        const tx = texts.find(x => Math.abs(x.t - e.t) < 0.012);
+        const n = { t: e.t, txt: tx ? tx.txt : '', j: null, g: tg }; tg.notes.push(n); notes.push(n);
+        if (!nx || nx.k !== '2') { tg.end = Math.min(nx ? nx.t : Infinity, e.t + BEAT * 1.5); tg = null; }
+      }
+      if (e.k === '1' || e.k === '3' || e.k === '4') pev.push(e);
+      if (e.k === '4') e.tg = tgs[tgs.length - 1] || null;
+      if (e.k === '5') cuts.push(e);
+    });
+    Object.assign(A, { ev: main, notes, fgs, tgs, pev, cuts });
+  }
+  async function chartData() {
+    let file = null;
+    try { const r = await fetch(withVer(CHART), { cache: 'no-cache' }); if (r.ok) file = await r.json(); } catch (e) { }
+    const loc = store.get(LOCAL, null);
+    // 채보 제작기에서 고친 적이 없으면(비었거나 넣어 둔 것 그대로) chart.json을 넣어 둠 → 제작기에서 바로 고칠 수 있게
+    if (file && (!loc || loc.seed || !Array.isArray(loc.ev) || !loc.ev.length)) store.set(LOCAL, { ev: file.events, names: LANE_NAMES, memo: '', seed: 1 });
+    if (loc && !loc.seed && Array.isArray(loc.ev) && loc.ev.length) { A.from = 'local'; return { bpm: file && file.bpm, events: loc.ev }; }
+    A.from = 'file'; return file || { events: [] };
+  }
+  chartData().catch(() => { });   // 처음 열 때 제작기용 채보를 넣어 둠
+
+  // ---------------- 진행 ----------------
+  async function enter() {
+    go('alien'); reset(); fitStages(); resize();
+    $('alHow').hidden = true; $('alLoad').hidden = false;
+    const tk = ++A.token;
+    try {
+      const [buf, d] = await Promise.all([A.buf || loadBuffer(SRC), chartData(), loadSfx(), imgP]);
+      A.buf = buf; parse(d);
+    } catch (e) { $('alLoad').hidden = true; toast('음악을 불러오지 못했어요'); return; }
+    if (tk !== A.token || screen !== 'alien') return;
+    $('alLoad').hidden = true;
+    if (A.from === 'local') toast('채보 제작기에서 고친 채보로 해요');
+    if (!store.get('zalza.alHow', false)) $('alHow').hidden = false; else start();
+  }
+  $('alGo').addEventListener('click', e => { e.stopPropagation(); store.set('zalza.alHow', true); $('alHow').hidden = true; start(); });
+  function reset() {
+    stop();
+    A.cnt = { p: 0, g: 0, o: 0, m: 0 }; A.pts = A.combo = A.maxCombo = 0; A.pops = []; A.keys.clear(); A.faceAt = -1e9;
+    A.notes.forEach(n => (n.j = null)); A.tgs.forEach(g => (g.miss = false)); A.ev.forEach(e => (e.sch = false));
+    $('alRes').hidden = true; hud();
+  }
+  function start() {
+    reset(); unlock();
+    if (!A.buf) return;
+    const s = ctx.createBufferSource(); s.buffer = A.buf; s.connect(musicGain);
+    A.startAt = ctx.currentTime + 0.6; s.start(A.startAt);
+    s.onended = () => { if (A.src === s) { A.src = null; A.playing = false; result(); } };
+    A.src = s; A.playing = true;
+  }
+  function stop() {
+    A.token++; stopLive();
+    if (A.src) { try { A.src.onended = null; A.src.stop(); } catch (e) { } }
+    A.src = null; A.playing = false;
+  }
+  $('alExit').addEventListener('click', e => { e.stopPropagation(); go('select'); });
+  $('alAgain').addEventListener('click', e => { e.stopPropagation(); start(); });
+  $('alClose').addEventListener('click', e => { e.stopPropagation(); go('select'); });
+
+  // ---------------- 판정 ----------------
+  function judge(n, jd, dms) {
+    n.j = jd.key; A.cnt[jd.key]++;
+    if (jd === MISS) { A.combo = 0; n.g.miss = true; }
+    else { A.pts += jd.pts; A.combo++; A.maxCombo = Math.max(A.maxCombo, A.combo); }
+    A.pops.push({ t0: performance.now(), txt: jd.name, col: jd.color, ms: jd === MISS ? null : dms });
+    hud();
+  }
+  const acc = () => { const n = A.cnt.p + A.cnt.g + A.cnt.o + A.cnt.m; return n ? A.pts / n : 100; };
+  function hud() { $('alAcc').textContent = acc().toFixed(2) + '%'; $('alCombo').textContent = A.combo >= 4 ? A.combo + ' COMBO' : ''; }
+  function press(e) {
+    A.faceAt = performance.now();
+    if (settings.noteSnd !== false) play('low', ctx.currentTime, 0.9);
+    if (!A.src) return;
+    const p = pressPos(e), w = WIN / 1000;
+    let best = null;
+    for (const n of A.notes) { if (n.t - p > w) break; if (n.j || p - n.t > w) continue; if (!best || Math.abs(n.t - p) < Math.abs(best.t - p)) best = n; }
+    if (best) { const dms = (p - best.t) * 1000; judge(best, JUDGE.find(j => Math.abs(dms) <= j.win), dms); }
+  }
+  $('alStage').addEventListener('pointerdown', e => { if (e.target.closest('button,.alCard')) return; e.preventDefault(); press(e); });
+  const KEYS = ['Space', 'KeyK', 'KeyD', 'KeyJ', 'KeyF', 'Enter', 'NumpadEnter', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'];
+  function key(e, isDown) {
+    if (!KEYS.includes(e.code)) return false;
+    e.preventDefault();
+    if (isDown) { if (e.repeat || A.keys.has(e.code)) return true; A.keys.add(e.code); press(e); }
+    else A.keys.delete(e.code);
+    return true;
+  }
+  window.addEventListener('keyup', e => { if (screen === 'alien') key(e, false); });
+  function result() {
+    const c = A.cnt, a = acc();
+    $('alResAcc').textContent = a.toFixed(2) + '%';
+    $('alResRank').textContent = a >= 90 ? '완벽한 통역이에요! 🛸' : a >= 70 ? '그럭저럭 뜻은 통했어요 👽' : '외계인들이 어리둥절해요…';
+    $('alResRows').innerHTML = [...JUDGE, MISS].map(j => `<div><b style="color:${j.color}">${j.name}</b><span>${c[j.key]}</span></div>`).join('') + `<div><b>최대 콤보</b><span>${A.maxCombo}</span></div>`;
+    $('alRes').hidden = false;
+    if (typeof selBest === 'function') selBest('alien', a);
+  }
+
+  // ---------------- 그리기 ----------------
+  const R = { W: 960, H: 540, s: 1, dpr: 1, q: 1, done: 0 };
+  function resize() {
+    const stEl = $('alStage'); if (!stEl || stEl.offsetParent === null) return;
+    const s = parseFloat(stEl.style.getPropertyValue('--s')) || 1, W = stEl.clientWidth || 960, H = stEl.clientHeight || 540;
+    const dpr = Math.max(0.5, Math.min(isTouch ? 1.5 : 2, window.devicePixelRatio || 1, 1920 / (W * s)));
+    if (R.W === W && R.H === H && R.s === s && R.dpr === dpr && R.done) return;
+    Object.assign(R, { W, H, s, dpr, done: 1 });
+    const c = $('alCv'); c.width = Math.round(W * s * dpr); c.height = Math.round(H * s * dpr);
+  }
+  const lastOf = (arr, t) => { let r = null; for (const e of arr) { if (e.t > t) break; r = e; } return r; };
+  // 사람 프레임: 0~3 앞(평소), 4~7 손 내밂(3), 8 고개 돌려 말함(1), 9~12 끄덕(4)
+  function personFrame(t) {
+    const e = lastOf(A.pev, t);
+    if (e) {
+      const d = t - e.t;
+      if (e.k === '1' && t < e.fg.end) return [8, Math.exp(-d * 14)];
+      if (e.k === '3' && d < BEAT * 1.1) return [4 + Math.min(3, Math.floor(d * 12)), 0];
+      if (e.k === '4' && d < BEAT * 0.7) return e.tg && e.tg.miss ? [8, 0] : [9 + Math.min(3, Math.floor(d / (BEAT * 0.7) * 4)), 0];
+    }
+    return [t < 0 ? 0 : Math.floor(t / BEAT * 2) % 4, 0];
+  }
+  function roundRect(g, x, y, w, h, r) { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
+  function wrap(g, txt, maxW) {
+    const out = []; let line = '';
+    for (const ch of txt) { if (g.measureText(line + ch).width > maxW && line) { out.push(line); line = ch === ' ' ? '' : ch; } else line += ch; }
+    if (line) out.push(line); return out;
+  }
+  function crowd(g, x0, x1, beat) {
+    g.fillStyle = '#000'; g.strokeStyle = '#000'; g.lineCap = 'round';
+    let sd = 11; const rnd = () => ((sd = (sd * 16807) % 2147483647) / 2147483647);
+    for (let x = x0 - 40; x < x1 + 40; x += 34 + rnd() * 18) {
+      const y = 478 + rnd() * 34, r = 17 + rnd() * 8, ph = rnd() * 6.28, up = rnd() < 0.6;
+      const bob = Math.abs(Math.sin((beat + ph) * Math.PI)) * 6;
+      g.beginPath(); g.arc(x, y - bob, r, 0, 7); g.fill();
+      g.beginPath(); g.ellipse(x, y + r * 2.4 - bob, r * 1.6, r * 1.9, 0, 0, 7); g.fill();
+      if (up) {
+        g.lineWidth = 8; const sw = Math.sin((beat + ph) * Math.PI) * 0.25, s2 = rnd() < 0.5 ? -1 : 1;
+        const ax = x + s2 * r * 0.9, ay = y + r * 0.9 - bob, L = 60 + rnd() * 25, a = -Math.PI / 2 + s2 * 0.35 + sw;
+        g.beginPath(); g.moveTo(ax, ay); g.lineTo(ax + Math.cos(a) * L, ay + Math.sin(a) * L); g.stroke();
+        g.beginPath(); g.arc(ax + Math.cos(a) * L, ay + Math.sin(a) * L, 7, 0, 7); g.fill();
+      }
+    }
+  }
+  function draw(g, t) {
+    const W = R.W, H = R.H, k = R.s * R.dpr, fk = Math.max(W / 960, Math.min(H / 576, W / 880)), ox = (W - 960 * fk) / 2, oy = (H - 576 * fk) / 2;
+    g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = '#1c2a2c'; g.fillRect(0, 0, g.canvas.width, g.canvas.height);
+    g.setTransform(k * fk, 0, 0, k * fk, k * ox, k * oy);
+    // 5: 외계인들이 쳐다보는 화면 (1박)
+    const cut = lastOf(A.cuts, t);
+    if (cut && t - cut.t < BEAT) { if (IMG.aliens.complete) g.drawImage(IMG.aliens, 0, 0, 960, 576); drawPops(g); return; }
+    // 모니터 안: 배경 + 외계인 + 사람
+    g.save(); roundRect(g, 38, 42, 892, 424, 70); g.clip();
+    g.drawImage(jungle(), 0, 0);
+    const beat = t / BEAT, now = performance.now();
+    if (IMG.creature.complete) {
+      const fd = (now - A.faceAt) / 1000, face = fd < 0.09 ? 1 : fd < 0.18 ? 2 : 0;
+      const by = t >= 0 ? Math.abs(Math.sin(beat * Math.PI)) * -4 : 0, sq = fd < 0.12 ? 1.04 : 1;
+      const w = 330, h = 195;
+      g.drawImage(IMG.creature, face * CW, 0, CW, CH, 95 - (sq - 1) * w / 2, 242 + by - (sq - 1) * h, w * sq, h * sq);
+    }
+    if (IMG.person.complete) {
+      const [f, pop] = personFrame(t), w = 340, h = 358, sc = 1 + pop * 0.035;
+      g.drawImage(IMG.person, f * PW, 0, PW, PH, 520 - (sc - 1) * w / 2, 92 - (sc - 1) * h, w * sc, h * sc);
+    }
+    g.restore();
+    if (IMG.frame.complete) g.drawImage(IMG.frame, 0, 0, 960, 576);
+    crowd(g, -ox / fk, (W - ox) / fk, t >= 0 ? beat : 0);
+    g.fillStyle = '#000'; g.fillRect(-ox / fk, 560, W / fk, Math.max(0, (H - oy) / fk - 560));   // 세로로 긴 화면: 관객 아래를 채움
+    // 사람 말풍선 (개구리 글자)
+    const fg = A.fgs.find(x => t >= x.t0 - 0.02 && t < x.end);
+    if (fg) {
+      const n = fg.times.filter(x => x <= t + 0.02).length;
+      g.fillStyle = 'rgba(236,228,186,.94)'; g.strokeStyle = '#7d3c98'; g.lineWidth = 5;
+      g.beginPath(); g.ellipse(470, 462, 330, 46, 0, 0, 7); g.moveTo(690, 428); g.lineTo(735, 392); g.lineTo(735, 430); g.fill(); g.stroke();
+      g.fillStyle = 'rgba(236,228,186,1)'; g.beginPath(); g.ellipse(470, 462, 326, 42, 0, 0, 7); g.fill();
+      // 원작처럼 리듬대로 놓음: 8분음표 하나 = 한 칸, 쉬는 자리는 비워 둠 (더 촘촘하면 칸을 좁힘)
+      const slot = q => (q - fg.t0) / (BEAT / 2), span = slot(fg.times[fg.times.length - 1]) + 1;
+      const sz = Math.min(50, 580 / span);
+      for (let i = 0; i < n; i++) {
+        const d = t - fg.times[i], s = d < 0.08 ? 0.6 + d / 0.08 * 0.55 : d < 0.16 ? 1.15 - (d - 0.08) / 0.08 * 0.15 : 1;
+        drawFrog(g, 470 + (slot(fg.times[i]) - (span - 1) / 2) * sz * 1.08, 464, sz * 0.9 * s);
+      }
+    }
+    // 통역 말풍선 (맞힌 대사)
+    const tg = A.tgs.find(x => t >= x.t0 - 0.02 && t < x.end);
+    if (tg) {
+      const txt = tg.notes.filter(n => n.j && n.j !== 'm').map(n => n.txt).join('');
+      const long = tg.notes.reduce((s, n) => s + n.txt.length, 0) > 16;
+      const bw = long ? 820 : 420, bx = 480 - bw / 2;
+      let fs = long ? 26 : 38, lines = [txt];
+      g.font = `${fs}px ${GUNG}`;
+      if (long) { for (; fs > 9; fs -= 1) { g.font = `${fs}px ${GUNG}`; lines = wrap(g, txt, bw - 40); if (lines.length * fs * 1.25 <= 210) break; } }
+      const bh = long ? Math.max(76, lines.length * fs * 1.25 + 28) : 76, byy = long ? 500 - bh : 424;
+      g.fillStyle = 'rgba(240,240,240,.95)'; g.strokeStyle = '#9a9a9a'; g.lineWidth = 4;
+      roundRect(g, bx, byy, bw, bh, 22); g.fill(); g.stroke();
+      // 꼬리: 통역하는 외계인 쪽(왼쪽 위)
+      g.beginPath(); g.moveTo(bx + 70, byy + 2); g.lineTo(bx + 52, byy - 30); g.lineTo(bx + 104, byy + 2); g.fill(); g.stroke();
+      g.fillRect(bx + 66, byy + 2, 42, 6);
+      g.fillStyle = '#111'; g.textAlign = 'center'; g.textBaseline = 'middle';
+      lines.forEach((l, i) => g.fillText(l, 480, byy + bh / 2 + (i - (lines.length - 1) / 2) * fs * 1.25));
+    }
+    drawPops(g);
+  }
+  function drawPops(g) {
+    const now = performance.now();
+    A.pops = A.pops.filter(p => now - p.t0 < 650);
+    g.textAlign = 'center'; g.textBaseline = 'middle';
+    A.pops.forEach((p, i) => {
+      const d = (now - p.t0) / 650; g.globalAlpha = 1 - d * d;
+      g.font = '900 30px sans-serif'; g.lineWidth = 6; g.strokeStyle = '#000a'; const y = 225 - d * 34;
+      g.strokeText(p.txt, 260, y); g.fillStyle = p.col; g.fillText(p.txt, 260, y);
+      if (p.ms != null) { g.font = '700 15px sans-serif'; const s = (p.ms > 0 ? '+' : '') + Math.round(p.ms) + 'ms'; g.strokeText(s, 260, y + 24); g.fillStyle = '#fff'; g.fillText(s, 260, y + 24); }
+    });
+    g.globalAlpha = 1;
+  }
+  function tick() {
+    resize();
+    const tj = A.playing ? pos() - settings.offset / 1000 : -1, t = tj + (settings.visOffset || 0) / 1000;
+    if (A.playing) {
+      const late = WIN / 1000;
+      for (const n of A.notes) { if (n.t > tj) break; if (!n.j && tj - n.t > late) judge(n, MISS); }
+      // 사람 목소리(1)·챙(3)·끄덕(4) 예약
+      const now = ctx.currentTime;
+      for (const e of A.ev) {
+        if (e.sch) continue; const at = A.startAt + e.t; if (at > now + 0.3) break; e.sch = true; if (at < now - 0.02) continue;
+        if (e.k === '1') play('v' + e.voice, at, 0.9); else if (e.k === '3') play('chang', at, 0.9); else if (e.k === '4') play('vA', at, 0.9);
+      }
+    }
+    draw($('alCv').getContext('2d'), t);
+  }
+  function onGo(name, prev) { if (prev === 'alien' && name !== 'alien') stop(); }
+  function cardArt() {
+    const c = card.querySelector('canvas'), g = c.getContext('2d');
+    g.drawImage(jungle(), 180, 40, 600, 520, 0, 0, 300, 300);
+    if (IMG.creature.complete) g.drawImage(IMG.creature, CW, 0, CW, CH, -10, 120, 320, 189);
+    g.fillStyle = 'rgba(236,228,186,1)'; g.strokeStyle = '#7d3c98'; g.lineWidth = 5; g.beginPath(); g.ellipse(150, 62, 120, 40, 0, 0, 7); g.fill(); g.stroke();
+    for (let i = 0; i < 3; i++) drawFrog(g, 90 + i * 60, 64, 44);
+  }
+
+  window.AL = { tick, key, onGo, enter, A };
+})();
