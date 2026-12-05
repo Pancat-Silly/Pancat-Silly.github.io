@@ -49,12 +49,6 @@
     <div id="alTitle">외계 통역<small id="alAcc">100.00%</small></div>
     <div id="alCombo"></div>
     <div id="alLoad" hidden>불러오는 중…</div>
-    <div class="alCard" id="alHow" hidden>
-      <h3>외계 통역</h3>
-      <p>사람이 개구리 말로 이야기하고 <b>손을 옆으로 내밀면</b> 내 차례!</p>
-      <p>방금 들은 리듬 그대로 통역해요 🗣<br><kbd>Space</kbd> <kbd>K</kbd> <kbd>D</kbd> 또는 화면 누르기</p>
-      <button class="btn primary" id="alGo">시작하기</button>
-    </div>
     <div class="alCard" id="alRes" hidden>
       <div class="muted">외계 통역</div>
       <div id="alResAcc"></div><div id="alResRank"></div>
@@ -84,6 +78,7 @@
   CROWD.src = withVer(DIR + 'img/crowd.mp4');
   const crowdRate = () => 0.8;
   const crowdPlay = on => { try { if (on) { CROWD.playbackRate = crowdRate(); const q = CROWD.play(); if (q && q.catch) q.catch(() => { }); } else CROWD.pause(); } catch (e) { } };
+  const INTRO = 3, INTRO_Z = 0.72, SQ_T = 0.1;   // 시작 카메라(초, 처음 배율) · 외계인 눌림 시간(초)
   const PW = 290, PH = 305, CW = 434, CH = 256;   // 사람 프레임(front0~3, turned0~3, belly, stand0~3) · 외계인(기본/소리침/물결)
   const SFX = {};
   let sfxP = null;
@@ -186,7 +181,7 @@
   // ---------------- 진행 ----------------
   async function enter() {
     go('alien'); reset(); fitStages(); resize();
-    $('alHow').hidden = true; $('alLoad').hidden = false;
+    $('alLoad').hidden = false;
     const tk = ++A.token;
     try {
       const [buf, d] = await Promise.all([A.buf || loadBuffer(SRC), chartData(), loadSfx(), imgP]);
@@ -195,9 +190,8 @@
     if (tk !== A.token || screen !== 'alien') return;
     $('alLoad').hidden = true;
     if (A.from === 'local') toast('채보 제작기에서 고친 채보로 해요');
-    if (!store.get('zalza.alHow', false)) $('alHow').hidden = false; else start();
+    start();
   }
-  $('alGo').addEventListener('click', e => { e.stopPropagation(); store.set('zalza.alHow', true); $('alHow').hidden = true; start(); });
   function reset() {
     stop();
     A.cnt = { p: 0, g: 0, o: 0, m: 0 }; A.pts = A.combo = A.maxCombo = 0; A.pops = []; A.keys.clear(); A.faceAt = -1e9;
@@ -209,8 +203,8 @@
     if (!A.buf) return;
     const s = ctx.createBufferSource(); s.buffer = A.buf; s.connect(musicGain);
     A.startAt = ctx.currentTime + 0.6; s.start(A.startAt);
-    s.onended = () => { if (A.src === s) { A.src = null; A.playing = false; result(); } };
-    A.src = s; A.playing = true; crowdPlay(true);
+    s.onended = () => { if (A.src === s) { A.src = null; A.playing = false; A.ended = true; result(); } };
+    A.src = s; A.playing = true; A.ended = false; crowdPlay(true);
   }
   function stop() {
     A.token++; stopLive();
@@ -311,6 +305,7 @@
     const W = R.W, H = R.H, k = R.s * R.dpr, fk = W / 960, ox = (W - 960 * fk) / 2, oy = (H - 576 * fk) / 2;
     g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = '#1c2a2c'; g.fillRect(0, 0, g.canvas.width, g.canvas.height);
     g.setTransform(k * fk, 0, 0, k * fk, k * ox, k * oy);
+    if (A.ended && A.cuts.length && A.cuts[A.cuts.length - 1].last) { g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = '#000'; g.fillRect(0, 0, g.canvas.width, g.canvas.height); return; }   // 끝난 뒤(결과 창)도 검은 화면
     // 5: 외계인들이 쳐다보는 화면 (1박)
     const cut = lastOf(A.cuts, t);
     if (cut && cut.last && t >= cut.t) {   // 마지막: 확대된 외계인들이 4박 동안 뒤로 물러나듯 축소되며 서서히 검게 → 검은 화면
@@ -322,13 +317,20 @@
       return;
     }
     if (cut && t - cut.t < BEAT) { if (IMG.aliens.complete) g.drawImage(IMG.aliens, 0, 0, 960, 576); drawPops(g); return; }
+    // 시작 카메라: 원작처럼 더 멀리서(0.72배) 지금 화면까지 천천히 다가감 (음악 시작 버튼 뒤 0.6초 + 2.4초, easeOutCubic). 시작 전엔 먼 화면
+    const ti = A.playing ? t + 0.6 : A.ended ? 9 : 0, zu = Math.min(1, Math.max(0, ti / INTRO)), zc = INTRO_Z + (1 - INTRO_Z) * (1 - Math.pow(1 - zu, 3));
+    g.save();
+    if (zc < 1) { g.translate(480, 250); g.scale(zc, zc); g.translate(-480, -250); }
     // 모니터 안: 배경 + 외계인 + 사람
     g.save(); roundRect(g, 38, 42, 892, 424, 70); g.clip();
     g.drawImage(jungle(), 0, 0);
     const beat = t / BEAT, now = performance.now();
     if (IMG.creature.complete) {
-      const fd = (now - A.faceAt) / 1000, face = fd < 0.09 ? 1 : fd < 0.18 ? 2 : 0;
-      g.drawImage(IMG.creature, face * CW, 0, CW, CH, 95, 242, 330, 195);
+      // 누르면(말하면) reference처럼: 얼굴 소리침 → 물결 → 기본, 몸은 아래로 눌렸다(squish) 돌아옴
+      // (reference 24fps 분석: 누른 프레임에 약 화면 높이 4%만큼 내려가고 살짝 넓어짐, 다음 프레임 절반, 그다음 원래대로)
+      const fd = (now - A.faceAt) / 1000, face = fd < 0.06 ? 1 : fd < 0.12 ? 2 : 0;
+      const q = fd < SQ_T ? Math.pow(1 - fd / SQ_T, 1.5) : 0, sw = 330 * (1 + 0.05 * q), sh = 195 * (1 - 0.07 * q);
+      g.drawImage(IMG.creature, face * CW, 0, CW, CH, 260 - sw / 2, 242 + 22 * q + (195 - sh) * 0.3, sw, sh);
     }
     if (IMG.person.complete) {
       g.drawImage(IMG.person, personFrame(t) * PW, 0, PW, PH, 520, 92, 340, 358);
@@ -336,8 +338,13 @@
     g.restore();
     if (IMG.frame.complete) g.drawImage(IMG.frame, 0, 0, 960, 576);
     if (CROWD.readyState >= 2) {   // 박스 아래쪽에 GIF 비율 그대로, reference처럼 아래로 조금 내려 아랫부분은 화면 밖
-      g.globalCompositeOperation = 'multiply'; g.drawImage(CROWD, 0, 352, 960, 252); g.globalCompositeOperation = 'source-over';
-    } else crowd(g, -ox / fk, (W - ox) / fk, t >= 0 ? beat : 0);   // 영상이 아직이면 그려 둔 관중
+      g.globalCompositeOperation = 'multiply'; g.drawImage(CROWD, 0, 352, 960, 252);
+      if (zc < 1) {   // 멀리서 볼 때 양옆도 관중 (뒤집어 이어 붙임)
+        g.save(); g.scale(-1, 1); g.drawImage(CROWD, 0, 352, 960, 252); g.drawImage(CROWD, -1920, 352, 960, 252); g.restore();
+      }
+      g.globalCompositeOperation = 'source-over';
+    } else crowd(g, -ox / fk - 400, (W - ox) / fk + 400, t >= 0 ? beat : 0);   // 영상이 아직이면 그려 둔 관중
+    g.restore();
     // 사람 말풍선 (개구리 글자)
     const fg = A.fgs.find(x => t >= x.t0 - 0.02 && t < x.end);
     if (fg) {
