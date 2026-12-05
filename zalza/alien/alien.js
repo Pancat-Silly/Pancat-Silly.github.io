@@ -318,7 +318,7 @@
     }
     if (cut && t - cut.t < BEAT) { if (IMG.aliens.complete) g.drawImage(IMG.aliens, 0, 0, 960, 576); drawPops(g); return; }
     // 시작 카메라: 원작처럼 더 멀리서(0.72배) 지금 화면까지 천천히 다가감 (음악 시작 버튼 뒤 0.6초 + 2.4초, easeOutCubic). 시작 전엔 먼 화면
-    const ti = A.playing ? t + 0.6 : A.ended ? 9 : 0, zu = Math.min(1, Math.max(0, ti / INTRO)), zc = INTRO_Z + (1 - INTRO_Z) * (1 - Math.pow(1 - zu, 3));
+    const ti = A.playing ? t : A.ended ? 9 : 0, zu = Math.min(1, Math.max(0, ti / INTRO)), zc = INTRO_Z + (1 - INTRO_Z) * (1 - Math.pow(1 - zu, 3));
     g.save();
     if (zc < 1) { g.translate(480, 250); g.scale(zc, zc); g.translate(-480, -250); }
     // 모니터 안: 배경 + 외계인 + 사람
@@ -381,6 +381,7 @@
       });
     }
     drawPops(g);
+    if (zu < 1) { g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = `rgba(0,0,0,${1 - zu})`; g.fillRect(0, 0, g.canvas.width, g.canvas.height); }   // 인트로: 검은색 100% → 0% (줌인과 함께)
   }
   function drawPops(g) {
     const now = performance.now();
