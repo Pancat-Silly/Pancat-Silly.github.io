@@ -226,7 +226,11 @@
   #resLayer.lit::before { opacity: 1; }
   #resLayer[hidden], #devMenu[hidden] { display: none; }
   #devMenu { position: absolute; inset: 0; z-index: 21; background: rgba(20, 18, 26, .45); display: grid; place-items: center; padding: 16px; }
-  #devMenu .card { width: min(440px, 100%); display: flex; flex-direction: column; gap: 12px; }
+  #devMenu .card { width: min(460px, 100%); max-height: 100%; overflow-y: auto; display: flex; flex-direction: column; gap: 9px; }
+  #devMenu .devSec { font-weight: 900; margin-top: 4px; } #devMenu .devSec small { font-weight: 600; color: var(--muted); margin-left: 6px; font-size: 12px; }
+  #devMenu select { width: 100%; } #devMenu .devRow select { flex: 1.4; }
+  #devMenu .devChk { display: flex; gap: 8px; align-items: center; font-size: 14px; }
+  #devInfo { font-size: 12px; color: var(--muted); line-height: 1.5; white-space: pre-wrap; font-variant-numeric: tabular-nums; }
   #devMenu .devRow { display: flex; gap: 8px; flex-wrap: wrap; } #devMenu .devRow .btn { flex: 1; }
   #scr-menu .logo [data-dev] { cursor: pointer; display: inline-block; transition: transform .08s; }
   #scr-menu .logo [data-dev].pop { transform: translateY(4px) scale(.94); }
@@ -237,19 +241,19 @@
       width .8s cubic-bezier(.5,0,.2,1), height .8s cubic-bezier(.5,0,.2,1), opacity .45s, color .7s, background .7s, border-color .7s, box-shadow .7s, filter .4s, translate .5s cubic-bezier(.2,1.4,.4,1); }
   /* 말 태그: 꼬리 없는 길고 흰 둥근 사각형 */
   #zrWho { left: 28px; top: 28px; width: 320px; height: 52px; display: grid; place-items: center; border-radius: 14px; background: #fff; color: #1b1f2e;
-    font-size: 22px; font-weight: 900; letter-spacing: .04em; opacity: 0; translate: 0 -10px; box-shadow: 0 0 24px rgba(160,180,255,.25); }
-  .zrMsg { left: 480px; transform: translateX(-50%); font-size: 52px; font-weight: 800; opacity: 0; translate: 0 18px; text-shadow: 0 0 24px rgba(140,170,255,.35); }
+    font-size: 22px; font-weight: 900; letter-spacing: .04em; opacity: 0; translate: 0 -10px; }
+  .zrMsg { left: 480px; transform: translateX(-50%); font-size: 52px; font-weight: 800; opacity: 0; translate: 0 18px; }
   #zrM1 { top: 188px; } #zrM2 { top: 276px; }
   #zRes .on { opacity: 1; translate: 0 0; }
   #zrPct, #zrBox, .zrC, #zrBtns, #zrPanel, #zrSpeech, #zrGrade, #zrRays { opacity: 0; }
-  #zrPct { left: 900px; top: 222px; transform: translateX(-100%); font-size: 34px; font-weight: 900; color: #fde047; text-shadow: 0 0 16px rgba(253,224,71,.45); }
+  #zrPct { left: 900px; top: 222px; transform: translateX(-100%); font-size: 34px; line-height: 1; font-weight: 900; color: #fde047; text-shadow: 0 0 16px rgba(253,224,71,.45); }
   #zrBox { left: 60px; top: 274px; width: 840px; height: 180px; border: 2px solid rgba(255,255,255,.75); border-radius: 16px;
     background: linear-gradient(#0d1124, #161c36); box-shadow: 0 0 30px rgba(110,140,255,.18), inset 0 0 24px rgba(0,0,0,.5); overflow: hidden; }
   #zrCv { position: absolute; inset: 0; width: 100%; height: 100%; }
-  .zrC { top: 470px; width: 195px; height: 44px; display: flex; align-items: center; justify-content: space-between; padding: 0 16px;
+  .zrC { top: 470px; width: 200px; height: 44px; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 0 16px 0 18px; overflow: hidden;
     border-radius: 22px; background: rgba(255,255,255,.08); border: 1.5px solid rgba(255,255,255,.14); font-size: 17px; font-weight: 800; }
-  .zrC b { font-size: 22px; } .zrC i { font-style: normal; letter-spacing: .05em; }
-  #zrC0 { left: 60px; } #zrC1 { left: 275px; } #zrC2 { left: 490px; } #zrC3 { left: 705px; }
+  .zrC b { font-size: 21px; flex: none; } .zrC i { font-style: normal; font-size: 15px; letter-spacing: 0; min-width: 0; }
+  #zrC0 { left: 60px; } #zrC1 { left: 273px; } #zrC2 { left: 487px; } #zrC3 { left: 700px; }
   #zRes.p2 .zrMsg { font-size: 30px; } #zRes.p2 #zrM1 { top: 112px; } #zRes.p2 #zrM2 { top: 162px; }
   #zRes.p2 #zrPct, #zRes.p2 #zrBox, #zRes.p2 .zrC { opacity: 1; transition-delay: 0s, 0s, 0s, 0s, 0s, 0s, .5s; }
   /* 등급 도장 + 뒤에 도는 빛줄기 */
@@ -278,21 +282,21 @@
   #zRes.p3 { color: #2b2f3a; }
   #zrPanel { left: 24px; top: 20px; width: 380px; height: 290px; border-radius: 20px; overflow: hidden;
     background: linear-gradient(135deg, #ff9a4d, #ff6a3d) 0 0 / 100% 74px no-repeat, #fff; box-shadow: 0 6px 0 rgba(120,80,20,.12), 0 14px 30px rgba(120,80,20,.12); }
-  #zrName { position: absolute; left: 20px; top: 14px; font-size: 34px; font-weight: 900; color: #fff; text-shadow: 0 2px 0 rgba(0,0,0,.15); }
-  #zrSpeech { left: 424px; top: 20px; width: 512px; height: 200px; border-radius: 20px; background: #fff;
+  #zrName { position: absolute; left: 20px; top: 20px; font-size: 34px; line-height: 1; font-weight: 900; color: #fff; text-shadow: 0 2px 0 rgba(0,0,0,.15); }
+  #zrSpeech { left: 424px; top: 20px; width: 512px; height: 290px; border-radius: 20px; background: #fff;
     box-shadow: 0 6px 0 rgba(120,80,20,.12), 0 14px 30px rgba(120,80,20,.12); }
   #zRes.p3 #zrPanel, #zRes.p3 #zrSpeech { opacity: 1; }
   #zRes.p3 #zrWho { left: 446px; top: 0px; width: 260px; height: 40px; font-size: 18px; border-radius: 12px; box-shadow: 0 3px 10px rgba(120,80,20,.18), 0 0 0 2px #f0e4d0; }
-  #zRes.p3 .zrMsg { left: 456px; transform: none; font-size: 25px; text-shadow: none; }
-  #zRes.p3 #zrM1 { top: 70px; } #zRes.p3 #zrM2 { top: 112px; }
-  #zRes.p3 #zrPct { left: 384px; top: 26px; font-size: 30px; opacity: 1; color: #fff; text-shadow: 0 2px 0 rgba(0,0,0,.15); }
+  #zRes.p3 .zrMsg { left: 456px; transform: none; font-size: 27px; text-shadow: none; }
+  #zRes.p3 #zrM1 { top: 82px; } #zRes.p3 #zrM2 { top: 132px; }
+  #zRes.p3 #zrPct { left: 384px; top: 40px; font-size: 34px; opacity: 1; color: #fff; text-shadow: 0 2px 0 rgba(0,0,0,.15); }
   #zRes.p3 #zrBox { left: 24px; top: 326px; width: 912px; height: 146px; background: #fff; border-color: #f0e4d0; opacity: 1;
     box-shadow: 0 6px 0 rgba(120,80,20,.12), 0 14px 30px rgba(120,80,20,.12); }
   #zRes.p3 .zrC { left: 44px; width: 340px; height: 44px; font-size: 18px; opacity: 1; background: #f6f2ea; border-color: transparent; border-radius: 12px; }
-  #zRes.p3 .zrC b { font-size: 24px; }
+  #zRes.p3 .zrC b { font-size: 24px; } #zRes.p3 .zrC i { font-size: 18px; letter-spacing: .04em; }
   #zRes.p3 #zrC0 { top: 92px; } #zRes.p3 #zrC1 { top: 145px; } #zRes.p3 #zrC2 { top: 198px; } #zRes.p3 #zrC3 { top: 251px; }
   #zRes.p3 #zrRays { opacity: 0; }
-  #zRes.p3 #zrGrade { left: 790px; top: 178px; transform: translate(-50%, -50%) rotate(-8deg); font-size: 30px; padding: 2px 18px 4px; border-width: 4px; border-radius: 14px;
+  #zRes.p3 #zrGrade { left: 790px; top: 246px; transform: translate(-50%, -50%) rotate(-8deg); font-size: 30px; padding: 2px 18px 4px; border-width: 4px; border-radius: 14px;
     background: #fff; box-shadow: 0 4px 12px rgba(0,0,0,.12); text-shadow: none; animation: none; }
   #zRes.p3 #zrBox, #zRes.p3 .zrC, #zRes.p3 .zrMsg, #zRes.p3 #zrPct { filter: none; }
   #zRes.p3 #zrBtns { opacity: 1; transition-delay: .6s; }
@@ -711,10 +715,16 @@
   <div id="devMenu" hidden>
     <div class="card" role="dialog" aria-label="개발자 메뉴">
       <h2>🛠 개발자 메뉴</h2>
-      <div class="setRow"><label for="devResGame">결과 화면 보기</label>
-        <select id="devResGame"><option value="zalza">잘자콘</option><option value="zalza_remix">잘자콘 Remix</option><option value="fanclub">팬클럽</option><option value="alien">듀드 통역</option></select></div>
-      <div class="devRow"><button class="btn primary" data-devres="0">참 잘했어요!</button><button class="btn" data-devres="1">평범했어요</button><button class="btn" data-devres="2">다시 한번</button></div>
-      <div class="devRow"><button class="btn" id="devTiming">채보 제작기 열기</button></div>
+      <div class="devSec">결과 화면 보기 <small>가짜 판정 기록 · 최고 기록 안 남음 · 누르면 한 단계씩, Tab은 끝까지</small></div>
+      <select id="devResGame" aria-label="결과 화면 게임"><option value="zalza">잘자콘</option><option value="zalza_remix">잘자콘 Remix</option><option value="fanclub">팬클럽</option><option value="alien">듀드 통역</option></select>
+      <div class="devRow"><button class="btn primary" data-devres="3">만점</button><button class="btn" data-devres="0" title="참 잘했어요!">참 잘함</button><button class="btn" data-devres="1" title="평범했어요">평범</button><button class="btn" data-devres="2" title="다시 한번 해 봐요">다시</button></div>
+      <div class="devSec">게임 바로 시작 <small>설명 창 없이</small></div>
+      <div class="devRow"><select id="devPlayGame" aria-label="시작할 게임"><option value="zalza">잘자콘</option><option value="zalza_remix">잘자콘 Remix</option><option value="fanclub">팬클럽</option><option value="alien">듀드 통역</option></select><button class="btn primary" id="devPlay">시작 ▶</button></div>
+      <label class="devChk"><input type="checkbox" id="devAuto"> 잘자콘 자동 플레이 (모든 노트 PERFECT, 기록 안 남음)</label>
+      <div class="devSec">도구</div>
+      <div class="devRow"><button class="btn" id="devTiming">채보 제작기</button><button class="btn" id="devCalib">보정</button></div>
+      <div class="devRow"><button class="btn" id="devBest">최고 기록·메달 지우기</button><button class="btn" id="devHints">첫 안내 다시 보기</button></div>
+      <div id="devInfo"></div>
       <button class="btn" id="devClose">닫기</button>
     </div>
   </div>
@@ -809,7 +819,7 @@
 const $ = id => document.getElementById(id);
 
 // 사이트 버전 (tools/bump_version.py가 커밋마다 채움): 채보·가사를 받을 때 ?v= 로 붙여 옛날 캐시를 안 씀
-const ZALZA_VER = '2026.12.05-2-3';
+const ZALZA_VER = '2026.12.05-2-4';
 const withVer = u => ZALZA_VER ? u + (u.includes("?") ? "&" : "?") + "v=" + ZALZA_VER : u;
 // ================= 저장 =================
 const store = {
@@ -1808,7 +1818,7 @@ function zReset() {
 async function zEnter(id, test) {
   const song = SONGS.find(x => x.id === id) || SONGS[0];
   G.song = song; G.test = test || null; SCREENS.zalza.parent = G.test ? "timing" : "select";
-  $("zTitle").firstChild.textContent = song.title + (G.test ? " (채보 테스트)" : "");
+  $("zTitle").firstChild.textContent = song.title + (G.test ? " (채보 테스트)" : "") + (DEVF.auto ? " · AUTO" : "");
   go("zalza"); zReset(); zStart();
 }
 async function zStart() {
@@ -2103,20 +2113,42 @@ function zrDraw(u = 1) {
   }
 }
 const zrLive = tok => ZR.tok === tok && !ZR.done;
+// 연출 단계: 저절로 wait(ms) 뒤에 다음 단계, 화면을 누르면(Enter·Space) 기다리지 않고 바로 다음 단계 (훑는 중이면 훑기를 끝까지)
+const ZR_STEPS = [
+  { wait: 500, run() { $("zrWho").classList.add("on"); zrBlip(520); } },
+  { wait: 1100, run() { $("zrM1").classList.add("on"); zrBlip(660); } },
+  { wait: 1200, run() { $("zrM2").classList.add("on"); zrBlip(880); } },   // 메시지 2는 1보다 높은 음
+  { wait: 1400, run() { $("zRes").classList.add("p2"); } },
+  { wait: 1100, run(tok) { zrSweep(tok); return true; } },   // 훑기가 끝나면 zrSweep이 다음 단계를 예약
+  { wait: 450, run() { const R = $("zRes"); R.classList.add("g", "shake"); zrBoom(ZR.gi); zrBurst(R);
+      ZR.timers.push(setTimeout(() => R.classList.remove("shake"), 320)); } },
+  { wait: 1800, run() { zrFinal(false); } },
+];
+function zrNext(tok) {   // 지금 단계(ZR.step)를 wait 뒤에 예약
+  const st = ZR_STEPS[ZR.step]; if (!st || !zrLive(tok)) return;
+  ZR.pend = setTimeout(() => zrRun(tok), st.wait); ZR.timers.push(ZR.pend);
+}
+function zrRun(tok) {
+  if (!zrLive(tok)) return;
+  clearTimeout(ZR.pend); ZR.pend = null;
+  const st = ZR_STEPS[ZR.step++]; if (!st) return;
+  if (!st.run(tok)) zrNext(tok);
+}
 function zrSweep(tok) {
   const dur = Math.max(1.8, Math.min(3.2, 1.2 + ZR.ns.length * 0.01)), t0 = performance.now();
-  zrSweepSnd(dur);
+  zrSweepSnd(dur); ZR.sweeping = true;
+  // 끝: 저절로(u = 1) 또는 누르면(ZR.sweepFin) 바로 — 끝까지 그리고 소리 끄고 다음 단계 예약
+  ZR.sweepFin = () => {
+    if (!ZR.sweeping || !zrLive(tok)) return;
+    ZR.sweeping = false; ZR.sweepFin = null; zrSet(1); zrDraw(1);
+    ZR.snd.forEach(n => { try { n.stop(); } catch (e) {} }); ZR.snd = [];
+    zrNext(tok);
+  };
   const step = () => {
-    if (!zrLive(tok)) return;
+    if (!zrLive(tok) || !ZR.sweeping) return;
     const u = Math.min(1, (performance.now() - t0) / 1000 / dur);
-    zrSet(u); zrDraw(u);
-    if (u < 1) return requestAnimationFrame(step);
-    ZR.timers.push(setTimeout(() => {
-      if (!zrLive(tok)) return;
-      const R = $("zRes"); R.classList.add("g", "shake"); zrBoom(ZR.gi); zrBurst(R);
-      ZR.timers.push(setTimeout(() => R.classList.remove("shake"), 320));
-      ZR.timers.push(setTimeout(() => { if (zrLive(tok)) zrFinal(false); }, 1800));
-    }, 450));
+    if (u >= 1) return ZR.sweepFin();
+    zrSet(u); zrDraw(u); requestAnimationFrame(step);
   };
   requestAnimationFrame(step);
 }
@@ -2161,12 +2193,7 @@ var RES = {   // var: go()가 이 줄보다 먼저 불려도 되게
     $("zrGrade").textContent = ZR_GRADE[gi].t; R.style.setProperty("--gc", ZR_GRADE[gi].c);
     ["zrWho", "zrM1", "zrM2"].forEach(id => $(id).classList.remove("on"));
     zrSet(0); zrDraw(0);
-    const at = (ms, f) => ZR.timers.push(setTimeout(() => { if (zrLive(tok)) f(); }, ms));
-    at(500, () => { $("zrWho").classList.add("on"); zrBlip(520); });
-    at(1600, () => { $("zrM1").classList.add("on"); zrBlip(660); });
-    at(2800, () => { $("zrM2").classList.add("on"); zrBlip(660); });
-    at(4200, () => R.classList.add("p2"));
-    at(5300, () => zrSweep(tok));
+    ZR.step = 0; zrNext(tok);
     return acc;
   },
   hide() {
@@ -2174,12 +2201,14 @@ var RES = {   // var: go()가 이 줄보다 먼저 불려도 되게
     ZR.snd.forEach(n => { try { n.stop(); } catch (e) {} }); ZR.snd = [];
     $("resLayer").hidden = true; RES.o = null;
   },
-  skip() { if (!ZR.done) zrFinal(true); },
+  // 한 단계 앞으로: 훑는 중이면 훑기를 끝까지, 아니면 기다리던 다음 단계를 바로
+  skip() { if (ZR.done) return; if (ZR.sweeping) { if (ZR.sweepFin) ZR.sweepFin(); } else if (ZR.pend) zrRun(ZR.tok); },
   again() { const o = RES.o; RES.hide(); if (o && o.onAgain) o.onAgain(); },
   close() { const o = RES.o; RES.hide(); if (o && o.onClose) o.onClose(); },
   key(e) {   // Enter·Space = 연출 건너뛰기, 다 나왔으면 다시 하기 / Esc = 나가기
     if (e.key === "Escape") { e.preventDefault(); RES.close(); }
     else if ((e.key === "Enter" || e.key === " ") && !e.repeat) { e.preventDefault(); ZR.done ? RES.again() : RES.skip(); }
+    else if (e.key === "Tab" && !ZR.done) { e.preventDefault(); zrFinal(true); }   // Tab = 끝까지 건너뛰기
   },
 };
 $("zRes").addEventListener("pointerdown", e => { if (!e.target.closest("button")) RES.skip(); });
@@ -2192,9 +2221,30 @@ document.querySelectorAll("#scr-menu .logo [data-dev]").forEach(el => el.addEven
   tick(ctx.currentTime, i === 1 ? "L" : "R");
   el.classList.remove("pop"); void el.offsetWidth; el.classList.add("pop"); setTimeout(() => el.classList.remove("pop"), 90);
   devSeq = i === devSeq ? devSeq + 1 : i === 0 ? 1 : 0;   // 틀리면 처음부터 (빡을 누르면 1번째로 침)
-  if (devSeq === 3) { devSeq = 0; $("devMenu").hidden = false; }
+  if (devSeq === 3) { devSeq = 0; devOpen(); }
 }));
+const DEVF = { auto: false };   // 개발자 옵션 (저장 안 함, 새로고침하면 꺼짐)
+function devOpen() {
+  $("devMenu").hidden = false; $("devAuto").checked = DEVF.auto;
+  const best = store.get("zalza.best", {});
+  $("devInfo").textContent = [
+    "버전 " + (ZALZA_VER || "(로컬)") + " · 화면 " + innerWidth + "×" + innerHeight + " @" + (devicePixelRatio || 1) + "x" + (isTouch ? " · 터치" : ""),
+    "오디오 보정 " + settings.offset + "ms · 화면 보정 " + (settings.visOffset || 0) + "ms · 출력 지연 " + Math.round(((ctx.outputLatency || 0) + (ctx.baseLatency || 0)) * 1000) + "ms (" + ctx.sampleRate + "Hz)",
+    "최고 기록 " + (Object.keys(best).map(k => k + " " + best[k] + "%").join(" · ") || "없음"),
+  ].join(String.fromCharCode(10));
+}
 $("devClose").addEventListener("click", () => { $("devMenu").hidden = true; });
+$("devAuto").addEventListener("change", e => { DEVF.auto = e.target.checked; toast(DEVF.auto ? "잘자콘 자동 플레이 켬" : "자동 플레이 끔"); });
+$("devCalib").addEventListener("click", () => { $("devMenu").hidden = true; go("calib"); });
+$("devBest").addEventListener("click", () => { if (!confirm("최고 기록과 메달을 모두 지울까요?")) return; store.set("zalza.best", {}); devOpen(); toast("최고 기록을 지웠어요"); });
+$("devHints").addEventListener("click", () => { ["zalza.firstRun", "zalza.landHint"].forEach(k => localStorage.removeItem(k)); toast("새로고침하면 첫 안내가 다시 나와요"); });
+// 게임 바로 시작: 게임 선택 화면의 그 카드를 설명 창 없이 누름 (zEnter / 팬클럽·듀드 통역 enter)
+$("devPlay").addEventListener("click", () => {
+  const id = $("devPlayGame").value; $("devMenu").hidden = true; unlock();
+  if (SONGS.some(x => x.id === id && x.game === "zalza")) return zEnter(id);   // SONGS에는 채보 제작기용 팬클럽·범용 곡도 있음
+  go("select"); const c = selCards().find(c => selId(c) === id); if (!c) return toast("그 게임 카드를 못 찾았어요");
+  selGoing = true; try { c.click(); } finally { selGoing = false; }
+});
 $("devMenu").addEventListener("click", e => { if (e.target === $("devMenu")) $("devMenu").hidden = true; });
 $("devTiming").addEventListener("click", () => { $("devMenu").hidden = true; go("timing"); });
 // 결과 화면 보기: 고른 게임·등급으로 가짜 판정 기록을 만들어 띄움 (기록은 안 남김)
@@ -2205,7 +2255,7 @@ const DEV_RES = {
   alien: () => ({ title: "듀드 통역", who: "외계인", k: [undefined] }),
 };
 function devResShow(game, lvl) {
-  const d = DEV_RES[game](), P = [[0.82, 0.12, 0.04], [0.4, 0.25, 0.15], [0.2, 0.15, 0.15]][lvl];
+  const d = DEV_RES[game](), P = [[0.82, 0.12, 0.04], [0.4, 0.25, 0.15], [0.2, 0.15, 0.15], [1, 0, 0]][lvl];
   const bias = (Math.random() - 0.5) * 50, notes = [];
   for (let i = 0; i < 120; i++) {
     const r = Math.random(), j = r < P[0] ? "p" : r < P[0] + P[1] ? "g" : r < P[0] + P[1] + P[2] ? "o" : "m";
@@ -2213,7 +2263,7 @@ function devResShow(game, lvl) {
     const sgn = Math.random() * 100 - 50 < bias ? 1 : -1;
     notes.push({ t: i * 0.45 + (i % 8 === 7 ? 0.2 : 0), k: d.k[i % d.k.length], j, d: j === "m" ? undefined : sgn * (lo + Math.random() * (hi - lo)) });
   }
-  if (game === "fanclub" && lvl) for (let i = 0; i < 3 * lvl; i++) notes.push({ t: Math.random() * 54, j: "m", stray: 1 });
+  if (game === "fanclub" && lvl && lvl < 3) for (let i = 0; i < 3 * lvl; i++) notes.push({ t: Math.random() * 54, j: "m", stray: 1 });
   const o = { title: d.title, who: d.who, kinds: d.kinds, notes, onAgain: () => devResShow(game, lvl) };
   $("devMenu").hidden = true; unlock(); RES.show(o);
 }
@@ -2222,7 +2272,7 @@ function zShowResult() {
   const acc = RES.show({ title: G.song ? G.song.title : "", who: (G.song && G.song.who) || "댄서", kinds: { R: "빡", L: "따" },
     notes: (G.notes || []).map(n => ({ t: n.t, k: n.k, j: n.j, d: n.d })),
     onAgain: () => zStart(), onClose: () => go(SCREENS.zalza.parent) });
-  if (G.song && !G.test) selBest(G.song.id, acc);
+  if (G.song && !G.test && !DEVF.auto) selBest(G.song.id, acc);
 }
 
 // ---- 말풍선 ----
@@ -2335,6 +2385,7 @@ function zTick() {
   // 판정·놓침·가사는 이 시계, 화면(말풍선·게이지·진행 바)은 여기에 화면 보정값만 더함
   const tj = zPos() - settings.offset / 1000, t = tj + (settings.visOffset || 0) / 1000, late = WIN / 1000;
   // 놓친 노트 (판정 시간 기준)
+  if (DEVF.auto) for (const n of G.notes) { if (n.t > tj) break; if (!n.j) { zHitSnd(n.k, n.sfx); G.lastSfx = n.sfx; zApply(n, JUDGE[0], 0); } }   // 개발자: 자동 플레이
   for (const n of G.notes) { if (n.t > tj) break; if (!n.j && tj - n.t > late) zApply(n, MISS); }
   // 말풍선: 첫 노트 1박 전에 등장, 마지막 노트 뒤 잠시 후 사라짐
   let cur = -1; for (let i = 0; i < G.phr.length && G.phr[i].showAt <= t; i++) cur = i;
@@ -2435,9 +2486,9 @@ $("calFirstClose").addEventListener("click", () => ($("calFirst").hidden = true)
 requestAnimationFrame(frame);
 </script>
 <!-- 팬클럽 (베타): 개구리 모델(팔꿈치 관절) + 게임 -->
-<script src="fanclub/frog.js?v=2026.12.05-2-3"></script>
-<script src="fanclub/fanclub.js?v=2026.12.05-2-3"></script>
+<script src="fanclub/frog.js?v=2026.12.05-2-4"></script>
+<script src="fanclub/fanclub.js?v=2026.12.05-2-4"></script>
 <!-- 듀드 통역 (베타) -->
-<script src="alien/alien.js?v=2026.12.05-2-3"></script>
+<script src="alien/alien.js?v=2026.12.05-2-4"></script>
 <!-- 채보 제작기: 범용 게임 채보 (이벤트 1~9 · 텍스트) -->
-<script src="gen.js?v=2026.12.05-2-3"></script>
+<script src="gen.js?v=2026.12.05-2-4"></script>
