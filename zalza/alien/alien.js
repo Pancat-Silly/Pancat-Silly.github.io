@@ -229,8 +229,10 @@
   function hud() { $('alAcc').textContent = acc().toFixed(2) + '%'; $('alCombo').textContent = A.combo >= 4 ? A.combo + ' COMBO' : ''; }
   function press(e) {
     A.faceAt = performance.now();
-    if (settings.noteSnd !== false) play('low', ctx.currentTime, 0.9);
-    if (!A.src) return;
+    // 마지막 외계인 무리 화면(채보 마지막 5)부터는 눌러도 소리 안 냄 (판정할 노트도 없음)
+    const lc = A.cuts[A.cuts.length - 1], fin = A.ended || (A.src && lc && lc.last && pressPos(e) >= lc.t);
+    if (settings.noteSnd !== false && !fin) play('low', ctx.currentTime, 0.9);
+    if (!A.src || fin) return;
     const p = pressPos(e), w = WIN / 1000 * DEVF.rate;   // 판정 범위·보정은 실제 시간 → 곡 시간으로는 × 배속
     let best = null;
     for (const n of A.notes) { if (n.t - p > w) break; if (n.j || p - n.t > w) continue; if (!best || Math.abs(n.t - p) < Math.abs(best.t - p)) best = n; }
