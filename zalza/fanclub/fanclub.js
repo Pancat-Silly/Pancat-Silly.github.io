@@ -205,8 +205,8 @@
   const F = { ready: false, loading: false, buf: null, lines: null, notes: [], groups: [], src: null, startAt: 0, token: 0, playing: false,
     cnt: { p: 0, g: 0, o: 0, m: 0 }, combo: 0, maxCombo: 0, pts: 0, held: false, heldAt: 0, keys: new Set(),
     me: { clapAt: -9, jumpAt: -9, flash: -9, flashCol: '' }, sched: 0, pops: [], stars: [], lyIdx: -2, bgIdx: -2, spans: [], bgSpans: [] };
-  const pos = () => audibleNow() - F.startAt;                 // 지금 들리는 음악 위치 (초)
-  const pressPos = e => audibleCtxTime(evTime(e)) - settings.offset / 1000 - F.startAt;
+  const pos = () => (audibleNow() - F.startAt) * DEVF.rate;   // 지금 들리는 음악 위치 (초), 배속(개발자 메뉴)이면 × rate
+  const pressPos = e => (audibleCtxTime(evTime(e)) - settings.offset / 1000 - F.startAt) * DEVF.rate;
 
   async function loadLyrics() {
     if (F.lines) return F.lines;
@@ -253,7 +253,7 @@
     F.notes = F.chart.notes.map(n => Object.assign({}, n, { j: null, sch: false }));
     F.groups = F.chart.groups;
     const s = ctx.createBufferSource(); s.buffer = F.buf; s.connect(musicGain);
-    F.startAt = ctx.currentTime + 0.6; s.start(F.startAt);
+    s.playbackRate.value = DEVF.rate; F.startAt = ctx.currentTime + 0.6; s.start(F.startAt);
     s.onended = () => { if (F.src === s) { F.src = null; F.playing = false; result(); } };
     F.src = s; F.playing = true;
   }
@@ -372,7 +372,7 @@
     RES.show({ title: '팬클럽', who: '아이돌', kinds: { C: '박수', J: '점프' },
       notes: F.notes.map(n => ({ t: n.t, k: n.k, j: n.j, d: n.d })).concat((F.strays || []).map(t => ({ t, j: 'm', stray: 1 }))),
       onAgain: () => start(), onClose: () => go('select') });
-    if (typeof selBest === 'function') selBest('fanclub', acc());
+    if (typeof selBest === 'function' && !devNoRec()) selBest('fanclub', acc());
   }
 
   // ---------------- 가사 표시 ----------------
@@ -876,10 +876,12 @@
     if (F.playing) {
       // 놓친 노트
       const late = WIN / 1000;
+      if (DEVF.auto) for (const n of F.notes) { if (n.t > tj) break; if (n.j) continue;   // 개발자: 자동 플레이
+        if (n.k === 'C') { F.me.clapAt = n.t; myClap(); } else { F.me.jumpAt = n.t; myCheer(); } judge(n, JUDGE[0], 0); }
       for (const n of F.notes) { if (n.t > tj) break; if (!n.j && tj - n.t > late) judge(n, MISS); }
       // 관객 박수·환호 소리 예약 (음악 시각 그대로 → 오디오 출력 지연도 같이 받음)
       const now = ctx.currentTime;
-      for (const n of F.notes) { if (n.sch) continue; const at = F.startAt + n.t; if (at > now + 0.3) break; n.sch = true; if (at < now - 0.02) continue; if (n.k === 'C') crowdClap(at); else cheerSnd(at, 0.12); }
+      for (const n of F.notes) { if (n.sch) continue; const at = F.startAt + n.t / DEVF.rate; if (at > now + 0.3) break; n.sch = true; if (at < now - 0.02) continue; if (n.k === 'C') crowdClap(at); else cheerSnd(at, 0.12); }
       lyTick(tj + LEAD);
     }
     const S = idolState(t), k = R.s * R.dpr;

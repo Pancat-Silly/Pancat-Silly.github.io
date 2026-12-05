@@ -134,8 +134,8 @@
   // ---------------- 채보 ----------------
   const A = { buf: null, ev: [], notes: [], fgs: [], tgs: [], pev: [], cuts: [], sched: [], src: null, startAt: 0, playing: false, token: 0,
     cnt: { p: 0, g: 0, o: 0, m: 0 }, pts: 0, combo: 0, maxCombo: 0, pops: [], faceAt: -1e9, keys: new Set(), from: 'file' };
-  const pos = () => audibleNow() - A.startAt;
-  const pressPos = e => audibleCtxTime(evTime(e)) - settings.offset / 1000 - A.startAt;
+  const pos = () => (audibleNow() - A.startAt) * DEVF.rate;   // 배속(개발자 메뉴)이면 × rate
+  const pressPos = e => (audibleCtxTime(evTime(e)) - settings.offset / 1000 - A.startAt) * DEVF.rate;
   function parse(d) {
     if (d.bpm > 0) BEAT = 60 / d.bpm;
     A.intro0 = (+d.phaseMs || 0) / 1000;   // 채보 첫 박(phaseMs)이 지난 뒤부터 인트로 줌인·암전 해제
@@ -203,7 +203,7 @@
     reset(); unlock();
     if (!A.buf) return;
     const s = ctx.createBufferSource(); s.buffer = A.buf; s.connect(musicGain);
-    A.startAt = ctx.currentTime + 0.6; s.start(A.startAt);
+    s.playbackRate.value = DEVF.rate; A.startAt = ctx.currentTime + 0.6; s.start(A.startAt);
     s.onended = () => { if (A.src === s) { A.src = null; A.playing = false; A.ended = true; result(); } };
     A.src = s; A.playing = true; A.ended = false; crowdPlay(true);
   }
@@ -249,7 +249,7 @@
     // 공용 결과 화면 (game.html RES)
     RES.show({ title: '듀드 통역', who: '외계인', notes: A.notes.map(n => ({ t: n.t, j: n.j, d: n.d })),
       onAgain: () => start(), onClose: () => go('select') });
-    if (typeof selBest === 'function') selBest('alien', acc());
+    if (typeof selBest === 'function' && !devNoRec()) selBest('alien', acc());
   }
 
   // ---------------- 그리기 ----------------
@@ -402,11 +402,13 @@
     const tj = A.playing ? pos() - settings.offset / 1000 : -1, t = tj + (settings.visOffset || 0) / 1000;
     if (A.playing) {
       const late = WIN / 1000;
+      if (DEVF.auto) for (const n of A.notes) { if (n.t > tj) break; if (n.j) continue;   // 개발자: 자동 플레이
+        A.faceAt = performance.now(); if (settings.noteSnd !== false) play('low', ctx.currentTime, 0.9); judge(n, JUDGE[0], 0); }
       for (const n of A.notes) { if (n.t > tj) break; if (!n.j && tj - n.t > late) judge(n, MISS); }
       // 사람 목소리(1)·챙(3)·끄덕(4) 예약
       const now = ctx.currentTime;
       for (const e of A.ev) {
-        if (e.sch) continue; const at = A.startAt + e.t; if (at > now + 0.3) break; e.sch = true; if (at < now - 0.02) continue;
+        if (e.sch) continue; const at = A.startAt + e.t / DEVF.rate; if (at > now + 0.3) break; e.sch = true; if (at < now - 0.02) continue;
         if (e.k === '1') play('v' + e.voice, at, 0.9); else if (e.k === '3') play('chang', at, 0.9); else if (e.k === '4') play('vA', at, 0.9);
       }
     }
