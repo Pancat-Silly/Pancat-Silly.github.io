@@ -144,6 +144,12 @@
   function parse(d) {
     if (d.bpm > 0) BEAT = 60 / d.bpm;
     const ev = (d.events || d.ev || []).filter(a => Array.isArray(a) && isFinite(a[0])).map(a => ({ ms: +a[0], t: a[0] / 1000, k: String(a[1]), txt: a[1] === 'T' ? String(a[2] || '') : null })).sort((a, b) => a.t - b.t);
+    // 끄덕(4)은 항상 두 번: 혼자 있는 4는 실수라 반 박 뒤에 하나 더 넣음
+    ev.filter(e => e.k === '4').forEach((e, i, a4) => {
+      const near = a4.some(o => o !== e && Math.abs(o.t - e.t) < BEAT * 0.75);
+      if (!near) ev.push({ ms: e.ms + Math.round(BEAT * 500), t: e.t + BEAT / 2, k: '4', txt: null });
+    });
+    ev.sort((a, b) => a.t - b.t);
     const texts = ev.filter(e => e.k === 'T'), main = ev.filter(e => e.k !== 'T');
     const notes = [], fgs = [], tgs = [], pev = [], cuts = [];
     let fg = null, tg = null, vi = 0;
@@ -161,7 +167,7 @@
         if (!nx || nx.k !== '2') { tg.end = Math.min(nx ? nx.t : Infinity, e.t + BEAT * 1.5); tg = null; }
       }
       if (e.k === '1' || e.k === '3' || e.k === '4') pev.push(e);
-      if (e.k === '4') e.tg = tgs[tgs.length - 1] || null;
+      if (e.k === '4') { const pv = main[i - 1]; e.second = !!(pv && pv.k === '4' && e.t - pv.t < BEAT * 0.75); }   // 두 번째 끄덕
       if (e.k === '5') { cuts.push(e); e.last = !nx; }   // 채보 마지막 5 = 외계인들이 쳐다보는 화면으로 끝까지
     });
     Object.assign(A, { ev: main, notes, fgs, tgs, pev, cuts });
@@ -266,19 +272,18 @@
     const c = $('alCv'); c.width = Math.round(W * s * dpr); c.height = Math.round(H * s * dpr);
   }
   const lastOf = (arr, t) => { let r = null; for (const e of arr) { if (e.t > t) break; r = e; } return r; };
-  // 사람 프레임 (atlas: 0~3 front, 4~7 turned, 8 belly, 9~12 stand). 돌려주는 값 [프레임, 아래로 숙이는 정도(px)]
-  //   평소 = stand 첫 프레임(부동자세) · 말함(1) = 팔은 그대로 고개만 옆으로(belly) · 3 = 1박 동안 팔을 옆으로 내밂(turned 0→3 뒤 그대로)
-  //   4 = 고개 한 번 끄덕(front 4프레임 + 살짝 숙였다 올라옴). 채보에 4가 두 번이라 두 번 끄덕임
-  const NOD = 0.32;
+  // 사람 프레임 (atlas: 0~3 front, 4~7 turned, 8 belly, 9~12 stand). 에셋 person_anim.json 대로:
+  //   stand = 평소 서 있는 모습 4프레임 8fps 반복 · belly = 고개만 옆으로(말할 때, 1장) · turned = 팔을 옆으로 내민 4프레임 12fps(3에서 1박)
+  //   front = 끄덕 두 번이 든 4프레임(숙임·듦·숙임·듦): 첫 번째 4 → 0·1, 두 번째 4 → 2·3 (숙인 프레임 0.13초 뒤 든 프레임)
   function personFrame(t) {
     const e = lastOf(A.pev, t);
     if (e) {
       const d = t - e.t;
-      if (e.k === '1' && t < e.fg.end) return [8, 0];
-      if (e.k === '3' && d < BEAT) return [4 + Math.min(3, Math.floor(d * 12)), 0];
-      if (e.k === '4' && d < NOD) return [Math.min(3, Math.floor(d / NOD * 4)), Math.sin(Math.PI * d / NOD) * 9];
+      if (e.k === '1' && t < e.fg.end) return 8;
+      if (e.k === '3' && d < BEAT) return 4 + Math.floor(d * 12) % 4;
+      if (e.k === '4' && d < BEAT * 0.75) return (e.second ? 2 : 0) + (d < 0.13 ? 0 : 1);
     }
-    return [9, 0];
+    return 9 + Math.floor((t < 0 ? performance.now() / 1000 : t) * 8) % 4;   // 시작 전에도 서 있는 동작
   }
   function roundRect(g, x, y, w, h, r) { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
   function wrap(g, txt, maxW) {
@@ -325,8 +330,7 @@
       g.drawImage(IMG.creature, face * CW, 0, CW, CH, 95, 242, 330, 195);
     }
     if (IMG.person.complete) {
-      const [f, dy] = personFrame(t);
-      g.drawImage(IMG.person, f * PW, 0, PW, PH, 520, 92 + dy, 340, 358);
+      g.drawImage(IMG.person, personFrame(t) * PW, 0, PW, PH, 520, 92, 340, 358);
     }
     g.restore();
     if (IMG.frame.complete) g.drawImage(IMG.frame, 0, 0, 960, 576);
