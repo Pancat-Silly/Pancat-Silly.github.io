@@ -825,7 +825,7 @@
 const $ = id => document.getElementById(id);
 
 // 사이트 버전 (tools/bump_version.py가 커밋마다 채움): 채보·가사를 받을 때 ?v= 로 붙여 옛날 캐시를 안 씀
-const ZALZA_VER = '2026.12.05-5-1';
+const ZALZA_VER = '2026.12.06-1-1';
 const withVer = u => ZALZA_VER ? u + (u.includes("?") ? "&" : "?") + "v=" + ZALZA_VER : u;
 // ================= 저장 =================
 const store = {
@@ -2188,12 +2188,33 @@ function zrFinal(fast) {
 }
 // ---- 배경음악 (합성음, 8마디 반복, 모두 같은 멜로디) ----
 // 멜로디(2마디): C6(D5에서 끌어올림) 점4분 – A♭5 8분 G5 4분 – A♭5 8분 G5 4분 – D♭5 8분 C5 4분 – D♭5(G4에서 끌어올림) C5 D♭5 C5 8분
-// 곡마다 템포·화음·편곡만 다름: result 최종 결과 / menu 메인 화면 / select 게임 선택 / tutorial 튜토리얼(나중에 쓸 것, ZM.start("tutorial"))
+// 곡마다 템포·화음·편곡만 다름: result 최종 결과 / menu 메인 화면 / select 게임 선택(두 번째 멜로디 ZM_MEL2와 매쉬업, 악보 ZM_SEL) / tutorial 튜토리얼(나중에 쓸 것, ZM.start("tutorial"))
 // orgel = 예전 튜토리얼 곡(잔잔한 오르골, 나중에 어디선가 쓸 것, ZM.start("orgel"))
 const ZM_MEL = [[0, 84, 1.5, 74], [1.5, 80, 0.5], [2, 79, 1], [3, 80, 0.5], [3.5, 79, 1], [4.5, 73, 0.5], [5, 72, 1],
   [6, 73, 0.5, 67], [6.5, 72, 0.5], [7, 73, 0.5], [7.5, 72, 0.5]];   // [박, 미디, 길이(박), 끌어올리는 시작음]
 const ZM_C = { Fm: [41, [65, 68, 72]], C: [36, [64, 67, 72]], C7: [36, [64, 67, 70]], Db: [37, [65, 68, 73]], Ab: [44, [63, 68, 72]],
-  Fm7: [41, [63, 68, 72]], C79: [36, [64, 70, 73]], Dbm7: [37, [65, 72, 77]] };
+  Am7: [45, [64, 67, 72]], D7: [38, [66, 69, 72]], F7M: [41, [64, 69, 72]], Cm: [36, [63, 67, 72]] };
+// 게임 선택 곡의 두 번째 멜로디(3마디, 사용자가 준 것): A5 – E6 G6 E6 – E♭6 – D6 – C6 D6 C6 D6 C6 – D6 E6 C6 A5 (두 번째는 한 옥타브 아래)
+const ZM_MEL2 = [[0, 81, 1.5], [1.5, 88, 0.5], [2, 91, 0.5], [2.5, 88, 0.5], [3, 87, 1.5], [4.5, 86, 1.5], [6, 84, 1],
+  [7, 86, 0.5], [7.5, 84, 0.5], [8, 86, 0.5], [8.5, 84, 0.5], [9, 86, 1], [10, 88, 0.5], [10.5, 84, 1], [11.5, 81, 0.5]];
+// 악보 만들기: 조각 = [멜로디, 시작 박, 끝 박, 옥타브, 종소리, 마디별 화음(4박마다 하나)] → { N: 8분 번호 → 음들, ch: 마디별 화음, len: 8분 개수 }
+function zmScore(parts) {
+  const N = {}, ch = []; let at = 0;
+  for (const [mel, a, b, o, bl, cs] of parts) {
+    for (const [b0, m, len, fr] of mel) if (b0 >= a && b0 < b) (N[(at + b0 - a) * 2] = N[(at + b0 - a) * 2] || []).push([m + o, Math.min(len, b - b0), fr != null ? fr + o : null, bl]);
+    if (cs.length * 4 !== b - a) console.warn("zmScore: 화음 수가 마디 수와 다름", cs);
+    ch.push(...cs); at += b - a;
+  }
+  return { N, ch, len: at * 2 };
+}
+// 게임 선택 = 두 멜로디 매쉬업 (16마디): A 첫 멜로디 두 번 → B 두 번째 멜로디(높게·낮게) → C 두 멜로디를 1마디씩 주고받다가
+// 두 번째의 D–C–D–C가 첫 번째의 D♭–C–D♭–C로 바뀌며 처음으로
+const ZM_SEL = zmScore([
+  [ZM_MEL, 0, 8, 0, 0, ["Fm", "C"]], [ZM_MEL, 0, 8, 0, 1, ["Db", "C7"]],
+  [ZM_MEL2, 0, 12, 0, 0, ["Am7", "D7", "F7M"]], [ZM_MEL2, 0, 12, -12, 1, ["Am7", "D7", "F7M"]],
+  [ZM_MEL, 0, 4, 0, 1, ["Fm"]], [ZM_MEL2, 0, 4, 0, 1, ["Am7"]], [ZM_MEL, 0, 4, 0, 1, ["Db"]],
+  [ZM_MEL2, 3, 7, 0, 1, ["Cm"]], [ZM_MEL2, 7, 11, 0, 1, ["C"]], [ZM_MEL, 4, 8, 12, 0, ["C7"]],
+]);
 // 튜토리얼의 대답 가락(2마디): D♭ 위에서 F–A♭ 통통, C7 위에서 G–E–C 내려왔다가 E–G로 다시 C6에 이어짐
 const ZM_RIFF = [[0, 77, 0.5], [0.5, 80, 0.5], [1, 77, 0.5], [1.5, 73, 0.5], [2.5, 80, 0.5], [3, 79, 0.5], [3.5, 80, 0.5],
   [4, 79, 0.5], [4.5, 76, 0.5], [5, 72, 0.5], [5.5, 76, 0.5], [6, 79, 1], [7, 76, 0.5], [7.5, 79, 0.5]];
@@ -2201,7 +2222,7 @@ const ZM_RIFF = [[0, 77, 0.5], [0.5, 80, 0.5], [1, 77, 0.5], [1.5, 73, 0.5], [2.
 const ZM_STYLES = {
   result:   { name: "최종 결과", bpm: 112, vol: 0.55, ch: ["Fm", "C", "Db", "C7"], phr: [0, 0, 0, 0], bell: [0, 0, 1, 1], lead: "chip", drum: "pop", bass: "oct", comp: "off" },
   menu:     { name: "메인 화면", bpm: 126, vol: 0.5, ch: ["Ab", "C", "Fm", "C7"], phr: [0, 0, 0, 0], bell: [0, 1, 0, 1], lead: "chip", drum: "four", bass: "oct", comp: "arp", echo: true },
-  select:   { name: "게임 선택", bpm: 100, vol: 0.45, ch: ["Fm7", "C79", "Dbm7", "C79"], phr: [0, 0, -12, 0], bell: [0, 0, 0, 1], lead: "soft", drum: "bossa", bass: "bossa", comp: "bossa" },
+  select:   { name: "게임 선택", bpm: 134, vol: 0.5, score: ZM_SEL, crash: [0, 4, 10], fill: [3, 9, 15], lead: "chip", drum: "party", bass: "disco", comp: "upb", echo: true },   // 두 멜로디 매쉬업
   tutorial: { name: "튜토리얼", bpm: 120, vol: 0.5, ch: ["Fm", "C", "Db", "C7"], phr: [0, "r", 0, "r"], bell: [0, 1, 0, 1], lead: "pluck", drum: "bounce", bass: "bounce", comp: "stab", swing: 0.34 },
   calib:    { name: "오디오 보정", bpm: 100, vol: 0.5, ch: ["Fm", "C", "Db", "C7"], phr: [0, 0], bell: [0, 1], lead: "chip", drum: "cal", bass: "oct", comp: "off", hide: true },   // 보정 드럼(킥·하이햇은 보정이 침) 위에 4마디만, ZM.calib
   orgel:    { name: "오르골 (잔잔한 곡)", bpm: 92, vol: 0.5, ch: ["Fm", "C", "Db", "C"], phr: [0, null, 0, -12], bell: [0, 0, 0, 0], lead: "box", drum: "tut", bass: "long", comp: "pad" },
@@ -2236,11 +2257,11 @@ const ZM = {
     const e8 = 30 / ZM.S.bpm;
     if (ZM.t0 + ZM.step * e8 < ctx.currentTime - 0.1) { ZM.t0 = ctx.currentTime + 0.05; ZM.step = 0; }   // 탭이 멈췄다 돌아오면 처음부터
     while (ZM.t0 + ZM.step * e8 < ctx.currentTime + 0.3) {
-      ZM.play(ZM.step % 64, ZM.t0 + (ZM.step + (ZM.step & 1 ? ZM.S.swing || 0 : 0)) * e8, e8); ZM.step++;
+      ZM.play(ZM.step % (ZM.S.score ? ZM.S.score.len : 64),ZM.t0 + (ZM.step + (ZM.step & 1 ? ZM.S.swing || 0 : 0)) * e8, e8); ZM.step++;
     }
   },
   play(s, t, e8) {   // s = 8마디 안의 8분음표 번호
-    const S = ZM.S, bar = s >> 3, i = s & 7, beat = e8 * 2, ph = bar >> 1, [bass, ch] = ZM_C[S.ch[bar & 3]], s16 = s & 15;
+    const S = ZM.S, bar = s >> 3, i = s & 7, beat = e8 * 2, ph = bar >> 1, [bass, ch] = ZM_C[S.score ? S.score.ch[bar] : S.ch[bar & 3]], s16 = s & 15;
     // 드럼
     if (S.drum === "pop") {   // 킥 1·3박(+ 4마디마다 3박 뒤 8분), 박수 2·4박, 하이햇 뒷박
       if (i === 0 || i === 4 || (i === 5 && (bar & 3) === 3)) ZM.kick(t, 0.75);
@@ -2250,10 +2271,14 @@ const ZM = {
       if (!(i & 1)) ZM.kick(t, 0.7);
       if (i === 2 || i === 6 || (bar === 7 && i >= 5)) ZM.clap(t, 0.45);
       ZM.hat(t, i & 1 ? 0.18 : 0.06); if (i & 1) ZM.hat(t + e8 / 2, 0.05);
-    } else if (S.drum === "bossa") {   // 약한 킥, 3-2 클라베 림, 16분 셰이커
-      if (i === 0 || i === 3 || i === 4 || i === 7) ZM.kick(t, i & 1 ? 0.25 : 0.4);
-      if ([0, 3, 6, 10, 12].includes(s16)) ZM.rim(t);
-      ZM.shk(t, i & 1 ? 0.05 : 0.09); ZM.shk(t + e8 / 2, 0.035);
+    } else if (S.drum === "party") {   // 매 박 킥, 2·4박 박수, 뒷박 열린 하이햇 + 16분 하이햇, 구간 첫 박 심벌, 구간 끝 마디 뒤 2박은 16분 박수 몰아치기
+      const fill = S.fill.includes(bar) && i >= 4;
+      if (!(i & 1)) ZM.kick(t, 0.8);
+      if (fill) [0, 1].forEach(h => ZM.clap(t + h * e8 / 2, 0.18 + (i - 4 + h / 2) * 0.09));
+      else if (i === 2 || i === 6) ZM.clap(t, 0.5);
+      if (i & 1) ZM.nz(t, "highpass", 7000, 0.7, 0.13, 0.14); else ZM.hat(t, 0.07);
+      ZM.hat(t + e8 / 2, 0.04);
+      if (i === 0 && S.crash.includes(bar)) ZM.nz(t, "highpass", 4500, 0.5, 0.22, 1.3);
     } else if (S.drum === "bounce") {   // 통통 튀는 리듬세상식: 킥 1·3박 + 2박 뒤, 손뼉 2·4박(4마디마다 4박 뒤 하나 더), 스윙 하이햇, 4박 뒤 나무 똑
       if (i === 0 || i === 3 || i === 4) ZM.kick(t, i === 3 ? 0.45 : 0.75);
       if (i === 2 || i === 6 || (i === 7 && (bar & 3) === 3)) ZM.clap(t, i === 7 ? 0.3 : 0.5);
@@ -2267,9 +2292,9 @@ const ZM = {
     }
     // 베이스
     if (S.bass === "oct") ZM.tone(t, zmF(bass + (i & 1 ? 12 : 0)), "triangle", 0.42, e8 * 0.9, 900);   // 근음 – 옥타브 위 통통
-    else if (S.bass === "bossa") {   // 근음(길게) · 5도 · 5도(길게) · 근음
-      const B = { 0: [0, 3], 3: [7, 1], 4: [7, 3], 7: [0, 1] }[i];
-      if (B) ZM.tone(t, zmF(bass + B[0]), "sine", 0.55, e8 * B[1] * 0.9, 0);
+    else if (S.bass === "disco") {   // 디스코 옥타브 베이스: 근음 – 옥타브 위 8분 (톱니파, 박에는 낮은 사인도)
+      ZM.tone(t, zmF(bass + (i & 1 ? 12 : 0)), "sawtooth", 0.15, e8 * 0.75, 750);
+      if (!(i & 1)) ZM.tone(t, zmF(bass), "sine", 0.3, e8 * 0.8, 0);
     } else if (S.bass === "bounce") {   // 근음 · 옥타브 · (쉼) · 5도 · 근음 · 옥타브 · 단7 · 5도
       const B = [0, 12, null, 7, 0, 12, 10, 7][i];
       if (B != null) ZM.tone(t, zmF(bass + B), "square", 0.16, e8 * (i & 1 ? 0.5 : 0.7), 700);
@@ -2280,10 +2305,17 @@ const ZM = {
       const A = [0, 1, 2, 1];
       [0, 1].forEach(h => ZM.tone(t + h * e8 / 2, zmF(ch[A[(i * 2 + h) & 3]] + 12), "sine", 0.06, e8 * 0.45, 0, true));
       if (i === 0) ch.forEach(m => ZM.tone(t, zmF(m - 12), "sawtooth", 0.03, beat * 3.8, 1100));
-    } else if (S.comp === "bossa" && [0, 3, 6].includes(i)) ch.forEach(m => ZM.tone(t, zmF(m), "triangle", 0.07, e8 * (i === 6 ? 1.6 : 1.2), 2200));
+    } else if (S.comp === "upb" && (i & 1)) ch.forEach(m => ZM.tone(t, zmF(m), "sawtooth", 0.032, e8 * 0.5, 2600));   // 뒷박마다 짧은 신스 화음
     else if (S.comp === "stab" && (i === 3 || i === 7)) ch.forEach(m => ZM.tone(t, zmF(m), "sawtooth", 0.035, e8 * 0.4, 2600));   // 2박·4박 뒤 짧은 금관 찌르기
     else if (S.comp === "pad" && i === 0) ch.forEach(m => ZM.pad(t, zmF(m), beat * 4));
-    // 멜로디 (2마디마다 반복)
+    // 멜로디 (악보가 있으면 악보대로, 아니면 2마디마다 반복)
+    if (S.score) {
+      for (const [m, len, from, bl] of S.score.N[s] || []) {
+        ZM.lead(t, m, len * beat, from);
+        if (bl) ZM.tone(t, zmF(m + 12), "sine", 0.09, Math.min(len * beat, 0.5), 0, true);
+      }
+      return;
+    }
     const oc = S.phr[ph], at = (s % 16) / 2;
     const mel = oc === "r" ? ZM_RIFF : ZM_MEL, o2 = oc === "r" ? 0 : oc;
     if (oc != null) for (const [b0, m, len, from] of mel) if (b0 === at) {
@@ -2704,9 +2736,9 @@ $("calFirstClose").addEventListener("click", () => ($("calFirst").hidden = true)
 requestAnimationFrame(frame);
 </script>
 <!-- 팬클럽 (베타): 개구리 모델(팔꿈치 관절) + 게임 -->
-<script src="fanclub/frog.js?v=2026.12.05-5-1"></script>
-<script src="fanclub/fanclub.js?v=2026.12.05-5-1"></script>
+<script src="fanclub/frog.js?v=2026.12.06-1-1"></script>
+<script src="fanclub/fanclub.js?v=2026.12.06-1-1"></script>
 <!-- 듀드 통역 (베타) -->
-<script src="alien/alien.js?v=2026.12.05-5-1"></script>
+<script src="alien/alien.js?v=2026.12.06-1-1"></script>
 <!-- 채보 제작기: 범용 게임 채보 (이벤트 1~9 · 텍스트) -->
-<script src="gen.js?v=2026.12.05-5-1"></script>
+<script src="gen.js?v=2026.12.06-1-1"></script>
