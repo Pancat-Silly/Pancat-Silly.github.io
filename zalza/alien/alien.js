@@ -138,6 +138,7 @@
   const pressPos = e => audibleCtxTime(evTime(e)) - settings.offset / 1000 - A.startAt;
   function parse(d) {
     if (d.bpm > 0) BEAT = 60 / d.bpm;
+    A.intro0 = (+d.phaseMs || 0) / 1000;   // 채보 첫 박(phaseMs)이 지난 뒤부터 인트로 줌인·암전 해제
     const ev = (d.events || d.ev || []).filter(a => Array.isArray(a) && isFinite(a[0])).map(a => ({ ms: +a[0], t: a[0] / 1000, k: String(a[1]), txt: a[1] === 'T' ? String(a[2] || '') : null })).sort((a, b) => a.t - b.t);
     // 끄덕(4)은 항상 두 번: 혼자 있는 4는 실수라 반 박 뒤에 하나 더 넣음
     ev.filter(e => e.k === '4').forEach((e, i, a4) => {
@@ -318,7 +319,7 @@
     }
     if (cut && t - cut.t < BEAT) { if (IMG.aliens.complete) g.drawImage(IMG.aliens, 0, 0, 960, 576); drawPops(g); return; }
     // 시작 카메라: 원작처럼 더 멀리서(0.72배) 지금 화면까지 천천히 다가감 (음악 시작 버튼 뒤 0.6초 + 2.4초, easeOutCubic). 시작 전엔 먼 화면
-    const ti = A.playing ? t : A.ended ? 9 : 0, zu = Math.min(1, Math.max(0, ti / INTRO)), zc = INTRO_Z + (1 - INTRO_Z) * (1 - Math.pow(1 - zu, 3));
+    const ti = A.playing ? t - (A.intro0 || 0) : A.ended ? 9 : 0, zu = Math.min(1, Math.max(0, ti / INTRO)), zc = INTRO_Z + (1 - INTRO_Z) * (1 - Math.pow(1 - zu, 3));
     g.save();
     if (zc < 1) { g.translate(480, 250); g.scale(zc, zc); g.translate(-480, -250); }
     // 모니터 안: 배경 + 외계인 + 사람
