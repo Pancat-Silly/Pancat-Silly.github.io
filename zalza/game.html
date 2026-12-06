@@ -877,7 +877,7 @@
 const $ = id => document.getElementById(id);
 
 // 사이트 버전 (tools/bump_version.py가 커밋마다 채움): 채보·가사를 받을 때 ?v= 로 붙여 옛날 캐시를 안 씀
-const ZALZA_VER = '2026.12.06-3-5';
+const ZALZA_VER = '2026.12.06-3-6';
 const withVer = u => ZALZA_VER ? u + (u.includes("?") ? "&" : "?") + "v=" + ZALZA_VER : u;
 // ================= 저장 =================
 const store = {
@@ -2004,13 +2004,18 @@ function selDlgOpen(c) {
   $("selDlgDesc").textContent = c.dataset.desc || "";
   $("selDlgBest").textContent = best != null ? "최고 기록 " + best.toFixed(2) + "%" + (selMedal(selId(c)) ? " 🏅" : "") + selFcTxt(selId(c)) : "";
   $("selDlgCnt").textContent = best != null ? selCntTxt(selId(c)) : "";
+  if (window.ZTUT) ZTUT.dlg(c);
   $("selDlg").hidden = false; document.body.classList.add("dlg"); $("selDlgPlay").focus({ preventScroll: true });
 }
 let selDlgShut = 0;
 function selDlgClose() { if (!$("selDlg").hidden) selDlgShut = performance.now(); $("selDlg").hidden = true; document.body.classList.remove("dlg"); }
 document.querySelector(".topbar").addEventListener("pointerdown", e => { if (document.body.classList.contains("dlg")) { e.preventDefault(); e.stopPropagation(); selDlgClose(); } }, true);
 document.querySelector(".topbar").addEventListener("click", e => { if (e.timeStamp - selDlgShut < 400) e.stopPropagation(); }, true);
-function selDlgPlay() { if (!selCur) return; selDlgClose(); selGoing = true; try { selCur.click(); } finally { selGoing = false; } }
+function selDlgPlay() {   // 시작하기!: (tut.js) 인트로 → 처음이면 튜토리얼 → 게임
+  if (!selCur) return; selDlgClose(); const c = selCur;
+  const run = () => { selCur = c; selGoing = true; try { c.click(); } finally { selGoing = false; } };
+  if (window.ZTUT) ZTUT.before(ZTUT.gameOf(c), run); else run();
+}
 $("selGrid").addEventListener("click", e => {
   const c = e.target.closest(".gameCard"); if (!c || selGoing) return;
   e.stopPropagation(); e.preventDefault(); selDlgOpen(c);
@@ -2832,6 +2837,7 @@ window.addEventListener("keydown", e => {
     else if ((e.key === "Enter" || e.key === " ") && selCur) { e.preventDefault(); selDlgOpen(selCur); }
   }
   else if (screen === "calib" && !["Tab", "Shift", "Control", "Alt", "Meta"].includes(e.key)) { e.preventDefault(); calTap(e); }
+  else if (screen === "timing" && $("scr-timing").classList.contains("mTool")) return;   // 튜토리얼·인트로 만드는 탭 (tut.js)
   else if (screen === "timing" && T.song && T.song.fanclub) { if (window.FC) FC.ed.key(e); }
   else if (screen === "timing" && T.song && T.song.gen) { if (window.GEN) GEN.key(e); }
   else if (screen === "timing") {
@@ -2896,9 +2902,10 @@ $("calFirstClose").addEventListener("click", () => ($("calFirst").hidden = true)
 requestAnimationFrame(frame);
 </script>
 <!-- 팬클럽 (베타): 개구리 모델(팔꿈치 관절) + 게임 -->
-<script src="fanclub/frog.js?v=2026.12.06-3-5"></script>
-<script src="fanclub/fanclub.js?v=2026.12.06-3-5"></script>
+<script src="fanclub/frog.js?v=2026.12.06-3-6"></script>
+<script src="fanclub/fanclub.js?v=2026.12.06-3-6"></script>
 <!-- 듀드 통역 (베타) -->
-<script src="alien/alien.js?v=2026.12.06-3-5"></script>
+<script src="alien/alien.js?v=2026.12.06-3-6"></script>
 <!-- 채보 제작기: 범용 게임 채보 (이벤트 1~9 · 텍스트) -->
-<script src="gen.js?v=2026.12.06-3-5"></script>
+<script src="gen.js?v=2026.12.06-3-6"></script>
+<script src="tut.js?v=2026.12.06-3-6"></script>
