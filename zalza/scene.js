@@ -158,6 +158,8 @@
   .scProps .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 8px; }
   .scProps .grid label { flex-wrap: nowrap; gap: 3px; } .scProps .grid label > span { min-width: 28px; } .scProps .grid input[type=number] { width: 52px; } .scProps .grid select { max-width: 96px; }
   .scProps .muted { font-size: 12px; }
+  .scMq { position: absolute; border: 2px dashed #ff3da0; background: #ff3da022; pointer-events: none; z-index: 5; }
+  .scMq[hidden] { display: none; }
   .scTl { width: 100%; height: 150px; border-radius: 10px; background: #1d1b22; touch-action: none; display: block; }
   `;
   const st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
@@ -198,7 +200,7 @@
       ${o.evTypes ? `<div class="scBar"><span class="muted">트리거:</span>${Object.keys(o.evTypes).map(k => `<button class="btn small" data-tr="${k}" style="border-color:${o.evTypes[k].color}">＋${esc(o.evTypes[k].name)}</button>`).join('')}</div>` : ''}
       <div class="scMain"><div class="scStage"></div><div class="scProps"></div></div>
       <canvas class="scTl"></canvas>
-      <p class="muted" style="margin:0;font-size:12px">무대에서 끌면 지금 시각에 위치 키가 생겨요(키 사이는 움직임으로 이어짐). 타임라인: 빈 곳 누르기·끌기 = 시각 옮기기, ◆ 키·이벤트 끌기 = 시각 바꾸기, 우클릭(길게 누르기) = 지우기. Space 재생 · Delete 지우기 · Ctrl+Z 되돌리기${o.hint ? ' · ' + esc(o.hint) : ''}</p>
+      <p class="muted" style="margin:0;font-size:12px">무대에서 끌면 지금 시각에 위치 키가 생겨요(키 사이는 움직임으로 이어짐). 타임라인: 맨 위 눈금 줄 누르기·끌기 = 시각 옮기기, 빈 곳 누르기 = 그 시각으로, 빈 곳 끌기 = 네모로 여러 개 고르기, ◆ 키·이벤트 끌기 = 시각 바꾸기(여러 개 골랐으면 다 같이), Ctrl/Shift+누르기 = 고르기 더하기·빼기, 우클릭(길게 누르기) = 지우기. 무대에서도 빈 곳 끌기·Ctrl/Shift+누르기로 레이어 여러 개. Space 재생 · Delete 고른 것 지우기 · Ctrl+A 키·이벤트 전부 · Esc 선택 풀기 · Ctrl+Z 되돌리기${o.hint ? ' · ' + esc(o.hint) : ''}</p>
     </div>`;
     const $q = s => host.querySelector(s), B = n => host.querySelector(`[data-b="${n}"]`);
     const stage = $q('.scStage'), props = $q('.scProps'), tl = $q('.scTl');
@@ -207,7 +209,7 @@
     const snap = () => JSON.stringify(scene);
     function commit(before) { S.undo.push(before); if (S.undo.length > 80) S.undo.shift(); S.redo = []; changed(); }
     function changed() { o.onChange && o.onChange(scene); drawAll(); }
-    function restore(js) { const d = JSON.parse(js); Object.keys(scene).forEach(k => delete scene[k]); Object.assign(scene, d); P.setScene(scene); if (!L()) S.sel = null; if (S.selEv != null && !scene.events[S.selEv]) S.selEv = null; o.onChange && o.onChange(scene); drawAll(true); }
+    function restore(js) { S.mk.clear(); S.me.clear(); S.ml.clear(); const d = JSON.parse(js); Object.keys(scene).forEach(k => delete scene[k]); Object.assign(scene, d); P.setScene(scene); if (!L()) S.sel = null; if (S.selEv != null && !scene.events[S.selEv]) S.selEv = null; o.onChange && o.onChange(scene); drawAll(true); }
     function doUndo() { if (!S.undo.length) return; S.redo.push(snap()); restore(S.undo.pop()); }
     function doRedo() { if (!S.redo.length) return; S.undo.push(snap()); restore(S.redo.pop()); }
     function setT(t) { S.t = clamp(t, 0, scene.dur); if (S.playing) { stop(); } drawAll(); }
@@ -290,25 +292,61 @@
     }
     function stop() { S.playing = false; cancelAnimationFrame(S.raf); try { S.aud && S.aud.stop(); } catch (e) { } S.aud = null; S.auds.forEach(s => { try { s.stop(); } catch (e) { } }); S.auds = []; if (S.offPlay) { S.offPlay(); S.offPlay = null; } B('play').textContent = '▶ 재생'; drawAll(); }
     B('play').onclick = play;
+    // ---- 여러 개 고르기 ----
+    // 타임라인: S.mk(키) · S.me(이벤트) — 빈 곳을 끌면 네모로 고르기, Ctrl/Shift+누르기 = 더하기·빼기, 고른 것 하나를 끌면 다 같이 시각이 옮겨짐
+    // 무대: S.ml(레이어 id) — 빈 곳을 끌면 네모로 고르기, Ctrl/Shift+누르기, 고른 것 하나를 끌면 다 같이 움직임(지금 시각에 키). Delete = 고른 것 지우기, Esc = 풀기, Ctrl+A = 키·이벤트 전부
+    S.mk = new Set(); S.me = new Set(); S.ml = new Set();
+    const keyLayer = k => scene.layers.find(Ly => Ly.keys.includes(k));
+    const tlMulti = () => S.mk.size + S.me.size;
+    const clearTl = () => { S.mk.clear(); S.me.clear(); };
+    const lyOf = id => scene.layers.find(Ly => Ly.id === id);
+    const selLs = () => [...S.ml].map(lyOf).filter(Boolean);
+    function pruneSel() {
+      const ks = new Set(scene.layers.flatMap(Ly => Ly.keys)); for (const k of [...S.mk]) if (!ks.has(k)) S.mk.delete(k);
+      for (const e of [...S.me]) if (!scene.events.includes(e)) S.me.delete(e);
+      for (const id of [...S.ml]) if (!lyOf(id)) S.ml.delete(id);
+    }
+    function syncSingle() {   // 하나만 골랐으면 원래처럼 그 속성 칸
+      S.selEv = S.me.size === 1 && !S.mk.size ? scene.events.indexOf([...S.me][0]) : null; if (S.selEv < 0) S.selEv = null;
+      if (S.mk.size === 1 && !S.me.size) { const Ly = keyLayer([...S.mk][0]); if (Ly) S.sel = Ly.id; }
+      else if (S.me.size) S.sel = null;
+    }
     // ---- 무대에서 끌기 ----
+    const mq = document.createElement('div'); mq.className = 'scMq'; mq.hidden = true; stage.appendChild(mq);
     stage.addEventListener('pointerdown', e => {
-      const el = e.target.closest('.scL'); if (!el) { S.sel = null; drawAll(); return; }
-      e.preventDefault(); if (S.playing) stop();
-      S.sel = el.dataset.id; S.selEv = null;
-      const Ly = L(), k = (stage.clientWidth || W) / W, v = at(Ly, S.t);
-      S.drag = { b: snap(), x0: e.clientX, y0: e.clientY, vx: v.x, vy: v.y, k, moved: false };
-      stage.setPointerCapture(e.pointerId); drawAll();
+      if (S.playing) stop();
+      const el = e.target.closest('.scL'), add = e.ctrlKey || e.metaKey || e.shiftKey;
+      e.preventDefault(); try { stage.setPointerCapture(e.pointerId); } catch (x) { }
+      clearTl(); S.selEv = null;
+      if (!el) { if (!add) { S.ml.clear(); S.sel = null; } S.drag = { mq: true, x0: e.clientX, y0: e.clientY, r: stage.getBoundingClientRect(), base: new Set(S.ml) }; drawAll(); return; }
+      const id = el.dataset.id;
+      if (add) { if (S.ml.has(id)) { S.ml.delete(id); if (S.sel === id) S.sel = [...S.ml].pop() || null; } else { S.ml.add(id); S.sel = id; } drawAll(); return; }
+      if (!S.ml.has(id)) { S.ml.clear(); S.ml.add(id); }
+      S.sel = id;
+      S.drag = { b: snap(), x0: e.clientX, y0: e.clientY, k: (stage.clientWidth || W) / W, moved: false, ls: selLs().map(Ly => { const v = at(Ly, S.t); return { Ly, vx: v.x, vy: v.y }; }) };
+      drawAll();
     });
     stage.addEventListener('pointermove', e => {
-      const d = S.drag; if (!d) return; const Ly = L(); if (!Ly) return;
+      const d = S.drag; if (!d || d.tl) return;
+      if (d.mq) {   // 네모로 레이어 고르기
+        if (!d.moved && Math.hypot(e.clientX - d.x0, e.clientY - d.y0) < 4) return; d.moved = true;
+        const x0 = Math.min(d.x0, e.clientX), x1 = Math.max(d.x0, e.clientX), y0 = Math.min(d.y0, e.clientY), y1 = Math.max(d.y0, e.clientY);
+        Object.assign(mq.style, { left: x0 - d.r.left + 'px', top: y0 - d.r.top + 'px', width: x1 - x0 + 'px', height: y1 - y0 + 'px' }); mq.hidden = false;
+        S.ml = new Set(d.base);
+        P.els.forEach((el, id) => { if (!(+el.style.opacity > 0.01)) return; const b = el.getBoundingClientRect(); if (b.right > x0 && b.left < x1 && b.bottom > y0 && b.top < y1) S.ml.add(id); });
+        S.sel = [...S.ml].pop() || null; drawStage(); drawTl(); drawProps(); return;
+      }
       const dx = (e.clientX - d.x0) / d.k, dy = (e.clientY - d.y0) / d.k; if (!d.moved && Math.hypot(dx, dy) < 3) return;
-      d.moved = true; const key = keyAt(Ly, S.t, true); key.x = Math.round(d.vx + dx); key.y = Math.round(d.vy + dy); drawStage(); drawTl(); drawProps();
+      d.moved = true;
+      for (const q of d.ls) { const key = keyAt(q.Ly, S.t, true); key.x = Math.round(q.vx + dx); key.y = Math.round(q.vy + dy); }
+      drawStage(); drawTl(); drawProps();
     });
-    const endDrag = () => { const d = S.drag; S.drag = null; if (d && d.moved) commit(d.b); };
+    const endDrag = () => { const d = S.drag; if (d && d.tl) return; S.drag = null; mq.hidden = true; if (d && !d.mq && d.moved) commit(d.b); };
     stage.addEventListener('pointerup', endDrag); stage.addEventListener('pointercancel', endDrag);
-    stage.addEventListener('wheel', e => {   // 휠 = 크기
-      const Ly = L(); if (!Ly || !e.target.closest('.scL')) return; e.preventDefault();
-      const b = snap(), key = keyAt(Ly, S.t, true); key.s = clamp(r2(key.s * (e.deltaY < 0 ? 1.06 : 1 / 1.06)), 0.02, 20); commit(b);
+    stage.addEventListener('wheel', e => {   // 휠 = 크기 (여러 개 골랐으면 다 같이)
+      const el = e.target.closest('.scL'); if (!el) return; e.preventDefault();
+      const ls = S.ml.has(el.dataset.id) && S.ml.size > 1 ? selLs() : [lyOf(el.dataset.id)].filter(Boolean); if (!ls.length) return;
+      const b = snap(); for (const Ly of ls) { const key = keyAt(Ly, S.t, true); key.s = clamp(r2(key.s * (e.deltaY < 0 ? 1.06 : 1 / 1.06)), 0.02, 20); } commit(b);
     }, { passive: false });
     // ---- 타임라인 ----
     const TL = { lab: 92, rh: 22, top: 18 };
@@ -324,35 +362,132 @@
     let lp = 0;
     tl.addEventListener('pointerdown', e => {
       e.preventDefault(); if (S.playing) stop();
-      const r = tl.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top, h = hit(x, y);
-      clearTimeout(lp);
-      if (h.area === 'label') { if (h.row.Ly) { S.sel = h.row.Ly.id; S.selEv = null; } drawAll(); return; }
-      if (h.area === 'key') { S.sel = h.Ly.id; S.selEv = null; S.t = h.k.t; S.drag = { tl: 'key', k: h.k, Ly: h.Ly, b: snap(), x0: x, moved: false }; lp = setTimeout(() => del(), 600); }
-      else if (h.area === 'ev') { S.selEv = h.i; S.sel = null; S.t = scene.events[h.i].t; S.drag = { tl: 'ev', ev: scene.events[h.i], b: snap(), x0: x, moved: false }; lp = setTimeout(() => del(), 600); }
-      else { if (h.Ly) S.sel = h.Ly.id; S.drag = { tl: 'scrub' }; S.t = clamp(xt(x), 0, scene.dur); }
-      tl.setPointerCapture(e.pointerId); drawAll();
+      const r = tl.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top, h = hit(x, y), add = e.ctrlKey || e.metaKey || e.shiftKey;
+      clearTimeout(lp); try { tl.setPointerCapture(e.pointerId); } catch (x) { }
+      if (y < TL.top) { S.drag = { tl: 'scrub' }; S.t = clamp(xt(x), 0, scene.dur); drawAll(); return; }   // 맨 위 눈금 줄 = 시각 옮기기
+      if (h.area === 'label') {
+        if (h.row.Ly) { const id = h.row.Ly.id; clearTl(); S.selEv = null; S.sel = id; if (add) { S.ml.has(id) ? S.ml.delete(id) : S.ml.add(id); } else { S.ml.clear(); S.ml.add(id); } }
+        drawAll(); return;
+      }
+      if (h.area === 'key' || h.area === 'ev') {
+        const item = h.area === 'key' ? h.k : scene.events[h.i], set = h.area === 'key' ? S.mk : S.me;
+        S.ml.clear();
+        if (add) { set.has(item) ? set.delete(item) : set.add(item); syncSingle(); drawAll(); return; }
+        if (!set.has(item)) { clearTl(); set.add(item); }
+        if (h.area === 'key') S.sel = h.Ly.id;
+        S.t = item.t; syncSingle();
+        S.drag = { tl: 'grp', b: snap(), x0: x, t0: xt(x), anchor: item.t, moved: false, ks: [...S.mk].map(k => ({ k, t: k.t })), es: [...S.me].map(q => ({ e: q, t: q.t })) };
+        if (tlMulti() === 1) lp = setTimeout(() => del(), 600);   // 길게 누르기 = 지우기 (하나일 때)
+        drawAll(); return;
+      }
+      // 빈 곳: 끌면 네모로 고르기, 그냥 누르면 그 시각으로
+      S.drag = { tl: 'mq', x0: x, y0: y, x1: x, y1: y, add, base: { k: new Set(S.mk), e: new Set(S.me) }, moved: false, Ly: h.Ly };
     });
     tl.addEventListener('pointermove', e => {
       const d = S.drag; if (!d || !d.tl) return;
-      const r = tl.getBoundingClientRect(), x = e.clientX - r.left;
-      let t = clamp(xt(x), 0, scene.dur); if (!e.shiftKey) t = Math.round(t * 20) / 20;
-      if (d.tl === 'scrub') { S.t = t; drawStage(); drawTl(); timeTxt(); drawProps(); return; }
+      const r = tl.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
+      if (d.tl === 'scrub') { let t = clamp(xt(x), 0, scene.dur); if (!e.shiftKey) t = Math.round(t * 20) / 20; S.t = t; drawStage(); drawTl(); timeTxt(); drawProps(); return; }
+      if (d.tl === 'mq') {
+        if (!d.moved && Math.hypot(x - d.x0, y - d.y0) < 4) return; d.moved = true; d.x1 = x; d.y1 = y;
+        const ta = xt(Math.min(d.x0, x)), tb = xt(Math.max(d.x0, x)), ra = Math.floor((Math.min(d.y0, y) - TL.top) / TL.rh), rb = Math.floor((Math.max(d.y0, y) - TL.top) / TL.rh);
+        S.mk = d.add ? new Set(d.base.k) : new Set(); S.me = d.add ? new Set(d.base.e) : new Set();
+        rows().forEach((row, i) => {
+          if (i < ra || i > rb) return;
+          if (row.ev) scene.events.forEach(q => { if (rowHas(row, q) && q.t >= ta - 1e-6 && q.t <= tb + 1e-6) S.me.add(q); });
+          else row.Ly.keys.forEach(k => { if (k.t >= ta - 1e-6 && k.t <= tb + 1e-6) S.mk.add(k); });
+        });
+        S.ml.clear(); syncSingle(); drawTl(); drawProps(); return;
+      }
+      // 고른 것 다 같이 시각 옮기기
       if (!d.moved && Math.abs(x - d.x0) < 3) return; d.moved = true; clearTimeout(lp);
-      if (d.tl === 'key') { d.k.t = t; sortKeys(d.Ly); } else { d.ev.t = t; scene.events.sort((a, b) => a.t - b.t); S.selEv = scene.events.indexOf(d.ev); }
-      S.t = t; drawStage(); drawTl(); timeTxt(); drawProps();
+      let nt = d.anchor + xt(x) - d.t0; if (!e.shiftKey) nt = Math.round(nt * 20) / 20;
+      const all = [...d.ks.map(q => q.t), ...d.es.map(q => q.t)], dt = clamp(nt - d.anchor, -Math.min(...all), scene.dur - Math.max(...all));
+      d.ks.forEach(q => q.k.t = r2(q.t + dt)); d.es.forEach(q => q.e.t = r2(q.t + dt));
+      new Set(d.ks.map(q => keyLayer(q.k))).forEach(Ly => Ly && sortKeys(Ly));
+      scene.events.sort((a, b) => a.t - b.t); syncSingle();
+      S.t = clamp(d.anchor + dt, 0, scene.dur); drawStage(); drawTl(); timeTxt(); drawProps();
     });
-    const tlUp = () => { clearTimeout(lp); const d = S.drag; S.drag = null; if (d && d.moved) commit(d.b); };
+    const tlUp = () => {
+      clearTimeout(lp); const d = S.drag; if (!d || !d.tl) return; S.drag = null;
+      if (d.tl === 'mq') { if (!d.moved) { if (!d.add) { clearTl(); S.selEv = null; } if (d.Ly) S.sel = d.Ly.id; S.t = clamp(xt(d.x0), 0, scene.dur); } drawAll(); return; }
+      if (d.tl === 'grp' && d.moved) commit(d.b); else drawAll();
+    };
     tl.addEventListener('pointerup', tlUp); tl.addEventListener('pointercancel', tlUp);
     tl.addEventListener('contextmenu', e => {
       e.preventDefault(); const r = tl.getBoundingClientRect(), h = hit(e.clientX - r.left, e.clientY - r.top);
-      if (h.area === 'key') { S.sel = h.Ly.id; S.t = h.k.t; S.selEv = null; del(); } else if (h.area === 'ev') { S.selEv = h.i; S.sel = null; del(); }
+      const item = h.area === 'key' ? h.k : h.area === 'ev' ? scene.events[h.i] : null; if (!item) return;
+      if (!(S.mk.has(item) || S.me.has(item)) || tlMulti() < 2) { clearTl(); (h.area === 'key' ? S.mk : S.me).add(item); S.ml.clear(); if (h.area === 'key') { S.sel = h.Ly.id; S.t = h.k.t; } syncSingle(); }
+      del();
     });
-    function del() {   // 고른 이벤트 / 지금 시각의 키 지우기 (키가 하나 남으면 레이어를 지울지 물음)
+    async function del() {   // 고른 것 지우기: 여러 개면 그것들, 아니면 고른 이벤트 / 지금 시각의 키 (키가 하나 남으면 레이어를 지울지 물음)
       clearTimeout(lp); S.drag = null;
+      if (tlMulti() > 1 || S.mk.size === 1 && !keyAt(L() || { keys: [] }, S.t, false)) {
+        const gone = scene.layers.filter(Ly => Ly.keys.length && Ly.keys.every(k => S.mk.has(k)));
+        if (gone.length && !await askBox(`키를 다 지우면 레이어 ${gone.length}개(${gone.map(Ly => Ly.name).join(', ').slice(0, 60)})가 없어져요. 지울까요?`, { ok: '지우기', danger: 1 })) return;
+        const b = snap();
+        scene.layers.forEach(Ly => { Ly.keys = Ly.keys.filter(k => !S.mk.has(k)); });
+        scene.layers = scene.layers.filter(Ly => Ly.keys.length); scene.events = scene.events.filter(q => !S.me.has(q));
+        clearTl(); S.selEv = null; if (!L()) S.sel = null; commit(b); return;
+      }
+      if (S.ml.size > 1) {
+        const ls = selLs(); if (!await askBox(`레이어 ${ls.length}개를 지울까요?`, { ok: '지우기', danger: 1 })) return;
+        const b = snap(); scene.layers = scene.layers.filter(Ly => !S.ml.has(Ly.id)); S.ml.clear(); S.sel = null; commit(b); return;
+      }
+      clearTl();
       if (S.selEv != null && scene.events[S.selEv]) { const b = snap(); scene.events.splice(S.selEv, 1); S.selEv = null; commit(b); return; }
       const Ly = L(); if (!Ly) return; const k = keyAt(Ly, S.t, false);
       if (k && Ly.keys.length > 1) { const b = snap(); Ly.keys.splice(Ly.keys.indexOf(k), 1); commit(b); return; }
-      askBox(`레이어 '${Ly.name}'를 지울까요?`, { ok: '지우기', danger: 1 }).then(y => { const i = scene.layers.indexOf(Ly); if (!y || i < 0) return; const b = snap(); scene.layers.splice(i, 1); S.sel = null; commit(b); });
+      askBox(`레이어 '${Ly.name}'를 지울까요?`, { ok: '지우기', danger: 1 }).then(y => { const i = scene.layers.indexOf(Ly); if (!y || i < 0) return; const b = snap(); scene.layers.splice(i, 1); S.sel = null; S.ml.delete(Ly.id); commit(b); });
+    }
+    // 여러 개 고른 것의 속성 칸
+    function multiProps() {
+      if (tlMulti() > 1) {
+        const ks = [...S.mk], es = [...S.me];
+        props.innerHTML = `<h4>여러 개 골랐어요</h4><p class="muted" style="margin:0">키 ${ks.length}개 · 이벤트 ${es.length}개 — 고른 것 하나를 끌면 다 같이 옮겨져요</p>
+          <label><span>시각 옮기기</span><input type="number" data-m="dt" step="0.05" value="0">초</label>
+          ${ks.length ? `<label><span>오는 법</span><select data-m="e"><option value="">(그대로)</option>${Object.keys(EASE_NAME).map(k => `<option value="${k}">${EASE_NAME[k]}</option>`).join('')}</select></label>
+            <div class="grid"><label><span>X +</span><input type="number" data-m="dx" value="0"></label><label><span>Y +</span><input type="number" data-m="dy" value="0"></label>
+              <label><span>크기</span><input type="number" data-m="s" step="5" placeholder="그대로">%</label><label><span>회전</span><input type="number" data-m="r" step="5" placeholder="그대로">°</label>
+              <label><span>투명</span><input type="number" data-m="o" step="10" min="0" max="100" placeholder="그대로">%</label></div>
+            <p class="muted" style="margin:0">X·Y는 지금 값에 더하고, 크기·회전·투명은 입력한 값으로 다 바꿔요.</p>` : ''}
+          <div class="row"><button class="btn small" data-m="clear">선택 풀기</button><button class="btn small danger" data-m="del">고른 것 지우기</button></div>`;
+      } else {
+        const ls = selLs();
+        props.innerHTML = `<h4>레이어 ${ls.length}개</h4><p class="muted" style="margin:0">${ls.map(Ly => esc(Ly.name)).join(', ').slice(0, 80)} — 무대에서 끌면 다 같이, 휠 = 다 같이 크기. 아래 값은 지금 시각(${S.t.toFixed(2)}초)에 키를 만들어 바꿔요</p>
+          <div class="grid"><label><span>X +</span><input type="number" data-n="dx" value="0"></label><label><span>Y +</span><input type="number" data-n="dy" value="0"></label>
+            <label><span>크기</span><input type="number" data-n="s" step="5" placeholder="그대로">%</label><label><span>회전</span><input type="number" data-n="r" step="5" placeholder="그대로">°</label>
+            <label><span>투명</span><input type="number" data-n="o" step="10" min="0" max="100" placeholder="그대로">%</label></div>
+          <div class="row"><button class="btn small" data-n="hide">숨기기 키</button><button class="btn small" data-n="dup">복제</button><button class="btn small" data-n="clear">선택 풀기</button><button class="btn small danger" data-n="del">레이어 지우기</button></div>`;
+      }
+      const setV = (k, p, v) => { k[p] = p === 's' ? Math.max(0.01, v / 100) : p === 'o' ? clamp(v / 100, 0, 1) : v; };
+      props.querySelectorAll('[data-m]').forEach(el => {
+        const p = el.dataset.m;
+        if (el.tagName === 'BUTTON') return el.onclick = () => { if (p === 'del') del(); else { clearTl(); syncSingle(); drawAll(); } };
+        el.onchange = () => {
+          if (el.value === '') return; const v = +el.value, b = snap(), ks = [...S.mk], es = [...S.me];
+          if (p === 'dt') { const all = [...ks, ...es].map(q => q.t), dt = clamp(v, -Math.min(...all), scene.dur - Math.max(...all)); ks.forEach(k => k.t = r2(k.t + dt)); es.forEach(q => q.t = r2(q.t + dt)); new Set(ks.map(keyLayer)).forEach(Ly => Ly && sortKeys(Ly)); scene.events.sort((a, c) => a.t - c.t); }
+          else if (p === 'e') ks.forEach(k => k.e = el.value);
+          else if (p === 'dx' || p === 'dy') ks.forEach(k => k[p === 'dx' ? 'x' : 'y'] += v);
+          else ks.forEach(k => setV(k, p, v));
+          commit(b);
+        };
+      });
+      props.querySelectorAll('[data-n]').forEach(el => {
+        const p = el.dataset.n, ls = selLs();
+        if (el.tagName === 'BUTTON') return el.onclick = async () => {
+          if (p === 'del') return del();
+          if (p === 'clear') { S.ml.clear(); drawAll(); return; }
+          const b = snap();
+          if (p === 'hide') ls.forEach(Ly => keyAt(Ly, S.t, true).o = 0);
+          else if (p === 'dup') { const ids = []; ls.forEach(Ly => { const c = JSON.parse(JSON.stringify(Ly)); c.id = uid(); c.name += ' 복사'; c.keys.forEach(k => { k.x += 30; k.y += 30; }); scene.layers.splice(scene.layers.indexOf(Ly) + 1, 0, c); ids.push(c.id); }); S.ml = new Set(ids); S.sel = ids[ids.length - 1]; }
+          commit(b);
+        };
+        el.onchange = () => {
+          if (el.value === '') return; const v = +el.value, b = snap();
+          ls.forEach(Ly => { const k = keyAt(Ly, S.t, true); if (p === 'dx' || p === 'dy') k[p === 'dx' ? 'x' : 'y'] += v; else setV(k, p, v); });
+          commit(b);
+        };
+      });
     }
     function drawTl() {
       const dpr = Math.min(2, devicePixelRatio || 1), rs = rows(), hh = TL.top + rs.length * TL.rh + 6;
@@ -372,7 +507,7 @@
           if (!rowHas(row, e)) return;
           const x = tx(e.t), T = TT[e.type], ln = evLen(e);
           if (ln) { c.globalAlpha = 0.35; c.fillStyle = T.color; c.fillRect(x, y + 4, tx(e.t + ln) - x, TL.rh - 10); c.globalAlpha = 1; }
-          c.fillStyle = j === S.selEv ? '#ff3da0' : T ? T.color : e.type === 'snd' ? '#60a5fa' : e.type === 'shake' ? '#f59e0b' : '#fde047';
+          c.fillStyle = j === S.selEv || S.me.has(e) ? '#ff3da0' : T ? T.color : e.type === 'snd' ? '#60a5fa' : e.type === 'shake' ? '#f59e0b' : '#fde047';
           c.beginPath(); c.arc(x, y + TL.rh / 2 - 1, 6, 0, 7); c.fill();
           c.fillStyle = '#111'; c.textAlign = 'center'; c.font = '900 8px sans-serif'; c.fillText(T ? T.glyph || '•' : e.type === 'snd' ? '♪' : e.type === 'shake' ? '~' : '✦', x, y + TL.rh / 2 - 1); c.font = '700 11px ' + getComputedStyle(document.body).fontFamily;
         });
@@ -380,19 +515,21 @@
           const ks = row.Ly.keys; c.strokeStyle = '#777'; c.lineWidth = 2;
           if (ks.length > 1) { c.beginPath(); c.moveTo(tx(ks[0].t), y + TL.rh / 2 - 1); c.lineTo(tx(ks[ks.length - 1].t), y + TL.rh / 2 - 1); c.stroke(); }
           ks.forEach(k => {
-            const x = tx(k.t), on = sel && Math.abs(k.t - S.t) < 0.02;
+            const x = tx(k.t), on = S.mk.has(k) || (!tlMulti() && sel && Math.abs(k.t - S.t) < 0.02);
             c.fillStyle = on ? '#ff3da0' : sel ? '#ffd1ea' : '#bbb';
             c.beginPath(); c.moveTo(x, y + 3); c.lineTo(x + 6, y + TL.rh / 2 - 1); c.lineTo(x, y + TL.rh - 5); c.lineTo(x - 6, y + TL.rh / 2 - 1); c.fill();
           });
         }
       });
       c.fillStyle = '#ff3d3d'; c.fillRect(tx(S.t) - 1, 0, 2, Hc);
+      const d = S.drag; if (d && d.tl === 'mq' && d.moved) { c.fillStyle = '#ff3da022'; c.strokeStyle = '#ff3da0'; c.lineWidth = 1.5; c.setLineDash([4, 3]); const x = Math.min(d.x0, d.x1), y = Math.min(d.y0, d.y1); c.fillRect(x, y, Math.abs(d.x1 - d.x0), Math.abs(d.y1 - d.y0)); c.strokeRect(x, y, Math.abs(d.x1 - d.x0), Math.abs(d.y1 - d.y0)); c.setLineDash([]); }
     }
     function timeTxt() { $q('.scTime').textContent = `${S.t.toFixed(2)} / ${scene.dur.toFixed(2)}초`; }
-    function drawStage() { P.render(S.t); P.els.forEach((el, id) => el.classList.toggle('sel', id === S.sel)); if (o.overlay) o.overlay(S.t, P.inn, P, false); }
+    function drawStage() { P.render(S.t); P.els.forEach((el, id) => el.classList.toggle('sel', id === S.sel || S.ml.has(id))); if (o.overlay) o.overlay(S.t, P.inn, P, false); }
     // ---- 속성 칸 ----
     function drawProps() {
       if (o.onSel) o.onSel(S.selEv != null ? scene.events[S.selEv] || null : null);
+      if (tlMulti() > 1 || S.ml.size > 1) return multiProps();
       const Ly = L();
       if (S.selEv != null && scene.events[S.selEv] && isTr(scene.events[S.selEv])) {   // 트리거 이벤트 (쓰는 쪽이 칸을 정함)
         const e = scene.events[S.selEv], T = TT[e.type];
@@ -401,7 +538,7 @@
         props.querySelectorAll('[data-ct]').forEach(el => el.onchange = () => { const b = snap(); e.t = clamp(+el.value || 0, 0, scene.dur); scene.events.sort((a, c) => a.t - c.t); S.selEv = scene.events.indexOf(e); S.t = e.t; if (T.fix) T.fix(e, scene); commit(b); });
         props.querySelectorAll('[data-c]').forEach(el => el.onchange = () => {
           const b = snap(), f = el.dataset.c;
-          e[f] = el.type === 'checkbox' ? el.checked : el.type === 'number' ? Math.max(0, +el.value || 0) : el.value;
+          e[f] = el.type === 'checkbox' ? el.checked : el.type === 'number' ? Math.max(el.min !== '' ? +el.min : 0, +el.value || 0) : el.value;
           if (T.fix) T.fix(e, scene); commit(b);
         });
         props.querySelectorAll('[data-cb]').forEach(el => el.onclick = async () => {
@@ -481,6 +618,7 @@
       });
     }
     function drawAll() {
+      pruneSel();
       B('dur').value = scene.dur; B('bg').value = scene.bg || '#000000'; B('loop').checked = !!scene.loop;
       B('undo').disabled = !S.undo.length; B('redo').disabled = !S.redo.length;
       drawStage(); drawTl(); timeTxt(); drawProps();
@@ -492,7 +630,9 @@
       if ((e.ctrlKey || e.metaKey) && e.code === 'KeyZ') { e.preventDefault(); e.stopImmediatePropagation(); e.shiftKey ? doRedo() : doUndo(); }
       else if ((e.ctrlKey || e.metaKey) && e.code === 'KeyY') { e.preventDefault(); e.stopImmediatePropagation(); doRedo(); }
       else if (e.key === ' ') { e.preventDefault(); e.stopImmediatePropagation(); play(); }
-      else if (e.key === 'Delete') { e.preventDefault(); e.stopImmediatePropagation(); del(); }
+      else if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); e.stopImmediatePropagation(); del(); }
+      else if (e.key === 'Escape' && (tlMulti() || S.ml.size)) { e.preventDefault(); e.stopImmediatePropagation(); clearTl(); S.ml.clear(); S.selEv = null; drawAll(); }
+      else if ((e.ctrlKey || e.metaKey) && e.code === 'KeyA') { e.preventDefault(); e.stopImmediatePropagation(); S.ml.clear(); S.mk = new Set(scene.layers.flatMap(Ly => Ly.keys)); S.me = new Set(scene.events); syncSingle(); drawAll(); }
     };
     window.addEventListener('keydown', onKey, true);
     new ResizeObserver(() => { drawStage(); drawTl(); }).observe(host);

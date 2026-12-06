@@ -2,7 +2,7 @@
 // 둘 다 장면(scene.js SCN: 그림·글자·상자를 키프레임으로 움직이고 소리·흔들기·번쩍 이벤트)을 씀
 // - 인트로 = { scene }: 게임 시작 전 제목 화면, 장면 길이가 끝나면 게임으로 (예전 칸 방식 데이터는 introScene이 장면으로 바꿈)
 // - 튜토리얼 = { song, scene }: 장면 하나를 처음부터 끝까지 재생하고, 장면 타임라인의 '트리거' 이벤트를 그 시각에 일으킴
-//     say = 대사 { who(이름표), text, speaker(말하는 레이어 id: 한 글자마다 squish), voice(hi/mid/lo/none: 한 글자마다 소리), cps(글자/초),
+//     say = 대사 { who(이름표), text, speaker(말하는 레이어 id: 한 글자마다 squish), voice(VOICE: 합성 hi/mid/lo · 게임 소리 zz·zzR·zzL·al·alA·alLow·alChang·tickR·tickL · none — 한 글자마다 소리), pitch(반음), cps(글자/초),
 //                  wait(기본 true = 누를 수 있을 때까지 기다림), end(멈추는 시각 = 대사 시작 + end초, 그동안 장면은 계속 움직임), len(안 멈출 때 보이는 초) }
 //       글자가 한 자씩 나오고, 멈춘 뒤 다 나오면 말풍선 오른쪽 아래 ▼ → 아무 키·클릭 = 다음 (클릭음). 글자가 덜 나왔을 때 누르면 한 번에 다 나옴
 //     play = 연습 { bpm, beats(길이 박), grid(한 박 칸 수), count(카운트 박), metro(메트로놈), cue(노트 소리로 알려 주기), guide(아래 채보 가이드),
@@ -199,12 +199,37 @@
   // ---------------- 튜토리얼 데이터 ----------------
   const r2 = v => Math.round(v * 100) / 100;
   const sayLen = e => e.wait === false ? Math.max(0.2, +e.len || 2) : Math.max(0, +e.end || 0);
-  const VOICE = { hi: ['높은 목소리', 880], mid: ['보통 목소리', 560], lo: ['낮은 목소리', 330], none: ['소리 없음', 0] };
+  // 대사 목소리: 합성음 또는 게임에 들어 있는 소리 (files = 차례로 돌아가며)
+  const zzFiles = k => SEQ.map((c, i) => c === k || !k ? `sfx/${i + 1}.wav` : null).filter(Boolean);
+  const VOICE = {
+    hi: { name: '높은 목소리 (합성)', f: 880 }, mid: { name: '보통 목소리 (합성)', f: 560 }, lo: { name: '낮은 목소리 (합성)', f: 330 },
+    zz: { name: '잘자콘 빡·따 목소리 (차례로)', files: zzFiles() }, zzR: { name: '잘자콘 빡 목소리', files: zzFiles('R') }, zzL: { name: '잘자콘 따 목소리', files: zzFiles('L') },
+    al: { name: '듀드 통역 사람 목소리 (번갈아)', files: ['alien/sfx/vB.mp3', 'alien/sfx/vC.mp3', 'alien/sfx/vD.mp3'] }, alA: { name: '듀드 통역 목소리 A', files: ['alien/sfx/vA.mp3'] },
+    alLow: { name: '듀드 통역 저음 목소리', files: ['alien/sfx/low.mp3'] }, alChang: { name: '듀드 통역 챙', files: ['alien/sfx/chang.mp3'] },
+    tickR: { name: '빡 노트음', tick: 'R' }, tickL: { name: '따 노트음', tick: 'L' },
+    none: { name: '소리 없음' },
+  };
+  const VOICE_GROUPS = [['합성', ['hi', 'mid', 'lo']], ['게임 소리', ['zz', 'zzR', 'zzL', 'al', 'alA', 'alLow', 'alChang', 'tickR', 'tickL']], ['', ['none']]];
+  const voiceOpts = cur => VOICE_GROUPS.map(([g, ks]) => (g ? `<optgroup label="${g}">` : '') + ks.map(k => `<option value="${k}" ${k === cur ? 'selected' : ''}>${VOICE[k].name}</option>`).join('') + (g ? '</optgroup>' : '')).join('');
+  const vBufs = {};
+  const vBuf = src => { if (!(src in vBufs)) { vBufs[src] = null; loadBuffer(withVer(src)).then(b => { vBufs[src] = b; }).catch(() => { }); } return vBufs[src]; };
+  const preVoice = v => ((VOICE[v] || {}).files || []).forEach(vBuf);
   const sayCps = e => Math.max(2, Math.min(80, +e.cps || 18));
   const visCh = c => /\S/.test(c) && !/[.,!?…~·'"“”‘’()\-]/.test(c);   // 소리·squish를 낼 글자
-  function blip(v) {   // 대사 한 글자 소리
-    const f = (VOICE[v || 'mid'] || VOICE.mid)[1]; if (!f) return;
-    const t = ctx.currentTime, o = ctx.createOscillator(), g = ctx.createGain(); o.type = 'square'; o.frequency.value = f * Math.pow(2, (Math.random() * 4 - 2) / 12);
+  let vSeq = 0, vLast = null;
+  function blip(v, pitch) {   // 대사 한 글자 소리 (pitch = 반음)
+    const V = VOICE[v || 'mid'] || VOICE.mid, t = ctx.currentTime, k = Math.pow(2, ((+pitch || 0) + Math.random() * 1.2 - 0.6) / 12);
+    if (V.files) {   // 게임 소리: 앞 글자 소리를 끊고 다음 것
+      const b = vBuf(V.files[vSeq++ % V.files.length]); if (!b) return;
+      try { vLast && vLast.stop(t + 0.01); } catch (e) { }
+      const s = ctx.createBufferSource(); s.buffer = b; s.playbackRate.value = k; s.connect(sfxGain); s.start(t); vLast = s; return;
+    }
+    if (V.tick) {
+      const o = ctx.createOscillator(), g = ctx.createGain(); o.type = 'triangle'; o.frequency.value = (V.tick === 'R' ? 1500 : 900) * k;
+      g.gain.setValueAtTime(0.5, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.06); o.connect(g).connect(sfxGain); o.start(t); o.stop(t + 0.08); return;
+    }
+    if (!V.f) return;
+    const o = ctx.createOscillator(), g = ctx.createGain(); o.type = 'square'; o.frequency.value = V.f * k;
     g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.06, t + 0.005); g.gain.exponentialRampToValueAtTime(0.001, t + 0.055);
     o.connect(g).connect(sfxGain); o.start(t); o.stop(t + 0.07);
   }
@@ -288,6 +313,7 @@
     TU.SP = SCN.mount(host, TU.sc); TU.SP.render(TU.t);
     hideSay(); $('ztNext').hidden = true; $('ztCv').hidden = $('ztInfo').hidden = $('ztPads').hidden = true;
     TU.tr = TU.sc.events.filter(e => e.type === 'say' || e.type === 'play');
+    TU.tr.forEach(e => e.type === 'say' && preVoice(e.voice));
     TU.ti = TU.tr.findIndex(e => e.t >= TU.t - 1e-6); if (TU.ti < 0) TU.ti = TU.tr.length;
     ZM.start('tutorial');   // 튜토리얼 곡 (game.html ZM_STYLES.tutorial) — 튜토리얼 내내
     TU.SP.reset(TU.t - 0.001); resume(TU.t);
@@ -308,7 +334,7 @@
     if (n <= y.n) return;
     const fresh = y.txt.slice(y.n, n); y.n = n;
     $('ztText').innerHTML = typedHTML(y.txt, n);
-    if ([...fresh].some(visCh)) { blip(y.e.voice); if (TU.SP) TU.SP.squish(y.e.speaker); }
+    if ([...fresh].some(visCh)) { blip(y.e.voice, y.e.pitch); if (TU.SP) TU.SP.squish(y.e.speaker); }
   }
   function hideSay() { showSay(null, ''); }
   function resume(t) {
@@ -552,6 +578,7 @@
     let E = null;
     const save = () => { put('zalza.tut.' + g, d); $('ztSrc').textContent = srcTxt('tut', g) + ' · ' + kb(d); };
     const plays = () => d.scene.events.filter(e => e.type === 'play');
+    d.scene.events.forEach(e => e.type === 'say' && preVoice(e.voice));
     const fitDur = (e, sc) => { const end = e.t + (e.type === 'play' ? playLen(e) : sayLen(e)); if (end > sc.dur) sc.dur = r2(end + 0.2); };
     const fixPlay = (e, sc) => {
       normPlay(e); e.bpm = Math.max(30, Math.min(300, +e.bpm)); e.beats = Math.max(1, Math.min(256, Math.round(e.beats)));
@@ -560,11 +587,12 @@
     const noteInfo = e => { const c = kinds.map(k => [G.kinds[k], e.notes.filter(n => n[1] === k).length]).filter(x => x[1]); return c.length ? `노트 ${e.notes.length}개 (${c.map(x => x.join(' ')).join(' · ')})` : '⚠ 아직 노트가 없어요'; };
     const TRIG = {
       say: {
-        name: '💬 대사', color: '#f472b6', glyph: '“', len: sayLen, fix: fitDur,
+        name: '💬 대사', color: '#f472b6', glyph: '“', len: sayLen, fix: (e, sc) => { preVoice(e.voice); fitDur(e, sc); },
         make: () => ({ who: '', text: '', speaker: '', voice: 'mid', cps: 18, wait: true, end: 0 }),
         props: e => `<label><span>이름표</span><input type="text" data-c="who" value="${esc(e.who)}" placeholder="(없으면 이름표 없음)" style="width:120px"></label>
           <label title="글자가 나올 때마다 이 레이어가 squish (눌렸다 돌아옴)"><span>말하는 캐릭터</span><select data-c="speaker"><option value="">(없음)</option>${d.scene.layers.map(L => `<option value="${L.id}" ${L.id === e.speaker ? 'selected' : ''}>${esc(L.name)}</option>`).join('')}</select></label>
-          <div class="grid"><label><span>목소리</span><select data-c="voice">${Object.keys(VOICE).map(k => `<option value="${k}" ${k === (e.voice || 'mid') ? 'selected' : ''}>${VOICE[k][0]}</option>`).join('')}</select></label>
+          <label><span>목소리</span><select data-c="voice">${voiceOpts(e.voice || 'mid')}</select></label>
+          <div class="grid"><label title="반음 단위 (+12 = 한 옥타브 위)"><span>음높이</span><input type="number" data-c="pitch" step="1" min="-24" max="24" value="${+e.pitch || 0}"></label>
             <label title="1초에 나오는 글자 수"><span>속도</span><input type="number" data-c="cps" step="1" min="2" max="80" value="${sayCps(e)}">자/초</label></div>
           <textarea data-c="text" placeholder="할 말 (한 글자씩 나와요, 줄바꿈 가능, 비우면 말풍선 닫기)">${esc(e.text)}</textarea>
           <div class="row"><button class="btn small" data-cb="hear">🔊 읽어 보기</button></div>
@@ -574,7 +602,7 @@
           <div class="row"><button class="btn small" data-cb="endHere" title="타임라인에서 시각을 옮긴 뒤 누르면 그 시각이 끝">⏱ 지금 시각을 끝으로</button></div>
           <p class="muted" style="margin:0">${e.wait !== false ? `대사가 나오는 동안에도 장면(애니메이션)은 계속 움직이다가, 막대 끝(${(e.t + sayLen(e)).toFixed(2)}초)에서 멈추고 말풍선 오른쪽 아래에 ▼가 떠요. 아무 키나 누르면(클릭도) 딸깍 소리와 함께 이어져요. 글자가 덜 나왔을 때 누르면 한 번에 다 나와요.` : '장면을 멈추지 않고 정한 시간만큼 말풍선을 띄워요. 연습 구간 안에 넣으면 연습하는 동안 그 시각에 떠요.'}</p>`,
         act: async (k, e) => {
-          if (k === 'hear') { unlock(); const txt = [...(e.text || '')]; txt.forEach((c, i) => setTimeout(() => { if (visCh(c)) { blip(e.voice); E.squish && E.squish(e.speaker); } }, i * 1000 / sayCps(e))); return false; }
+          if (k === 'hear') { unlock(); preVoice(e.voice); await new Promise(r => setTimeout(r, 250)); const txt = [...(e.text || '')]; txt.forEach((c, i) => setTimeout(() => { if (visCh(c)) { blip(e.voice, e.pitch); E.squish && E.squish(e.speaker); } }, i * 1000 / sayCps(e))); return false; }
           if (k === 'endHere') { const v = r2(Math.max(0, E.t - e.t)); if (e.wait !== false) e.end = v; else e.len = Math.max(0.2, v); return true; }
         },
       },
@@ -600,7 +628,7 @@
       if (say && t > say.t + sayLen(say) + (say.wait !== false ? (pl ? playLen(pl) : 0.8) : 0)) say = null;
       const txt = say ? say.text || '' : pl ? pl.text || '노트에 맞춰 눌러 보세요!' : '';
       const n = say ? Math.min(txt.length, Math.max(0, Math.floor((t - say.t) * sayCps(say) + 1e-6))) : txt.length;
-      if (playing && say && say === ovSay && n > ovN && [...txt.slice(ovN, n)].some(visCh)) { blip(say.voice); P.squish(say.speaker); }   // 미리보기 재생: 글자 소리 + squish
+      if (playing && say && say === ovSay && n > ovN && [...txt.slice(ovN, n)].some(visCh)) { blip(say.voice, say.pitch); P.squish(say.speaker); }   // 미리보기 재생: 글자 소리 + squish
       ovSay = say; ovN = n;
       const paused = say && say.wait !== false && t >= say.t + sayLen(say) - 1e-6;
       const tag = pl ? `🎯 연습 구간 · 성공 ${pl.need}번${pl.guide === false ? ' · 가이드 끔' : ''}` : paused ? '⏸ 여기서 멈추고 기다림' : '';
