@@ -4,7 +4,7 @@
 // - 튜토리얼 = { song, scene }: 장면 하나를 처음부터 끝까지 재생하고, 장면 타임라인의 '트리거' 이벤트를 그 시각에 일으킴
 //     say = 대사 { who(이름표), text, speaker(말하는 레이어 id: 한 글자마다 squish), voice(hi/mid/lo/none: 한 글자마다 소리), cps(글자/초),
 //                  wait(기본 true = 누를 수 있을 때까지 기다림), end(멈추는 시각 = 대사 시작 + end초, 그동안 장면은 계속 움직임), len(안 멈출 때 보이는 초) }
-//       글자가 한 자씩 나오고, 멈춘 뒤 다 나오면 말풍선 왼쪽 아래 ▼ → 아무 키·클릭 = 다음 (클릭음). 글자가 덜 나왔을 때 누르면 한 번에 다 나옴
+//       글자가 한 자씩 나오고, 멈춘 뒤 다 나오면 말풍선 오른쪽 아래 ▼ → 아무 키·클릭 = 다음 (클릭음). 글자가 덜 나왔을 때 누르면 한 번에 다 나옴
 //     play = 연습 { bpm, beats(길이 박), grid(한 박 칸 수), count(카운트 박), metro(메트로놈), cue(노트 소리로 알려 주기), guide(아래 채보 가이드),
 //                   notes: [[박, 종류]], need(성공 횟수), text } — 곡·곡 채보는 안 쓰고 튜토리얼 안에서 짠 채보. 장면이 그 시각에서 멈추고 카운트 뒤
 //       장면의 [t, t + 길이] 구간이 박에 맞춰 움직임. 노트를 하나도 안 놓치면 성공, need번 성공하면 구간 끝부터 장면이 이어짐 (실패하면 구간 처음부터 다시)
@@ -114,8 +114,8 @@
   #ztScn .scHost { position: absolute; inset: 0; aspect-ratio: auto; height: 100%; }
   #ztSay { position: absolute; left: 7%; right: 7%; top: 4%; background: #fff; border-radius: 3.2cqw; padding: 1.6cqw 2.6cqw 2.6cqw; box-shadow: 0 .6cqw 0 #0003; }
   #ztText .rest, .ztOvSay .rest { visibility: hidden; }
-  #ztTri, .ztOvTri { position: absolute; left: 2.6cqw; bottom: .9cqw; width: 0; height: 0; border-left: .9cqw solid transparent; border-right: .9cqw solid transparent; border-top: 1.25cqw solid #ff5d8f; animation: ztBob .5s ease-in-out infinite alternate; }
-  .ztOvTri { left: 25px; bottom: 9px; border-left-width: 9px; border-right-width: 9px; border-top-width: 12px; }
+  #ztTri, .ztOvTri { position: absolute; right: 2.6cqw; bottom: .9cqw; width: 0; height: 0; border-left: .9cqw solid transparent; border-right: .9cqw solid transparent; border-top: 1.25cqw solid #ff5d8f; animation: ztBob .5s ease-in-out infinite alternate; }
+  .ztOvTri { right: 25px; bottom: 9px; border-left-width: 9px; border-right-width: 9px; border-top-width: 12px; }
   #ztTri[hidden] { display: none; }
   @keyframes ztBob { from { transform: translateY(0); } to { transform: translateY(.45cqw); } }
   #ztSay[hidden] { display: none; }
@@ -315,7 +315,7 @@
     TU.mode = 'run'; TU.tBase = t; TU.t = t; TU.clk0 = ctx.currentTime; $('ztNext').hidden = true; TU.pend = null;
   }
   function waitHere() {   // 대사: 누를 때까지 멈춤
-    TU.mode = 'wait'; $('ztNext').hidden = true;   // 글자가 다 나오면 말풍선 왼쪽 아래 ▼ (frame)
+    TU.mode = 'wait'; $('ztNext').hidden = true;   // 글자가 다 나오면 말풍선 오른쪽 아래 ▼ (frame)
   }
   function endHere() {
     TU.mode = 'end'; $('ztNext').textContent = TU.test ? '끝 ▶' : '시작하기! ▶'; $('ztNext').hidden = false;
@@ -572,7 +572,7 @@
           ${e.wait !== false ? `<label title="대사가 시작되고 이만큼 뒤에 장면이 멈추고 ▼가 떠서 넘길 수 있어요 (그동안 장면은 계속 움직임)"><span>멈추는 시각</span>+<input type="number" data-c="end" step="0.05" min="0" value="${sayLen(e)}">초</label>`
             : `<label><span>보이는 시간</span><input type="number" data-c="len" step="0.1" min="0.2" value="${sayLen(e)}">초</label>`}
           <div class="row"><button class="btn small" data-cb="endHere" title="타임라인에서 시각을 옮긴 뒤 누르면 그 시각이 끝">⏱ 지금 시각을 끝으로</button></div>
-          <p class="muted" style="margin:0">${e.wait !== false ? `대사가 나오는 동안에도 장면(애니메이션)은 계속 움직이다가, 막대 끝(${(e.t + sayLen(e)).toFixed(2)}초)에서 멈추고 말풍선 왼쪽 아래에 ▼가 떠요. 아무 키나 누르면(클릭도) 딸깍 소리와 함께 이어져요. 글자가 덜 나왔을 때 누르면 한 번에 다 나와요.` : '장면을 멈추지 않고 정한 시간만큼 말풍선을 띄워요. 연습 구간 안에 넣으면 연습하는 동안 그 시각에 떠요.'}</p>`,
+          <p class="muted" style="margin:0">${e.wait !== false ? `대사가 나오는 동안에도 장면(애니메이션)은 계속 움직이다가, 막대 끝(${(e.t + sayLen(e)).toFixed(2)}초)에서 멈추고 말풍선 오른쪽 아래에 ▼가 떠요. 아무 키나 누르면(클릭도) 딸깍 소리와 함께 이어져요. 글자가 덜 나왔을 때 누르면 한 번에 다 나와요.` : '장면을 멈추지 않고 정한 시간만큼 말풍선을 띄워요. 연습 구간 안에 넣으면 연습하는 동안 그 시각에 떠요.'}</p>`,
         act: async (k, e) => {
           if (k === 'hear') { unlock(); const txt = [...(e.text || '')]; txt.forEach((c, i) => setTimeout(() => { if (visCh(c)) { blip(e.voice); E.squish && E.squish(e.speaker); } }, i * 1000 / sayCps(e))); return false; }
           if (k === 'endHere') { const v = r2(Math.max(0, E.t - e.t)); if (e.wait !== false) e.end = v; else e.len = Math.max(0.2, v); return true; }
