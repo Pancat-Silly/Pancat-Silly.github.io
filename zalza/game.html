@@ -877,7 +877,7 @@
 const $ = id => document.getElementById(id);
 
 // 사이트 버전 (tools/bump_version.py가 커밋마다 채움): 채보·가사를 받을 때 ?v= 로 붙여 옛날 캐시를 안 씀
-const ZALZA_VER = '2026.12.06-5-8';
+const ZALZA_VER = '2026.12.06-6-1';
 const withVer = u => ZALZA_VER ? u + (u.includes("?") ? "&" : "?") + "v=" + ZALZA_VER : u;
 // ================= 저장 =================
 const store = {
@@ -2029,7 +2029,7 @@ let selDlgShut = 0;
 function selDlgClose() { if (!$("selDlg").hidden) selDlgShut = performance.now(); $("selDlg").hidden = true; document.body.classList.remove("dlg"); }
 document.querySelector(".topbar").addEventListener("pointerdown", e => { if (document.body.classList.contains("dlg")) { e.preventDefault(); e.stopPropagation(); selDlgClose(); } }, true);
 document.querySelector(".topbar").addEventListener("click", e => { if (e.timeStamp - selDlgShut < 400) e.stopPropagation(); }, true);
-function selDlgPlay() {   // 시작하기!: (tut.js) 인트로 → 처음이면 튜토리얼 → 게임
+function selDlgPlay() {   // 시작하기!: (tut.js) 인트로 → 튜토리얼(있으면) → 게임
   if (!selCur) return; selDlgClose(); const c = selCur;
   const run = () => { selCur = c; selGoing = true; try { c.click(); } finally { selGoing = false; } };
   if (window.ZTUT) ZTUT.before(ZTUT.gameOf(c), run); else run();
@@ -2625,9 +2625,6 @@ $("devPlay").addEventListener("click", () => {
   if (SONGS.some(x => x.id === id && x.game === "zalza")) return zEnter(id);   // SONGS에는 채보 제작기용 팬클럽·범용 곡도 있음
   go("select"); const c = selCards().find(c => selId(c) === id); if (!c) return toast("그 게임 카드를 못 찾았어요");
   selGoing = true; try { c.click(); } finally { selGoing = false; }
-  // 팬클럽은 들어가면 자체 '시작하기' 버튼이 있음 → 준비되면 대신 누름
-  if (id === "fanclub") { const t0 = Date.now(), w = () => { if (screen !== "fanclub" || Date.now() - t0 > 15000) return;
-    const b = $("fcGo"); if (window.FC && FC.F.ready && b && b.offsetParent) b.click(); else setTimeout(w, 100); }; w(); }
 });
 $("devMenu").addEventListener("click", e => { if (e.target === $("devMenu")) $("devMenu").hidden = true; });
 $("devTiming").addEventListener("click", () => { $("devMenu").hidden = true; go("timing"); });
@@ -2921,11 +2918,11 @@ $("calFirstClose").addEventListener("click", () => ($("calFirst").hidden = true)
 requestAnimationFrame(frame);
 </script>
 <!-- 팬클럽 (베타): 개구리 모델(팔꿈치 관절) + 게임 -->
-<script src="fanclub/frog.js?v=2026.12.06-5-8"></script>
-<script src="fanclub/fanclub.js?v=2026.12.06-5-8"></script>
+<script src="fanclub/frog.js?v=2026.12.06-6-1"></script>
+<script src="fanclub/fanclub.js?v=2026.12.06-6-1"></script>
 <!-- 듀드 통역 (베타) -->
-<script src="alien/alien.js?v=2026.12.06-5-8"></script>
+<script src="alien/alien.js?v=2026.12.06-6-1"></script>
 <!-- 채보 제작기: 범용 게임 채보 (이벤트 1~9 · 텍스트) -->
-<script src="gen.js?v=2026.12.06-5-8"></script>
-<script src="scene.js?v=2026.12.06-5-8"></script>
-<script src="tut.js?v=2026.12.06-5-8"></script>
+<script src="gen.js?v=2026.12.06-6-1"></script>
+<script src="scene.js?v=2026.12.06-6-1"></script>
+<script src="tut.js?v=2026.12.06-6-1"></script>

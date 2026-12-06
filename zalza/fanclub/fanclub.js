@@ -56,13 +56,6 @@
     <div id="fcCombo"></div>
     <div id="fcLy"><div id="fcLyCur"></div><div id="fcLyBg"></div></div>
     <div id="fcLoad" hidden>불러오는 중…</div>
-    <div class="fcCard" id="fcHow" hidden>
-      <h3>팬클럽</h3>
-      <p>아이돌의 노래에 맞춰 응원해요! 노란 화살표가 <b>나</b>예요.</p>
-      <p><b>"호이!"</b>에 맞춰 박수 👏<br><kbd>Space</kbd> <kbd>K</kbd> <kbd>D</kbd> 또는 화면 누르기</p>
-      <p><b>"허이!"</b>에는 점프 🙌<br>꾹 누르고 있다가 <b>"허이!"</b>에 손 떼기</p>
-      <button class="btn primary" id="fcGo">시작하기</button>
-    </div>
     <div class="fcCard" id="fcRes" hidden>
       <div class="muted" id="fcResSong"></div>
       <div id="fcResAcc"></div><div id="fcResRank"></div>
@@ -232,15 +225,14 @@
   }
   async function enter() {
     go('fanclub'); reset(); fitStages(); resize();
-    $('fcHow').hidden = true; $('fcLoad').hidden = false;
+    $('fcLoad').hidden = false;
     const tk = ++F.token;
     try { await load(); } catch (e) { $('fcLoad').hidden = true; toast('곡/가사를 불러오지 못했어요'); return; }
     if (tk !== F.token || screen !== 'fanclub') return;
     $('fcLoad').hidden = true;
     if (F.chartFrom === 'local') toast('채보 제작기에서 고친 채보로 해요');
-    if (!store.get('zalza.fcHow', false)) $('fcHow').hidden = false; else start();
+    start();
   }
-  $('fcGo').addEventListener('click', e => { e.stopPropagation(); store.set('zalza.fcHow', true); $('fcHow').hidden = true; start(); });
   function reset() {
     stop();
     F.cnt = { p: 0, g: 0, o: 0, m: 0 }; F.strays = []; F.combo = F.maxCombo = F.pts = 0; F.held = false; F.keys.clear();

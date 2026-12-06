@@ -9,8 +9,8 @@
 //                   notes: [[박, 종류]], need(성공 횟수), text } — 곡·곡 채보는 안 쓰고 튜토리얼 안에서 짠 채보. 장면이 그 시각에서 멈추고 카운트 뒤
 //       장면의 [t, t + 길이] 구간이 박에 맞춰 움직임. 노트를 하나도 안 놓치면 성공, need번 성공하면 구간 끝부터 장면이 이어짐 (실패하면 구간 처음부터 다시)
 //   튜토리얼 곡(game.html ZM 'tutorial')이 내내 흐르고, 연습마다 연습 BPM으로 카운트 첫 박에 맞춰 다시 시작
-//   장면이 끝나면 '시작하기!'. 예전 단계 방식({ steps })은 tutData가 장면 하나로 바꿈
-//   처음 그 게임을 시작할 때 한 번(zalza.tutDone) 인트로 다음에 나오고, 게임 설명 창의 '📖 튜토리얼 보기'로 다시 봄
+//   검은 화면에서 페이드인, 장면이 끝나면 페이드아웃 뒤 바로 게임 (화면 오른쪽 아래 건너뛰기). 예전 단계 방식({ steps })은 tutData가 장면 하나로 바꿈
+//   그 게임을 시작할 때마다 인트로 다음에 나오고, 게임 설명 창의 '📖 튜토리얼 보기'로 다시 봄
 // 저장: 이 브라우저 zalza.tut.<게임> / zalza.intro.<게임> (만든 사람 브라우저에서 바로 쓰임)
 //       '파일로 저장' → zalza/tutorial.json · zalza/intro.json ({게임 id: 데이터}) 에 덮어쓰면 모두에게 적용
 // 연습 화면의 노트 줄은 공용(무대 아래쪽에 노트가 오른쪽에서 판정선으로 다가옴)이고 판정·싱크는 빡따빡 엔진 그대로(JUDGE, 보정값)
@@ -103,13 +103,14 @@
   #ztIntro .scHost, #ztStage { position: relative; flex: none; }
   #ztIntro .skip { position: absolute; right: 2vmin; bottom: 2vmin; font-size: 13px; opacity: .55; color: #fff; mix-blend-mode: difference; }
 
-  #ztTut { background: #12202b; color: #0d3b4a; display: flex; flex-direction: column; align-items: center; padding: 10px 12px; box-sizing: border-box; gap: 8px; }
-  #ztTut .top { width: 100%; display: flex; align-items: center; gap: 10px; }
-  #ztTitle { flex: 1; font-size: clamp(16px, 3vmin, 26px); font-weight: 900; color: #fff; }
-  #ztTitle small { font-size: .6em; margin-left: 8px; opacity: .75; }
-  #ztSkip { border: 3px solid #fff; background: #2a7f95; color: #fff; border-radius: 999px; padding: 5px 14px; font-weight: 900; font-size: 14px; cursor: pointer; }
+  #ztTut { background: #000; color: #0d3b4a; display: flex; flex-direction: column; align-items: center; box-sizing: border-box; }
+  /* 검은 화면에서 페이드인 · 끝나면 검게 페이드아웃 뒤 게임 */
+  #ztTut::after { content: ""; position: absolute; inset: 0; z-index: 9; background: #000; pointer-events: none; animation: ztBlackIn .7s ease-out forwards; }
+  #ztTut.out::after { animation: ztBlackOut .4s ease-in forwards; }
+  #ztSkip { position: absolute; right: 1.6cqw; bottom: 1.6cqw; z-index: 4; border: none; outline: none; background: rgba(0,0,0,.42); color: #fff; border-radius: 999px; padding: .7cqw 1.8cqw; font-weight: 900; font-size: 1.8cqw; cursor: pointer; }
+  #ztSkip:hover { background: rgba(0,0,0,.6); }
   #ztBox { flex: 1; min-height: 0; width: 100%; display: grid; place-items: center; }
-  #ztStage { overflow: hidden; border-radius: 12px; }
+  #ztStage { overflow: hidden; }
   #ztScn { position: absolute; inset: 0; }
   #ztScn .scHost { position: absolute; inset: 0; aspect-ratio: auto; height: 100%; }
   #ztSay { position: absolute; left: 7%; right: 7%; top: 4%; background: #fff; border-radius: 3.2cqw; padding: 1.6cqw 2.6cqw 2.6cqw; box-shadow: 0 .6cqw 0 #0003; }
@@ -157,8 +158,7 @@
   document.body.insertAdjacentHTML('beforeend', `
   <div id="ztIntro" hidden><span class="skip">누르면 건너뛰기</span></div>
   <div id="ztTut" hidden>
-    <div class="top"><b id="ztTitle"></b><button id="ztSkip">건너뛰기 ⏭</button></div>
-    <div id="ztBox"><div id="ztStage"><div id="ztScn"></div><canvas id="ztCv" hidden></canvas><div id="ztInfo" hidden><span id="ztCnt"></span><span id="ztJ"></span></div>
+    <div id="ztBox"><div id="ztStage"><div id="ztScn"></div><button id="ztSkip">건너뛰기 ⏭</button><canvas id="ztCv" hidden></canvas><div id="ztInfo" hidden><span id="ztCnt"></span><span id="ztJ"></span></div>
       <div id="ztSay"><span id="ztWho"></span><p id="ztText"></p><i id="ztTri" hidden></i></div><button id="ztNext" hidden>시작하기! ▶</button></div></div>
     <div id="ztPads" hidden></div>
   </div>`);
@@ -307,9 +307,8 @@
     unlock(); ZM.pin = false; stopPlay();
     const tk = TU.tok + 1;
     Object.assign(TU, { on: true, g, d, sc: d.scene, done, test: from != null, tok: tk, src: null, mode: 'load', t: Math.max(0, Math.min(d.scene.dur, from || 0)), say: null });
-    $('ztTitle').innerHTML = esc(cardName(g)) + '<small>튜토리얼</small>';
-    $('ztTut').hidden = false; fit($('ztBox'), $('ztStage'));
-    const host = $('ztScn'); host.innerHTML = ''; $('ztStage').style.background = TU.sc.bg;
+    $('ztTut').className = ''; $('ztTut').hidden = false; fit($('ztBox'), $('ztStage'));
+    const host = $('ztScn'); host.innerHTML = ''; $('ztStage').style.background = $('ztTut').style.background = TU.sc.bg;   // 바깥도 장면 색 (테두리 없이 꽉 찬 게임 화면)
     TU.SP = SCN.mount(host, TU.sc); TU.SP.render(TU.t);
     hideSay(); $('ztNext').hidden = true; $('ztCv').hidden = $('ztInfo').hidden = $('ztPads').hidden = true;
     TU.tr = TU.sc.events.filter(e => e.type === 'say' || e.type === 'play');
@@ -343,8 +342,8 @@
   function waitHere() {   // 대사: 누를 때까지 멈춤
     TU.mode = 'wait'; $('ztNext').hidden = true;   // 글자가 다 나오면 말풍선 오른쪽 아래 ▼ (frame)
   }
-  function endHere() {
-    TU.mode = 'end'; $('ztNext').textContent = TU.test ? '끝 ▶' : '시작하기! ▶'; $('ztNext').hidden = false;
+  function endHere() {   // 장면이 끝나면 바로 게임으로
+    TU.mode = 'end'; finish(true);
   }
   function advance() {
     if (TU.mode === 'wait') {
@@ -378,10 +377,13 @@
       TU.t = t; SP.update(t); judgeTick(); if (P.e.guide !== false) draw();
     } else SP.render(TU.t);
   }
-  function finish(ok) {
-    stopPlay(); cancelAnimationFrame(TU.raf); if (!TU.on) return; TU.on = false; ZM.stop(true); $('ztTut').hidden = true; $('ztScn').innerHTML = ''; TU.SP = null;
+  function finish(ok, now) {   // 검게 페이드아웃 뒤 닫고 done (now = 바로 닫음)
+    stopPlay(); cancelAnimationFrame(TU.raf); if (!TU.on) return; TU.on = false; ZM.stop(true); hideSay();
     if (ok && !TU.test) { const dn = store.get('zalza.tutDone', {}); dn[TU.g] = 1; store.set('zalza.tutDone', dn); }
-    const f = TU.done; TU.done = null; if (f) f(ok);
+    const el = $('ztTut'), tk = TU.tok, f = TU.done; TU.done = null;
+    const close = () => { if (TU.on && TU.tok !== tk) return; el.hidden = true; el.className = ''; $('ztScn').innerHTML = ''; TU.SP = null; if (f) f(ok); };
+    if (now) return close();
+    el.classList.add('out'); setTimeout(close, 400);
   }
   $('ztNext').addEventListener('click', () => advance());
   $('ztSkip').addEventListener('click', () => finish(true));
@@ -518,14 +520,14 @@
     if (['Tab', 'Shift', 'Control', 'Alt', 'Meta', 'Escape'].includes(e.key)) return;
     TU.held = Math.max(0, (TU.held || 0) - 1); if (!TU.held) press('*', e, false);
   }, true);
-  document.addEventListener('visibilitychange', () => { if (document.hidden && TU.on) finish(false); });
+  document.addEventListener('visibilitychange', () => { if (document.hidden && TU.on) finish(false, true); });
 
   // ---------------- 게임 시작 전: 인트로 → (처음이면) 튜토리얼 → 게임 ----------------
   function selGameOf(c) { const id = c ? selId(c) : ''; const s = SONGS.find(x => x.id === id); return s ? songGame(s) : id; }
-  function before(g, run) {
-    const intro = getIntro(g), first = hasTut(getTut(g)) && !store.get('zalza.tutDone', {})[g];
+  function before(g, run) {   // 튜토리얼은 게임을 시작할 때마다 (건너뛰기 버튼 · Esc)
+    const intro = getIntro(g), has = hasTut(getTut(g));
     ZM.pin = false; ZM.stop();
-    const afterIntro = () => first ? runTut(g, ok => ok ? run() : go('select')) : run();
+    const afterIntro = () => has ? runTut(g, ok => ok ? run() : go('select')) : run();
     if (intro) playIntro(intro, afterIntro, g); else afterIntro();
   }
   function dlg(c) { tb.hidden = !hasTut(getTut(selGameOf(c))); }
@@ -639,10 +641,10 @@
       <div class="tRow"><h3>📖 ${esc(G.title)} 튜토리얼</h3><span class="muted" id="ztSrc"></span></div>
       <p class="muted" style="margin:0">튜토리얼은 장면 하나가 처음부터 끝까지 흘러가요. 그림·글자를 넣어 움직이고, 타임라인 <b>🎯 트리거</b> 줄에 원하는 시각마다
         <b>💬 대사</b>(그 시각에 말풍선 · 누를 때까지 멈추거나 그냥 띄우기)와 <b>🎯 연습</b>(그 시각에 멈추고 직접 짠 채보로 연습, 정한 횟수만큼 성공하면 이어짐)을 직접 찍어요.
-        곡과 곡 채보는 쓰지 않아요 — 연습 채보는 아래에서 BPM·노트를 직접 짜고, 메트로놈·노트 알림 소리·아래 채보 가이드를 켜고 끌 수 있어요. 장면이 끝나면 '시작하기!'로 게임이 시작돼요.</p>
+        곡과 곡 채보는 쓰지 않아요 — 연습 채보는 아래에서 BPM·노트를 직접 짜고, 메트로놈·노트 알림 소리·아래 채보 가이드를 켜고 끌 수 있어요. 장면이 끝나면 바로 게임이 시작돼요.</p>
       <div id="ztTEd"></div>
       <div class="tRow"><button class="btn small primary" id="ztRun">▶ 처음부터 해 보기</button><button class="btn small" id="ztRunHere">▶ 지금 시각부터 해 보기</button>
-        <button class="btn small" id="ztResetDone" title="이 브라우저에서 '처음 시작할 때 튜토리얼'을 다시 나오게">처음 시작 표시 지우기</button></div>
+</div>
       <details class="tFold"><summary><span class="tLab">📋 저장 · 내보내기</span></summary>
         <div class="tRow"><button class="btn small primary" id="ztSave">파일로 저장 (tutorial.json)</button><button class="btn small" id="ztLoad">tutorial.json 불러오기</button>
           <button class="btn small danger" id="ztDel">이 브라우저에서 고친 것 지우기</button></div>
@@ -763,7 +765,6 @@
     });
     $('ztRun').addEventListener('click', () => { if (!hasTut(d)) return toast('아직 아무것도 없어요'); E.stop(); pvStop(); save(); runTut(g, () => { }, 0); });
     $('ztRunHere').addEventListener('click', () => { if (!hasTut(d)) return toast('아직 아무것도 없어요'); E.stop(); pvStop(); save(); runTut(g, () => { }, E.t); });
-    $('ztResetDone').addEventListener('click', () => { const dn = store.get('zalza.tutDone', {}); delete dn[g]; store.set('zalza.tutDone', dn); toast('다음에 이 게임을 시작하면 튜토리얼이 나와요'); });
     $('ztSave').addEventListener('click', () => { save(); download('tutorial.json', allOf('tut')); toast('tutorial.json 저장 — zalza/ 에 덮어쓰면 모두에게 적용돼요'); });
     $('ztLoad').addEventListener('click', async () => {
       const o = await pickJson(); if (!o) return; const v = o[g] || (o.steps || o.scene ? o : null);
