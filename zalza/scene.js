@@ -4,12 +4,12 @@
 //             bw, bc(상자 테두리 두께·색), cells: [{ x, y, w, h, n }] + sheet: { W, H } (그림 한 장에 여러 모습이 든 것: 키의 f = 모습 번호, 바뀌는 건 순간),
 //             keys: [{ t, x, y, s(배), r(도), o(0~1), f?(모습), e(이 키로 오는 움직임: line/smooth/out/back/step) }] }
 //   이벤트 = { t, type: 'snd', snd: 'jingle'|'boom'|'clap'|'ding'|'drum'|'whoosh'|'file', src?, name? } | { t, type: 'shake', p(세기) } | { t, type: 'flash', c(색) }
-// SCN.mount(요소, 장면) → { render(t), update(t) (지난 시각부터 t까지의 소리 이벤트도 냄), reset(t) }
+// SCN.mount(요소, 장면) → { render(t), update(t) (지난 시각부터 t까지의 소리 이벤트도 냄), reset(t), squish(레이어 id) (잠깐 아래로 눌렸다 돌아옴 — 대사 한 글자마다) }
 // SCN.editor(요소, 장면, { onChange, marks, audio, audioAt, lockDur, noLoop, kit, evTypes, overlay }) → 편집 화면 (무대에서 끌어 옮기기 = 지금 시각에 키, 타임라인에서 키·이벤트 끌기/우클릭 삭제)
 //   evTypes = { 종류: { name, color, glyph, make(t, 장면) → 이벤트 값, len(e) → 막대 길이(초), props(e) → HTML(data-c="칸" 입력 · data-cb="동작" 버튼), act(동작, e), fix(e, 장면) } }
 //     → 타임라인 '🎯 트리거' 줄에 따로 놓이는 이벤트 (튜토리얼의 대사·연습). 장면 재생(mount)은 이 이벤트를 무시하고, 쓰는 쪽(tut.js)이 직접 처리
 //   audioAt(시각) → [{ buf, at(장면 시각), off(소리 안 시작 위치), dur }] : 미리보기 재생 때 같이 틀 소리 · onPlay(시각, 그 시각이 울리는 ctx 시각) → 멈출 때 부를 함수
-//   overlay(t, 무대 안쪽 요소) : 무대 위에 덧그리기 · onSel(고른 이벤트 | null) : 속성 칸을 다시 그릴 때마다
+//   overlay(t, 무대 안쪽 요소, mount, 재생 중?) : 무대 위에 덧그리기 · onSel(고른 이벤트 | null) : 속성 칸을 다시 그릴 때마다
 //   돌려주는 것: { stop, redraw, t, snap(), commit(snap) } — 바깥에서 장면을 고칠 때 b = snap() → 고침 → commit(b) (되돌리기에 들어감)
 (() => {
   const W = 960, H = 540;
@@ -69,7 +69,7 @@
   function mount(host, scene) {
     host.classList.add('scHost');
     host.innerHTML = '<div class="scIn"><div class="scLs"></div><div class="scFl"></div></div>';
-    const inn = host.firstChild, ls = inn.firstChild, fl = inn.lastChild, els = new Map();
+    const inn = host.firstChild, ls = inn.firstChild, fl = inn.lastChild, els = new Map(), sq = new Map(), SQ = 0.13;
     let prev = null;
     function sync() {   // 레이어 DOM을 장면과 맞춤 (순서 = 그리는 순서)
       const ids = new Set(scene.layers.map(L => L.id));
@@ -96,7 +96,14 @@
       sync();
       for (const L of scene.layers) {
         const v = at(L, t), el = els.get(L.id);
-        el.style.transform = `translate(${v.x}px, ${v.y}px) translate(-50%, -50%) rotate(${v.r}deg) scale(${v.s})`;
+        let tf = `translate(${v.x}px, ${v.y}px) translate(-50%, -50%) rotate(${v.r}deg) scale(${v.s})`;
+        const q = sq.get(L.id);
+        if (q != null) {   // squish: 아래를 붙인 채 납작해졌다가 돌아옴
+          const d = (performance.now() - q) / 1000;
+          if (d < SQ) { const u = 1 - d / SQ, sx = 1 + 0.07 * u, sy = 1 - 0.12 * u; tf += ` translateY(${(el.offsetHeight * (1 - sy) / 2).toFixed(1)}px) scale(${sx.toFixed(3)}, ${sy.toFixed(3)})`; }
+          else sq.delete(L.id);
+        }
+        el.style.transform = tf;
         el.style.opacity = v.o;
         if (L.cells && el.firstChild) {   // 모습(프레임): 그림 한 장 안의 칸
           const c = L.cells[clamp(v.f | 0, 0, L.cells.length - 1)], kx = L.w / c.w, ky = L.h / c.h, sh = L.sheet || { W: c.w, H: c.h };
@@ -117,7 +124,7 @@
       if (prev != null && t >= prev) for (const e of scene.events) if (e.type === 'snd' && e.t > prev && e.t <= t) sound(e, audioT);
       prev = t; render(t);
     }
-    return { render, update, reset(t) { prev = t == null ? null : t; }, host, els, inn, setScene(s) { scene = s; } };
+    return { render, update, reset(t) { prev = t == null ? null : t; }, squish(id) { if (id) sq.set(id, performance.now()); }, host, els, inn, setScene(s) { scene = s; } };
   }
 
   // ================= 편집 화면 =================
@@ -276,7 +283,7 @@
         if (!S.playing) return;
         const t = S.t0 + (ctx.currentTime - S.pt0);
         if (t >= scene.dur) { S.t = scene.dur; P.update(scene.dur); stop(); return; }
-        S.t = Math.max(0, t); P.update(S.t); if (o.overlay) o.overlay(S.t, P.inn); drawTl(); timeTxt();
+        S.t = Math.max(0, t); P.update(S.t); if (o.overlay) o.overlay(S.t, P.inn, P, true); drawTl(); timeTxt();
         S.raf = requestAnimationFrame(loop);
       };
       S.raf = requestAnimationFrame(loop);
@@ -382,7 +389,7 @@
       c.fillStyle = '#ff3d3d'; c.fillRect(tx(S.t) - 1, 0, 2, Hc);
     }
     function timeTxt() { $q('.scTime').textContent = `${S.t.toFixed(2)} / ${scene.dur.toFixed(2)}초`; }
-    function drawStage() { P.render(S.t); P.els.forEach((el, id) => el.classList.toggle('sel', id === S.sel)); if (o.overlay) o.overlay(S.t, P.inn); }
+    function drawStage() { P.render(S.t); P.els.forEach((el, id) => el.classList.toggle('sel', id === S.sel)); if (o.overlay) o.overlay(S.t, P.inn, P, false); }
     // ---- 속성 칸 ----
     function drawProps() {
       if (o.onSel) o.onSel(S.selEv != null ? scene.events[S.selEv] || null : null);
@@ -490,7 +497,7 @@
     window.addEventListener('keydown', onKey, true);
     new ResizeObserver(() => { drawStage(); drawTl(); }).observe(host);
     drawAll();
-    return { stop, redraw: drawAll, get t() { return S.t; }, snap, commit };
+    return { stop, redraw: drawAll, get t() { return S.t; }, snap, commit, squish: id => P.squish(id) };
   }
 
   window.SCN = { W, H, at, mount, editor, sound, blank, uid, EASE };

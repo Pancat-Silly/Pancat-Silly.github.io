@@ -2,7 +2,9 @@
 // 둘 다 장면(scene.js SCN: 그림·글자·상자를 키프레임으로 움직이고 소리·흔들기·번쩍 이벤트)을 씀
 // - 인트로 = { scene }: 게임 시작 전 제목 화면, 장면 길이가 끝나면 게임으로 (예전 칸 방식 데이터는 introScene이 장면으로 바꿈)
 // - 튜토리얼 = { song, scene }: 장면 하나를 처음부터 끝까지 재생하고, 장면 타임라인의 '트리거' 이벤트를 그 시각에 일으킴
-//     say = 대사 { who, text, wait(기본 true = 누를 때까지 장면이 멈춤), len(안 멈출 때 보이는 초) }
+//     say = 대사 { who(이름표), text, speaker(말하는 레이어 id: 한 글자마다 squish), voice(hi/mid/lo/none: 한 글자마다 소리), cps(글자/초),
+//                  wait(기본 true = 누를 수 있을 때까지 기다림), end(멈추는 시각 = 대사 시작 + end초, 그동안 장면은 계속 움직임), len(안 멈출 때 보이는 초) }
+//       글자가 한 자씩 나오고, 멈춘 뒤 다 나오면 말풍선 왼쪽 아래 ▼ → 아무 키·클릭 = 다음 (클릭음). 글자가 덜 나왔을 때 누르면 한 번에 다 나옴
 //     play = 연습 { bpm, beats(길이 박), grid(한 박 칸 수), count(카운트 박), metro(메트로놈), cue(노트 소리로 알려 주기), guide(아래 채보 가이드),
 //                   notes: [[박, 종류]], need(성공 횟수), text } — 곡·곡 채보는 안 쓰고 튜토리얼 안에서 짠 채보. 장면이 그 시각에서 멈추고 카운트 뒤
 //       장면의 [t, t + 길이] 구간이 박에 맞춰 움직임. 노트를 하나도 안 놓치면 성공, need번 성공하면 구간 끝부터 장면이 이어짐 (실패하면 구간 처음부터 다시)
@@ -110,7 +112,12 @@
   #ztStage { overflow: hidden; border-radius: 12px; }
   #ztScn { position: absolute; inset: 0; }
   #ztScn .scHost { position: absolute; inset: 0; aspect-ratio: auto; height: 100%; }
-  #ztSay { position: absolute; left: 7%; right: 7%; top: 4%; background: #fff; border-radius: 3.2cqw; padding: 1.6cqw 2.6cqw 1.8cqw; box-shadow: 0 .6cqw 0 #0003; }
+  #ztSay { position: absolute; left: 7%; right: 7%; top: 4%; background: #fff; border-radius: 3.2cqw; padding: 1.6cqw 2.6cqw 2.6cqw; box-shadow: 0 .6cqw 0 #0003; }
+  #ztText .rest, .ztOvSay .rest { visibility: hidden; }
+  #ztTri, .ztOvTri { position: absolute; left: 2.6cqw; bottom: .9cqw; width: 0; height: 0; border-left: .9cqw solid transparent; border-right: .9cqw solid transparent; border-top: 1.25cqw solid #ff5d8f; animation: ztBob .5s ease-in-out infinite alternate; }
+  .ztOvTri { left: 25px; bottom: 9px; border-left-width: 9px; border-right-width: 9px; border-top-width: 12px; }
+  #ztTri[hidden] { display: none; }
+  @keyframes ztBob { from { transform: translateY(0); } to { transform: translateY(.45cqw); } }
   #ztSay[hidden] { display: none; }
   #ztStage { container-type: inline-size; }
   #ztWho { position: absolute; top: -1.6cqw; left: 2.4cqw; background: #ff5d8f; color: #fff; font-weight: 900; font-size: 1.7cqw; padding: .3cqw 1.4cqw; border-radius: 999px; border: .3cqw solid #fff; }
@@ -124,7 +131,7 @@
   #ztPads[hidden] { display: none; }
   #ztPads button { flex: 1; min-height: 64px; border-radius: 18px; border: 4px solid #fff; font-size: 20px; font-weight: 900; color: #fff; background: #1d4ed8; box-shadow: 0 5px 0 #0003; touch-action: none; cursor: pointer; }
   #ztPads button.down { transform: translateY(4px); box-shadow: none; filter: brightness(1.15); }
-  #ztNext { border: 4px solid #fff; background: #ff5d8f; color: #fff; border-radius: 999px; padding: 8px 32px; font-size: 20px; font-weight: 900; box-shadow: 0 4px 0 #b8325c; cursor: pointer; }
+  #ztNext { position: absolute; left: 50%; bottom: 7%; transform: translateX(-50%); z-index: 3; border: 4px solid #fff; background: #ff5d8f; color: #fff; border-radius: 999px; padding: 8px 32px; font-size: 20px; font-weight: 900; box-shadow: 0 4px 0 #b8325c; cursor: pointer; }
   #ztNext[hidden] { display: none; }
 
   #selDlgTut { margin-top: 2px; align-self: center; border: 3px solid #fff; background: #2a7f95; color: #fff; border-radius: 999px; padding: 4px 16px; font-weight: 900; font-size: 15px; cursor: pointer; }
@@ -141,7 +148,7 @@
   .ztcWrap { overflow-x: auto; border-radius: 10px; }
   #ztcCv { display: block; touch-action: none; cursor: pointer; }
   .ztOv { position: absolute; inset: 0; pointer-events: none; }
-  .ztOvSay { position: absolute; left: 67px; right: 67px; top: 22px; background: #fff; border-radius: 31px; padding: 15px 25px 17px; box-shadow: 0 6px 0 #0003; }
+  .ztOvSay { position: absolute; left: 67px; right: 67px; top: 22px; background: #fff; border-radius: 31px; padding: 15px 25px 25px; box-shadow: 0 6px 0 #0003; }
   .ztOvSay .who { position: absolute; top: -15px; left: 23px; background: #ff5d8f; color: #fff; font-weight: 900; font-size: 16px; padding: 3px 13px; border-radius: 999px; border: 3px solid #fff; }
   .ztOvSay p { margin: 4px 0 0; font-size: 28px; font-weight: 800; line-height: 1.45; white-space: pre-line; color: #0d3b4a; }
   .ztOvTag { position: absolute; right: 12px; bottom: 12px; background: #000a; color: #fff; font-weight: 900; font-size: 20px; padding: 4px 14px; border-radius: 999px; }
@@ -152,9 +159,8 @@
   <div id="ztTut" hidden>
     <div class="top"><b id="ztTitle"></b><button id="ztSkip">건너뛰기 ⏭</button></div>
     <div id="ztBox"><div id="ztStage"><div id="ztScn"></div><canvas id="ztCv" hidden></canvas><div id="ztInfo" hidden><span id="ztCnt"></span><span id="ztJ"></span></div>
-      <div id="ztSay"><span id="ztWho"></span><p id="ztText"></p></div></div></div>
+      <div id="ztSay"><span id="ztWho"></span><p id="ztText"></p><i id="ztTri" hidden></i></div><button id="ztNext" hidden>시작하기! ▶</button></div></div>
     <div id="ztPads" hidden></div>
-    <button id="ztNext">다음 ▶</button>
   </div>`);
   // 16:9 무대를 남는 칸에 꼭 맞춤
   function fit(box, el) { const w = box.clientWidth, h = box.clientHeight, k = Math.min(w / 16, h / 9); el.style.width = Math.floor(k * 16) + 'px'; el.style.height = Math.floor(k * 9) + 'px'; }
@@ -192,7 +198,23 @@
 
   // ---------------- 튜토리얼 데이터 ----------------
   const r2 = v => Math.round(v * 100) / 100;
-  const sayLen = e => e.wait === false ? Math.max(0.2, +e.len || 2) : 0;
+  const sayLen = e => e.wait === false ? Math.max(0.2, +e.len || 2) : Math.max(0, +e.end || 0);
+  const VOICE = { hi: ['높은 목소리', 880], mid: ['보통 목소리', 560], lo: ['낮은 목소리', 330], none: ['소리 없음', 0] };
+  const sayCps = e => Math.max(2, Math.min(80, +e.cps || 18));
+  const visCh = c => /\S/.test(c) && !/[.,!?…~·'"“”‘’()\-]/.test(c);   // 소리·squish를 낼 글자
+  function blip(v) {   // 대사 한 글자 소리
+    const f = (VOICE[v || 'mid'] || VOICE.mid)[1]; if (!f) return;
+    const t = ctx.currentTime, o = ctx.createOscillator(), g = ctx.createGain(); o.type = 'square'; o.frequency.value = f * Math.pow(2, (Math.random() * 4 - 2) / 12);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.06, t + 0.005); g.gain.exponentialRampToValueAtTime(0.001, t + 0.055);
+    o.connect(g).connect(sfxGain); o.start(t); o.stop(t + 0.07);
+  }
+  function clickSnd() {   // 대사 넘길 때
+    const t = ctx.currentTime, o = ctx.createOscillator(), g = ctx.createGain(); o.type = 'triangle';
+    o.frequency.setValueAtTime(1500, t); o.frequency.exponentialRampToValueAtTime(650, t + 0.05);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.3, t + 0.004); g.gain.exponentialRampToValueAtTime(0.001, t + 0.07);
+    o.connect(g).connect(sfxGain); o.start(t); o.stop(t + 0.09);
+  }
+  const typedHTML = (txt, n) => `<span>${esc(txt.slice(0, n))}</span><span class="rest">${esc(txt.slice(n))}</span>`;
   const playLen = e => Math.max(0.25, (+e.beats || 8) * 60 / (+e.bpm || 120));
   // 연습 이벤트 기본값 (예전 곡 구간 a~b는 길이만 남김)
   function normPlay(e) {
@@ -272,37 +294,54 @@
     const loop = () => { if (TU.tok !== tk || !TU.on) return; frame(); TU.raf = requestAnimationFrame(loop); };
     cancelAnimationFrame(TU.raf); TU.raf = requestAnimationFrame(loop);
   }
-  function showSay(e, txt) {
+  function showSay(e, txt) {   // e = 대사 (한 글자씩) · txt = 그냥 띄울 말 (연습 안내)
     TU.say = e || null;
     $('ztWho').textContent = e ? e.who || '' : '';
     const t = txt != null ? txt : e ? e.text || '' : '';
-    $('ztText').textContent = t; $('ztSay').hidden = !t;
+    TU.ty = e && txt == null ? { e, txt: t, n: 0, t0: performance.now() } : null;
+    $('ztText').innerHTML = typedHTML(t, TU.ty ? 0 : t.length); $('ztSay').hidden = !t;
+  }
+  const typedDone = () => !TU.ty || TU.ty.n >= TU.ty.txt.length;
+  function typeTick() {   // 글자 한 자씩: 새 글자가 나오면 소리 + 말하는 캐릭터 squish (한 프레임에 한 번)
+    const y = TU.ty; if (!y || y.n >= y.txt.length) return;
+    const n = Math.min(y.txt.length, Math.floor((performance.now() - y.t0) / 1000 * sayCps(y.e)));
+    if (n <= y.n) return;
+    const fresh = y.txt.slice(y.n, n); y.n = n;
+    $('ztText').innerHTML = typedHTML(y.txt, n);
+    if ([...fresh].some(visCh)) { blip(y.e.voice); if (TU.SP) TU.SP.squish(y.e.speaker); }
   }
   function hideSay() { showSay(null, ''); }
   function resume(t) {
-    TU.mode = 'run'; TU.tBase = t; TU.t = t; TU.clk0 = ctx.currentTime; $('ztNext').hidden = true;
+    TU.mode = 'run'; TU.tBase = t; TU.t = t; TU.clk0 = ctx.currentTime; $('ztNext').hidden = true; TU.pend = null;
   }
   function waitHere() {   // 대사: 누를 때까지 멈춤
-    TU.mode = 'wait'; $('ztNext').textContent = '다음 ▶'; $('ztNext').hidden = false; $('ztNext').focus({ preventScroll: true });
+    TU.mode = 'wait'; $('ztNext').hidden = true;   // 글자가 다 나오면 말풍선 왼쪽 아래 ▼ (frame)
   }
   function endHere() {
-    TU.mode = 'end'; $('ztNext').textContent = TU.test ? '끝 ▶' : '시작하기! ▶'; $('ztNext').hidden = false; $('ztNext').focus({ preventScroll: true });
+    TU.mode = 'end'; $('ztNext').textContent = TU.test ? '끝 ▶' : '시작하기! ▶'; $('ztNext').hidden = false;
   }
   function advance() {
-    if (TU.mode === 'wait') { hideSay(); resume(TU.t); }
+    if (TU.mode === 'wait') {
+      if (!typedDone()) { TU.ty.n = TU.ty.txt.length; $('ztText').innerHTML = typedHTML(TU.ty.txt, TU.ty.n); return; }   // 덜 나왔으면 한 번에 다
+      clickSnd(); hideSay(); resume(TU.t);
+    }
     else if (TU.mode === 'end') finish(true);
   }
   function frame() {
     fit($('ztBox'), $('ztStage'));
     const SP = TU.SP, sc = TU.sc; if (!SP) return;
+    typeTick(); $('ztTri').hidden = !(TU.mode === 'wait' && TU.say && typedDone());
     if (TU.mode === 'run') {
       let t = TU.tBase + (ctx.currentTime - TU.clk0);
+      const pendEnd = () => TU.pend.t + sayLen(TU.pend);   // 대사의 멈추는 시각 (그때까지 장면은 계속)
+      if (TU.pend) t = Math.min(t, pendEnd());
       while (TU.ti < TU.tr.length && TU.tr[TU.ti].t <= t) {   // 지나간 트리거를 차례로
         const e = TU.tr[TU.ti++];
-        if (e.type === 'play') { TU.t = e.t; SP.update(e.t); return startPlay(e); }
+        if (e.type === 'play') { TU.pend = null; TU.t = e.t; SP.update(e.t); return startPlay(e); }
         showSay(e);
-        if (e.wait !== false) { TU.t = e.t; SP.update(e.t); return waitHere(); }
+        if (e.wait !== false) { TU.pend = e; t = Math.min(t, pendEnd()); }
       }
+      if (TU.pend && t >= pendEnd() - 1e-6) { TU.t = t; SP.update(t); return waitHere(); }
       if (TU.say && TU.say.wait === false && t > TU.say.t + sayLen(TU.say)) hideSay();
       if (t >= sc.dur) { TU.t = sc.dur; SP.update(sc.dur); return endHere(); }
       TU.t = t; SP.update(t);
@@ -320,7 +359,10 @@
   }
   $('ztNext').addEventListener('click', () => advance());
   $('ztSkip').addEventListener('click', () => finish(true));
-  $('ztStage').addEventListener('pointerdown', () => { if (TU.mode === 'wait' || TU.mode === 'end') advance(); });
+  $('ztTut').addEventListener('pointerdown', e => {   // 아무 데나 누르면 다음 (건너뛰기·연습 패드 빼고)
+    if (e.target.closest('#ztSkip, #ztPads, #ztNext')) return;
+    if (TU.mode === 'wait' || TU.mode === 'end') advance();
+  });
 
   // 연습: 구간 [a, b](초)을 틀고 그 안의 노트를 판정. 다 맞히면 성공, need번 성공하면 다음 단계
   function padsFor(g) {
@@ -440,7 +482,7 @@
     e.preventDefault(); e.stopImmediatePropagation();
     if (e.repeat) return;
     if (e.key === 'Escape') return finish(true);
-    if ((TU.mode === 'wait' || TU.mode === 'end') && (e.key === 'Enter' || e.key === ' ')) return advance();
+    if ((TU.mode === 'wait' || TU.mode === 'end') && !['Tab', 'Shift', 'Control', 'Alt', 'Meta', 'CapsLock'].includes(e.key)) return advance();   // 아무 키나 = 다음
     if (!TU.P) return;
     if (TU.g === 'zalza') { const k = zkey(e); if (k) press(k, e, true); }
     else if (!['Tab', 'Shift', 'Control', 'Alt', 'Meta', 'Escape'].includes(e.key)) { TU.held = (TU.held || 0) + 1; press('*', e, true); }
@@ -519,12 +561,22 @@
     const TRIG = {
       say: {
         name: '💬 대사', color: '#f472b6', glyph: '“', len: sayLen, fix: fitDur,
-        make: () => ({ who: '', text: '', wait: true, len: 2 }),
-        props: e => `<label><span>누가</span><input type="text" data-c="who" value="${esc(e.who)}" placeholder="(없으면 이름표 없음)" style="width:120px"></label>
-          <textarea data-c="text" placeholder="할 말 (줄바꿈 가능, 비우면 말풍선 닫기)">${esc(e.text)}</textarea>
-          <label><input type="checkbox" data-c="wait" ${e.wait !== false ? 'checked' : ''}>누를 때까지 장면 멈춤</label>
-          ${e.wait === false ? `<label><span>보이는 시간</span><input type="number" data-c="len" step="0.1" min="0.2" value="${e.len || 2}">초</label>` : ''}
-          <p class="muted" style="margin:0">${e.wait !== false ? '이 시각에 장면이 멈추고 말풍선이 떠요. 누르면(Enter·Space·클릭) 말풍선이 닫히고 장면이 이어져요.' : '장면을 멈추지 않고 정한 시간만큼 말풍선을 띄워요. 연습 구간 안에 넣으면 연습하는 동안 그 시각에 떠요.'}</p>`,
+        make: () => ({ who: '', text: '', speaker: '', voice: 'mid', cps: 18, wait: true, end: 0 }),
+        props: e => `<label><span>이름표</span><input type="text" data-c="who" value="${esc(e.who)}" placeholder="(없으면 이름표 없음)" style="width:120px"></label>
+          <label title="글자가 나올 때마다 이 레이어가 squish (눌렸다 돌아옴)"><span>말하는 캐릭터</span><select data-c="speaker"><option value="">(없음)</option>${d.scene.layers.map(L => `<option value="${L.id}" ${L.id === e.speaker ? 'selected' : ''}>${esc(L.name)}</option>`).join('')}</select></label>
+          <div class="grid"><label><span>목소리</span><select data-c="voice">${Object.keys(VOICE).map(k => `<option value="${k}" ${k === (e.voice || 'mid') ? 'selected' : ''}>${VOICE[k][0]}</option>`).join('')}</select></label>
+            <label title="1초에 나오는 글자 수"><span>속도</span><input type="number" data-c="cps" step="1" min="2" max="80" value="${sayCps(e)}">자/초</label></div>
+          <textarea data-c="text" placeholder="할 말 (한 글자씩 나와요, 줄바꿈 가능, 비우면 말풍선 닫기)">${esc(e.text)}</textarea>
+          <div class="row"><button class="btn small" data-cb="hear">🔊 읽어 보기</button></div>
+          <label><input type="checkbox" data-c="wait" ${e.wait !== false ? 'checked' : ''}>멈추고 누를 때까지 기다림</label>
+          ${e.wait !== false ? `<label title="대사가 시작되고 이만큼 뒤에 장면이 멈추고 ▼가 떠서 넘길 수 있어요 (그동안 장면은 계속 움직임)"><span>멈추는 시각</span>+<input type="number" data-c="end" step="0.05" min="0" value="${sayLen(e)}">초</label>`
+            : `<label><span>보이는 시간</span><input type="number" data-c="len" step="0.1" min="0.2" value="${sayLen(e)}">초</label>`}
+          <div class="row"><button class="btn small" data-cb="endHere" title="타임라인에서 시각을 옮긴 뒤 누르면 그 시각이 끝">⏱ 지금 시각을 끝으로</button></div>
+          <p class="muted" style="margin:0">${e.wait !== false ? `대사가 나오는 동안에도 장면(애니메이션)은 계속 움직이다가, 막대 끝(${(e.t + sayLen(e)).toFixed(2)}초)에서 멈추고 말풍선 왼쪽 아래에 ▼가 떠요. 아무 키나 누르면(클릭도) 딸깍 소리와 함께 이어져요. 글자가 덜 나왔을 때 누르면 한 번에 다 나와요.` : '장면을 멈추지 않고 정한 시간만큼 말풍선을 띄워요. 연습 구간 안에 넣으면 연습하는 동안 그 시각에 떠요.'}</p>`,
+        act: async (k, e) => {
+          if (k === 'hear') { unlock(); const txt = [...(e.text || '')]; txt.forEach((c, i) => setTimeout(() => { if (visCh(c)) { blip(e.voice); E.squish && E.squish(e.speaker); } }, i * 1000 / sayCps(e))); return false; }
+          if (k === 'endHere') { const v = r2(Math.max(0, E.t - e.t)); if (e.wait !== false) e.end = v; else e.len = Math.max(0.2, v); return true; }
+        },
       },
       play: {
         name: '🎯 연습', color: '#22d3ee', glyph: '♪', len: playLen, fix: fixPlay,
@@ -539,16 +591,21 @@
     };
     // 편집 화면 무대 위에 대사 말풍선·연습 구간 표시 (게임 화면과 같은 자리)
     let ovKey = '';
-    function overlay(t, inn) {
+    let ovSay = null, ovN = 0;
+    function overlay(t, inn, P, playing) {
       let ov = inn.querySelector('.ztOv'); if (!ov) { ov = document.createElement('div'); ov.className = 'ztOv'; inn.appendChild(ov); ovKey = ''; }
       const pl = plays().find(e => t >= e.t - 1e-6 && t <= e.t + playLen(e) + 1e-6);
       let say = null;
       for (const e of d.scene.events) if (e.type === 'say' && e.t <= t + 1e-6 && (!pl || e.t >= pl.t)) say = e;
-      if (say && t > say.t + (say.wait !== false ? (pl ? playLen(pl) : 0.8) : sayLen(say))) say = null;
-      const txt = say ? say.text : pl ? pl.text || '노트에 맞춰 눌러 보세요!' : '';
-      const tag = pl ? `🎯 연습 구간 · 성공 ${pl.need}번${pl.guide === false ? ' · 가이드 끔' : ''}` : say && say.wait !== false ? '⏸ 누를 때까지 멈춤' : '';
-      const key = [txt, say && say.who, tag].join('|'); if (key === ovKey) return; ovKey = key;
-      ov.innerHTML = (txt ? `<div class="ztOvSay">${say && say.who ? `<span class="who">${esc(say.who)}</span>` : ''}<p>${esc(txt)}</p></div>` : '') + (tag ? `<div class="ztOvTag">${tag}</div>` : '');
+      if (say && t > say.t + sayLen(say) + (say.wait !== false ? (pl ? playLen(pl) : 0.8) : 0)) say = null;
+      const txt = say ? say.text || '' : pl ? pl.text || '노트에 맞춰 눌러 보세요!' : '';
+      const n = say ? Math.min(txt.length, Math.max(0, Math.floor((t - say.t) * sayCps(say) + 1e-6))) : txt.length;
+      if (playing && say && say === ovSay && n > ovN && [...txt.slice(ovN, n)].some(visCh)) { blip(say.voice); P.squish(say.speaker); }   // 미리보기 재생: 글자 소리 + squish
+      ovSay = say; ovN = n;
+      const paused = say && say.wait !== false && t >= say.t + sayLen(say) - 1e-6;
+      const tag = pl ? `🎯 연습 구간 · 성공 ${pl.need}번${pl.guide === false ? ' · 가이드 끔' : ''}` : paused ? '⏸ 여기서 멈추고 기다림' : '';
+      const key = [txt, n, say && say.who, tag, paused].join('|'); if (key === ovKey) return; ovKey = key;
+      ov.innerHTML = (txt ? `<div class="ztOvSay">${say && say.who ? `<span class="who">${esc(say.who)}</span>` : ''}<p>${typedHTML(txt, n)}</p>${paused && n >= txt.length ? '<i class="ztOvTri"></i>' : ''}</div>` : '') + (tag ? `<div class="ztOvTag">${tag}</div>` : '');
     }
     slot.innerHTML = `<div class="tCard ztEd">
       <div class="tRow"><h3>📖 ${esc(G.title)} 튜토리얼</h3><span class="muted" id="ztSrc"></span></div>
