@@ -1,8 +1,12 @@
 // 빡따빡 튜토리얼 · 게임 인트로 (리듬세상식) — 만드는 도구(채보 제작기 '📖 튜토리얼' / '🎬 인트로' 탭)와 재생
 // 둘 다 장면(scene.js SCN: 그림·글자·상자를 키프레임으로 움직이고 소리·흔들기·번쩍 이벤트)을 씀
 // - 인트로 = { scene }: 게임 시작 전 제목 화면, 장면 길이가 끝나면 게임으로 (예전 칸 방식 데이터는 introScene이 장면으로 바꿈)
-// - 튜토리얼 = { song, steps }: say = 말(누가·말, 장면은 뒤에서) · scene = 장면(끝나면 다음) · play = 연습(곡의 a~b초 구간, 그 구간 노트를 하나도 안 놓치면 성공, need번 성공하면 다음,
-//   장면 시각 = 곡 위치 - a). 단계마다 scene 있을 수 있음. 처음 그 게임을 시작할 때 한 번(zalza.tutDone) 인트로 다음에 나오고, 게임 설명 창의 '📖 튜토리얼 보기'로 다시 봄
+// - 튜토리얼 = { song, scene }: 장면 하나를 처음부터 끝까지 재생하고, 장면 타임라인의 '트리거' 이벤트를 그 시각에 일으킴
+//     say = 대사 { who, text, wait(기본 true = 누를 때까지 장면이 멈춤), len(안 멈출 때 보이는 초) }
+//     play = 연습 { a, b(곡의 초 구간), need(성공 횟수), text } — 장면이 그 시각에서 멈추고 곡 a~b를 틀며, 장면의 [t, t + (b - a)] 구간이 곡에 맞춰 움직임.
+//       그 구간 노트를 하나도 안 놓치면 성공, need번 성공하면 구간 끝부터 장면이 이어짐 (실패하면 구간 처음부터 다시)
+//   장면이 끝나면 '시작하기!'. 예전 단계 방식({ steps })은 tutData가 장면 하나로 바꿈
+//   처음 그 게임을 시작할 때 한 번(zalza.tutDone) 인트로 다음에 나오고, 게임 설명 창의 '📖 튜토리얼 보기'로 다시 봄
 // 저장: 이 브라우저 zalza.tut.<게임> / zalza.intro.<게임> (만든 사람 브라우저에서 바로 쓰임)
 //       '파일로 저장' → zalza/tutorial.json · zalza/intro.json ({게임 id: 데이터}) 에 덮어쓰면 모두에게 적용
 // 연습 화면의 노트 줄은 공용(무대 아래쪽에 노트가 오른쪽에서 판정선으로 다가옴)이고 판정·싱크는 빡따빡 엔진 그대로(JUDGE, 보정값)
@@ -71,6 +75,7 @@
   }));
   const filesP = loadFiles();
   const getTut = g => store.get('zalza.tut.' + g, null) || FILES.tut[g] || null;
+  const hasTut = d => !!(d && (d.scene ? d.scene.events.some(e => e.type === 'say' || e.type === 'play') || d.scene.layers.length : (d.steps || []).length));
   const getIntro = g => store.get('zalza.intro.' + g, null) || FILES.intro[g] || null;
   const srcOf = (k, g) => store.get('zalza.' + k + '.' + g, null) ? 'local' : FILES[k][g] ? 'file' : 'none';
   const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -151,17 +156,12 @@
   .ztEd { gap: 10px; }
   .ztEd h3 { margin: 0; font-size: 16px; }
   .ztEd .muted { font-size: 13px; }
-  .ztSteps { display: flex; flex-direction: column; gap: 8px; }
-  .ztStep { border: 2px solid var(--line); border-radius: 12px; padding: 8px 10px; display: flex; flex-direction: column; gap: 6px; background: #fff; }
-  .ztStep.play { border-color: #7dd3fc; background: #f0fbff; }
-  .ztStep.scene { border-color: #c4b5fd; background: #f7f4ff; }
-  .ztStep .hd { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
-  .ztStep .hd b { min-width: 26px; }
-  .ztStep textarea { width: 100%; min-height: 48px; box-sizing: border-box; font: inherit; font-size: 15px; border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; resize: vertical; user-select: text; -webkit-user-select: text; }
-  .ztStep input[type=text] { font: inherit; font-size: 15px; border: 1px solid var(--line); border-radius: 8px; padding: 5px 8px; user-select: text; -webkit-user-select: text; }
-  .ztStep input[type=number] { width: 80px; font: inherit; font-size: 15px; border: 1px solid var(--line); border-radius: 8px; padding: 4px 6px; }
   .ztEd .tRow { flex-wrap: wrap; }
-  .ztScEd { border-top: 2px dashed var(--line); padding-top: 8px; }
+  .ztOv { position: absolute; inset: 0; pointer-events: none; }
+  .ztOvSay { position: absolute; left: 67px; right: 67px; top: 22px; background: #fff; border-radius: 31px; padding: 15px 25px 17px; box-shadow: 0 6px 0 #0003; }
+  .ztOvSay .who { position: absolute; top: -15px; left: 23px; background: #ff5d8f; color: #fff; font-weight: 900; font-size: 16px; padding: 3px 13px; border-radius: 999px; border: 3px solid #fff; }
+  .ztOvSay p { margin: 4px 0 0; font-size: 28px; font-weight: 800; line-height: 1.45; white-space: pre-line; color: #0d3b4a; }
+  .ztOvTag { position: absolute; right: 12px; bottom: 12px; background: #000a; color: #fff; font-weight: 900; font-size: 20px; padding: 4px 14px; border-radius: 999px; }
   `;
   const st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
   document.body.insertAdjacentHTML('beforeend', `
@@ -207,60 +207,111 @@
   }
   $('ztIntro').addEventListener('pointerdown', e => { e.preventDefault(); endIntro(); });
 
+  // ---------------- 튜토리얼 데이터 ----------------
+  const r2 = v => Math.round(v * 100) / 100;
+  const sayLen = e => e.wait === false ? Math.max(0.2, +e.len || 2) : 0;
+  const playLen = e => Math.max(0.5, (+e.b || 0) - (+e.a || 0));
+  // 예전 단계 방식 { steps: [say | scene | play] } → 장면 하나 (단계마다 그 장면의 레이어를 그 구간에만 보이게 이어 붙임)
+  function tutData(d, g) {
+    if (!d) return null;
+    if (d.scene) return d;
+    d = JSON.parse(JSON.stringify(d));
+    const S = SCN.blank(1); S.bg = TUT_BG; let T = 0, first = true;
+    for (const st of d.steps || []) {
+      const sc = st.scene; let len;
+      if (st.t === 'play') { const a = Math.max(0, +st.a || 0), b = Math.max(a + 0.5, +st.b || a + 8); len = b - a; S.events.push({ t: r2(T), type: 'play', a, b, need: Math.max(1, +st.need || 1), text: st.text || '' }); }
+      else if (st.t === 'scene') { len = sc ? sc.dur : 1; if (st.text) S.events.push({ t: r2(T), type: 'say', who: '', text: st.text, wait: false, len }); }
+      else { len = sc ? Math.min(sc.dur, 1.5) : 0.3; S.events.push({ t: r2(T + len), type: 'say', who: st.who || '', text: st.text || '', wait: true }); len += 0.1; }
+      if (sc) {
+        if (first) S.bg = sc.bg; else if (sc.bg !== S.bg) sc.layers.unshift({ type: 'box', name: '배경', w: 960, h: 540, color: sc.bg, radius: 0, keys: [{ t: 0, x: 480, y: 270, s: 1, r: 0, o: 1 }] });
+        for (const L0 of sc.layers) {
+          const L = JSON.parse(JSON.stringify(L0)); L.id = SCN.uid();
+          const v0 = SCN.at(L0, 0), v1 = SCN.at(L0, len), ks = [];
+          if (T > 0) ks.push(Object.assign({}, v0, { t: r2(T - 0.02), o: 0, e: 'step' }));
+          ks.push(Object.assign({}, v0, { t: r2(T), e: 'step' }));
+          for (const k of L0.keys) if (k.t > 0.001 && k.t < len - 0.001) ks.push(Object.assign({}, k, { t: r2(T + k.t) }));
+          ks.push(Object.assign({}, v1, { t: r2(T + len), e: 'line' }), Object.assign({}, v1, { t: r2(T + len + 0.02), o: 0, e: 'step' }));
+          L.keys = ks; S.layers.push(L);
+        }
+        for (const e of sc.events) if (e.t <= len) S.events.push(Object.assign({}, e, { t: r2(T + e.t) }));
+      }
+      first = false; T += len;
+    }
+    S.dur = r2(Math.max(1, T + 0.5)); S.events.sort((a, b) => a.t - b.t);
+    return { song: d.song, scene: S };
+  }
+
   // ---------------- 튜토리얼 재생 ----------------
-  // 단계: say = 말(누가·말, 장면은 뒤에서 재생) / scene = 장면만(끝나면 다음, 반복이면 '다음'을 눌러야) / play = 연습(장면 시각 = 곡 위치 - 시작)
-  const TU = { on: false, g: null, d: null, i: 0, done: null, P: null, raf: 0, tok: 0, SP: null, sc: null, st0: 0 };
-  async function runTut(g, done, only) {   // only = 이 단계 번호만 (도구의 '이 단계 해 보기')
-    const d = getTut(g); if (!d || !(d.steps || []).length) return done();
-    unlock(); ZM.pin = false; ZM.stop();
-    Object.assign(TU, { on: true, g, d, done, i: only != null ? only : 0, only, tok: TU.tok + 1, src: null });
+  // mode: run = 장면 시계가 감 · wait = 대사에서 누를 때까지 멈춤 · play = 연습 중 · end = 장면 끝 (시작하기!)
+  const TU = { on: false, g: null, d: null, sc: null, done: null, P: null, raf: 0, tok: 0, SP: null, mode: '', t: 0, tBase: 0, clk0: 0, tr: [], ti: 0, say: null, test: false };
+  async function runTut(g, done, from) {   // from = 이 장면 시각부터 (도구의 '여기서부터 해 보기', 끝나도 해 본 것으로 안 셈)
+    const d = tutData(getTut(g), g); if (!hasTut(d)) return done();
+    unlock(); ZM.pin = false; ZM.stop(); stopPlay();
+    const tk = TU.tok + 1;
+    Object.assign(TU, { on: true, g, d, sc: d.scene, done, test: from != null, tok: tk, src: null, mode: 'load', t: Math.max(0, Math.min(d.scene.dur, from || 0)), say: null });
     $('ztTitle').innerHTML = esc(cardName(g)) + '<small>튜토리얼</small>';
     $('ztTut').hidden = false; fit($('ztBox'), $('ztStage'));
+    const host = $('ztScn'); host.innerHTML = ''; $('ztStage').style.background = TU.sc.bg;
+    TU.SP = SCN.mount(host, TU.sc); TU.SP.render(TU.t);
+    hideSay(); $('ztNext').hidden = true; $('ztCv').hidden = $('ztInfo').hidden = $('ztPads').hidden = true;
     try { TU.src = await GAMES[g].load(d.song); TU.src.buf = await getBuf(TU.src.src); }
-    catch (e) { toast('튜토리얼 음악·채보를 못 불러왔어요'); TU.src = null; }
-    if (TU.on) step();
-  }
-  function setScene(sc) {   // 이 단계 장면 (없으면 하늘색 바탕)
-    const host = $('ztScn'); host.innerHTML = ''; TU.sc = sc || null;
-    $('ztStage').style.background = sc ? sc.bg : TUT_BG;
-    TU.SP = sc ? SCN.mount(host, sc) : null; if (TU.SP) TU.SP.reset(-1);
-    TU.st0 = ctx.currentTime;
-  }
-  function step() {
-    stopPlay();
-    const s = TU.d.steps[TU.i];
-    if (!s || (TU.only != null && TU.i !== TU.only)) return finish(true);
-    setScene(s.scene);
-    const txt = s.text || (s.t === 'play' ? '노트에 맞춰 눌러 보세요!' : '');
-    $('ztWho').textContent = s.t === 'say' ? (s.who || '') : '';
-    $('ztText').textContent = txt; $('ztSay').hidden = !txt;
-    const play = s.t === 'play';
-    $('ztCv').hidden = $('ztInfo').hidden = $('ztPads').hidden = !play;
-    const last = TU.i === TU.d.steps.length - 1 && TU.only == null;
-    $('ztNext').hidden = play; $('ztNext').textContent = last ? '시작하기! ▶' : '다음 ▶';
-    if (play) startPlay(s); else $('ztNext').focus({ preventScroll: true });
-    const tk = TU.tok, loop = () => { if (TU.tok !== tk || !TU.on) return; frame(); TU.raf = requestAnimationFrame(loop); };
+    catch (e) { if (TU.d && d.scene.events.some(e => e.type === 'play')) toast('튜토리얼 음악·채보를 못 불러왔어요'); TU.src = null; }
+    if (!TU.on || TU.tok !== tk) return;
+    TU.tr = TU.sc.events.filter(e => e.type === 'say' || e.type === 'play');
+    TU.ti = TU.tr.findIndex(e => e.t >= TU.t - 1e-6); if (TU.ti < 0) TU.ti = TU.tr.length;
+    TU.SP.reset(TU.t - 0.001); resume(TU.t);
+    const loop = () => { if (TU.tok !== tk || !TU.on) return; frame(); TU.raf = requestAnimationFrame(loop); };
     cancelAnimationFrame(TU.raf); TU.raf = requestAnimationFrame(loop);
+  }
+  function showSay(e, txt) {
+    TU.say = e || null;
+    $('ztWho').textContent = e ? e.who || '' : '';
+    const t = txt != null ? txt : e ? e.text || '' : '';
+    $('ztText').textContent = t; $('ztSay').hidden = !t;
+  }
+  function hideSay() { showSay(null, ''); }
+  function resume(t) {
+    TU.mode = 'run'; TU.tBase = t; TU.t = t; TU.clk0 = ctx.currentTime; $('ztNext').hidden = true;
+  }
+  function waitHere() {   // 대사: 누를 때까지 멈춤
+    TU.mode = 'wait'; $('ztNext').textContent = '다음 ▶'; $('ztNext').hidden = false; $('ztNext').focus({ preventScroll: true });
+  }
+  function endHere() {
+    TU.mode = 'end'; $('ztNext').textContent = TU.test ? '끝 ▶' : '시작하기! ▶'; $('ztNext').hidden = false; $('ztNext').focus({ preventScroll: true });
+  }
+  function advance() {
+    if (TU.mode === 'wait') { hideSay(); resume(TU.t); }
+    else if (TU.mode === 'end') finish(true);
   }
   function frame() {
     fit($('ztBox'), $('ztStage'));
-    const s = TU.d.steps[TU.i]; if (!s) return;
-    if (s.t === 'play') { if (TU.P) { const t = audibleNow() - TU.P.startAt - TU.P.a; if (TU.SP) TU.SP.update(Math.max(0, Math.min(TU.sc.dur, t))); draw(); } else if (TU.SP) TU.SP.render(0); return; }
-    if (!TU.SP) return;
-    let t = ctx.currentTime - TU.st0; const dur = TU.sc.dur;
-    if (TU.sc.loop && t >= dur) { TU.st0 += dur * Math.floor(t / dur); t = ctx.currentTime - TU.st0; TU.SP.reset(-1); }
-    TU.SP.update(Math.max(0, Math.min(dur, t)));
-    if (s.t === 'scene' && !TU.sc.loop && t >= dur + 0.3) next();
+    const SP = TU.SP, sc = TU.sc; if (!SP) return;
+    if (TU.mode === 'run') {
+      let t = TU.tBase + (ctx.currentTime - TU.clk0);
+      while (TU.ti < TU.tr.length && TU.tr[TU.ti].t <= t) {   // 지나간 트리거를 차례로
+        const e = TU.tr[TU.ti++];
+        if (e.type === 'play') { TU.t = e.t; SP.update(e.t); return startPlay(e); }
+        showSay(e);
+        if (e.wait !== false) { TU.t = e.t; SP.update(e.t); return waitHere(); }
+      }
+      if (TU.say && TU.say.wait === false && t > TU.say.t + sayLen(TU.say)) hideSay();
+      if (t >= sc.dur) { TU.t = sc.dur; SP.update(sc.dur); return endHere(); }
+      TU.t = t; SP.update(t);
+    } else if (TU.mode === 'play' && TU.P) {
+      const P = TU.P, t = P.t0 + Math.max(0, Math.min(P.len, audibleNow() - P.startAt - P.a));
+      let say = null; for (const e of TU.tr) if (e.type === 'say' && e.t >= P.t0 && e.t <= t && (e.wait !== false || t <= e.t + sayLen(e))) say = e;   // 연습 구간 안 대사는 멈추지 않고 보임
+      if (say !== TU.say) say ? showSay(say) : showSay(null, P.e.text || '노트에 맞춰 눌러 보세요!');
+      TU.t = t; SP.update(t); draw();
+    } else SP.render(TU.t);
   }
-  function next() { TU.i++; step(); }
   function finish(ok) {
-    stopPlay(); cancelAnimationFrame(TU.raf); if (!TU.on) return; TU.on = false; $('ztTut').hidden = true; $('ztScn').innerHTML = '';
-    if (ok && TU.only == null) { const dn = store.get('zalza.tutDone', {}); dn[TU.g] = 1; store.set('zalza.tutDone', dn); }
+    stopPlay(); cancelAnimationFrame(TU.raf); if (!TU.on) return; TU.on = false; $('ztTut').hidden = true; $('ztScn').innerHTML = ''; TU.SP = null;
+    if (ok && !TU.test) { const dn = store.get('zalza.tutDone', {}); dn[TU.g] = 1; store.set('zalza.tutDone', dn); }
     const f = TU.done; TU.done = null; if (f) f(ok);
   }
-  $('ztNext').addEventListener('click', () => next());
+  $('ztNext').addEventListener('click', () => advance());
   $('ztSkip').addEventListener('click', () => finish(true));
-  $('ztStage').addEventListener('pointerdown', e => { const s = TU.d && TU.d.steps[TU.i]; if (s && s.t === 'scene' && !$('ztNext').hidden) next(); });
+  $('ztStage').addEventListener('pointerdown', () => { if (TU.mode === 'wait' || TU.mode === 'end') advance(); });
 
   // 연습: 구간 [a, b](초)을 틀고 그 안의 노트를 판정. 다 맞히면 성공, need번 성공하면 다음 단계
   function padsFor(g) {
@@ -270,21 +321,24 @@
       ['pointerup', 'pointercancel', 'pointerleave'].forEach(t => b.addEventListener(t, e => { if (!b.classList.contains('down')) return; b.classList.remove('down'); press(b.dataset.k, e, false); }));
     });
   }
-  function startPlay(s) {
-    const g = TU.g; padsFor(g);
-    if (!TU.src || !TU.src.buf) { $('ztText').textContent = '음악을 못 불러와서 연습을 건너뛰어요.'; $('ztSay').hidden = false; $('ztNext').hidden = false; return; }
-    const a = Math.max(0, +s.a || 0), b = Math.max(a + 0.5, +s.b || a + 8);
-    TU.P = { s, a, b, need: Math.max(1, +s.need || 1), ok: 0, round: 0, notes: [], src: null, startAt: 0, msg: '', msgT: 0, flash: [] };
+  function startPlay(e) {
+    const g = TU.g; padsFor(g); TU.mode = 'play';
+    if (!TU.src || !TU.src.buf) { showSay(null, '음악을 못 불러와서 연습을 건너뛰어요.'); TU.mode = 'wait'; TU.t = e.t + playLen(e); TU.ti = skipSpan(e.t + playLen(e)); return waitHere(); }
+    const a = Math.max(0, +e.a || 0), b = Math.max(a + 0.5, +e.b || a + 8);
+    TU.P = { e, a, b, len: b - a, t0: e.t, need: Math.max(1, +e.need || 1), ok: 0, round: 0, notes: [], src: null, startAt: ctx.currentTime + 99, msg: '', msgT: 0, flash: [] };
+    $('ztCv').hidden = $('ztInfo').hidden = $('ztPads').hidden = false;
     $('ztCnt').textContent = `성공 0 / ${TU.P.need}`; $('ztJ').textContent = '';
+    showSay(null, e.text || '노트에 맞춰 눌러 보세요!');
     round(0.9);
   }
+  const skipSpan = end => { let i = TU.ti; while (i < TU.tr.length && TU.tr[i].t < end - 1e-6) i++; return i; };   // 연습 구간 안 트리거는 건너뜀
   function round(wait) {
     const P = TU.P; if (!P) return;
     P.round++; P.notes = TU.src.notes.filter(n => n.t >= P.a * 1000 && n.t <= P.b * 1000).map(n => ({ t: n.t / 1000, k: n.k, j: null }));
     const src = ctx.createBufferSource(); src.buffer = TU.src.buf; src.connect(musicGain);
     const when = ctx.currentTime + wait; src.start(when, P.a, P.b - P.a + 0.3);
     P.src = src; P.startAt = when - P.a;   // 곡 0초가 울리는 ctx 시각
-    if (TU.SP) TU.SP.reset(-1);
+    if (TU.SP) TU.SP.reset(P.t0);   // 장면 구간도 처음부터 (소리 이벤트 다시)
     if (settings.noteSnd !== false) for (const n of P.notes) if (TU.src.hit === 'tick') tick(P.startAt + n.t, n.k);
     const tk = TU.tok;
     P.end = setTimeout(() => { if (TU.tok === tk && TU.P === P) roundEnd(); }, (wait + P.b - P.a + 0.35) * 1000);
@@ -295,12 +349,21 @@
     if (good) P.ok++;
     $('ztCnt').textContent = `성공 ${P.ok} / ${P.need}`;
     P.msg = good ? '성공!' : '다시 해 봐요'; P.msgT = performance.now();
-    if (P.ok >= P.need) { SCN.sound({ snd: 'jingle' }); setTimeout(() => { if (TU.P === P) { TU.P = null; next(); } }, 1100); return; }
+    if (P.ok >= P.need) {
+      SCN.sound({ snd: 'jingle' });
+      const tk = TU.tok;
+      setTimeout(() => {
+        if (TU.tok !== tk || TU.P !== P) return;
+        stopPlay(); $('ztCv').hidden = $('ztInfo').hidden = $('ztPads').hidden = true; hideSay();
+        TU.ti = skipSpan(P.t0 + P.len); if (TU.SP) TU.SP.reset(P.t0 + P.len); resume(P.t0 + P.len);
+      }, 1100);
+      return;
+    }
     round(1.1);
   }
   function stopPlay() {
     const P = TU.P; TU.P = null; if (!P) return;
-    clearTimeout(P.end); try { P.src.stop(); } catch (e) { }
+    clearTimeout(P.end); try { P.src && P.src.stop(); } catch (e) { }
   }
   function judge(n, dms) {
     const jd = JUDGE.find(j => Math.abs(dms) <= j.win) || MISS; n.j = jd.key; n.d = dms;
@@ -365,7 +428,7 @@
     e.preventDefault(); e.stopImmediatePropagation();
     if (e.repeat) return;
     if (e.key === 'Escape') return finish(true);
-    if (!$('ztNext').hidden && (e.key === 'Enter' || e.key === ' ')) return next();
+    if ((TU.mode === 'wait' || TU.mode === 'end') && (e.key === 'Enter' || e.key === ' ')) return advance();
     if (!TU.P) return;
     if (TU.g === 'zalza') { const k = zkey(e); if (k) press(k, e, true); }
     else if (!['Tab', 'Shift', 'Control', 'Alt', 'Meta', 'Escape'].includes(e.key)) { TU.held = (TU.held || 0) + 1; press('*', e, true); }
@@ -380,12 +443,12 @@
   // ---------------- 게임 시작 전: 인트로 → (처음이면) 튜토리얼 → 게임 ----------------
   function selGameOf(c) { const id = c ? selId(c) : ''; const s = SONGS.find(x => x.id === id); return s ? songGame(s) : id; }
   function before(g, run) {
-    const intro = getIntro(g), tut = getTut(g), first = tut && (tut.steps || []).length && !store.get('zalza.tutDone', {})[g];
+    const intro = getIntro(g), first = hasTut(getTut(g)) && !store.get('zalza.tutDone', {})[g];
     ZM.pin = false; ZM.stop();
     const afterIntro = () => first ? runTut(g, ok => ok ? run() : go('select')) : run();
     if (intro) playIntro(intro, afterIntro, g); else afterIntro();
   }
-  function dlg(c) { const g = selGameOf(c), t = getTut(g); tb.hidden = !(t && (t.steps || []).length); }
+  function dlg(c) { tb.hidden = !hasTut(getTut(selGameOf(c))); }
 
   // ================= 만드는 도구 (채보 제작기 안 '📖 튜토리얼' / '🎬 인트로' 탭) =================
   const ED = { mode: store.get('zalza.tMode', 'chart'), g: null };
@@ -425,87 +488,18 @@
   const srcTxt = (k, g) => ({ local: '이 브라우저에 저장된 것 (이 브라우저의 게임에 바로 쓰여요)', file: `zalza/${k === 'tut' ? 'tutorial' : 'intro'}.json 에 있는 것`, none: '아직 없어요 (게임에 안 나와요)' })[srcOf(k, g)];
   const kb = o => (JSON.stringify(o).length / 1024).toFixed(0) + 'KB';
 
-  // ---- 튜토리얼 편집 ----
+  // ---- 튜토리얼 편집 (장면 하나 + 트리거: 💬 대사 · 🎯 연습) ----
   function edTut(g) {
-    const G = GAMES[g];
-    let d = JSON.parse(JSON.stringify(getTut(g) || { song: G.songs()[0].id, steps: [] }));
+    const G = GAMES[g], raw = getTut(g);
+    let d = raw ? JSON.parse(JSON.stringify(tutData(raw, g))) : null;
+    if (!d) { const sc = SCN.blank(6); sc.bg = TUT_BG; d = { song: G.songs()[0].id, scene: sc }; }
     if (!d.song) d.song = G.songs()[0].id;
-    let notes = null, src = null, open = -1;
+    let notes = null, src = null, E = null;
     const save = () => { put('zalza.tut.' + g, d); $('ztSrc').textContent = srcTxt('tut', g) + ' · ' + kb(d); };
-    const loadNotes = async () => { notes = null; try { const L = await G.load(d.song); notes = L.notes; src = L.src; } catch (e) { notes = []; } list(); };
-    slot.innerHTML = `<div class="tCard ztEd">
-      <div class="tRow"><h3>📖 ${esc(G.title)} 튜토리얼</h3>
-        ${G.songs().length > 1 ? `<label class="tField"><span>채보</span><select id="ztSong">${G.songs().map(s => `<option value="${s.id}">${esc(s.title)}</option>`).join('')}</select></label>` : ''}
-        <span class="muted" id="ztSrc"></span></div>
-      <p class="muted" style="margin:0">리듬세상처럼 단계를 차례로 쌓아요. <b>💬 말하기</b>(설명) · <b>🎬 장면</b>(그림·글자가 움직이는 짧은 연출, 끝나면 다음) · <b>🎯 연습</b>(곡의 한 구간을 틀고 그 구간 노트를 하나도 안 놓치면 성공, 정한 횟수만큼 성공하면 다음).
-        단계마다 '🎬 장면 편집'으로 그림·글자를 넣어 움직이고 소리·흔들기·번쩍 이벤트를 찍을 수 있어요 (연습 단계의 장면은 곡에 맞춰 움직여요). 처음 그 게임을 시작할 때 인트로 다음에 한 번 나와요.</p>
-      <div class="ztSteps" id="ztSteps"></div>
-      <div class="tRow"><button class="btn small" id="ztAddSay">＋ 💬 말하기</button><button class="btn small" id="ztAddScene">＋ 🎬 장면</button><button class="btn small" id="ztAddPlay">＋ 🎯 연습</button>
-        <button class="btn small primary" id="ztRun">▶ 처음부터 미리보기</button><button class="btn small" id="ztResetDone" title="이 브라우저에서 '처음 시작할 때 튜토리얼'을 다시 나오게">처음 시작 표시 지우기</button></div>
-      <details class="tFold"><summary><span class="tLab">📋 저장 · 내보내기</span></summary>
-        <div class="tRow"><button class="btn small primary" id="ztSave">파일로 저장 (tutorial.json)</button><button class="btn small" id="ztLoad">tutorial.json 불러오기</button>
-          <button class="btn small danger" id="ztDel">이 브라우저에서 고친 것 지우기</button></div>
-        <p class="muted" style="margin:0">고친 내용은 이 브라우저에 바로 저장돼요(그림·소리가 많으면 저장 공간이 모자랄 수 있어요). 모두에게 적용하려면 '파일로 저장'한 tutorial.json(모든 게임이 들어 있음)을 zalza/ 에 덮어쓰면 돼요.</p></details>
-    </div>`;
-    $('ztSrc').textContent = srcTxt('tut', g) + ' · ' + kb(d);
-    if ($('ztSong')) { $('ztSong').value = d.song; $('ztSong').addEventListener('change', e => { d.song = e.target.value; save(); loadNotes(); }); }
-    const nIn = (n, a, b) => n ? n.filter(x => x.t >= a * 1000 && x.t <= b * 1000) : null;
-    const fixDur = s => { if (s.t === 'play' && s.scene) s.scene.dur = Math.max(0.5, +(s.b - s.a).toFixed(2)); };
-    function list() {
-      const box = $('ztSteps'); if (!box) return;
-      box.innerHTML = d.steps.length ? '' : '<p class="muted" style="margin:0">아직 단계가 없어요. 아래 ＋ 버튼으로 넣어요.</p>';
-      d.steps.forEach((s, i) => {
-        const el = document.createElement('div'); el.className = 'ztStep ' + s.t;
-        const inSeg = s.t === 'play' ? nIn(notes, s.a, s.b) : null;
-        const cnt = inSeg ? Object.keys(G.kinds).map(k => [G.kinds[k], inSeg.filter(n => n.k === k).length]).filter(x => x[1]).map(x => x.join(' ')).join(' · ') : '';
-        const scInfo = s.scene ? `장면: 그림·글자 ${s.scene.layers.length} · 이벤트 ${s.scene.events.length}` : '장면 없음';
-        el.innerHTML = `<div class="hd"><b>${i + 1}</b><span>${{ say: '💬 말하기', scene: '🎬 장면', play: '🎯 연습' }[s.t]}</span><span class="muted">${scInfo}</span><span style="flex:1"></span>
-          <button class="btn small" data-a="up" ${i ? '' : 'disabled'}>↑</button><button class="btn small" data-a="down" ${i < d.steps.length - 1 ? '' : 'disabled'}>↓</button>
-          <button class="btn small" data-a="dup">복제</button><button class="btn small danger" data-a="del">🗑</button></div>
-          ${s.t === 'say' ? `<div class="tRow"><label class="tField"><span>누가</span><input type="text" data-f="who" value="${esc(s.who)}" placeholder="(없으면 이름표 없음)"></label></div>
-            <textarea data-f="text" placeholder="할 말 (줄바꿈 가능)">${esc(s.text)}</textarea>`
-          : s.t === 'scene' ? `<textarea data-f="text" placeholder="장면 위에 띄울 말 (비우면 말풍선 없음)">${esc(s.text)}</textarea>`
-          : `<textarea data-f="text" placeholder="연습할 때 위에 띄울 안내 말 (비우면 '노트에 맞춰 눌러 보세요!')">${esc(s.text)}</textarea>
-            <div class="tRow"><label class="tField"><span>시작</span><input type="number" data-f="a" step="0.05" min="0" value="${s.a}"><span class="muted">초</span></label>
-              <label class="tField"><span>끝</span><input type="number" data-f="b" step="0.05" min="0" value="${s.b}"><span class="muted">초</span></label>
-              <label class="tField"><span>성공</span><input type="number" data-f="need" step="1" min="1" max="20" value="${s.need}"><span class="muted">번</span></label>
-              <span class="muted">${notes == null ? '노트 세는 중…' : inSeg.length ? `이 구간 노트 ${inSeg.length}개 (${cnt})` : '⚠ 이 구간엔 노트가 없어요'}</span></div>
-            <div class="tRow"><button class="btn small" data-a="hear">🔊 구간 듣기</button><button class="btn small" data-a="first">다음 노트 묶음으로</button></div>`}
-          <div class="tRow"><button class="btn small ${open === i ? 'primary' : ''}" data-a="scene">🎬 장면 편집${open === i ? ' 닫기' : ''}</button>${s.scene ? '<button class="btn small" data-a="noscene">장면 빼기</button>' : ''}
-            <button class="btn small primary" data-a="try">▶ 이 단계 해 보기</button></div>
-          <div class="ztScEd" ${open === i ? '' : 'hidden'}></div>`;
-        el.querySelectorAll('[data-f]').forEach(inp => inp.addEventListener('change', () => {
-          const f = inp.dataset.f; s[f] = inp.type === 'number' ? Math.max(0, +inp.value || 0) : inp.value;
-          if (s.t === 'play' && s.b <= s.a) s.b = +(s.a + 1).toFixed(2);
-          fixDur(s); save(); if (inp.type === 'number') list();
-        }));
-        el.querySelectorAll('[data-a]').forEach(b => b.addEventListener('click', async () => {
-          const a = b.dataset.a;
-          if (a === 'up' || a === 'down') { const j = i + (a === 'up' ? -1 : 1); [d.steps[i], d.steps[j]] = [d.steps[j], d.steps[i]]; if (open === i) open = j; else if (open === j) open = i; }
-          else if (a === 'del') { if (!await askBox(`${i + 1}번 단계를 지울까요?`, { ok: '지우기', danger: 1 })) return; d.steps.splice(i, 1); open = -1; }
-          else if (a === 'dup') { d.steps.splice(i + 1, 0, JSON.parse(JSON.stringify(s))); open = -1; }
-          else if (a === 'hear') return hear(s);
-          else if (a === 'first') { const seg = nextGroup(s.b); if (!seg) return toast('뒤에 노트가 없어요'); s.a = seg[0]; s.b = seg[1]; fixDur(s); }
-          else if (a === 'try') { save(); return runTut(g, () => { }, i); }
-          else if (a === 'scene') { if (open === i) open = -1; else { open = i; if (!s.scene) { s.scene = SCN.blank(s.t === 'play' ? s.b - s.a : 3); s.scene.bg = TUT_BG; fixDur(s); } } }
-          else if (a === 'noscene') { if (!await askBox('이 단계의 장면을 뺄까요?', { ok: '빼기', danger: 1 })) return; delete s.scene; open = -1; }
-          save(); list();
-        }));
-        box.appendChild(el);
-        if (open === i && s.scene) {
-          const segA = s.a;
-          SCN.editor(el.querySelector('.ztScEd'), s.scene, {
-            onChange: () => { save(); const sp = el.querySelector('.hd .muted'); if (sp) sp.textContent = `장면: 그림·글자 ${s.scene.layers.length} · 이벤트 ${s.scene.events.length}`; },
-            lockDur: s.t === 'play',
-            marks: s.t === 'play' ? () => (nIn(notes, s.a, s.b) || []).map(n => ({ t: n.t / 1000 - s.a, c: G.col[n.k] })) : null,
-            audio: s.t === 'play' && src ? async () => ({ buf: await getBuf(src), offset: segA }) : null,
-            kit: gameKit(g),
-            hint: s.t === 'play' ? '재생하면 곡 구간이 같이 나오고, 위 노란 눈금이 노트 자리' : s.t === 'say' ? '말풍선은 무대 위쪽에 겹쳐 나와요' : '',
-          });
-        }
-      });
-    }
-    // 노트 묶음 찾기: from(초) 뒤 첫 노트부터 2초 넘게 쉬기 전까지, 앞에 1.5초 여유
+    const loadNotes = async () => { notes = null; try { const L = await G.load(d.song); notes = L.notes; src = L.src; } catch (e) { notes = []; } E && E.redraw(); };
+    const nIn = (a, b) => notes ? notes.filter(x => x.t >= a * 1000 && x.t <= b * 1000) : null;
+    const plays = () => d.scene.events.filter(e => e.type === 'play');
+    // 노트 묶음 찾기: from(곡 초) 뒤 첫 노트부터 2초 넘게 쉬기 전까지, 앞에 1.5초 여유
     function nextGroup(from) {
       if (!notes || !notes.length) return null;
       const ts = notes.map(n => n.t / 1000).filter(t => t > from + 0.01); if (!ts.length) return null;
@@ -513,30 +507,95 @@
       return [+Math.max(0, ts[0] - 1.5).toFixed(2), +(e + 0.6).toFixed(2)];
     }
     let hearSrc = null;
-    async function hear(s) {
-      try { hearSrc && hearSrc.stop(); } catch (e) { }
+    async function hear(e) {
+      try { hearSrc && hearSrc.stop(); } catch (x) { }
       unlock(); const buf = await getBuf(src || (await G.load(d.song)).src);
-      hearSrc = ctx.createBufferSource(); hearSrc.buffer = buf; hearSrc.connect(musicGain); hearSrc.start(ctx.currentTime + 0.05, s.a, Math.max(0.2, s.b - s.a));
+      hearSrc = ctx.createBufferSource(); hearSrc.buffer = buf; hearSrc.connect(musicGain); hearSrc.start(ctx.currentTime + 0.05, e.a, playLen(e));
     }
-    $('ztAddSay').addEventListener('click', () => { d.steps.push({ t: 'say', who: '', text: '' }); save(); list(); });
-    $('ztAddScene').addEventListener('click', () => { const sc = SCN.blank(3); sc.bg = TUT_BG; d.steps.push({ t: 'scene', text: '', scene: sc }); open = d.steps.length - 1; save(); list(); });
-    $('ztAddPlay').addEventListener('click', () => {
-      const last = [...d.steps].reverse().find(s => s.t === 'play'), seg = nextGroup(last ? last.b : -1) || [0, 8];
-      d.steps.push({ t: 'play', text: '', a: seg[0], b: seg[1], need: 2 }); save(); list();
+    const fitDur = (e, sc) => { const end = e.t + (e.type === 'play' ? playLen(e) : sayLen(e)); if (end > sc.dur) sc.dur = r2(end + 0.2); };
+    const TRIG = {
+      say: {
+        name: '💬 대사', color: '#f472b6', glyph: '“', len: sayLen, fix: fitDur,
+        make: () => ({ who: '', text: '', wait: true, len: 2 }),
+        props: e => `<label><span>누가</span><input type="text" data-c="who" value="${esc(e.who)}" placeholder="(없으면 이름표 없음)" style="width:120px"></label>
+          <textarea data-c="text" placeholder="할 말 (줄바꿈 가능, 비우면 말풍선 닫기)">${esc(e.text)}</textarea>
+          <label><input type="checkbox" data-c="wait" ${e.wait !== false ? 'checked' : ''}>누를 때까지 장면 멈춤</label>
+          ${e.wait === false ? `<label><span>보이는 시간</span><input type="number" data-c="len" step="0.1" min="0.2" value="${e.len || 2}">초</label>` : ''}
+          <p class="muted" style="margin:0">${e.wait !== false ? '이 시각에 장면이 멈추고 말풍선이 떠요. 누르면(Enter·Space·클릭) 말풍선이 닫히고 장면이 이어져요.' : '장면을 멈추지 않고 정한 시간만큼 말풍선을 띄워요. 연습 구간 안에 넣으면 연습하는 동안 그 시각에 떠요.'}</p>`,
+      },
+      play: {
+        name: '🎯 연습', color: '#22d3ee', glyph: '♪', len: playLen, fix: (e, sc) => { if (e.b <= e.a) e.b = r2(e.a + 1); e.need = Math.max(1, Math.round(e.need) || 1); fitDur(e, sc); },
+        make: t => {
+          const prev = plays().filter(e => e.t <= t).pop(), seg = nextGroup(prev ? prev.b : -1) || [0, 8];
+          return { a: seg[0], b: seg[1], need: 2, text: '' };
+        },
+        props: e => {
+          const inSeg = nIn(e.a, e.b), cnt = inSeg ? Object.keys(G.kinds).map(k => [G.kinds[k], inSeg.filter(n => n.k === k).length]).filter(x => x[1]).map(x => x.join(' ')).join(' · ') : '';
+          return `<div class="grid"><label><span>곡 시작</span><input type="number" data-c="a" step="0.05" min="0" value="${e.a}"></label><label><span>곡 끝</span><input type="number" data-c="b" step="0.05" min="0" value="${e.b}"></label>
+            <label><span>성공</span><input type="number" data-c="need" step="1" min="1" max="20" value="${e.need}">번</label></div>
+            <textarea data-c="text" placeholder="연습할 때 띄울 안내 말 (비우면 '노트에 맞춰 눌러 보세요!')">${esc(e.text)}</textarea>
+            <span class="muted">${notes == null ? '노트 세는 중…' : inSeg.length ? `이 구간 노트 ${inSeg.length}개 (${cnt}) · 장면 ${playLen(e).toFixed(2)}초 차지` : '⚠ 이 구간엔 노트가 없어요'}</span>
+            <div class="row"><button class="btn small" data-cb="hear">🔊 구간 듣기</button><button class="btn small" data-cb="nextg">다음 노트 묶음으로</button><button class="btn small primary" data-cb="try">▶ 여기서 해 보기</button></div>
+            <p class="muted" style="margin:0">이 시각에 장면이 멈추고 곡의 이 구간을 틀어요. 장면의 막대 구간이 곡에 맞춰 움직이고(위 눈금 = 노트), 노트를 하나도 안 놓치면 성공 — 정한 횟수만큼 성공하면 막대 끝부터 장면이 이어져요.</p>`;
+        },
+        act: async (k, e) => {
+          if (k === 'hear') { hear(e); return false; }
+          if (k === 'try') { E.stop(); runTut(g, () => { }, e.t); return false; }
+          if (k === 'nextg') { const seg = nextGroup(e.b); if (!seg) { toast('뒤에 노트가 없어요'); return false; } e.a = seg[0]; e.b = seg[1]; return true; }
+        },
+      },
+    };
+    // 편집 화면 무대 위에 대사 말풍선·연습 구간 표시 (게임 화면과 같은 자리)
+    let ovKey = '';
+    function overlay(t, inn) {
+      let ov = inn.querySelector('.ztOv'); if (!ov) { ov = document.createElement('div'); ov.className = 'ztOv'; inn.appendChild(ov); ovKey = ''; }
+      const pl = plays().find(e => t >= e.t - 1e-6 && t <= e.t + playLen(e) + 1e-6);
+      let say = null;
+      for (const e of d.scene.events) if (e.type === 'say' && e.t <= t + 1e-6 && (!pl || e.t >= pl.t)) say = e;
+      if (say && t > say.t + (say.wait !== false ? (pl ? playLen(pl) : 0.8) : sayLen(say))) say = null;
+      const txt = say ? say.text : pl ? pl.text || '노트에 맞춰 눌러 보세요!' : '';
+      const tag = pl ? `🎯 연습 구간 · 성공 ${pl.need}번` : say && say.wait !== false ? '⏸ 누를 때까지 멈춤' : '';
+      const key = [txt, say && say.who, tag].join('|'); if (key === ovKey) return; ovKey = key;
+      ov.innerHTML = (txt ? `<div class="ztOvSay">${say && say.who ? `<span class="who">${esc(say.who)}</span>` : ''}<p>${esc(txt)}</p></div>` : '') + (tag ? `<div class="ztOvTag">${tag}</div>` : '');
+    }
+    slot.innerHTML = `<div class="tCard ztEd">
+      <div class="tRow"><h3>📖 ${esc(G.title)} 튜토리얼</h3>
+        ${G.songs().length > 1 ? `<label class="tField"><span>채보</span><select id="ztSong">${G.songs().map(s => `<option value="${s.id}">${esc(s.title)}</option>`).join('')}</select></label>` : ''}
+        <span class="muted" id="ztSrc"></span></div>
+      <p class="muted" style="margin:0">튜토리얼은 장면 하나가 처음부터 끝까지 흘러가요. 그림·글자를 넣어 움직이고, 타임라인 <b>🎯 트리거</b> 줄에 원하는 시각마다
+        <b>💬 대사</b>(그 시각에 말풍선 · 누를 때까지 멈추거나 그냥 띄우기)와 <b>🎯 연습</b>(그 시각에 멈추고 곡의 한 구간을 연습, 정한 횟수만큼 성공하면 이어짐)을 직접 찍어요.
+        소리·흔들기·번쩍 이벤트도 같은 타임라인에. 장면이 끝나면 '시작하기!'로 게임이 시작돼요. 처음 그 게임을 시작할 때 인트로 다음에 한 번 나와요.</p>
+      <div id="ztTEd"></div>
+      <div class="tRow"><button class="btn small primary" id="ztRun">▶ 처음부터 해 보기</button><button class="btn small" id="ztRunHere">▶ 지금 시각부터 해 보기</button>
+        <button class="btn small" id="ztResetDone" title="이 브라우저에서 '처음 시작할 때 튜토리얼'을 다시 나오게">처음 시작 표시 지우기</button></div>
+      <details class="tFold"><summary><span class="tLab">📋 저장 · 내보내기</span></summary>
+        <div class="tRow"><button class="btn small primary" id="ztSave">파일로 저장 (tutorial.json)</button><button class="btn small" id="ztLoad">tutorial.json 불러오기</button>
+          <button class="btn small danger" id="ztDel">이 브라우저에서 고친 것 지우기</button></div>
+        <p class="muted" style="margin:0">고친 내용은 이 브라우저에 바로 저장돼요(그림·소리가 많으면 저장 공간이 모자랄 수 있어요). 모두에게 적용하려면 '파일로 저장'한 tutorial.json(모든 게임이 들어 있음)을 zalza/ 에 덮어쓰면 돼요.</p></details>
+    </div>`;
+    if (raw && !raw.scene) { save(); toast('예전 단계 방식 튜토리얼을 장면 하나로 바꿨어요'); }
+    $('ztSrc').textContent = srcTxt('tut', g) + ' · ' + kb(d);
+    if ($('ztSong')) { $('ztSong').value = d.song; $('ztSong').addEventListener('change', e => { d.song = e.target.value; save(); loadNotes(); }); }
+    E = SCN.editor($('ztTEd'), d.scene, {
+      onChange: save, noLoop: true, kit: gameKit(g), evTypes: TRIG, overlay,
+      marks: () => plays().flatMap(e => (nIn(e.a, e.b) || []).map(n => ({ t: e.t + n.t / 1000 - e.a, c: G.col[n.k] }))),
+      audioAt: async () => { if (!plays().length) return []; const buf = await getBuf(src || (await G.load(d.song)).src); return plays().map(e => ({ buf, at: e.t, off: e.a, dur: playLen(e) })); },
+      hint: '미리보기 재생은 멈추지 않고 쭉 흘러가요(연습 구간엔 곡이 나옴) — 실제처럼은 \'해 보기\'로',
     });
-    $('ztRun').addEventListener('click', () => { if (!d.steps.length) return toast('단계가 없어요'); save(); runTut(g, () => { }); });
+    $('ztRun').addEventListener('click', () => { if (!hasTut(d)) return toast('아직 아무것도 없어요'); E.stop(); save(); runTut(g, () => { }, 0); });
+    $('ztRunHere').addEventListener('click', () => { if (!hasTut(d)) return toast('아직 아무것도 없어요'); E.stop(); save(); runTut(g, () => { }, E.t); });
     $('ztResetDone').addEventListener('click', () => { const dn = store.get('zalza.tutDone', {}); delete dn[g]; store.set('zalza.tutDone', dn); toast('다음에 이 게임을 시작하면 튜토리얼이 나와요'); });
     $('ztSave').addEventListener('click', () => { save(); download('tutorial.json', allOf('tut')); toast('tutorial.json 저장 — zalza/ 에 덮어쓰면 모두에게 적용돼요'); });
     $('ztLoad').addEventListener('click', async () => {
-      const o = await pickJson(); if (!o) return; const v = o[g] || (o.steps ? o : null);
+      const o = await pickJson(); if (!o) return; const v = o[g] || (o.steps || o.scene ? o : null);
       if (!v) return toast('이 게임 튜토리얼이 파일에 없어요');
-      d = v; save(); edTut(g); toast('불러왔어요');
+      put('zalza.tut.' + g, tutData(v, g)); edTut(g); toast('불러왔어요');
     });
     $('ztDel').addEventListener('click', async () => {
       if (!await askBox('이 브라우저에서 고친 튜토리얼을 지울까요? (tutorial.json 에 있는 건 그대로)', { ok: '지우기', danger: 1 })) return;
       localStorage.removeItem('zalza.tut.' + g); edTut(g);
     });
-    list(); loadNotes();
+    loadNotes();
   }
 
   // ---- 인트로 편집 (장면 하나) ----

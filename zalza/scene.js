@@ -5,7 +5,10 @@
 //             keys: [{ t, x, y, s(배), r(도), o(0~1), f?(모습), e(이 키로 오는 움직임: line/smooth/out/back/step) }] }
 //   이벤트 = { t, type: 'snd', snd: 'jingle'|'boom'|'clap'|'ding'|'drum'|'whoosh'|'file', src?, name? } | { t, type: 'shake', p(세기) } | { t, type: 'flash', c(색) }
 // SCN.mount(요소, 장면) → { render(t), update(t) (지난 시각부터 t까지의 소리 이벤트도 냄), reset(t) }
-// SCN.editor(요소, 장면, { onChange, marks, audio, lockDur }) → 편집 화면 (무대에서 끌어 옮기기 = 지금 시각에 키, 타임라인에서 키·이벤트 끌기/우클릭 삭제)
+// SCN.editor(요소, 장면, { onChange, marks, audio, audioAt, lockDur, noLoop, kit, evTypes, overlay }) → 편집 화면 (무대에서 끌어 옮기기 = 지금 시각에 키, 타임라인에서 키·이벤트 끌기/우클릭 삭제)
+//   evTypes = { 종류: { name, color, glyph, make(t, 장면) → 이벤트 값, len(e) → 막대 길이(초), props(e) → HTML(data-c="칸" 입력 · data-cb="동작" 버튼), act(동작, e), fix(e, 장면) } }
+//     → 타임라인 '🎯 트리거' 줄에 따로 놓이는 이벤트 (튜토리얼의 대사·연습). 장면 재생(mount)은 이 이벤트를 무시하고, 쓰는 쪽(tut.js)이 직접 처리
+//   audioAt(시각) → [{ buf, at(장면 시각), off(소리 안 시작 위치), dur }] : 미리보기 재생 때 같이 틀 소리 · overlay(t, 무대 안쪽 요소) : 무대 위에 덧그리기
 (() => {
   const W = 960, H = 540;
   const EASE = {
@@ -167,13 +170,13 @@
 
   function editor(host, scene, o) {
     o = o || {};
-    const S = { t: 0, sel: null, selEv: null, playing: false, raf: 0, undo: [], redo: [], drag: null, aud: null, t0: 0, pt0: 0 };
+    const S = { t: 0, sel: null, selEv: null, playing: false, raf: 0, undo: [], redo: [], drag: null, aud: null, auds: [], t0: 0, pt0: 0 };
     host.innerHTML = `<div class="scE">
       <div class="scBar">
         <button class="btn small primary" data-b="play">▶ 재생</button><span class="scTime"></span>
         <label>길이 <input type="number" data-b="dur" min="0.5" max="120" step="0.1" ${o.lockDur ? 'disabled' : ''}>초</label>
         <label>배경 <input type="color" data-b="bg"></label>
-        <label title="끝나면 처음부터 다시"><input type="checkbox" data-b="loop">반복</label>
+        <label title="끝나면 처음부터 다시" ${o.noLoop ? 'hidden' : ''}><input type="checkbox" data-b="loop">반복</label>
         <span style="flex:1"></span>
         <button class="btn small" data-b="undo" title="되돌리기 (Ctrl+Z)">↶</button><button class="btn small" data-b="redo" title="다시 (Ctrl+Y)">↷</button>
       </div>
@@ -183,6 +186,7 @@
         <select data-b="snd"><option value="">＋🔊 소리…</option>${Object.keys(SND_NAME).map(k => `<option value="${k}">${SND_NAME[k]}</option>`).join('')}</select>
         <button class="btn small" data-b="shake">＋💥 흔들기</button><button class="btn small" data-b="flash">＋⚡ 번쩍</button>
       </div>
+      ${o.evTypes ? `<div class="scBar"><span class="muted">트리거:</span>${Object.keys(o.evTypes).map(k => `<button class="btn small" data-tr="${k}" style="border-color:${o.evTypes[k].color}">＋${esc(o.evTypes[k].name)}</button>`).join('')}</div>` : ''}
       <div class="scMain"><div class="scStage"></div><div class="scProps"></div></div>
       <canvas class="scTl"></canvas>
       <p class="muted" style="margin:0;font-size:12px">무대에서 끌면 지금 시각에 위치 키가 생겨요(키 사이는 움직임으로 이어짐). 타임라인: 빈 곳 누르기·끌기 = 시각 옮기기, ◆ 키·이벤트 끌기 = 시각 바꾸기, 우클릭(길게 누르기) = 지우기. Space 재생 · Delete 지우기 · Ctrl+Z 되돌리기${o.hint ? ' · ' + esc(o.hint) : ''}</p>
@@ -235,6 +239,12 @@
       sound(scene.events[S.selEv]);
     };
     B('shake').onclick = () => addEv({ type: 'shake', p: 1 });
+    const TT = o.evTypes || {}, isTr = e => !!TT[e.type], evLen = e => isTr(e) && TT[e.type].len ? Math.max(0, +TT[e.type].len(e) || 0) : 0;
+    host.querySelectorAll('[data-tr]').forEach(btn => btn.onclick = () => {   // 트리거 이벤트 (지금 시각에)
+      const k = btn.dataset.tr, b = snap(), ev = Object.assign(TT[k].make(r2(S.t), scene) || {}, { type: k, t: r2(S.t) });
+      scene.events.push(ev); scene.events.sort((a, c) => a.t - c.t); S.selEv = scene.events.indexOf(ev); S.sel = null;
+      if (TT[k].fix) TT[k].fix(ev, scene); commit(b);
+    });
     B('flash').onclick = () => addEv({ type: 'flash', c: '#ffffff' });
     B('undo').onclick = doUndo; B('redo').onclick = doRedo;
     B('dur').onchange = e => { const b = snap(); scene.dur = clamp(+e.target.value || 3, 0.5, 120); S.t = Math.min(S.t, scene.dur); commit(b); };
@@ -248,16 +258,27 @@
       S.playing = true; B('play').textContent = '⏸ 멈춤';
       S.t0 = S.t; S.pt0 = ctx.currentTime + 0.05; P.reset(S.t - 0.001);
       if (o.audio) { try { const a = await o.audio(); if (a && S.playing) { const s = ctx.createBufferSource(); s.buffer = a.buf; s.connect(musicGain); s.start(S.pt0, a.offset + S.t); S.aud = s; } } catch (e) { } }
+      if (o.audioAt) {   // 장면 곳곳의 소리 구간 (튜토리얼 연습 구간의 곡)
+        try {
+          const t0 = S.t;
+          for (const a of await o.audioAt(t0) || []) {
+            if (!S.playing || !a.buf) continue;
+            const skip = Math.max(0, t0 - a.at), dur = a.dur - skip; if (dur <= 0) continue;
+            const s = ctx.createBufferSource(); s.buffer = a.buf; s.connect(musicGain);
+            s.start(Math.max(ctx.currentTime, S.pt0 + Math.max(0, a.at - t0)), a.off + skip, dur); S.auds.push(s);
+          }
+        } catch (e) { }
+      }
       const loop = () => {
         if (!S.playing) return;
         const t = S.t0 + (ctx.currentTime - S.pt0);
         if (t >= scene.dur) { S.t = scene.dur; P.update(scene.dur); stop(); return; }
-        S.t = Math.max(0, t); P.update(S.t); drawTl(); timeTxt();
+        S.t = Math.max(0, t); P.update(S.t); if (o.overlay) o.overlay(S.t, P.inn); drawTl(); timeTxt();
         S.raf = requestAnimationFrame(loop);
       };
       S.raf = requestAnimationFrame(loop);
     }
-    function stop() { S.playing = false; cancelAnimationFrame(S.raf); try { S.aud && S.aud.stop(); } catch (e) { } S.aud = null; B('play').textContent = '▶ 재생'; drawAll(); }
+    function stop() { S.playing = false; cancelAnimationFrame(S.raf); try { S.aud && S.aud.stop(); } catch (e) { } S.aud = null; S.auds.forEach(s => { try { s.stop(); } catch (e) { } }); S.auds = []; B('play').textContent = '▶ 재생'; drawAll(); }
     B('play').onclick = play;
     // ---- 무대에서 끌기 ----
     stage.addEventListener('pointerdown', e => {
@@ -281,12 +302,13 @@
     }, { passive: false });
     // ---- 타임라인 ----
     const TL = { lab: 92, rh: 22, top: 18 };
-    const rows = () => [{ ev: true }, ...scene.layers.map(Ly => ({ Ly }))];
+    const rows = () => [{ ev: 'fx' }, ...(o.evTypes ? [{ ev: 'tr' }] : []), ...scene.layers.map(Ly => ({ Ly }))];
+    const rowHas = (row, e) => (row.ev === 'tr') === isTr(e);
     const tx = t => TL.lab + t / scene.dur * (tl.clientWidth - TL.lab - 10), xt = x => (x - TL.lab) / (tl.clientWidth - TL.lab - 10) * scene.dur;
     function hit(x, y) {
       const r = Math.floor((y - TL.top) / TL.rh), row = rows()[r]; if (!row) return { area: 'none' };
       if (x < TL.lab) return { area: 'label', row };
-      if (row.ev) { const i = scene.events.findIndex(e => Math.abs(tx(e.t) - x) < 7); return i >= 0 ? { area: 'ev', i } : { area: 'bg' }; }
+      if (row.ev) { const i = scene.events.findIndex(e => rowHas(row, e) && Math.abs(tx(e.t) - x) < 7); return i >= 0 ? { area: 'ev', i } : { area: 'bg' }; }
       const k = row.Ly.keys.find(k => Math.abs(tx(k.t) - x) < 7); return k ? { area: 'key', Ly: row.Ly, k } : { area: 'bg', Ly: row.Ly };
     }
     let lp = 0;
@@ -335,11 +357,14 @@
         const y = TL.top + i * TL.rh, sel = row.Ly ? row.Ly.id === S.sel : false;
         c.fillStyle = sel ? '#3b2f4f' : i % 2 ? '#25232b' : '#2b2932'; c.fillRect(0, y, w, TL.rh - 2);
         c.fillStyle = sel ? '#ff9ad5' : '#ddd'; c.textAlign = 'left';
-        c.fillText(row.ev ? '⚡ 이벤트' : ({ img: '🖼 ', text: '🔤 ', box: '▭ ' }[row.Ly.type] + row.Ly.name).slice(0, 12), 6, y + TL.rh / 2 - 1);
+        c.fillText(row.ev === 'tr' ? '🎯 트리거' : row.ev ? '⚡ 이벤트' : ({ img: '🖼 ', text: '🔤 ', box: '▭ ' }[row.Ly.type] + row.Ly.name).slice(0, 12), 6, y + TL.rh / 2 - 1);
         if (row.ev) scene.events.forEach((e, j) => {
-          const x = tx(e.t); c.fillStyle = j === S.selEv ? '#ff3da0' : e.type === 'snd' ? '#60a5fa' : e.type === 'shake' ? '#f59e0b' : '#fde047';
+          if (!rowHas(row, e)) return;
+          const x = tx(e.t), T = TT[e.type], ln = evLen(e);
+          if (ln) { c.globalAlpha = 0.35; c.fillStyle = T.color; c.fillRect(x, y + 4, tx(e.t + ln) - x, TL.rh - 10); c.globalAlpha = 1; }
+          c.fillStyle = j === S.selEv ? '#ff3da0' : T ? T.color : e.type === 'snd' ? '#60a5fa' : e.type === 'shake' ? '#f59e0b' : '#fde047';
           c.beginPath(); c.arc(x, y + TL.rh / 2 - 1, 6, 0, 7); c.fill();
-          c.fillStyle = '#111'; c.textAlign = 'center'; c.font = '900 8px sans-serif'; c.fillText(e.type === 'snd' ? '♪' : e.type === 'shake' ? '~' : '✦', x, y + TL.rh / 2 - 1); c.font = '700 11px ' + getComputedStyle(document.body).fontFamily;
+          c.fillStyle = '#111'; c.textAlign = 'center'; c.font = '900 8px sans-serif'; c.fillText(T ? T.glyph || '•' : e.type === 'snd' ? '♪' : e.type === 'shake' ? '~' : '✦', x, y + TL.rh / 2 - 1); c.font = '700 11px ' + getComputedStyle(document.body).fontFamily;
         });
         else {
           const ks = row.Ly.keys; c.strokeStyle = '#777'; c.lineWidth = 2;
@@ -354,10 +379,26 @@
       c.fillStyle = '#ff3d3d'; c.fillRect(tx(S.t) - 1, 0, 2, Hc);
     }
     function timeTxt() { $q('.scTime').textContent = `${S.t.toFixed(2)} / ${scene.dur.toFixed(2)}초`; }
-    function drawStage() { P.render(S.t); P.els.forEach((el, id) => el.classList.toggle('sel', id === S.sel)); }
+    function drawStage() { P.render(S.t); P.els.forEach((el, id) => el.classList.toggle('sel', id === S.sel)); if (o.overlay) o.overlay(S.t, P.inn); }
     // ---- 속성 칸 ----
     function drawProps() {
       const Ly = L();
+      if (S.selEv != null && scene.events[S.selEv] && isTr(scene.events[S.selEv])) {   // 트리거 이벤트 (쓰는 쪽이 칸을 정함)
+        const e = scene.events[S.selEv], T = TT[e.type];
+        props.innerHTML = `<h4>${esc(T.name)}</h4><label><span>시각</span><input type="number" data-ct="t" step="0.05" min="0" value="${e.t}">초</label>${T.props ? T.props(e) : ''}
+          <div class="row"><button class="btn small danger" data-cb="_del">이벤트 지우기</button></div>`;
+        props.querySelectorAll('[data-ct]').forEach(el => el.onchange = () => { const b = snap(); e.t = clamp(+el.value || 0, 0, scene.dur); scene.events.sort((a, c) => a.t - c.t); S.selEv = scene.events.indexOf(e); S.t = e.t; if (T.fix) T.fix(e, scene); commit(b); });
+        props.querySelectorAll('[data-c]').forEach(el => el.onchange = () => {
+          const b = snap(), f = el.dataset.c;
+          e[f] = el.type === 'checkbox' ? el.checked : el.type === 'number' ? Math.max(0, +el.value || 0) : el.value;
+          if (T.fix) T.fix(e, scene); commit(b);
+        });
+        props.querySelectorAll('[data-cb]').forEach(el => el.onclick = async () => {
+          if (el.dataset.cb === '_del') return del();
+          const b = snap(); if (T.act && await T.act(el.dataset.cb, e, scene)) { if (T.fix) T.fix(e, scene); commit(b); }
+        });
+        return;
+      }
       if (S.selEv != null && scene.events[S.selEv]) {
         const e = scene.events[S.selEv];
         props.innerHTML = `<h4>${e.type === 'snd' ? '🔊 소리' : e.type === 'shake' ? '💥 흔들기' : '⚡ 번쩍'} 이벤트</h4>
