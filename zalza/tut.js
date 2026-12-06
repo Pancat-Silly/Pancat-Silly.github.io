@@ -17,6 +17,21 @@
         if (!ns && s.chart) { const r = await fetch(withVer(s.chart), { cache: 'no-cache' }); ns = (await r.json()).notes; }
         return { src: s.src, hit: s.hit, notes: (ns || []).map(n => ({ t: n[0], k: n[1] })) };
       },
+      // 게임 화면 구성요소 (게임 무대와 같은 자리): 제목 · 댄서 · 빡/따 말풍선과 네모
+      async kit() {
+        const L = [
+          { type: 'text', name: '제목', text: '잘자콘', size: 36, color: '#f2f3f5', weight: 900, stroke: '', keys: [{ x: 150, y: 37 }] },
+          { type: 'img', name: '댄서', src: 'img/dancer.gif', w: 227, h: 324, keys: [{ x: 818, y: 366 }] },
+          { type: 'box', name: '말풍선 꼬리', w: 26, h: 26, color: '#383a40', radius: 0, bw: 4, bc: '#8e9297', keys: [{ x: 755, y: 197, r: 45 }] },
+          { type: 'box', name: '말풍선', w: 480, h: 180, color: '#383a40', radius: 48, bw: 4, bc: '#8e9297', keys: [{ x: 704, y: 106 }] },
+        ];
+        ['R', 'L', 'R', 'L'].forEach((k, i) => {
+          const x = 554 + i * 100, R = k === 'R';
+          L.push({ type: 'box', name: (R ? '빡' : '따') + ' 네모 ' + (i + 1), w: 70, h: 70, color: '#383a40', radius: 11, bw: 5, bc: R ? '#ff6b6b' : '#6fa8ff', keys: [{ x, y: 112 }] });
+          L.push({ type: 'text', name: (R ? '빡' : '따') + ' 글자 ' + (i + 1), text: R ? '빡' : '따', size: 29, color: R ? '#ffb4b4' : '#b9d3ff', weight: 900, stroke: '', keys: [{ x, y: 112 }] });
+        });
+        return { bg: '#313338', layers: L };
+      },
     },
     fanclub: {
       title: '팬클럽', kinds: { C: '박수', J: '점프' }, col: { C: '#ec4899', J: '#f59e0b' }, pads: [['*', '박수 (꾹 눌렀다 떼면 점프)']],
@@ -26,6 +41,13 @@
         if (!d || !Array.isArray(d.notes)) { const r = await fetch(withVer('fanclub/chart.json'), { cache: 'no-cache' }); d = r.ok ? await r.json() : { notes: [] }; }
         const bpm = d.bpm > 0 ? +d.bpm : 143, ph = isFinite(d.phase) ? +d.phase : 0.134;
         return { src: '../sounds/apvp/dude_dance.mp3', notes: d.notes.map(([b, k]) => ({ t: Math.round((ph + b * 60 / bpm) * 1000), k })) };
+      },
+      // 게임 화면 구성요소: 배경(하늘·큰 화면·무대) · 아이돌 · 관객 개구리 (게임이 그린 그림을 그대로 찍음)
+      async kit() {
+        if (!window.FC || !FC.snap) return null;
+        const p = FC.snap(), L = [], add = (k, name) => p[k] && L.push({ type: 'img', name, src: p[k].src, w: p[k].w, h: p[k].h, keys: [{ x: p[k].x, y: p[k].y }] });
+        add('bg', '배경'); add('idol', '아이돌'); add('frogs', '관객 개구리');
+        return { bg: '#6fd0ff', layers: L };
       },
     },
     alien: {
@@ -37,8 +59,12 @@
         else { const r = await fetch(withVer('alien/chart.json'), { cache: 'no-cache' }); ev = r.ok ? (await r.json()).events : []; }
         return { src: 'music/alien.mp3', notes: ev.filter(e => e[1] === '2').map(e => ({ t: e[0], k: 'P' })) };
       },
+      // 게임 화면 구성요소: 정글 · 외계인(모습 3개) · 사람(모습 13개) · 모니터 · 관중 · 말풍선 둘 · 외계인 무리 화면(숨김)
+      async kit() { return window.AL && AL.kit ? AL.kit() : null; },
     },
   };
+  // 장면 편집기의 '＋🎮 게임 화면' 버튼: 그 게임의 메인 화면 구성요소를 실제 자리에 레이어로 넣음 (따로 움직이고 지울 수 있음)
+  const gameKit = g => GAMES[g] && GAMES[g].kit ? { label: GAMES[g].title + ' 화면', title: '게임 화면의 구성요소(배경·캐릭터·말풍선 …)를 게임과 같은 자리에 레이어로 넣어요', make: () => GAMES[g].kit() } : null;
   const FILES = { tut: {}, intro: {} };   // zalza/tutorial.json · zalza/intro.json (모두에게)
   const loadFiles = () => Promise.all([['tut', 'tutorial.json'], ['intro', 'intro.json']].map(async ([k, f]) => {
     try { const r = await fetch(withVer(f), { cache: 'no-cache' }); if (r.ok) FILES[k] = await r.json() || {}; } catch (e) { }
@@ -473,6 +499,7 @@
             lockDur: s.t === 'play',
             marks: s.t === 'play' ? () => (nIn(notes, s.a, s.b) || []).map(n => ({ t: n.t / 1000 - s.a, c: G.col[n.k] })) : null,
             audio: s.t === 'play' && src ? async () => ({ buf: await getBuf(src), offset: segA }) : null,
+            kit: gameKit(g),
             hint: s.t === 'play' ? '재생하면 곡 구간이 같이 나오고, 위 노란 눈금이 노트 자리' : s.t === 'say' ? '말풍선은 무대 위쪽에 겹쳐 나와요' : '',
           });
         }
@@ -528,7 +555,7 @@
         <p class="muted" style="margin:0">고친 내용은 이 브라우저에 바로 저장되고, 게임을 시작하면 이 인트로가 나와요. 모두에게 적용하려면 '파일로 저장'한 intro.json(모든 게임이 들어 있음)을 zalza/ 에 덮어쓰면 돼요.</p></details>
     </div>`;
     $('ztSrc').textContent = srcTxt('intro', g) + (cur ? ' · ' + kb(d) : '');
-    SCN.editor($('ztIEd'), d.scene, { onChange: save });
+    SCN.editor($('ztIEd'), d.scene, { onChange: save, kit: gameKit(g) });
     $('ztIRun').addEventListener('click', () => { playIntro(d, () => { }, g); });
     $('ztIDef').addEventListener('click', () => { if (!confirm('지금 장면을 지우고 기본 장면(제목·설명)으로 바꿀까요?')) return; put('zalza.intro.' + g, { scene: introScene(null, g) }); edIntro(g); });
     $('ztSave').addEventListener('click', () => { save(); download('intro.json', allOf('intro')); toast('intro.json 저장 — zalza/ 에 덮어쓰면 모두에게 적용돼요'); });

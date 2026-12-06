@@ -769,7 +769,7 @@
       g.restore(); }
     // 아이돌 그림자 + 아이돌
     g.fillStyle = 'rgba(0,0,0,.18)'; g.beginPath(); g.ellipse(Wd / 2, gy + Hd * 0.035, Hd * 0.06, Hd * 0.014, 0, 0, Math.PI * 2); g.fill();
-    drawIdol(g, Wd / 2, gy + Hd * 0.035, Hd * 0.0034, t, S);
+    if (!S.noIdol) drawIdol(g, Wd / 2, gy + Hd * 0.035, Hd * 0.0034, t, S);
   }
 
   // ---------------- 별·판정 (앞 캔버스) ----------------
@@ -902,6 +902,34 @@
     IDOL.cur = { R: [12, 200], L: [14, 26] };
   }
   cardArt();
+
+  // 튜토리얼·인트로 장면용 게임 화면 조각 (tut.js 🎮 게임 화면): 배경(아이돌 빼고) · 아이돌 · 관객 개구리 → 그림 dataURL + 무대(960×540) 위치
+  function trim(c) {   // 투명한 가장자리 잘라냄 → { cv, x, y }
+    const g = c.getContext('2d'), d = g.getImageData(0, 0, c.width, c.height).data;
+    let x0 = c.width, y0 = c.height, x1 = -1, y1 = -1;
+    for (let y = 0; y < c.height; y++) for (let x = 0; x < c.width; x++) if (d[(y * c.width + x) * 4 + 3] > 8) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+    if (x1 < 0) return null;
+    const o = document.createElement('canvas'); o.width = x1 - x0 + 1; o.height = y1 - y0 + 1; o.getContext('2d').drawImage(c, -x0, -y0);
+    return { cv: o, x: x0, y: y0 };
+  }
+  const url = c => { const u = c.toDataURL('image/webp', 0.9); return u.startsWith('data:image/webp') ? u : c.toDataURL('image/png'); };
+  function snap() {
+    const W = 960, H = 540, mk = () => { const c = document.createElement('canvas'); c.width = W; c.height = H; return c; };
+    const S = { key: 'idle', mouth: 0 }, out = {};
+    const bg = mk(); drawBg(bg.getContext('2d'), W, H, 0, Object.assign({ noIdol: 1 }, S)); out.bg = { src: url(bg), x: W / 2, y: H / 2, w: W, h: H };
+    const id = mk(), gy = H * 0.6, save = IDOL.cur; IDOL.cur = { R: IP.idle.R.slice(), L: IP.idle.L.slice() };
+    const ig = id.getContext('2d'); ig.fillStyle = 'rgba(0,0,0,.18)'; ig.beginPath(); ig.ellipse(W / 2, gy + H * 0.035, H * 0.06, H * 0.014, 0, 0, Math.PI * 2); ig.fill();
+    drawIdol(ig, W / 2, gy + H * 0.035, H * 0.0034, 0, S); IDOL.cur = save;
+    const it = trim(id); if (it) out.idol = { src: url(it.cv), x: it.x + it.cv.width / 2, y: it.y + it.cv.height / 2, w: it.cv.width, h: it.cv.height };
+    // 개구리: WebGL 캔버스를 잠깐 무대 크기로 그리고 바로 복사 (preserveDrawingBuffer 없어도 같은 작업 안이면 읽힘)
+    const cv = $('fcGl'), ow = cv.width, oh = cv.height;
+    try {
+      cv.width = W; cv.height = H;
+      if (drawFrogs(-1, W, H)) { const fr = mk(); fr.getContext('2d').drawImage(cv, 0, 0); const ft = trim(fr); if (ft) out.frogs = { src: url(ft.cv), x: ft.x + ft.cv.width / 2, y: ft.y + ft.cv.height / 2, w: ft.cv.width, h: ft.cv.height }; }
+    } catch (e) { console.warn(e); }
+    cv.width = ow; cv.height = oh; R.done = 0;
+    return out;
+  }
 
   // ================= 채보 제작기 · 팬클럽 레이아웃 =================
   // 채보 제작기에서 곡 "팬클럽"을 고르면 빡/따 타임라인 대신 이 화면이 나온다 (재생·탐색 줄은 채보 제작기 것을 그대로 씀: T, tPlay, tSeekTo …)
@@ -1231,5 +1259,5 @@
   });
   $('fcePlay').addEventListener('click', () => { tPause(); store.set(LOCAL, edData()); enter(); });
 
-  window.FC = { tick, key, onGo, enter, F, CROWD, POSE, frogPose, ed: { open: edOpen, draw: edDraw, key: edKey, ED, autoChart } };
+  window.FC = { snap, tick, key, onGo, enter, F, CROWD, POSE, frogPose, ed: { open: edOpen, draw: edDraw, key: edKey, ED, autoChart } };
 })();

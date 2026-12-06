@@ -1,7 +1,8 @@
 // 빡따빡 장면(scene): 그림·글자·상자 레이어를 키프레임으로 움직이고, 시간에 맞춰 소리·흔들기·번쩍 이벤트 — 인트로·튜토리얼(tut.js)이 같이 씀
 // 장면 = { dur(초), bg, loop, layers: [레이어], events: [이벤트] } · 무대 960×540, 좌표는 레이어 가운데
 //   레이어 = { id, type: 'img'|'text'|'box', name, src(그림 dataURL), w, h(그림·상자 크기), text, size, color, weight, stroke(글자 테두리), radius,
-//             keys: [{ t, x, y, s(배), r(도), o(0~1), e(이 키로 오는 움직임: line/smooth/out/back/step) }] }
+//             bw, bc(상자 테두리 두께·색), cells: [{ x, y, w, h, n }] + sheet: { W, H } (그림 한 장에 여러 모습이 든 것: 키의 f = 모습 번호, 바뀌는 건 순간),
+//             keys: [{ t, x, y, s(배), r(도), o(0~1), f?(모습), e(이 키로 오는 움직임: line/smooth/out/back/step) }] }
 //   이벤트 = { t, type: 'snd', snd: 'jingle'|'boom'|'clap'|'ding'|'drum'|'whoosh'|'file', src?, name? } | { t, type: 'shake', p(세기) } | { t, type: 'flash', c(색) }
 // SCN.mount(요소, 장면) → { render(t), update(t) (지난 시각부터 t까지의 소리 이벤트도 냄), reset(t) }
 // SCN.editor(요소, 장면, { onChange, marks, audio, lockDur }) → 편집 화면 (무대에서 끌어 옮기기 = 지금 시각에 키, 타임라인에서 키·이벤트 끌기/우클릭 삭제)
@@ -19,7 +20,9 @@
   const r2 = v => Math.round(v * 100) / 100;
 
   // ---- 값 계산 ----
-  function at(L, t) {
+  function frameAt(L, t) { let f = 0; L.keys.forEach((k, i) => { if ((i === 0 || k.t <= t + 1e-6) && k.f != null) f = k.f; }); return f; }
+  function at(L, t) { const v = at0(L, t); return L.cells ? Object.assign({}, v, { f: frameAt(L, t) }) : v; }
+  function at0(L, t) {
     const ks = L.keys; if (!ks.length) return { x: W / 2, y: H / 2, s: 1, r: 0, o: 1 };
     if (t <= ks[0].t) return ks[0];
     for (let i = 1; i < ks.length; i++) {
@@ -68,15 +71,16 @@
       for (const [id, el] of els) if (!ids.has(id)) { el.remove(); els.delete(id); }
       scene.layers.forEach(L => {
         let el = els.get(L.id);
-        const sig = [L.type, L.src, L.text, L.size, L.color, L.weight, L.stroke, L.w, L.h, L.radius].join('|');
+        const sig = [L.type, L.src, L.text, L.size, L.color, L.weight, L.stroke, L.w, L.h, L.radius, L.bw, L.bc, !!L.cells, L.font].join('|');
         if (!el) { el = document.createElement('div'); el.className = 'scL'; el.dataset.id = L.id; els.set(L.id, el); }
         if (el._sig !== sig) {
           el._sig = sig;
-          if (L.type === 'img') el.innerHTML = `<img src="${L.src}" style="width:${L.w}px;height:${L.h}px" draggable="false" alt="">`;
+          if (L.type === 'img' && L.cells) el.innerHTML = `<div class="scSp" style="width:${L.w}px;height:${L.h}px;background-image:url('${L.src}')"></div>`;
+          else if (L.type === 'img') el.innerHTML = `<img src="${L.src}" style="width:${L.w}px;height:${L.h}px" draggable="false" alt="">`;
           else if (L.type === 'text') {
             const sc = L.stroke ? `text-shadow:${[[3, 0], [-3, 0], [0, 3], [0, -3], [2, 2], [-2, 2], [2, -2], [-2, -2]].map(([a, b]) => `${a}px ${b}px 0 ${L.stroke}`).join(',')};` : '';
-            el.innerHTML = `<div class="scT" style="font-size:${L.size}px;color:${L.color};font-weight:${L.weight};${sc}">${esc(L.text)}</div>`;
-          } else el.innerHTML = `<div style="width:${L.w}px;height:${L.h}px;background:${L.color};border-radius:${L.radius || 0}px"></div>`;
+            el.innerHTML = `<div class="scT" style="font-size:${L.size}px;color:${L.color};font-weight:${L.weight};${L.font ? `font-family:${esc(L.font)};` : ''}${sc}">${esc(L.text)}</div>`;
+          } else el.innerHTML = `<div style="width:${L.w}px;height:${L.h}px;box-sizing:border-box;background:${L.color};border-radius:${L.radius || 0}px;${L.bw ? `border:${L.bw}px solid ${L.bc || '#000'}` : ''}"></div>`;
         }
       });
       scene.layers.forEach((L, i) => { const el = els.get(L.id); if (ls.children[i] !== el) ls.insertBefore(el, ls.children[i] || null); });
@@ -89,6 +93,11 @@
         const v = at(L, t), el = els.get(L.id);
         el.style.transform = `translate(${v.x}px, ${v.y}px) translate(-50%, -50%) rotate(${v.r}deg) scale(${v.s})`;
         el.style.opacity = v.o;
+        if (L.cells && el.firstChild) {   // 모습(프레임): 그림 한 장 안의 칸
+          const c = L.cells[clamp(v.f | 0, 0, L.cells.length - 1)], kx = L.w / c.w, ky = L.h / c.h, sh = L.sheet || { W: c.w, H: c.h };
+          const bs = `${sh.W * kx}px ${sh.H * ky}px`, bp = `${-c.x * kx}px ${-c.y * ky}px`;
+          if (el._bp !== bp + bs) { el._bp = bp + bs; el.firstChild.style.backgroundSize = bs; el.firstChild.style.backgroundPosition = bp; }
+        }
       }
       let sx = 0, sy = 0, fo = 0, fc = '#fff';
       for (const e of scene.events) {
@@ -113,6 +122,7 @@
   .scLs { position: absolute; inset: 0; }
   .scL { position: absolute; left: 0; top: 0; transform-origin: 50% 50%; will-change: transform; }
   .scL img { display: block; pointer-events: none; }
+  .scSp { background-repeat: no-repeat; pointer-events: none; }
   .scT { white-space: pre; line-height: 1.15; text-align: center; font-family: var(--font); }
   .scFl { position: absolute; inset: 0; opacity: 0; pointer-events: none; }
   .scE { display: flex; flex-direction: column; gap: 8px; }
@@ -168,7 +178,7 @@
         <button class="btn small" data-b="undo" title="되돌리기 (Ctrl+Z)">↶</button><button class="btn small" data-b="redo" title="다시 (Ctrl+Y)">↷</button>
       </div>
       <div class="scBar">
-        <button class="btn small" data-b="img">＋🖼 그림</button><button class="btn small" data-b="text">＋🔤 글자</button><button class="btn small" data-b="box">＋▭ 상자</button>
+        <button class="btn small" data-b="img">＋🖼 그림</button><button class="btn small" data-b="text">＋🔤 글자</button><button class="btn small" data-b="box">＋▭ 상자</button>${o.kit ? `<button class="btn small" data-b="kit" title="${esc(o.kit.title || '')}">＋🎮 ${esc(o.kit.label || '게임 화면')}</button>` : ''}
         <span class="muted">이벤트:</span>
         <select data-b="snd"><option value="">＋🔊 소리…</option>${Object.keys(SND_NAME).map(k => `<option value="${k}">${SND_NAME[k]}</option>`).join('')}</select>
         <button class="btn small" data-b="shake">＋💥 흔들기</button><button class="btn small" data-b="flash">＋⚡ 번쩍</button>
@@ -190,7 +200,7 @@
     function setT(t) { S.t = clamp(t, 0, scene.dur); if (S.playing) { stop(); } drawAll(); }
     function keyAt(Ly, t, make) {   // 지금 시각의 키 (0.02초 안), make면 없을 때 만듦(지금 보이는 값으로)
       let k = Ly.keys.find(k => Math.abs(k.t - t) < 0.02);
-      if (!k && make) { const v = at(Ly, t); k = { t: r2(t), x: v.x, y: v.y, s: v.s, r: v.r, o: v.o, e: 'smooth' }; Ly.keys.push(k); sortKeys(Ly); }
+      if (!k && make) { const v = at(Ly, t); k = { t: r2(t), x: v.x, y: v.y, s: v.s, r: v.r, o: v.o, e: 'smooth' }; if (Ly.cells) k.f = v.f; Ly.keys.push(k); sortKeys(Ly); }
       return k;
     }
     // ---- 레이어·이벤트 넣기 ----
@@ -199,6 +209,18 @@
       const f = await pick('image/*'); if (!f) return;
       try { const im = await readImg(f), k = Math.min(1, 360 / Math.max(im.w, im.h)); addLayer({ type: 'img', name: f.name.replace(/\.[^.]+$/, '').slice(0, 20) || '그림', src: im.src, w: Math.round(im.w * k), h: Math.round(im.h * k) }); }
       catch (e) { toast('그림을 못 읽었어요'); }
+    };
+    if (o.kit) B('kit').onclick = async () => {   // 게임 화면의 구성요소를 레이어로 (실제 게임 배치대로, 지금 시각에 키)
+      const btn = B('kit'); btn.disabled = true;
+      try {
+        const k = await o.kit.make(); if (!k || !k.layers.length) return toast('게임 화면을 못 불러왔어요');
+        const b = snap(), t0 = r2(S.t);
+        if (k.bg) scene.bg = k.bg;
+        const ls = k.layers.map(Ly => { Ly.id = uid(); Ly.keys = (Ly.keys || [{}]).map(q => Object.assign({ t: t0, x: W / 2, y: H / 2, s: 1, r: 0, o: 1, e: 'smooth' }, q, { t: r2(t0 + (q.t || 0)) })); return Ly; });
+        scene.layers.unshift(...ls); S.sel = ls[ls.length - 1].id; S.selEv = null; commit(b);
+        toast(`게임 화면 레이어 ${ls.length}개를 넣었어요 (맨 뒤에)`);
+      } catch (e) { console.warn(e); toast('게임 화면을 못 불러왔어요'); }
+      finally { btn.disabled = false; }
     };
     B('text').onclick = () => addLayer({ type: 'text', name: '글자', text: '글자', size: 72, color: '#ffffff', weight: 900, stroke: '' });
     B('box').onclick = () => addLayer({ type: 'box', name: '상자', w: 240, h: 140, color: '#ff5d8f', radius: 16 });
@@ -364,13 +386,16 @@
           <label><span>굵기</span><select data-l="weight">${[400, 700, 900].map(w => `<option ${+Ly.weight === w ? 'selected' : ''}>${w}</option>`).join('')}</select></label>
           <label><span>테두리</span><input type="checkbox" data-l="strokeOn" ${Ly.stroke ? 'checked' : ''}><input type="color" data-l="stroke" value="${Ly.stroke || '#000000'}"></label></div>` : ''}
         ${Ly.type === 'box' ? `<div class="grid"><label><span>너비</span><input type="number" data-l="w" min="1" max="2000" value="${Ly.w}"></label><label><span>높이</span><input type="number" data-l="h" min="1" max="2000" value="${Ly.h}"></label>
-          <label><span>색</span><input type="color" data-l="color" value="${Ly.color}"></label><label><span>둥글기</span><input type="number" data-l="radius" min="0" max="999" value="${Ly.radius || 0}"></label></div>` : ''}
-        ${Ly.type === 'img' ? `<div class="row"><button class="btn small" data-a="reimg">그림 바꾸기</button></div>` : ''}
+          <label><span>색</span><input type="color" data-l="color" value="${Ly.color}"></label><label><span>둥글기</span><input type="number" data-l="radius" min="0" max="999" value="${Ly.radius || 0}"></label>
+          <label><span>테두리</span><input type="number" data-l="bw" min="0" max="60" value="${Ly.bw || 0}"></label><label><span>선 색</span><input type="color" data-l="bc" value="${Ly.bc || '#000000'}"></label></div>` : ''}
+        ${Ly.type === 'img' && Ly.cells ? `<div class="grid"><label><span>너비</span><input type="number" data-l="w" min="1" max="2000" value="${Ly.w}"></label><label><span>높이</span><input type="number" data-l="h" min="1" max="2000" value="${Ly.h}"></label></div>` : ''}
+        ${Ly.type === 'img' && !Ly.cells ? `<div class="row"><button class="btn small" data-a="reimg">그림 바꾸기</button></div>` : ''}
         <b style="margin-top:4px">${S.t.toFixed(2)}초 ${k ? '◆ 키' : '(키 없음 · 고치면 생김)'}</b>
         <div class="grid">
           <label><span>X</span><input type="number" data-k="x" value="${Math.round(v.x)}"></label><label><span>Y</span><input type="number" data-k="y" value="${Math.round(v.y)}"></label>
           <label><span>크기</span><input type="number" data-k="s" step="5" value="${Math.round(v.s * 100)}">%</label><label><span>회전</span><input type="number" data-k="r" step="5" value="${Math.round(v.r)}">°</label>
           <label><span>투명</span><input type="number" data-k="o" step="10" min="0" max="100" value="${Math.round(v.o * 100)}">%</label>
+          ${Ly.cells ? `<label title="이 키부터 이 모습 (바로 바뀜)"><span>모습</span><select data-k="f">${Ly.cells.map((c, i) => `<option value="${i}" ${i === (v.f | 0) ? 'selected' : ''}>${esc(c.n || i + 1)}</option>`).join('')}</select></label>` : ''}
           ${k ? `<label><span>오는 법</span><select data-k="e">${Object.keys(EASE_NAME).map(e => `<option value="${e}" ${e === (k.e || 'smooth') ? 'selected' : ''}>${EASE_NAME[e]}</option>`).join('')}</select></label>` : ''}
         </div>
         <div class="row"><button class="btn small" data-a="prev">◀ 키</button><button class="btn small" data-a="key">◆ 키 넣기</button><button class="btn small" data-a="next">키 ▶</button><button class="btn small" data-a="delkey" ${k && Ly.keys.length > 1 ? '' : 'disabled'}>키 빼기</button></div>
@@ -385,7 +410,7 @@
       });
       props.querySelectorAll('[data-k]').forEach(el => el.onchange = () => {
         const b = snap(), p = el.dataset.k, key = keyAt(Ly, S.t, true);
-        key[p] = p === 'e' ? el.value : p === 's' ? Math.max(0.01, (+el.value || 0) / 100) : p === 'o' ? clamp((+el.value || 0) / 100, 0, 1) : +el.value || 0;
+        key[p] = p === 'e' ? el.value : p === 'f' ? +el.value || 0 : p === 's' ? Math.max(0.01, (+el.value || 0) / 100) : p === 'o' ? clamp((+el.value || 0) / 100, 0, 1) : +el.value || 0;
         commit(b);
       });
       props.querySelectorAll('[data-a]').forEach(el => el.onclick = async () => {

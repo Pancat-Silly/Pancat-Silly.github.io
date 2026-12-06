@@ -428,5 +428,41 @@
     for (let i = 0; i < 3; i++) drawFrog(g, 90 + i * 60, 64, 44);
   }
 
-  window.AL = { tick, key, onGo, enter, A };
+  // 튜토리얼·인트로 장면용 게임 화면 조각 (tut.js 🎮 게임 화면). 무대 960×540 좌표(게임은 960×576을 위아래 18px 잘라 보임 → y - 18)
+  // 사람·외계인은 그림 한 장에 든 여러 모습(cells: 키마다 모습 번호), 정글·관중·말풍선은 지금 그린 그림(dataURL)
+  async function kit() {
+    await imgP;
+    const Y = -18, src = n => withVer(DIR + 'img/' + n + '.webp'), url = c => { const u = c.toDataURL('image/webp', 0.88); return u.startsWith('data:image/webp') ? u : c.toDataURL('image/png'); };
+    const cvs = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
+    const L = [];
+    const jc = cvs(892, 424), jg = jc.getContext('2d'); jg.translate(-38, -42); roundRect(jg, 38, 42, 892, 424, 70); jg.clip(); jg.drawImage(jungle(), 0, 0);
+    L.push({ type: 'img', name: '정글 배경', src: url(jc), w: 892, h: 424, keys: [{ x: 484, y: 254 + Y }] });
+    const PN = ['앞 1', '앞 2 (끄덕)', '앞 3', '앞 4 (끄덕)', '손 내밂 1', '손 내밂 2', '손 내밂 3', '손 내밂 4', '고개 돌림 (말함)', '서 있음 1', '서 있음 2', '서 있음 3', '서 있음 4'];
+    L.push({ type: 'img', name: '외계인 (나)', src: src('creature'), w: 330, h: 195, sheet: { W: CW * 3, H: CH }, cells: ['기본', '소리침', '물결'].map((n, i) => ({ x: i * CW, y: 0, w: CW, h: CH, n })), keys: [{ x: 260, y: 242 + 97.5 + Y, f: 0 }] });
+    L.push({ type: 'img', name: '사람', src: src('person'), w: 340, h: 358, sheet: { W: PW * 13, H: PH }, cells: PN.map((n, i) => ({ x: i * PW, y: 0, w: PW, h: PH, n })), keys: [{ x: 690, y: 92 + 179 + Y, f: 9 }] });
+    L.push({ type: 'img', name: '모니터 테두리', src: src('frame'), w: 960, h: 576, keys: [{ x: 480, y: 288 + Y }] });
+    if (CROWD.readyState >= 2) {   // 관중: 흰 바탕 검은 실루엣 → 흰색을 투명하게
+      const cc = cvs(768, 202), cg = cc.getContext('2d'); cg.drawImage(CROWD, 0, 0, 768, 202);
+      const d = cg.getImageData(0, 0, 768, 202); for (let i = 0; i < d.data.length; i += 4) { const a = 255 - (d.data[i] + d.data[i + 1] + d.data[i + 2]) / 3; d.data[i] = d.data[i + 1] = d.data[i + 2] = 0; d.data[i + 3] = a; } cg.putImageData(d, 0, 0);
+      L.push({ type: 'img', name: '관중', src: url(cc), w: 960, h: 252, keys: [{ x: 480, y: 352 + 126 + Y }] });
+    }
+    // 사람 말풍선 (개구리 글자 칸)
+    const fb = cvs(680, 120), fg = fb.getContext('2d'); fg.translate(-130, -380);
+    fg.fillStyle = 'rgba(236,228,186,.94)'; fg.strokeStyle = '#7d3c98'; fg.lineWidth = 5;
+    fg.beginPath(); fg.ellipse(470, 462, 330, 46, 0, 0, 7); fg.moveTo(690, 428); fg.lineTo(735, 392); fg.lineTo(735, 430); fg.fill(); fg.stroke();
+    fg.fillStyle = 'rgba(236,228,186,1)'; fg.beginPath(); fg.ellipse(470, 462, 326, 42, 0, 0, 7); fg.fill();
+    for (let i = 0; i < 4; i++) drawFrog(fg, 470 + (i - 1.5) * 62, 464, 52);
+    L.push({ type: 'img', name: '사람 말풍선', src: url(fb), w: 680, h: 120, keys: [{ x: 470, y: 440 + Y }] });
+    // 통역 말풍선
+    const tb = cvs(430, 120), tg = tb.getContext('2d'); tg.translate(-265, -390);
+    const bw = 420, bh = 76, bx = 480 - bw / 2, byy = 424;
+    tg.fillStyle = 'rgba(240,240,240,.95)'; tg.strokeStyle = '#9a9a9a'; tg.lineWidth = 4;
+    roundRect(tg, bx, byy, bw, bh, 22); tg.fill(); tg.stroke();
+    tg.beginPath(); tg.moveTo(bx + 70, byy + 2); tg.lineTo(bx + 52, byy - 30); tg.lineTo(bx + 104, byy + 2); tg.fill(); tg.stroke(); tg.fillRect(bx + 66, byy + 2, 42, 6);
+    L.push({ type: 'img', name: '통역 말풍선', src: url(tb), w: 430, h: 120, keys: [{ x: 480, y: 450 + Y }] });
+    L.push({ type: 'text', name: '통역 대사', text: '안녕하세요', size: 38, color: '#111111', weight: 400, stroke: '', font: GUNG, keys: [{ x: 480, y: 462 + Y }] });
+    L.push({ type: 'img', name: '외계인 무리 화면', src: src('aliens'), w: 960, h: 576, keys: [{ x: 480, y: 288 + Y, o: 0 }] });
+    return { bg: '#1c2a2c', layers: L };
+  }
+  window.AL = { tick, key, onGo, enter, A, kit };
 })();
