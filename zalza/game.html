@@ -147,6 +147,7 @@
   #selDlgText { background: #a8eef8; border-radius: 20px; min-height: 170px; padding: 30px 40px; display: flex; flex-direction: column; justify-content: center; gap: 12px;
     font-size: 22px; line-height: 1.45; color: #2a5866; word-break: keep-all; }
   #selDlgBest { font-size: 15px; font-weight: 700; color: #3f7f8f; }
+  #selDlgCnt { font-size: 13px; font-weight: 700; color: #5c97a6; margin-top: -8px; } #selDlgCnt:empty { display: none; }
   #selDlg .foot { margin: 18px -26px 0; background: #33b8cf; border-radius: 0 0 22px 22px; display: flex; justify-content: center; gap: 22px; padding: 14px; }
   #selDlg .foot button { min-width: 170px; padding: 10px 22px; border-radius: 999px; border: 3px solid #fff; font-size: 22px; font-weight: 900; color: #fff; }
   #selDlgPlay { background: #ff5d8f; box-shadow: 0 4px 0 #b8325c; }
@@ -533,7 +534,7 @@
         <div class="box" role="dialog" aria-labelledby="selDlgName">
           <div class="ribbon" id="selDlgName"></div>
           <div class="dots"><i></i> <i></i> <i></i></div>
-          <div id="selDlgText"><div id="selDlgDesc"></div><div id="selDlgBest"></div></div>
+          <div id="selDlgText"><div id="selDlgDesc"></div><div id="selDlgBest"></div><div id="selDlgCnt"></div></div>
           <div class="foot"><button id="selDlgPlay">시작하기!</button><button id="selDlgBack">돌아가기</button></div>
         </div>
       </div>
@@ -876,7 +877,7 @@
 const $ = id => document.getElementById(id);
 
 // 사이트 버전 (tools/bump_version.py가 커밋마다 채움): 채보·가사를 받을 때 ?v= 로 붙여 옛날 캐시를 안 씀
-const ZALZA_VER = '2026.12.06-3-4';
+const ZALZA_VER = '2026.12.06-3-5';
 const withVer = u => ZALZA_VER ? u + (u.includes("?") ? "&" : "?") + "v=" + ZALZA_VER : u;
 // ================= 저장 =================
 const store = {
@@ -1942,12 +1943,19 @@ document.querySelectorAll("[data-song]").forEach(b => b.addEventListener("click"
 // 마우스를 올리거나 방향키로 고르면 아래 띠에 이름·기록, 클릭·Enter로 시작
 function selBest(id, acc) {   // 결과 화면(RES.show) 바로 뒤에 부름: 등급은 그 결과(ZR.gi)
   const b = store.get("zalza.best", {}), gr = store.get("zalza.grade", {});
-  if (!(b[id] >= acc)) { b[id] = Math.round(acc * 100) / 100; store.set("zalza.best", b); }
+  if (!(b[id] >= acc)) {
+    b[id] = Math.round(acc * 100) / 100; store.set("zalza.best", b);
+    // 그 최고 기록의 판정 수 zalza.cnt = {게임 id: {p, g, o, m}} (채보에 없던 누르기 stray도 MISS로 셈)
+    const cnt = store.get("zalza.cnt", {}), c = { p: 0, g: 0, o: 0, m: 0 };
+    for (const n of ZR.ns || []) c[n.j in c ? n.j : "m"]++;
+    cnt[id] = c; store.set("zalza.cnt", cnt);
+  }
   if (ZR.gi != null && !(gr[id] <= ZR.gi)) { gr[id] = ZR.gi; store.set("zalza.grade", gr); }
   const fc = store.get("zalza.fc", {});   // zalza.fc = {게임 id: 1 FULL COMBO / 2 ALL PERFECT} (가장 좋은 것)
   if (ZR.fc && !(fc[id] >= ZR.fc)) { fc[id] = ZR.fc; store.set("zalza.fc", fc); }
   selRefresh();
 }
+const selCntTxt = id => { const c = store.get("zalza.cnt", {})[id]; return c ? `PERFECT ${c.p} · GREAT ${c.g} · GOOD ${c.o} · MISS ${c.m}` : ""; };
 const selMedal = id => store.get("zalza.grade", {})[id] === 0;
 const selFc = id => store.get("zalza.fc", {})[id] || 0, selFcTxt = id => ["", " · FULL COMBO", " · ALL PERFECT"][selFc(id)];
 function selCards() { return [...document.querySelectorAll("#scr-select .gameCard")]; }
@@ -1995,6 +2003,7 @@ function selDlgOpen(c) {
   $("selDlgName").textContent = c.querySelector("b").textContent;
   $("selDlgDesc").textContent = c.dataset.desc || "";
   $("selDlgBest").textContent = best != null ? "최고 기록 " + best.toFixed(2) + "%" + (selMedal(selId(c)) ? " 🏅" : "") + selFcTxt(selId(c)) : "";
+  $("selDlgCnt").textContent = best != null ? selCntTxt(selId(c)) : "";
   $("selDlg").hidden = false; document.body.classList.add("dlg"); $("selDlgPlay").focus({ preventScroll: true });
 }
 let selDlgShut = 0;
@@ -2574,7 +2583,7 @@ function devOpen() {
   $("devInfo").textContent = [
     "버전 " + (ZALZA_VER || "(로컬)") + " · 화면 " + innerWidth + "×" + innerHeight + " @" + (devicePixelRatio || 1) + "x" + (isTouch ? " · 터치" : ""),
     "오디오 보정 " + settings.offset + "ms · 화면 보정 " + (settings.visOffset || 0) + "ms · 출력 지연 " + Math.round(((ctx.outputLatency || 0) + (ctx.baseLatency || 0)) * 1000) + "ms (" + ctx.sampleRate + "Hz)",
-    "최고 기록 " + (Object.keys(best).map(k => k + " " + best[k] + "%").join(" · ") || "없음"),
+    "최고 기록 " + (Object.keys(best).map(k => k + " " + best[k] + "%" + (selCntTxt(k) ? " (" + selCntTxt(k) + ")" : "")).join(" · ") || "없음"),
   ].join(String.fromCharCode(10));
 }
 $("devClose").addEventListener("click", () => { $("devMenu").hidden = true; });
@@ -2584,7 +2593,7 @@ $("devBgmStop").addEventListener("click", () => { ZM.stop(); ZM.pin = true; });
 $("devAuto").addEventListener("change", e => { DEVF.auto = e.target.checked; toast(DEVF.auto ? "자동 플레이 켬" : "자동 플레이 끔"); });
 $("devRate").addEventListener("change", e => { DEVF.rate = +e.target.value || 1; toast(DEVF.rate === 1 ? "보통 속도" : "×" + DEVF.rate + " 배속"); });
 $("devCalib").addEventListener("click", () => { $("devMenu").hidden = true; go("calib"); });
-$("devBest").addEventListener("click", () => { if (!confirm("최고 기록과 메달을 모두 지울까요?")) return; store.set("zalza.best", {}); store.set("zalza.grade", {}); store.set("zalza.fc", {}); selRefresh(); devOpen(); toast("최고 기록을 지웠어요"); });
+$("devBest").addEventListener("click", () => { if (!confirm("최고 기록과 메달을 모두 지울까요?")) return; store.set("zalza.best", {}); store.set("zalza.grade", {}); store.set("zalza.fc", {}); store.set("zalza.cnt", {}); selRefresh(); devOpen(); toast("최고 기록을 지웠어요"); });
 $("devHints").addEventListener("click", () => { ["zalza.firstRun", "zalza.landHint"].forEach(k => localStorage.removeItem(k)); toast("새로고침하면 첫 안내가 다시 나와요"); });
 // 게임 바로 시작: 게임 선택 화면의 그 카드를 설명 창 없이 누름 (zEnter / 팬클럽·듀드 통역 enter)
 $("devPlay").addEventListener("click", () => {
@@ -2887,9 +2896,9 @@ $("calFirstClose").addEventListener("click", () => ($("calFirst").hidden = true)
 requestAnimationFrame(frame);
 </script>
 <!-- 팬클럽 (베타): 개구리 모델(팔꿈치 관절) + 게임 -->
-<script src="fanclub/frog.js?v=2026.12.06-3-4"></script>
-<script src="fanclub/fanclub.js?v=2026.12.06-3-4"></script>
+<script src="fanclub/frog.js?v=2026.12.06-3-5"></script>
+<script src="fanclub/fanclub.js?v=2026.12.06-3-5"></script>
 <!-- 듀드 통역 (베타) -->
-<script src="alien/alien.js?v=2026.12.06-3-4"></script>
+<script src="alien/alien.js?v=2026.12.06-3-5"></script>
 <!-- 채보 제작기: 범용 게임 채보 (이벤트 1~9 · 텍스트) -->
-<script src="gen.js?v=2026.12.06-3-4"></script>
+<script src="gen.js?v=2026.12.06-3-5"></script>
