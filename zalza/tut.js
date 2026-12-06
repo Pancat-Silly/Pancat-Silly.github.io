@@ -6,6 +6,7 @@
 //     play = 연습 { bpm, beats(길이 박), grid(한 박 칸 수), count(카운트 박), metro(메트로놈), cue(노트 소리로 알려 주기), guide(아래 채보 가이드),
 //                   notes: [[박, 종류]], need(성공 횟수), text } — 곡·곡 채보는 안 쓰고 튜토리얼 안에서 짠 채보. 장면이 그 시각에서 멈추고 카운트 뒤
 //       장면의 [t, t + 길이] 구간이 박에 맞춰 움직임. 노트를 하나도 안 놓치면 성공, need번 성공하면 구간 끝부터 장면이 이어짐 (실패하면 구간 처음부터 다시)
+//   튜토리얼 곡(game.html ZM 'tutorial')이 내내 흐르고, 연습마다 연습 BPM으로 카운트 첫 박에 맞춰 다시 시작
 //   장면이 끝나면 '시작하기!'. 예전 단계 방식({ steps })은 tutData가 장면 하나로 바꿈
 //   처음 그 게임을 시작할 때 한 번(zalza.tutDone) 인트로 다음에 나오고, 게임 설명 창의 '📖 튜토리얼 보기'로 다시 봄
 // 저장: 이 브라우저 zalza.tut.<게임> / zalza.intro.<게임> (만든 사람 브라우저에서 바로 쓰임)
@@ -256,7 +257,7 @@
   const TU = { on: false, g: null, d: null, sc: null, done: null, P: null, raf: 0, tok: 0, SP: null, mode: '', t: 0, tBase: 0, clk0: 0, tr: [], ti: 0, say: null, test: false };
   async function runTut(g, done, from) {   // from = 이 장면 시각부터 (도구의 '여기서부터 해 보기', 끝나도 해 본 것으로 안 셈)
     const d = tutData(getTut(g), g); if (!hasTut(d)) return done();
-    unlock(); ZM.pin = false; ZM.stop(); stopPlay();
+    unlock(); ZM.pin = false; stopPlay();
     const tk = TU.tok + 1;
     Object.assign(TU, { on: true, g, d, sc: d.scene, done, test: from != null, tok: tk, src: null, mode: 'load', t: Math.max(0, Math.min(d.scene.dur, from || 0)), say: null });
     $('ztTitle').innerHTML = esc(cardName(g)) + '<small>튜토리얼</small>';
@@ -266,6 +267,7 @@
     hideSay(); $('ztNext').hidden = true; $('ztCv').hidden = $('ztInfo').hidden = $('ztPads').hidden = true;
     TU.tr = TU.sc.events.filter(e => e.type === 'say' || e.type === 'play');
     TU.ti = TU.tr.findIndex(e => e.t >= TU.t - 1e-6); if (TU.ti < 0) TU.ti = TU.tr.length;
+    ZM.start('tutorial');   // 튜토리얼 곡 (game.html ZM_STYLES.tutorial) — 튜토리얼 내내
     TU.SP.reset(TU.t - 0.001); resume(TU.t);
     const loop = () => { if (TU.tok !== tk || !TU.on) return; frame(); TU.raf = requestAnimationFrame(loop); };
     cancelAnimationFrame(TU.raf); TU.raf = requestAnimationFrame(loop);
@@ -312,7 +314,7 @@
     } else SP.render(TU.t);
   }
   function finish(ok) {
-    stopPlay(); cancelAnimationFrame(TU.raf); if (!TU.on) return; TU.on = false; $('ztTut').hidden = true; $('ztScn').innerHTML = ''; TU.SP = null;
+    stopPlay(); cancelAnimationFrame(TU.raf); if (!TU.on) return; TU.on = false; ZM.stop(true); $('ztTut').hidden = true; $('ztScn').innerHTML = ''; TU.SP = null;
     if (ok && !TU.test) { const dn = store.get('zalza.tutDone', {}); dn[TU.g] = 1; store.set('zalza.tutDone', dn); }
     const f = TU.done; TU.done = null; if (f) f(ok);
   }
@@ -345,6 +347,7 @@
     P.round++; P.notes = e.notes.map(([b, k]) => ({ t: b * sp, k, j: null })).sort((x, y) => x.t - y.t);
     P.startAt = ctx.currentTime + wait + e.count * sp;   // 0박이 울리는 ctx 시각 (카운트 뒤)
     if (P.off) P.off(); P.off = schedule(e, P.startAt, 0, { count: true });
+    ZM.start('tutorial', { bpm: e.bpm, t0: P.startAt - e.count * sp });   // 튜토리얼 곡도 연습 BPM으로, 카운트 첫 박 = 곡 첫 박
     if (TU.SP) TU.SP.reset(P.t0);   // 장면 구간도 처음부터 (소리 이벤트 다시)
     const tk = TU.tok;
     P.end = setTimeout(() => { if (TU.tok === tk && TU.P === P) roundEnd(); }, (wait + e.count * sp + P.len + 0.35) * 1000);
@@ -567,7 +570,7 @@
     // ---- 연습 채보 짜기 ----
     const C = { i: 0, obj: null, pv: null };   // i = 몇 번째 연습, pv = 들어 보기 { at0, off, raf }
     const cur = () => plays()[C.i] || null;
-    function pvStop() { if (!C.pv) return; C.pv.off(); cancelAnimationFrame(C.pv.raf); C.pv = null; const b = $('ztcPlay'); if (b) b.textContent = '▶ 들어 보기'; chartDraw(); }
+    function pvStop() { if (!C.pv) return; C.pv.off(); ZM.pin = false; ZM.stop(true); cancelAnimationFrame(C.pv.raf); C.pv = null; const b = $('ztcPlay'); if (b) b.textContent = '▶ 들어 보기'; chartDraw(); }
     function chartBuild() {
       pvStop();
       const box = $('ztChart'); if (!box) return;
@@ -597,6 +600,7 @@
         if (C.pv) return pvStop();
         unlock(); const at0 = ctx.currentTime + 0.15, len = playLen(e);
         C.pv = { at0, off: schedule(e, at0, 0, { cueAll: true }), raf: 0 }; $('ztcPlay').textContent = '⏸ 멈춤';
+        ZM.pin = true; ZM.start('tutorial', { bpm: e.bpm, t0: at0 });   // 실제처럼 튜토리얼 곡과 같이
         const loop = () => { if (!C.pv) return; if (ctx.currentTime - at0 > len + 0.1) return pvStop(); chartDraw(); C.pv.raf = requestAnimationFrame(loop); };
         C.pv.raf = requestAnimationFrame(loop);
       };
