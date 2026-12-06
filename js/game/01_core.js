@@ -23,6 +23,26 @@ function distH(a, b) { const dx = a.x - b.x, dz = a.z - b.z; return Math.sqrt(dx
 // MC yaw: 0 = +z (south), 90deg = -x (west). pitch + = down
 function lookVec(yaw, pitch) { const cp = Math.cos(pitch); return { x: -Math.sin(yaw) * cp, y: -Math.sin(pitch), z: Math.cos(yaw) * cp }; }
 function yawTo(dx, dz) { return Math.atan2(-dx, dz); }
+// in-page confirm / notice box (instead of the browser's confirm()/alert()). askBox(msg, {ok, cancel, danger}) -> Promise<bool>
+// cancel: null = notice (OK only). Enter = OK, Esc = cancel; keys don't reach the game while it's open. Same copy in zalza/game.html, lyrics/index.html
+function askBox(msg, o = {}) {
+  if (!document.getElementById('askBoxCss')) { const st = document.createElement('style'); st.id = 'askBoxCss'; st.textContent = '#askBox{position:fixed;inset:0;z-index:2147483600;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.5);font-family:system-ui,"Malgun Gothic",sans-serif;animation:askIn .12s}#askBox>div{background:#23262e;color:#eee;border:1px solid #444b58;border-radius:12px;box-shadow:0 12px 40px rgba(0,0,0,.5);padding:20px 22px 16px;min-width:260px;max-width:min(440px,88vw);animation:askPop .14s}#askBox p{margin:0 0 18px;white-space:pre-line;line-height:1.55;font-size:15px}#askBox nav{display:flex;gap:8px;justify-content:flex-end}#askBox button{font:inherit;font-size:14px;padding:8px 16px;border-radius:8px;border:1px solid #555d6b;background:#323743;color:#eee;cursor:pointer;min-height:36px}#askBox button:hover{background:#3d4350}#askBox button.ok{background:#3b6fd8;border-color:#3b6fd8;color:#fff}#askBox button.ok:hover{background:#4a7ce4}#askBox button.ok.danger{background:#d04545;border-color:#d04545}#askBox button.ok.danger:hover{background:#dd5555}@keyframes askIn{from{opacity:0}}@keyframes askPop{from{transform:scale(.94);opacity:0}}'; document.head.appendChild(st); }
+  return new Promise(res => {
+    const old = document.getElementById('askBox'); if (old) old.remove();
+    const bg = document.createElement('div'); bg.id = 'askBox';
+    const box = document.createElement('div'), p = document.createElement('p'), nav = document.createElement('nav');
+    p.textContent = msg; box.append(p, nav); bg.appendChild(box);
+    const cancel = o.cancel === null ? null : (o.cancel || '취소');
+    const done = v => { bg.remove(); removeEventListener('keydown', key, true); res(v); };
+    const key = e => { e.stopPropagation(); e.stopImmediatePropagation(); if (e.key === 'Enter') { e.preventDefault(); done(true); } else if (e.key === 'Escape') { e.preventDefault(); done(cancel ? false : true); } };
+    if (cancel) { const b = document.createElement('button'); b.textContent = cancel; b.onclick = () => done(false); nav.appendChild(b); }
+    const ok = document.createElement('button'); ok.className = 'ok' + (o.danger ? ' danger' : ''); ok.textContent = o.ok || '확인'; ok.onclick = () => done(true); nav.appendChild(ok);
+    bg.addEventListener('pointerdown', e => e.stopPropagation()); bg.addEventListener('click', e => { e.stopPropagation(); if (e.target === bg && cancel) done(false); });
+    addEventListener('keydown', key, true);
+    if (document.pointerLockElement) try { document.exitPointerLock(); } catch (e) {}
+    const fe = document.fullscreenElement; (fe && fe.tagName === 'DIV' ? fe : document.body).appendChild(bg); ok.focus();
+  });
+}
 function uid(n = 5) { const c = 'abcdefghijkmnpqrstuvwxyz23456789'; let s = ''; for (let i = 0; i < n; i++) s += c[Math.floor(Math.random() * c.length)]; return s; }
 
 // ===================== mat4 (column-major) =====================

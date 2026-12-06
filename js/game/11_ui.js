@@ -134,7 +134,7 @@ const UI = {
     $('packGet').onclick = () => PACK.download();
     $('packUpd').onclick = () => PACK.update();
     $('packOn').onchange = e => { AU.init(); PACK.setOn(e.target.checked); };
-    $('packDel').onclick = () => { if (confirm('저장된 리소스팩을 지울까요?')) PACK.clear(); };
+    $('packDel').onclick = () => { askBox('저장된 리소스팩을 지울까요?', { ok: '지우기', danger: 1 }).then(y => { if (y) PACK.clear(); }); };
     PACK.boot();
   },
   // ---------- PC key bindings (조작 설정): action -> KeyboardEvent.code or Mouse0/1/2 ----------

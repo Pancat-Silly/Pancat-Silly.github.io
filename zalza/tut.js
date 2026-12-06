@@ -482,13 +482,13 @@
         el.querySelectorAll('[data-a]').forEach(b => b.addEventListener('click', async () => {
           const a = b.dataset.a;
           if (a === 'up' || a === 'down') { const j = i + (a === 'up' ? -1 : 1); [d.steps[i], d.steps[j]] = [d.steps[j], d.steps[i]]; if (open === i) open = j; else if (open === j) open = i; }
-          else if (a === 'del') { if (!confirm(`${i + 1}번 단계를 지울까요?`)) return; d.steps.splice(i, 1); open = -1; }
+          else if (a === 'del') { if (!await askBox(`${i + 1}번 단계를 지울까요?`, { ok: '지우기', danger: 1 })) return; d.steps.splice(i, 1); open = -1; }
           else if (a === 'dup') { d.steps.splice(i + 1, 0, JSON.parse(JSON.stringify(s))); open = -1; }
           else if (a === 'hear') return hear(s);
           else if (a === 'first') { const seg = nextGroup(s.b); if (!seg) return toast('뒤에 노트가 없어요'); s.a = seg[0]; s.b = seg[1]; fixDur(s); }
           else if (a === 'try') { save(); return runTut(g, () => { }, i); }
           else if (a === 'scene') { if (open === i) open = -1; else { open = i; if (!s.scene) { s.scene = SCN.blank(s.t === 'play' ? s.b - s.a : 3); s.scene.bg = TUT_BG; fixDur(s); } } }
-          else if (a === 'noscene') { if (!confirm('이 단계의 장면을 뺄까요?')) return; delete s.scene; open = -1; }
+          else if (a === 'noscene') { if (!await askBox('이 단계의 장면을 뺄까요?', { ok: '빼기', danger: 1 })) return; delete s.scene; open = -1; }
           save(); list();
         }));
         box.appendChild(el);
@@ -532,8 +532,8 @@
       if (!v) return toast('이 게임 튜토리얼이 파일에 없어요');
       d = v; save(); edTut(g); toast('불러왔어요');
     });
-    $('ztDel').addEventListener('click', () => {
-      if (!confirm('이 브라우저에서 고친 튜토리얼을 지울까요? (tutorial.json 에 있는 건 그대로)')) return;
+    $('ztDel').addEventListener('click', async () => {
+      if (!await askBox('이 브라우저에서 고친 튜토리얼을 지울까요? (tutorial.json 에 있는 건 그대로)', { ok: '지우기', danger: 1 })) return;
       localStorage.removeItem('zalza.tut.' + g); edTut(g);
     });
     list(); loadNotes();
@@ -557,15 +557,15 @@
     $('ztSrc').textContent = srcTxt('intro', g) + (cur ? ' · ' + kb(d) : '');
     SCN.editor($('ztIEd'), d.scene, { onChange: save, kit: gameKit(g) });
     $('ztIRun').addEventListener('click', () => { playIntro(d, () => { }, g); });
-    $('ztIDef').addEventListener('click', () => { if (!confirm('지금 장면을 지우고 기본 장면(제목·설명)으로 바꿀까요?')) return; put('zalza.intro.' + g, { scene: introScene(null, g) }); edIntro(g); });
+    $('ztIDef').addEventListener('click', async () => { if (!await askBox('지금 장면을 지우고 기본 장면(제목·설명)으로 바꿀까요?', { ok: '바꾸기', danger: 1 })) return; put('zalza.intro.' + g, { scene: introScene(null, g) }); edIntro(g); });
     $('ztSave').addEventListener('click', () => { save(); download('intro.json', allOf('intro')); toast('intro.json 저장 — zalza/ 에 덮어쓰면 모두에게 적용돼요'); });
     $('ztLoad').addEventListener('click', async () => {
       const o = await pickJson(); if (!o) return; const v = o[g] || (o.scene || o.title != null ? o : null);
       if (!v) return toast('이 게임 인트로가 파일에 없어요');
       put('zalza.intro.' + g, v); edIntro(g); toast('불러왔어요');
     });
-    $('ztDel').addEventListener('click', () => {
-      if (!confirm('이 브라우저에서 고친 인트로를 지울까요? (intro.json 에 있는 건 그대로)')) return;
+    $('ztDel').addEventListener('click', async () => {
+      if (!await askBox('이 브라우저에서 고친 인트로를 지울까요? (intro.json 에 있는 건 그대로)', { ok: '지우기', danger: 1 })) return;
       localStorage.removeItem('zalza.intro.' + g); edIntro(g);
     });
   }

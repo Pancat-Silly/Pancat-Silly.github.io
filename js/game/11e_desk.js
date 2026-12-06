@@ -86,7 +86,7 @@ const SITE = {
     fetch(new URL('patchnotes.json?v=' + (this.VER || Date.now()), document.baseURI), { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(list => {
       if (!Array.isArray(list)) throw 0;
       this.showPatchNotes(list.filter(e => e && e.ver && e.ver !== 'next' && Array.isArray(e.items) && e.items.length).sort((a, b) => this.verCmp(b.ver, a.ver)), null);
-    }).catch(() => alert('패치노트를 불러오지 못했어요.'));
+    }).catch(() => askBox('패치노트를 불러오지 못했어요.', { cancel: null }));
   },
   showPatchNotes(news, last) {
     const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
@@ -336,6 +336,6 @@ DESK.addApp({ id: 'settings', icon: '⚙️', label: '설정', title: '설정', 
     body.querySelector('#setWallF').onchange = e => { const f = e.target.files[0]; if (!f) return; const img = new Image(); img.onload = () => { const c = document.createElement('canvas'), k = Math.min(1, 1600 / img.width); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); DESK.setWall(c.toDataURL('image/jpeg', .6)); DESK.save(); }; img.src = URL.createObjectURL(f); };
     body.querySelector('#setPatch').onclick = () => SITE.allPatchNotes();
     body.querySelector('#setWallR').onclick = () => { DESK.setWall(null); DESK.save(); };
-    body.querySelector('#setCache').onclick = () => { if (confirm('캐시를 전부 초기화할까요?\n받아 둔 리소스팩 · 배경음악, 사이트 파일, 모든 설정(빡따빡 채보 · 보정값 포함)을 지우고 사이트를 새로 불러와요. 되돌릴 수 없어요.')) SITE.clearCache(body.querySelector('#setCacheMsg')); };
+    body.querySelector('#setCache').onclick = () => { askBox('캐시를 전부 초기화할까요?\n받아 둔 리소스팩 · 배경음악, 사이트 파일, 모든 설정(빡따빡 채보 · 보정값 포함)을 지우고 사이트를 새로 불러와요. 되돌릴 수 없어요.', { ok: '초기화', danger: 1 }).then(y => { if (y) SITE.clearCache(body.querySelector('#setCacheMsg')); }); };
     body.querySelector('#setWinR').onclick = () => { DESK.saved = {}; for (const id in DESK.wins) { const W = DESK.wins[id]; Object.assign(W, DESK.defRect(W.A), { mode: DESK.mobile ? 'max' : 'normal' }); } DESK.sync(); DESK.save(); };
   } });

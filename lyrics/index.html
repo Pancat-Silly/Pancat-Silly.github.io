@@ -150,6 +150,24 @@ header b{margin-right:auto;white-space:nowrap}
 <script>
 'use strict';
 const $ = id => document.getElementById(id);
+// 사이트 안 확인 창 (브라우저 confirm() 대신). askBox(msg, {ok, cancel, danger}) → Promise<bool>. js/game/01_core.js와 같은 것
+function askBox(msg, o = {}) {
+  if (!document.getElementById('askBoxCss')) { const st = document.createElement('style'); st.id = 'askBoxCss'; st.textContent = '#askBox{position:fixed;inset:0;z-index:2147483600;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.5);font-family:system-ui,"Malgun Gothic",sans-serif;animation:askIn .12s}#askBox>div{background:#23262e;color:#eee;border:1px solid #444b58;border-radius:12px;box-shadow:0 12px 40px rgba(0,0,0,.5);padding:20px 22px 16px;min-width:260px;max-width:min(440px,88vw);animation:askPop .14s}#askBox p{margin:0 0 18px;white-space:pre-line;line-height:1.55;font-size:15px}#askBox nav{display:flex;gap:8px;justify-content:flex-end}#askBox button{font:inherit;font-size:14px;padding:8px 16px;border-radius:8px;border:1px solid #555d6b;background:#323743;color:#eee;cursor:pointer;min-height:36px}#askBox button:hover{background:#3d4350}#askBox button.ok{background:#3b6fd8;border-color:#3b6fd8;color:#fff}#askBox button.ok:hover{background:#4a7ce4}#askBox button.ok.danger{background:#d04545;border-color:#d04545}#askBox button.ok.danger:hover{background:#dd5555}@keyframes askIn{from{opacity:0}}@keyframes askPop{from{transform:scale(.94);opacity:0}}'; document.head.appendChild(st); }
+  return new Promise(res => {
+    const old = document.getElementById('askBox'); if (old) old.remove();
+    const bg = document.createElement('div'); bg.id = 'askBox';
+    const box = document.createElement('div'), p = document.createElement('p'), nav = document.createElement('nav');
+    p.textContent = msg; box.append(p, nav); bg.appendChild(box);
+    const cancel = o.cancel === null ? null : (o.cancel || '취소');
+    const done = v => { bg.remove(); removeEventListener('keydown', key, true); res(v); };
+    const key = e => { e.stopPropagation(); e.stopImmediatePropagation(); if (e.key === 'Enter') { e.preventDefault(); done(true); } else if (e.key === 'Escape') { e.preventDefault(); done(cancel ? false : true); } };
+    if (cancel) { const b = document.createElement('button'); b.textContent = cancel; b.onclick = () => done(false); nav.appendChild(b); }
+    const ok = document.createElement('button'); ok.className = 'ok' + (o.danger ? ' danger' : ''); ok.textContent = o.ok || '확인'; ok.onclick = () => done(true); nav.appendChild(ok);
+    bg.addEventListener('pointerdown', e => e.stopPropagation()); bg.addEventListener('click', e => { e.stopPropagation(); if (e.target === bg && cancel) done(false); });
+    addEventListener('keydown', key, true);
+    const fe = document.fullscreenElement; (fe && fe.tagName === 'DIV' ? fe : document.body).appendChild(bg); ok.focus();
+  });
+}
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const LS = { get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} } };
@@ -517,7 +535,7 @@ $('bDl').onclick = () => dl('.lrc'); $('bDlT').onclick = () => dl('.txt');
 $('bSet').onclick = () => { $('iTitle').value = doc.title; $('iArtist').value = doc.artist; $('iPre').value = String(S.pre); $('iLat').value = S.lat; $('iHold').checked = S.hold; $('dSet').classList.add('show'); };
 $('iTitle').oninput = e => { doc.title = e.target.value; changed(); }; $('iArtist').oninput = e => { doc.artist = e.target.value; changed(); };
 $('iPre').onchange = e => { S.pre = +e.target.value; saveSet(); }; $('iLat').oninput = e => { S.lat = +e.target.value || 0; saveSet(); }; $('iHold').onchange = e => { S.hold = e.target.checked; saveSet(); };
-$('bReset').onclick = () => { if (!confirm('가사와 시간을 전부 지울까요? (되돌리기 가능)')) return; snap(); doc.lines = []; doc.title = doc.artist = ''; build(); cur = 0; changed(); $('dSet').classList.remove('show'); };
+$('bReset').onclick = async () => { if (!await askBox('가사와 시간을 전부 지울까요? (되돌리기 가능)', { ok: '지우기', danger: 1 })) return; snap(); doc.lines = []; doc.title = doc.artist = ''; build(); cur = 0; changed(); $('dSet').classList.remove('show'); };
 document.querySelectorAll('[data-close]').forEach(b => b.onclick = () => b.closest('.dlg').classList.remove('show'));
 document.querySelectorAll('.dlg').forEach(d => d.addEventListener('pointerdown', e => { if (e.target === d) d.classList.remove('show'); }));
 $('bPlay').onclick = togglePlay; $('bBack').onclick = () => seek(A.currentTime - 5); $('bFwd').onclick = () => seek(A.currentTime + 5);

@@ -130,7 +130,7 @@ const TCTL = {
   closeEditor() { this.editing = false; this.sel = null; this.save(); this.syncPause(); $('tEdit').classList.add('hide'); this.place(); UI.paused = false; UI.resetInput(); },
   init() {
     this.load(); this.build(); this.bindZone();
-    $('teMinus').onclick = () => this.size(-.1); $('tePlus').onclick = () => this.size(.1); $('teDel').onclick = () => this.remove(); $('teReset').onclick = () => { if (confirm('이 조작 방식의 버튼 배치를 처음 상태로 되돌릴까요?')) this.reset(); };
+    $('teMinus').onclick = () => this.size(-.1); $('tePlus').onclick = () => this.size(.1); $('teDel').onclick = () => this.remove(); $('teReset').onclick = () => { askBox('이 조작 방식의 버튼 배치를 처음 상태로 되돌릴까요?', { ok: '되돌리기' }).then(y => { if (y) this.reset(); }); };
     $('teDone').onclick = () => this.closeEditor(); $('teAdd').onchange = e => { this.addKey(e.target.value); e.target.value = ''; };
     $('teScheme').onchange = e => { this.setScheme(e.target.value); $('pCtl').value = this.scheme; this.sel = null; this.editBar(); };
     $('pCtl').value = this.scheme; $('pCtl').onchange = e => { this.setScheme(e.target.value); UI.chat('§e모바일 조작: ' + (this.scheme === 'pe' ? '마크 PE (방향키 · 길게 눌러 사용)' : '기존 (조이스틱 · 버튼)')); };

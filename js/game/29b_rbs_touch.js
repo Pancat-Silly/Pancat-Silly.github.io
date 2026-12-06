@@ -149,7 +149,7 @@ const RTCTL = {
     bar.innerHTML = '<select id="rteScheme"><option value="classic">기존 조작</option><option value="pe">마크 PE 조작</option></select><select id="rteAdd"></select><button id="rteMinus">크기 −</button><button id="rtePlus">크기 ＋</button><button id="rteDel">🗑 빼기</button><button id="rteReset">초기화</button><button id="rteDone">✔ 완료</button><div id="rteSel"></div>';
     $('rbs').appendChild(bar); const ring = document.createElement('div'); ring.id = 'rbRing'; ring.innerHTML = '<i></i>'; $('rbs').appendChild(ring);
     this.load(); this.build(); this.bindZone(); document.body.classList.toggle('rbpe', this.scheme === 'pe');
-    $('rteMinus').onclick = () => this.size(-.1); $('rtePlus').onclick = () => this.size(.1); $('rteDel').onclick = () => this.remove(); $('rteReset').onclick = () => { if (confirm('이 조작 방식의 버튼 배치를 처음 상태로 되돌릴까요?')) this.reset(); };
+    $('rteMinus').onclick = () => this.size(-.1); $('rtePlus').onclick = () => this.size(.1); $('rteDel').onclick = () => this.remove(); $('rteReset').onclick = () => { askBox('이 조작 방식의 버튼 배치를 처음 상태로 되돌릴까요?', { ok: '되돌리기' }).then(y => { if (y) this.reset(); }); };
     $('rteDone').onclick = () => this.closeEditor(); $('rteAdd').onchange = e => { this.addKey(e.target.value); e.target.value = ''; };
     $('rteScheme').onchange = e => { this.setScheme(e.target.value); this.sel = null; this.editBar(); };
     addEventListener('resize', () => this.place());

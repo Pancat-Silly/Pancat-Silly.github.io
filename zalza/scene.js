@@ -320,7 +320,7 @@
       if (S.selEv != null && scene.events[S.selEv]) { const b = snap(); scene.events.splice(S.selEv, 1); S.selEv = null; commit(b); return; }
       const Ly = L(); if (!Ly) return; const k = keyAt(Ly, S.t, false);
       if (k && Ly.keys.length > 1) { const b = snap(); Ly.keys.splice(Ly.keys.indexOf(k), 1); commit(b); return; }
-      if (confirm(`레이어 '${Ly.name}'를 지울까요?`)) { const b = snap(); scene.layers.splice(scene.layers.indexOf(Ly), 1); S.sel = null; commit(b); }
+      askBox(`레이어 '${Ly.name}'를 지울까요?`, { ok: '지우기', danger: 1 }).then(y => { const i = scene.layers.indexOf(Ly); if (!y || i < 0) return; const b = snap(); scene.layers.splice(i, 1); S.sel = null; commit(b); });
     }
     function drawTl() {
       const dpr = Math.min(2, devicePixelRatio || 1), rs = rows(), hh = TL.top + rs.length * TL.rh + 6;
@@ -422,7 +422,7 @@
         else if (a === 'up' && i < scene.layers.length - 1) [scene.layers[i], scene.layers[i + 1]] = [scene.layers[i + 1], scene.layers[i]];
         else if (a === 'down' && i > 0) [scene.layers[i], scene.layers[i - 1]] = [scene.layers[i - 1], scene.layers[i]];
         else if (a === 'dup') { const c = JSON.parse(JSON.stringify(Ly)); c.id = uid(); c.name += ' 복사'; c.keys.forEach(k => { k.x += 30; k.y += 30; }); scene.layers.splice(i + 1, 0, c); S.sel = c.id; }
-        else if (a === 'del') { if (!confirm(`레이어 '${Ly.name}'를 지울까요?`)) return; scene.layers.splice(i, 1); S.sel = null; }
+        else if (a === 'del') { if (!await askBox(`레이어 '${Ly.name}'를 지울까요?`, { ok: '지우기', danger: 1 })) return; scene.layers.splice(i, 1); S.sel = null; }
         else if (a === 'reimg') { const f = await pick('image/*'); if (!f) return; try { const im = await readImg(f), k = Math.min(1, Math.max(Ly.w, Ly.h) / Math.max(im.w, im.h)); Ly.src = im.src; Ly.w = Math.round(im.w * k); Ly.h = Math.round(im.h * k); } catch (e) { return toast('그림을 못 읽었어요'); } }
         else return;
         commit(b);
