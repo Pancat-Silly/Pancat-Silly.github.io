@@ -1,0 +1,427 @@
+// 빡따빡 장면(scene): 그림·글자·상자 레이어를 키프레임으로 움직이고, 시간에 맞춰 소리·흔들기·번쩍 이벤트 — 인트로·튜토리얼(tut.js)이 같이 씀
+// 장면 = { dur(초), bg, loop, layers: [레이어], events: [이벤트] } · 무대 960×540, 좌표는 레이어 가운데
+//   레이어 = { id, type: 'img'|'text'|'box', name, src(그림 dataURL), w, h(그림·상자 크기), text, size, color, weight, stroke(글자 테두리), radius,
+//             keys: [{ t, x, y, s(배), r(도), o(0~1), e(이 키로 오는 움직임: line/smooth/out/back/step) }] }
+//   이벤트 = { t, type: 'snd', snd: 'jingle'|'boom'|'clap'|'ding'|'drum'|'whoosh'|'file', src?, name? } | { t, type: 'shake', p(세기) } | { t, type: 'flash', c(색) }
+// SCN.mount(요소, 장면) → { render(t), update(t) (지난 시각부터 t까지의 소리 이벤트도 냄), reset(t) }
+// SCN.editor(요소, 장면, { onChange, marks, audio, lockDur }) → 편집 화면 (무대에서 끌어 옮기기 = 지금 시각에 키, 타임라인에서 키·이벤트 끌기/우클릭 삭제)
+(() => {
+  const W = 960, H = 540;
+  const EASE = {
+    line: u => u, smooth: u => u < 0.5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2, out: u => 1 - Math.pow(1 - u, 3),
+    back: u => { const c1 = 1.70158, c3 = c1 + 1; return 1 + c3 * Math.pow(u - 1, 3) + c1 * Math.pow(u - 1, 2); }, step: u => u < 1 ? 0 : 1,
+  };
+  const EASE_NAME = { smooth: '부드럽게', line: '일정하게', out: '빠르게→느리게', back: '튕기며', step: '순간이동' };
+  const SND_NAME = { jingle: '징글', boom: '쾅', clap: '박수', ding: '띵', drum: '북', whoosh: '휙', file: '내 소리 파일' };
+  const uid = () => Math.random().toString(36).slice(2, 9);
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const r2 = v => Math.round(v * 100) / 100;
+
+  // ---- 값 계산 ----
+  function at(L, t) {
+    const ks = L.keys; if (!ks.length) return { x: W / 2, y: H / 2, s: 1, r: 0, o: 1 };
+    if (t <= ks[0].t) return ks[0];
+    for (let i = 1; i < ks.length; i++) {
+      const b = ks[i]; if (t > b.t) continue;
+      const a = ks[i - 1], u = (EASE[b.e] || EASE.smooth)((t - a.t) / Math.max(1e-6, b.t - a.t));
+      const m = k => a[k] + (b[k] - a[k]) * u;
+      return { x: m('x'), y: m('y'), s: m('s'), r: m('r'), o: clamp(m('o'), 0, 1) };
+    }
+    return ks[ks.length - 1];
+  }
+  const sortKeys = L => L.keys.sort((a, b) => a.t - b.t);
+  function blank(dur) { return { dur: dur || 3, bg: '#1d1b22', loop: false, layers: [], events: [] }; }
+
+  // ---- 소리 ----
+  const fileBufs = {};
+  function fileBuf(src) { return fileBufs[src] || (fileBufs[src] = fetch(src).then(r => r.arrayBuffer()).then(b => ctx.decodeAudioData(b)).catch(() => null)); }
+  function osc(t, f, type, v, d, f2) {
+    const o = ctx.createOscillator(), g = ctx.createGain(); o.type = type; o.frequency.setValueAtTime(f, t); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + d);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(v, t + 0.008); g.gain.exponentialRampToValueAtTime(0.001, t + d);
+    o.connect(g).connect(sfxGain); o.start(t); o.stop(t + d + 0.05);
+  }
+  function nz(t, type, fq, v, d, f2) {
+    const s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain(); s.buffer = noise(); f.type = type; f.frequency.setValueAtTime(fq, t);
+    if (f2) f.frequency.exponentialRampToValueAtTime(f2, t + d);
+    g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(0.001, t + d); s.connect(f).connect(g).connect(sfxGain); s.start(t); s.stop(t + d + 0.02);
+  }
+  function sound(ev, t) {
+    t = t || ctx.currentTime; const k = ev.snd;
+    if (k === 'jingle') [72, 76, 79, 84].forEach((m, i) => osc(t + i * 0.11, 440 * Math.pow(2, (m - 69) / 12), 'triangle', 0.25, 0.5));
+    else if (k === 'boom') { osc(t, 120, 'sine', 0.9, 0.45, 38); nz(t, 'lowpass', 900, 0.6, 0.25); }
+    else if (k === 'clap') { nz(t, 'bandpass', 1500, 0.7, 0.13); nz(t + 0.012, 'bandpass', 1500, 0.4, 0.1); }
+    else if (k === 'ding') { osc(t, 1568, 'sine', 0.3, 0.9); osc(t, 3136, 'sine', 0.06, 0.5); }
+    else if (k === 'drum') kick(t);
+    else if (k === 'whoosh') nz(t, 'bandpass', 400, 0.45, 0.4, 4000);
+    else if (k === 'file' && ev.src) fileBuf(ev.src).then(b => { if (!b) return; const s = ctx.createBufferSource(); s.buffer = b; s.connect(sfxGain); s.start(Math.max(t, ctx.currentTime)); });
+  }
+
+  // ---- 그리기 ----
+  function mount(host, scene) {
+    host.classList.add('scHost');
+    host.innerHTML = '<div class="scIn"><div class="scLs"></div><div class="scFl"></div></div>';
+    const inn = host.firstChild, ls = inn.firstChild, fl = inn.lastChild, els = new Map();
+    let prev = null;
+    function sync() {   // 레이어 DOM을 장면과 맞춤 (순서 = 그리는 순서)
+      const ids = new Set(scene.layers.map(L => L.id));
+      for (const [id, el] of els) if (!ids.has(id)) { el.remove(); els.delete(id); }
+      scene.layers.forEach(L => {
+        let el = els.get(L.id);
+        const sig = [L.type, L.src, L.text, L.size, L.color, L.weight, L.stroke, L.w, L.h, L.radius].join('|');
+        if (!el) { el = document.createElement('div'); el.className = 'scL'; el.dataset.id = L.id; els.set(L.id, el); }
+        if (el._sig !== sig) {
+          el._sig = sig;
+          if (L.type === 'img') el.innerHTML = `<img src="${L.src}" style="width:${L.w}px;height:${L.h}px" draggable="false" alt="">`;
+          else if (L.type === 'text') {
+            const sc = L.stroke ? `text-shadow:${[[3, 0], [-3, 0], [0, 3], [0, -3], [2, 2], [-2, 2], [2, -2], [-2, -2]].map(([a, b]) => `${a}px ${b}px 0 ${L.stroke}`).join(',')};` : '';
+            el.innerHTML = `<div class="scT" style="font-size:${L.size}px;color:${L.color};font-weight:${L.weight};${sc}">${esc(L.text)}</div>`;
+          } else el.innerHTML = `<div style="width:${L.w}px;height:${L.h}px;background:${L.color};border-radius:${L.radius || 0}px"></div>`;
+        }
+      });
+      scene.layers.forEach((L, i) => { const el = els.get(L.id); if (ls.children[i] !== el) ls.insertBefore(el, ls.children[i] || null); });
+    }
+    function render(t) {
+      const k = (host.clientWidth || W) / W; inn.style.transform = `scale(${k})`;
+      host.style.background = scene.bg;
+      sync();
+      for (const L of scene.layers) {
+        const v = at(L, t), el = els.get(L.id);
+        el.style.transform = `translate(${v.x}px, ${v.y}px) translate(-50%, -50%) rotate(${v.r}deg) scale(${v.s})`;
+        el.style.opacity = v.o;
+      }
+      let sx = 0, sy = 0, fo = 0, fc = '#fff';
+      for (const e of scene.events) {
+        const d = t - e.t; if (d < 0) continue;
+        if (e.type === 'shake' && d < 0.4) { const a = (e.p || 1) * 14 * (1 - d / 0.4); sx += Math.sin(d * 90) * a; sy += Math.cos(d * 77) * a * 0.7; }
+        if (e.type === 'flash' && d < 0.45 && 1 - d / 0.45 > fo) { fo = 1 - d / 0.45; fc = e.c || '#fff'; }
+      }
+      ls.style.transform = sx || sy ? `translate(${sx}px, ${sy}px)` : '';
+      fl.style.opacity = fo; fl.style.background = fc;
+    }
+    function update(t, audioT) {   // 재생: 지난 시각 이후 지나간 소리 이벤트를 냄
+      if (prev != null && t >= prev) for (const e of scene.events) if (e.type === 'snd' && e.t > prev && e.t <= t) sound(e, audioT);
+      prev = t; render(t);
+    }
+    return { render, update, reset(t) { prev = t == null ? null : t; }, host, els, inn, setScene(s) { scene = s; } };
+  }
+
+  // ================= 편집 화면 =================
+  const css = `
+  .scHost { position: relative; aspect-ratio: 16 / 9; overflow: hidden; width: 100%; }
+  .scIn { position: absolute; left: 0; top: 0; width: ${W}px; height: ${H}px; transform-origin: 0 0; }
+  .scLs { position: absolute; inset: 0; }
+  .scL { position: absolute; left: 0; top: 0; transform-origin: 50% 50%; will-change: transform; }
+  .scL img { display: block; pointer-events: none; }
+  .scT { white-space: pre; line-height: 1.15; text-align: center; font-family: var(--font); }
+  .scFl { position: absolute; inset: 0; opacity: 0; pointer-events: none; }
+  .scE { display: flex; flex-direction: column; gap: 8px; }
+  .scBar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  .scBar label { display: flex; align-items: center; gap: 4px; font-size: 13px; font-weight: 700; }
+  .scBar input[type=number] { width: 64px; font: inherit; font-size: 14px; border: 1px solid var(--line); border-radius: 8px; padding: 3px 5px; }
+  .scTime { font-variant-numeric: tabular-nums; font-weight: 800; min-width: 104px; }
+  .scMain { display: grid; grid-template-columns: minmax(280px, 1fr) 250px; gap: 10px; align-items: start; }
+  @media (max-width: 760px) { .scMain { grid-template-columns: 1fr; } }
+  .scMain .scHost { border-radius: 10px; border: 2px solid var(--line); touch-action: none; }
+  .scMain .scL { cursor: grab; }
+  .scMain .scL.sel { outline: 3px dashed #ff3da0; outline-offset: 4px; }
+  .scProps { display: flex; flex-direction: column; gap: 6px; font-size: 13px; background: #f6f4f0; border-radius: 10px; padding: 8px; }
+  .scProps h4 { margin: 0; font-size: 14px; }
+  .scProps label { display: flex; align-items: center; gap: 6px; font-weight: 700; flex-wrap: wrap; }
+  .scProps label > span { min-width: 44px; }
+  .scProps input[type=number] { width: 62px; font: inherit; font-size: 13px; border: 1px solid var(--line); border-radius: 6px; padding: 2px 4px; }
+  .scProps input[type=text], .scProps textarea, .scProps select { font: inherit; font-size: 13px; border: 1px solid var(--line); border-radius: 6px; padding: 3px 5px; user-select: text; -webkit-user-select: text; }
+  .scProps textarea { width: 100%; box-sizing: border-box; min-height: 40px; resize: vertical; }
+  .scProps .row { display: flex; flex-wrap: wrap; gap: 4px; }
+  .scProps .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 8px; }
+  .scProps .grid label { flex-wrap: nowrap; gap: 3px; } .scProps .grid label > span { min-width: 28px; } .scProps .grid input[type=number] { width: 52px; } .scProps .grid select { max-width: 96px; }
+  .scProps .muted { font-size: 12px; }
+  .scTl { width: 100%; height: 150px; border-radius: 10px; background: #1d1b22; touch-action: none; display: block; }
+  `;
+  const st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
+
+  function readImg(file) {   // 그림 → dataURL (가로세로 1024px 이하로 줄임, GIF는 움직임 유지하려고 그대로(1.5MB까지))
+    return new Promise((res, rej) => {
+      if (file.type === 'image/gif' && file.size < 1.5e6) { const fr = new FileReader(); fr.onload = () => { const im = new Image(); im.onload = () => res({ src: fr.result, w: im.width, h: im.height }); im.src = fr.result; }; fr.readAsDataURL(file); return; }
+      const url = URL.createObjectURL(file), im = new Image();
+      im.onload = () => {
+        const k = Math.min(1, 1024 / Math.max(im.width, im.height)), cv = document.createElement('canvas'); cv.width = Math.round(im.width * k); cv.height = Math.round(im.height * k);
+        cv.getContext('2d').drawImage(im, 0, 0, cv.width, cv.height); URL.revokeObjectURL(url);
+        let src = cv.toDataURL('image/webp', 0.85); if (!src.startsWith('data:image/webp')) src = cv.toDataURL('image/png');
+        res({ src, w: cv.width, h: cv.height });
+      };
+      im.onerror = rej; im.src = url;
+    });
+  }
+  const pick = accept => new Promise(res => { const i = document.createElement('input'); i.type = 'file'; i.accept = accept; i.onchange = () => res(i.files[0] || null); i.click(); });
+
+  function editor(host, scene, o) {
+    o = o || {};
+    const S = { t: 0, sel: null, selEv: null, playing: false, raf: 0, undo: [], redo: [], drag: null, aud: null, t0: 0, pt0: 0 };
+    host.innerHTML = `<div class="scE">
+      <div class="scBar">
+        <button class="btn small primary" data-b="play">▶ 재생</button><span class="scTime"></span>
+        <label>길이 <input type="number" data-b="dur" min="0.5" max="120" step="0.1" ${o.lockDur ? 'disabled' : ''}>초</label>
+        <label>배경 <input type="color" data-b="bg"></label>
+        <label title="끝나면 처음부터 다시"><input type="checkbox" data-b="loop">반복</label>
+        <span style="flex:1"></span>
+        <button class="btn small" data-b="undo" title="되돌리기 (Ctrl+Z)">↶</button><button class="btn small" data-b="redo" title="다시 (Ctrl+Y)">↷</button>
+      </div>
+      <div class="scBar">
+        <button class="btn small" data-b="img">＋🖼 그림</button><button class="btn small" data-b="text">＋🔤 글자</button><button class="btn small" data-b="box">＋▭ 상자</button>
+        <span class="muted">이벤트:</span>
+        <select data-b="snd"><option value="">＋🔊 소리…</option>${Object.keys(SND_NAME).map(k => `<option value="${k}">${SND_NAME[k]}</option>`).join('')}</select>
+        <button class="btn small" data-b="shake">＋💥 흔들기</button><button class="btn small" data-b="flash">＋⚡ 번쩍</button>
+      </div>
+      <div class="scMain"><div class="scStage"></div><div class="scProps"></div></div>
+      <canvas class="scTl"></canvas>
+      <p class="muted" style="margin:0;font-size:12px">무대에서 끌면 지금 시각에 위치 키가 생겨요(키 사이는 움직임으로 이어짐). 타임라인: 빈 곳 누르기·끌기 = 시각 옮기기, ◆ 키·이벤트 끌기 = 시각 바꾸기, 우클릭(길게 누르기) = 지우기. Space 재생 · Delete 지우기 · Ctrl+Z 되돌리기${o.hint ? ' · ' + esc(o.hint) : ''}</p>
+    </div>`;
+    const $q = s => host.querySelector(s), B = n => host.querySelector(`[data-b="${n}"]`);
+    const stage = $q('.scStage'), props = $q('.scProps'), tl = $q('.scTl');
+    const P = mount(stage, scene);
+    const L = () => scene.layers.find(x => x.id === S.sel) || null;
+    const snap = () => JSON.stringify(scene);
+    function commit(before) { S.undo.push(before); if (S.undo.length > 80) S.undo.shift(); S.redo = []; changed(); }
+    function changed() { o.onChange && o.onChange(scene); drawAll(); }
+    function restore(js) { const d = JSON.parse(js); Object.keys(scene).forEach(k => delete scene[k]); Object.assign(scene, d); P.setScene(scene); if (!L()) S.sel = null; if (S.selEv != null && !scene.events[S.selEv]) S.selEv = null; o.onChange && o.onChange(scene); drawAll(true); }
+    function doUndo() { if (!S.undo.length) return; S.redo.push(snap()); restore(S.undo.pop()); }
+    function doRedo() { if (!S.redo.length) return; S.undo.push(snap()); restore(S.redo.pop()); }
+    function setT(t) { S.t = clamp(t, 0, scene.dur); if (S.playing) { stop(); } drawAll(); }
+    function keyAt(Ly, t, make) {   // 지금 시각의 키 (0.02초 안), make면 없을 때 만듦(지금 보이는 값으로)
+      let k = Ly.keys.find(k => Math.abs(k.t - t) < 0.02);
+      if (!k && make) { const v = at(Ly, t); k = { t: r2(t), x: v.x, y: v.y, s: v.s, r: v.r, o: v.o, e: 'smooth' }; Ly.keys.push(k); sortKeys(Ly); }
+      return k;
+    }
+    // ---- 레이어·이벤트 넣기 ----
+    function addLayer(Ly) { const b = snap(); Ly.id = uid(); Ly.keys = Ly.keys || [{ t: r2(S.t), x: W / 2, y: H / 2, s: 1, r: 0, o: 1, e: 'smooth' }]; scene.layers.push(Ly); S.sel = Ly.id; S.selEv = null; commit(b); }
+    B('img').onclick = async () => {
+      const f = await pick('image/*'); if (!f) return;
+      try { const im = await readImg(f), k = Math.min(1, 360 / Math.max(im.w, im.h)); addLayer({ type: 'img', name: f.name.replace(/\.[^.]+$/, '').slice(0, 20) || '그림', src: im.src, w: Math.round(im.w * k), h: Math.round(im.h * k) }); }
+      catch (e) { toast('그림을 못 읽었어요'); }
+    };
+    B('text').onclick = () => addLayer({ type: 'text', name: '글자', text: '글자', size: 72, color: '#ffffff', weight: 900, stroke: '' });
+    B('box').onclick = () => addLayer({ type: 'box', name: '상자', w: 240, h: 140, color: '#ff5d8f', radius: 16 });
+    const addEv = ev => { const b = snap(); ev.t = r2(S.t); scene.events.push(ev); scene.events.sort((a, c) => a.t - c.t); S.selEv = scene.events.indexOf(ev); S.sel = null; commit(b); };
+    B('snd').onchange = async e => {
+      const k = e.target.value; e.target.value = ''; if (!k) return;
+      if (k === 'file') {
+        const f = await pick('audio/*'); if (!f) return; if (f.size > 1.5e6) return toast('소리 파일이 너무 커요 (1.5MB까지)');
+        const src = await new Promise(r => { const fr = new FileReader(); fr.onload = () => r(fr.result); fr.readAsDataURL(f); });
+        addEv({ type: 'snd', snd: 'file', src, name: f.name.slice(0, 24) });
+      } else addEv({ type: 'snd', snd: k });
+      sound(scene.events[S.selEv]);
+    };
+    B('shake').onclick = () => addEv({ type: 'shake', p: 1 });
+    B('flash').onclick = () => addEv({ type: 'flash', c: '#ffffff' });
+    B('undo').onclick = doUndo; B('redo').onclick = doRedo;
+    B('dur').onchange = e => { const b = snap(); scene.dur = clamp(+e.target.value || 3, 0.5, 120); S.t = Math.min(S.t, scene.dur); commit(b); };
+    B('bg').oninput = e => { scene.bg = e.target.value; o.onChange && o.onChange(scene); drawStage(); };
+    B('bg').onchange = () => commit(snap());
+    B('loop').onchange = e => { const b = snap(); scene.loop = e.target.checked; commit(b); };
+    // ---- 재생 ----
+    async function play() {
+      if (S.playing) return stop();
+      unlock(); if (S.t >= scene.dur - 0.01) S.t = 0;
+      S.playing = true; B('play').textContent = '⏸ 멈춤';
+      S.t0 = S.t; S.pt0 = ctx.currentTime + 0.05; P.reset(S.t - 0.001);
+      if (o.audio) { try { const a = await o.audio(); if (a && S.playing) { const s = ctx.createBufferSource(); s.buffer = a.buf; s.connect(musicGain); s.start(S.pt0, a.offset + S.t); S.aud = s; } } catch (e) { } }
+      const loop = () => {
+        if (!S.playing) return;
+        const t = S.t0 + (ctx.currentTime - S.pt0);
+        if (t >= scene.dur) { S.t = scene.dur; P.update(scene.dur); stop(); return; }
+        S.t = Math.max(0, t); P.update(S.t); drawTl(); timeTxt();
+        S.raf = requestAnimationFrame(loop);
+      };
+      S.raf = requestAnimationFrame(loop);
+    }
+    function stop() { S.playing = false; cancelAnimationFrame(S.raf); try { S.aud && S.aud.stop(); } catch (e) { } S.aud = null; B('play').textContent = '▶ 재생'; drawAll(); }
+    B('play').onclick = play;
+    // ---- 무대에서 끌기 ----
+    stage.addEventListener('pointerdown', e => {
+      const el = e.target.closest('.scL'); if (!el) { S.sel = null; drawAll(); return; }
+      e.preventDefault(); if (S.playing) stop();
+      S.sel = el.dataset.id; S.selEv = null;
+      const Ly = L(), k = (stage.clientWidth || W) / W, v = at(Ly, S.t);
+      S.drag = { b: snap(), x0: e.clientX, y0: e.clientY, vx: v.x, vy: v.y, k, moved: false };
+      stage.setPointerCapture(e.pointerId); drawAll();
+    });
+    stage.addEventListener('pointermove', e => {
+      const d = S.drag; if (!d) return; const Ly = L(); if (!Ly) return;
+      const dx = (e.clientX - d.x0) / d.k, dy = (e.clientY - d.y0) / d.k; if (!d.moved && Math.hypot(dx, dy) < 3) return;
+      d.moved = true; const key = keyAt(Ly, S.t, true); key.x = Math.round(d.vx + dx); key.y = Math.round(d.vy + dy); drawStage(); drawTl(); drawProps();
+    });
+    const endDrag = () => { const d = S.drag; S.drag = null; if (d && d.moved) commit(d.b); };
+    stage.addEventListener('pointerup', endDrag); stage.addEventListener('pointercancel', endDrag);
+    stage.addEventListener('wheel', e => {   // 휠 = 크기
+      const Ly = L(); if (!Ly || !e.target.closest('.scL')) return; e.preventDefault();
+      const b = snap(), key = keyAt(Ly, S.t, true); key.s = clamp(r2(key.s * (e.deltaY < 0 ? 1.06 : 1 / 1.06)), 0.02, 20); commit(b);
+    }, { passive: false });
+    // ---- 타임라인 ----
+    const TL = { lab: 92, rh: 22, top: 18 };
+    const rows = () => [{ ev: true }, ...scene.layers.map(Ly => ({ Ly }))];
+    const tx = t => TL.lab + t / scene.dur * (tl.clientWidth - TL.lab - 10), xt = x => (x - TL.lab) / (tl.clientWidth - TL.lab - 10) * scene.dur;
+    function hit(x, y) {
+      const r = Math.floor((y - TL.top) / TL.rh), row = rows()[r]; if (!row) return { area: 'none' };
+      if (x < TL.lab) return { area: 'label', row };
+      if (row.ev) { const i = scene.events.findIndex(e => Math.abs(tx(e.t) - x) < 7); return i >= 0 ? { area: 'ev', i } : { area: 'bg' }; }
+      const k = row.Ly.keys.find(k => Math.abs(tx(k.t) - x) < 7); return k ? { area: 'key', Ly: row.Ly, k } : { area: 'bg', Ly: row.Ly };
+    }
+    let lp = 0;
+    tl.addEventListener('pointerdown', e => {
+      e.preventDefault(); if (S.playing) stop();
+      const r = tl.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top, h = hit(x, y);
+      clearTimeout(lp);
+      if (h.area === 'label') { if (h.row.Ly) { S.sel = h.row.Ly.id; S.selEv = null; } drawAll(); return; }
+      if (h.area === 'key') { S.sel = h.Ly.id; S.selEv = null; S.t = h.k.t; S.drag = { tl: 'key', k: h.k, Ly: h.Ly, b: snap(), x0: x, moved: false }; lp = setTimeout(() => del(), 600); }
+      else if (h.area === 'ev') { S.selEv = h.i; S.sel = null; S.t = scene.events[h.i].t; S.drag = { tl: 'ev', ev: scene.events[h.i], b: snap(), x0: x, moved: false }; lp = setTimeout(() => del(), 600); }
+      else { if (h.Ly) S.sel = h.Ly.id; S.drag = { tl: 'scrub' }; S.t = clamp(xt(x), 0, scene.dur); }
+      tl.setPointerCapture(e.pointerId); drawAll();
+    });
+    tl.addEventListener('pointermove', e => {
+      const d = S.drag; if (!d || !d.tl) return;
+      const r = tl.getBoundingClientRect(), x = e.clientX - r.left;
+      let t = clamp(xt(x), 0, scene.dur); if (!e.shiftKey) t = Math.round(t * 20) / 20;
+      if (d.tl === 'scrub') { S.t = t; drawStage(); drawTl(); timeTxt(); drawProps(); return; }
+      if (!d.moved && Math.abs(x - d.x0) < 3) return; d.moved = true; clearTimeout(lp);
+      if (d.tl === 'key') { d.k.t = t; sortKeys(d.Ly); } else { d.ev.t = t; scene.events.sort((a, b) => a.t - b.t); S.selEv = scene.events.indexOf(d.ev); }
+      S.t = t; drawStage(); drawTl(); timeTxt(); drawProps();
+    });
+    const tlUp = () => { clearTimeout(lp); const d = S.drag; S.drag = null; if (d && d.moved) commit(d.b); };
+    tl.addEventListener('pointerup', tlUp); tl.addEventListener('pointercancel', tlUp);
+    tl.addEventListener('contextmenu', e => {
+      e.preventDefault(); const r = tl.getBoundingClientRect(), h = hit(e.clientX - r.left, e.clientY - r.top);
+      if (h.area === 'key') { S.sel = h.Ly.id; S.t = h.k.t; S.selEv = null; del(); } else if (h.area === 'ev') { S.selEv = h.i; S.sel = null; del(); }
+    });
+    function del() {   // 고른 이벤트 / 지금 시각의 키 지우기 (키가 하나 남으면 레이어를 지울지 물음)
+      clearTimeout(lp); S.drag = null;
+      if (S.selEv != null && scene.events[S.selEv]) { const b = snap(); scene.events.splice(S.selEv, 1); S.selEv = null; commit(b); return; }
+      const Ly = L(); if (!Ly) return; const k = keyAt(Ly, S.t, false);
+      if (k && Ly.keys.length > 1) { const b = snap(); Ly.keys.splice(Ly.keys.indexOf(k), 1); commit(b); return; }
+      if (confirm(`레이어 '${Ly.name}'를 지울까요?`)) { const b = snap(); scene.layers.splice(scene.layers.indexOf(Ly), 1); S.sel = null; commit(b); }
+    }
+    function drawTl() {
+      const dpr = Math.min(2, devicePixelRatio || 1), rs = rows(), hh = TL.top + rs.length * TL.rh + 6;
+      tl.style.height = Math.max(90, hh) + 'px';
+      const Wc = tl.clientWidth * dpr, Hc = Math.max(90, hh) * dpr; if (tl.width !== Wc || tl.height !== Hc) { tl.width = Wc; tl.height = Hc; }
+      const c = tl.getContext('2d'); c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, Wc, Hc);
+      const w = tl.clientWidth; c.font = '700 11px ' + getComputedStyle(document.body).fontFamily; c.textBaseline = 'middle';
+      // 눈금 (0.5초) + 표시(노트 등)
+      for (let t = 0; t <= scene.dur + 1e-6; t += 0.5) { const x = tx(t), big = Math.abs(t - Math.round(t)) < 1e-6; c.fillStyle = big ? '#888' : '#444'; c.fillRect(x, big ? 4 : 10, 1, Hc); if (big) { c.fillStyle = '#bbb'; c.fillText(Math.round(t) + 's', x + 3, 8); } }
+      if (o.marks) for (const m of o.marks()) { if (m.t < 0 || m.t > scene.dur) continue; c.fillStyle = m.c || '#fde047'; c.fillRect(tx(m.t) - 1, TL.top - 6, 2, 6); }
+      rs.forEach((row, i) => {
+        const y = TL.top + i * TL.rh, sel = row.Ly ? row.Ly.id === S.sel : false;
+        c.fillStyle = sel ? '#3b2f4f' : i % 2 ? '#25232b' : '#2b2932'; c.fillRect(0, y, w, TL.rh - 2);
+        c.fillStyle = sel ? '#ff9ad5' : '#ddd'; c.textAlign = 'left';
+        c.fillText(row.ev ? '⚡ 이벤트' : ({ img: '🖼 ', text: '🔤 ', box: '▭ ' }[row.Ly.type] + row.Ly.name).slice(0, 12), 6, y + TL.rh / 2 - 1);
+        if (row.ev) scene.events.forEach((e, j) => {
+          const x = tx(e.t); c.fillStyle = j === S.selEv ? '#ff3da0' : e.type === 'snd' ? '#60a5fa' : e.type === 'shake' ? '#f59e0b' : '#fde047';
+          c.beginPath(); c.arc(x, y + TL.rh / 2 - 1, 6, 0, 7); c.fill();
+          c.fillStyle = '#111'; c.textAlign = 'center'; c.font = '900 8px sans-serif'; c.fillText(e.type === 'snd' ? '♪' : e.type === 'shake' ? '~' : '✦', x, y + TL.rh / 2 - 1); c.font = '700 11px ' + getComputedStyle(document.body).fontFamily;
+        });
+        else {
+          const ks = row.Ly.keys; c.strokeStyle = '#777'; c.lineWidth = 2;
+          if (ks.length > 1) { c.beginPath(); c.moveTo(tx(ks[0].t), y + TL.rh / 2 - 1); c.lineTo(tx(ks[ks.length - 1].t), y + TL.rh / 2 - 1); c.stroke(); }
+          ks.forEach(k => {
+            const x = tx(k.t), on = sel && Math.abs(k.t - S.t) < 0.02;
+            c.fillStyle = on ? '#ff3da0' : sel ? '#ffd1ea' : '#bbb';
+            c.beginPath(); c.moveTo(x, y + 3); c.lineTo(x + 6, y + TL.rh / 2 - 1); c.lineTo(x, y + TL.rh - 5); c.lineTo(x - 6, y + TL.rh / 2 - 1); c.fill();
+          });
+        }
+      });
+      c.fillStyle = '#ff3d3d'; c.fillRect(tx(S.t) - 1, 0, 2, Hc);
+    }
+    function timeTxt() { $q('.scTime').textContent = `${S.t.toFixed(2)} / ${scene.dur.toFixed(2)}초`; }
+    function drawStage() { P.render(S.t); P.els.forEach((el, id) => el.classList.toggle('sel', id === S.sel)); }
+    // ---- 속성 칸 ----
+    function drawProps() {
+      const Ly = L();
+      if (S.selEv != null && scene.events[S.selEv]) {
+        const e = scene.events[S.selEv];
+        props.innerHTML = `<h4>${e.type === 'snd' ? '🔊 소리' : e.type === 'shake' ? '💥 흔들기' : '⚡ 번쩍'} 이벤트</h4>
+          <label><span>시각</span><input type="number" data-p="t" step="0.05" min="0" value="${e.t}">초</label>
+          ${e.type === 'snd' ? `<label><span>소리</span><select data-p="snd">${Object.keys(SND_NAME).filter(k => k !== 'file' || e.src).map(k => `<option value="${k}" ${k === e.snd ? 'selected' : ''}>${SND_NAME[k]}${k === 'file' && e.name ? ' (' + esc(e.name) + ')' : ''}</option>`).join('')}</select></label>
+            <div class="row"><button class="btn small" data-p="hear">▶ 들어 보기</button><button class="btn small" data-p="file">내 소리 파일로 바꾸기</button></div>` : ''}
+          ${e.type === 'shake' ? `<label><span>세기</span><input type="number" data-p="p" step="0.1" min="0.1" max="5" value="${e.p || 1}"></label>` : ''}
+          ${e.type === 'flash' ? `<label><span>색</span><input type="color" data-p="c" value="${e.c || '#ffffff'}"></label>` : ''}
+          <div class="row"><button class="btn small danger" data-p="del">이벤트 지우기</button></div>`;
+        props.querySelectorAll('[data-p]').forEach(el => {
+          const p = el.dataset.p;
+          if (el.tagName === 'BUTTON') el.onclick = async () => {
+            if (p === 'hear') { unlock(); sound(e); }
+            else if (p === 'del') del();
+            else if (p === 'file') { const f = await pick('audio/*'); if (!f) return; if (f.size > 1.5e6) return toast('소리 파일이 너무 커요 (1.5MB까지)'); const b = snap(); e.src = await new Promise(r => { const fr = new FileReader(); fr.onload = () => r(fr.result); fr.readAsDataURL(f); }); e.name = f.name.slice(0, 24); e.snd = 'file'; commit(b); sound(e); }
+          };
+          else el.onchange = () => { const b = snap(); e[p] = el.type === 'number' ? (p === 't' ? clamp(+el.value || 0, 0, scene.dur) : +el.value || 1) : el.value; if (p === 't') { scene.events.sort((a, c) => a.t - c.t); S.selEv = scene.events.indexOf(e); S.t = e.t; } commit(b); if (p === 'snd') sound(e); };
+        });
+        return;
+      }
+      if (!Ly) { props.innerHTML = `<h4>장면</h4><p class="muted" style="margin:0">위 버튼으로 그림·글자·상자를 넣고, 무대에서 골라 움직여요. 레이어 ${scene.layers.length}개 · 이벤트 ${scene.events.length}개</p>`; return; }
+      const v = at(Ly, S.t), k = keyAt(Ly, S.t, false);
+      props.innerHTML = `<h4>${{ img: '🖼', text: '🔤', box: '▭' }[Ly.type]} <input type="text" data-l="name" value="${esc(Ly.name)}" style="width:130px"></h4>
+        ${Ly.type === 'text' ? `<textarea data-l="text">${esc(Ly.text)}</textarea>
+          <div class="grid"><label><span>크기</span><input type="number" data-l="size" min="8" max="400" value="${Ly.size}"></label><label><span>색</span><input type="color" data-l="color" value="${Ly.color}"></label>
+          <label><span>굵기</span><select data-l="weight">${[400, 700, 900].map(w => `<option ${+Ly.weight === w ? 'selected' : ''}>${w}</option>`).join('')}</select></label>
+          <label><span>테두리</span><input type="checkbox" data-l="strokeOn" ${Ly.stroke ? 'checked' : ''}><input type="color" data-l="stroke" value="${Ly.stroke || '#000000'}"></label></div>` : ''}
+        ${Ly.type === 'box' ? `<div class="grid"><label><span>너비</span><input type="number" data-l="w" min="1" max="2000" value="${Ly.w}"></label><label><span>높이</span><input type="number" data-l="h" min="1" max="2000" value="${Ly.h}"></label>
+          <label><span>색</span><input type="color" data-l="color" value="${Ly.color}"></label><label><span>둥글기</span><input type="number" data-l="radius" min="0" max="999" value="${Ly.radius || 0}"></label></div>` : ''}
+        ${Ly.type === 'img' ? `<div class="row"><button class="btn small" data-a="reimg">그림 바꾸기</button></div>` : ''}
+        <b style="margin-top:4px">${S.t.toFixed(2)}초 ${k ? '◆ 키' : '(키 없음 · 고치면 생김)'}</b>
+        <div class="grid">
+          <label><span>X</span><input type="number" data-k="x" value="${Math.round(v.x)}"></label><label><span>Y</span><input type="number" data-k="y" value="${Math.round(v.y)}"></label>
+          <label><span>크기</span><input type="number" data-k="s" step="5" value="${Math.round(v.s * 100)}">%</label><label><span>회전</span><input type="number" data-k="r" step="5" value="${Math.round(v.r)}">°</label>
+          <label><span>투명</span><input type="number" data-k="o" step="10" min="0" max="100" value="${Math.round(v.o * 100)}">%</label>
+          ${k ? `<label><span>오는 법</span><select data-k="e">${Object.keys(EASE_NAME).map(e => `<option value="${e}" ${e === (k.e || 'smooth') ? 'selected' : ''}>${EASE_NAME[e]}</option>`).join('')}</select></label>` : ''}
+        </div>
+        <div class="row"><button class="btn small" data-a="prev">◀ 키</button><button class="btn small" data-a="key">◆ 키 넣기</button><button class="btn small" data-a="next">키 ▶</button><button class="btn small" data-a="delkey" ${k && Ly.keys.length > 1 ? '' : 'disabled'}>키 빼기</button></div>
+        <div class="row"><button class="btn small" data-a="hide" title="지금 시각에 투명 0% 키 (나타나기 전·사라진 뒤에 씀)">숨기기 키</button><button class="btn small" data-a="up">앞으로</button><button class="btn small" data-a="down">뒤로</button><button class="btn small" data-a="dup">복제</button><button class="btn small danger" data-a="del">레이어 지우기</button></div>
+        <p class="muted" style="margin:0">◆ 키에서 값(위치·크기·회전·투명)을 정하면 키와 키 사이는 '오는 법'대로 움직여요.</p>`;
+      props.querySelectorAll('[data-l]').forEach(el => el.onchange = () => {
+        const b = snap(), p = el.dataset.l;
+        if (p === 'strokeOn') Ly.stroke = el.checked ? (props.querySelector('[data-l=stroke]').value || '#000000') : '';
+        else if (p === 'stroke') { if (props.querySelector('[data-l=strokeOn]').checked) Ly.stroke = el.value; }
+        else Ly[p] = el.type === 'number' ? +el.value || 0 : el.value;
+        commit(b);
+      });
+      props.querySelectorAll('[data-k]').forEach(el => el.onchange = () => {
+        const b = snap(), p = el.dataset.k, key = keyAt(Ly, S.t, true);
+        key[p] = p === 'e' ? el.value : p === 's' ? Math.max(0.01, (+el.value || 0) / 100) : p === 'o' ? clamp((+el.value || 0) / 100, 0, 1) : +el.value || 0;
+        commit(b);
+      });
+      props.querySelectorAll('[data-a]').forEach(el => el.onclick = async () => {
+        const a = el.dataset.a, b = snap(), i = scene.layers.indexOf(Ly);
+        if (a === 'prev' || a === 'next') { const ks = Ly.keys.map(k => k.t), t = a === 'prev' ? [...ks].reverse().find(t => t < S.t - 0.02) : ks.find(t => t > S.t + 0.02); if (t != null) setT(t); return; }
+        if (a === 'key') keyAt(Ly, S.t, true);
+        else if (a === 'delkey') { const k = keyAt(Ly, S.t, false); if (k) Ly.keys.splice(Ly.keys.indexOf(k), 1); }
+        else if (a === 'hide') keyAt(Ly, S.t, true).o = 0;
+        else if (a === 'up' && i < scene.layers.length - 1) [scene.layers[i], scene.layers[i + 1]] = [scene.layers[i + 1], scene.layers[i]];
+        else if (a === 'down' && i > 0) [scene.layers[i], scene.layers[i - 1]] = [scene.layers[i - 1], scene.layers[i]];
+        else if (a === 'dup') { const c = JSON.parse(JSON.stringify(Ly)); c.id = uid(); c.name += ' 복사'; c.keys.forEach(k => { k.x += 30; k.y += 30; }); scene.layers.splice(i + 1, 0, c); S.sel = c.id; }
+        else if (a === 'del') { if (!confirm(`레이어 '${Ly.name}'를 지울까요?`)) return; scene.layers.splice(i, 1); S.sel = null; }
+        else if (a === 'reimg') { const f = await pick('image/*'); if (!f) return; try { const im = await readImg(f), k = Math.min(1, Math.max(Ly.w, Ly.h) / Math.max(im.w, im.h)); Ly.src = im.src; Ly.w = Math.round(im.w * k); Ly.h = Math.round(im.h * k); } catch (e) { return toast('그림을 못 읽었어요'); } }
+        else return;
+        commit(b);
+      });
+    }
+    function drawAll() {
+      B('dur').value = scene.dur; B('bg').value = scene.bg || '#000000'; B('loop').checked = !!scene.loop;
+      B('undo').disabled = !S.undo.length; B('redo').disabled = !S.redo.length;
+      drawStage(); drawTl(); timeTxt(); drawProps();
+    }
+    // 키보드 (편집 화면이 보일 때만, 입력 칸 밖)
+    const onKey = e => {
+      if (!host.isConnected) return window.removeEventListener('keydown', onKey, true);
+      if (!host.offsetParent || /INPUT|TEXTAREA|SELECT/.test(e.target.tagName) || (window.ZTUT && ZTUT.on)) return;
+      if ((e.ctrlKey || e.metaKey) && e.code === 'KeyZ') { e.preventDefault(); e.stopImmediatePropagation(); e.shiftKey ? doRedo() : doUndo(); }
+      else if ((e.ctrlKey || e.metaKey) && e.code === 'KeyY') { e.preventDefault(); e.stopImmediatePropagation(); doRedo(); }
+      else if (e.key === ' ') { e.preventDefault(); e.stopImmediatePropagation(); play(); }
+      else if (e.key === 'Delete') { e.preventDefault(); e.stopImmediatePropagation(); del(); }
+    };
+    window.addEventListener('keydown', onKey, true);
+    new ResizeObserver(() => { drawStage(); drawTl(); }).observe(host);
+    drawAll();
+    return { stop, redraw: drawAll, get t() { return S.t; } };
+  }
+
+  window.SCN = { W, H, at, mount, editor, sound, blank, uid, EASE };
+})();
