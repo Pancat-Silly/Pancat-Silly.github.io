@@ -8,6 +8,7 @@ async function APVP_BOOT() {
     await BOOT(35, '3D 화면 준비 중…'); R.init($('cv')); UI.init();
     await BOOT(55, '블록 쌓는 중…'); R.rebuild(999);
     await BOOT(75, '리소스팩 · 설정 확인 중…'); UI.initPack(); await BUILTIN.load(); if (DEV.on) DEV.init();
+    await PRELOAD(Object.values(SOUNDS), (n, N) => BOOT(75 + Math.round(15 * n / Math.max(1, N)), `효과음 받는 중… ${n} / ${N}`));
     await BOOT(90, '서버에 연결하는 중…');
   } catch (e) { const bo = $('boot'); if (bo) bo.remove(); document.body.innerHTML = '<div style="color:#fff;padding:20px;font:16px sans-serif">이 기기에서 3D(WebGL)를 시작할 수 없어요: ' + esc(e.message) + '</div>'; return; }
   UI.refreshMenu(); UI.connect();

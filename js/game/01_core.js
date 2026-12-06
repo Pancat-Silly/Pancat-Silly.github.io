@@ -226,7 +226,18 @@ function aabbBlocks(world, e, pred) {
 }
 function rayAABB(o, d, e, maxT, grow = 0) { const hw = e.w / 2 + grow; const h = rayBox(o, d, e.x - hw, e.y - grow, e.z - hw, e.x + hw, e.y + e.h + grow, e.z + hw); return h && h.t <= maxT ? h.t : null; }
 // sound data: a file path next to index.html (sounds/..., what GitHub Pages serves) or base64 (one-file build, old data)
+// 게임에 들어가기 전에 효과음 파일을 전부 받아 둠 (부팅 화면 진행 막대, PRELOAD) → sndBytes가 받아 둔 것을 씀
+const PRE_BYTES = {};
+async function PRELOAD(urls, prog) {   // prog(받은 개수, 전체) — 실패한 파일은 건너뜀(게임에서 다시 받음)
+  urls = [...new Set(urls.filter(v => /\.(mp3|ogg|wav)$/i.test(v)))]; let n = 0; prog(0, urls.length);
+  const q = urls.slice(), one = async () => { for (let u; (u = q.shift());) {
+    try { const r = await fetch(new URL(u, document.baseURI)); if (r.ok) PRE_BYTES[u] = await r.arrayBuffer(); } catch (e) { }
+    prog(++n, urls.length);
+  } };
+  await Promise.all([1, 2, 3, 4, 5, 6].map(one));
+}
 function sndBytes(v) {
+  if (PRE_BYTES[v]) return Promise.resolve(PRE_BYTES[v].slice(0));   // decodeAudioData가 버퍼를 떼어 가니 복사본
   if (/\.(mp3|ogg|wav)$/i.test(v)) return fetch(new URL(v, document.baseURI)).then(r => { if (!r.ok) throw new Error(r.status + ' ' + v); return r.arrayBuffer(); });
   const bin = atob(v); const u = new Uint8Array(bin.length); for (let i = 0; i < u.length; i++) u[i] = bin.charCodeAt(i); return Promise.resolve(u.buffer);
 }

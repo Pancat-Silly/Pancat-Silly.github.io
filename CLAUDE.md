@@ -73,6 +73,7 @@ tools/                [로컬 전용 · .gitignore로 저장소에 안 올림] p
 | 99_boot.js | `APP`가 'desk'면 `DESK.init()`, 'rbs'면 `RBS_BOOT()`, 아니면 `APVP_BOOT()` |
 
 ## 사이트 셸 (가상 데스크톱)
+- **에셋 미리 받기 (사용자 요청):** 모든 게임은 실행하면 에셋을 전부 받은 뒤에 들어간다. 4중인격·랜덤블록은 부팅 화면(`#boot`) 진행 막대에서 `PRELOAD`(01_core.js)가 효과음 파일(`SOUNDS` / `RB_SFX`의 경로)을 전부 받아 `PRE_BYTES`에 두고 `sndBytes`가 그걸 씀. 빡따빡은 game.html `#zPre` 화면에서 `zPreload`가 `ZPRE_LIST`(곡·효과음·목소리 = 바이트로 받아 `loadBuffer`가 씀, 그림, 폭발 영상 `zVidPrep`, 관중 영상·채보·가사·튜토리얼 json)를 받고 나서 메뉴가 보임(받는 중엔 키 막음). **새 에셋 파일을 쓰게 되면 그 목록에도 넣는다.** 외부 다운로드(바닐라 리소스팩·랜덤블록 BGM·스킨)는 원래대로 따로.
 - **앱 판별:** `APP`는 'desk' | 'apvp' | 'rbs'이다. `window.SITE_APP`이나 `?app=`로 정해지고, `APVP_DEV`가 있으면 'apvp'가 된다.
 - **게임 창:** iframe이다.
   - 한 파일 빌드: `SELF_HTML`(자기 HTML 복사본)에 앱 플래그를 넣어 `srcdoc`으로 띄운다.

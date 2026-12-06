@@ -71,6 +71,15 @@
   .menuBtn:active { transform: scale(.98); }
   #noteHint { position: absolute; inset: 0; z-index: 21; background: rgba(0,0,0,.45); display: grid; place-items: center; padding: 20px; }
   #noteHint .card { max-width: 360px; text-align: center; }
+  /* 들어가기 전에 에셋 전부 받기 (ZPRE) */
+  #zPre { position: fixed; inset: 0; z-index: 100000; background: #1d1b22; color: #fff; display: grid; place-items: center; transition: opacity .35s; font-family: var(--font); }
+  #zPre.done { opacity: 0; pointer-events: none; }
+  #zPre .in { width: min(420px, 84vw); text-align: center; }
+  #zPre b { display: block; font-size: 40px; font-weight: 900; margin-bottom: 18px; letter-spacing: 2px; }
+  #zPre b i { font-style: normal; color: #ff6b6b; } #zPre b u { text-decoration: none; color: #6fa8ff; }
+  #zPreBar { height: 10px; border-radius: 999px; background: #ffffff22; overflow: hidden; }
+  #zPreBar div { height: 100%; width: 0; background: linear-gradient(90deg, #ff6b6b, #6fa8ff); border-radius: 999px; transition: width .15s; }
+  #zPreMsg { display: flex; justify-content: space-between; margin-top: 10px; font-size: 14px; opacity: .8; }
   #landHint { position: absolute; inset: 0; z-index: 20; background: rgba(0,0,0,.45); display: grid; place-items: center; padding: 20px; }
   #landHint .card { max-width: 320px; text-align: center; }
   #scr-menu .stage img { height: 440px; max-width: 420px; object-fit: contain; -webkit-user-drag: none; }
@@ -797,6 +806,7 @@
       <button class="btn primary" id="nhClose">확인</button>
     </div>
   </div>
+  <div id="zPre"><div class="in"><b><i>빡</i><u>따</u><i>빡</i></b><div id="zPreBar"><div></div></div><div id="zPreMsg"><span>에셋 받는 중…</span><span></span></div></div></div>
   <div id="landHint" hidden>
     <div class="card" role="dialog" aria-label="가로 모드 안내">
       <div style="font-size:40px;line-height:1">📱↻</div>
@@ -877,7 +887,7 @@
 const $ = id => document.getElementById(id);
 
 // 사이트 버전 (tools/bump_version.py가 커밋마다 채움): 채보·가사를 받을 때 ?v= 로 붙여 옛날 캐시를 안 씀
-const ZALZA_VER = '2026.12.06-6-1';
+const ZALZA_VER = '2026.12.06-6-2';
 const withVer = u => ZALZA_VER ? u + (u.includes("?") ? "&" : "?") + "v=" + ZALZA_VER : u;
 // ================= 저장 =================
 const store = {
@@ -909,7 +919,41 @@ function audibleCtxTime(perfMs) {
 const audibleNow = () => audibleCtxTime(performance.now());
 const evTime = e => (e && e.timeStamp > 0 ? e.timeStamp : performance.now());
 
+// ---- 들어가기 전에 에셋 전부 받기 (화면 #zPre) ----
+// 소리(곡·효과음)는 파일을 받아 두고(ZPRE.bytes, 곡은 쓸 때 디코딩), 그림은 불러 두고, 영상은 blob으로, 채보·가사(json/js)는 받아서 브라우저 캐시에
+const ZPRE = { bytes: {}, keep: [], on: true };
+const preKey = u => { try { const x = new URL(u, document.baseURI); return x.origin + x.pathname; } catch (e) { return u; } };
+const ZPRE_LIST = () => [
+  ...["music/zalza.mp3", "music/zalza_remix.mp3", "music/alien.mp3", "../sounds/apvp/dude_dance.mp3"].map(u => ["snd", u]),
+  ...SEQ.map((_, i) => ["snd", `sfx/${i + 1}.wav`]),
+  ...["vA", "vB", "vC", "vD", "chang", "low"].map(n => ["snd", withVer(`alien/sfx/${n}.mp3`)]),
+  ["img", "img/dancer.gif"], ...["person", "creature", "frame", "aliens"].map(n => ["img", withVer(`alien/img/${n}.webp`)]),
+  ["vid", "explosion"], ["get", withVer("alien/img/crowd.mp4")],
+  ...["charts/zalza.json", "charts/zalza_remix.json", "../js/game/06b_lyrics.js", "alien/chart.json", "tutorial.json", "intro.json"].map(u => ["get", withVer(u)]),
+  ["get", "fanclub/chart.json"],
+];
+async function zPreload() {
+  const L = ZPRE_LIST(), N = L.length, bar = document.querySelector("#zPreBar div"), msg = document.querySelectorAll("#zPreMsg span");
+  let n = 0; const prog = () => { bar.style.width = (100 * n / N) + "%"; msg[1].textContent = n + " / " + N; };
+  prog();
+  const one = async ([k, u]) => {
+    try {
+      if (k === "snd") { const r = await fetch(u); if (r.ok) ZPRE.bytes[preKey(u)] = await r.arrayBuffer(); }
+      else if (k === "img") await new Promise(ok => { const im = new Image(); im.onload = im.onerror = ok; im.src = u; ZPRE.keep.push(im); });
+      else if (k === "vid") await zVidPrep();
+      else { const r = await fetch(u); if (r.ok) await r.arrayBuffer(); }
+    } catch (e) { }
+    n++; prog();
+  };
+  const q = L.slice(); await Promise.all([1, 2, 3, 4, 5, 6].map(async () => { for (let x; (x = q.shift());) await one(x); }));
+  msg[0].textContent = "준비 완료!";
+  ZPRE.on = false; const el = $("zPre"); el.classList.add("done"); setTimeout(() => el.remove(), 400);
+}
+window.addEventListener("keydown", e => { if (ZPRE.on) { e.preventDefault(); e.stopImmediatePropagation(); } }, true);   // 받는 중엔 입력 막음
+
 async function loadBuffer(url) {
+  const pre = ZPRE.bytes[preKey(url)];
+  if (pre) return await ctx.decodeAudioData(pre.slice(0));   // 받아 둔 것 (decodeAudioData가 버퍼를 떼어 가니 복사본)
   const res = await fetch(url);
   if (!res.ok) throw new Error(res.status);
   return await ctx.decodeAudioData(await res.arrayBuffer());
@@ -2914,15 +2958,16 @@ if (!store.get("zalza.firstRun", false)) {
   store.set("zalza.firstRun", true);
   go("calib"); $("calFirst").hidden = false;
 } else go("menu");
+zPreload();
 $("calFirstClose").addEventListener("click", () => ($("calFirst").hidden = true));
 requestAnimationFrame(frame);
 </script>
 <!-- 팬클럽 (베타): 개구리 모델(팔꿈치 관절) + 게임 -->
-<script src="fanclub/frog.js?v=2026.12.06-6-1"></script>
-<script src="fanclub/fanclub.js?v=2026.12.06-6-1"></script>
+<script src="fanclub/frog.js?v=2026.12.06-6-2"></script>
+<script src="fanclub/fanclub.js?v=2026.12.06-6-2"></script>
 <!-- 듀드 통역 (베타) -->
-<script src="alien/alien.js?v=2026.12.06-6-1"></script>
+<script src="alien/alien.js?v=2026.12.06-6-2"></script>
 <!-- 채보 제작기: 범용 게임 채보 (이벤트 1~9 · 텍스트) -->
-<script src="gen.js?v=2026.12.06-6-1"></script>
-<script src="scene.js?v=2026.12.06-6-1"></script>
-<script src="tut.js?v=2026.12.06-6-1"></script>
+<script src="gen.js?v=2026.12.06-6-2"></script>
+<script src="scene.js?v=2026.12.06-6-2"></script>
+<script src="tut.js?v=2026.12.06-6-2"></script>
