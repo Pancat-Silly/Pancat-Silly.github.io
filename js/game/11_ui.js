@@ -73,7 +73,7 @@ const UI = {
     let h = L.map((id, i) => { const J = JOBS[id]; return '<div class="bsbot" data-i="' + i + '" title="눌러서 능력 바꾸기"><span class="bsx" data-x="' + i + '" title="이 봇 빼기">✕</span><small>' + esc(this.botName(i)) + '</small><span class="bsic">' + J.icon + '</span><b>' + esc(J.name) + '</b>' + (J.tag ? '<small class="bstag">' + esc(J.tag) + '</small>' : '') + '</div>'; }).join('');
     if (L.length < this.BOT_MAX) h += '<button class="mcbtn bsadd" title="봇 추가">＋</button>';
     $('bsList').innerHTML = h;
-    $('bsGo').disabled = !L.length; $('bsSub').textContent = L.length ? '봇 ' + L.length + '명 · ' + lvT[this.botLv] : '봇을 한 명 이상 넣어 주세요';
+    $('bsGo').disabled = !L.length; $('bsSub').textContent = L.length ? '내 능력 ' + this.myJobText() + ' · 봇 ' + L.length + '명 · ' + lvT[this.botLv] : '봇을 한 명 이상 넣어 주세요';
   },
   botName(i) { const n = BOT_NAMES[i % BOT_NAMES.length]; return i < BOT_NAMES.length ? n : n + (1 + (i / BOT_NAMES.length | 0)); },
   botPickOpen(i) { this.jobPick({ title: this.botName(i) + '의 능력', cur: this.botJobs[i], done: id => { this.botJobs[i] = id || this.botRandJobs(1)[0]; this.save(); this.renderBotSetup(); } }); },
@@ -134,7 +134,7 @@ const UI = {
   // ---------- menu ----------
   buildMenu() {
     const pe = $('personas'); pe.innerHTML = '';
-    PERSONAS.forEach((P, i) => { const b = document.createElement('button'); b.className = 'mcbtn persona'; b.innerHTML = '<span style="color:' + P.color + '">■</span> ' + P.name; b.onclick = () => { this.persona = i; AU.init(); AU.play(P.snd); this.refreshMenu(); NET.connected && 0; }; b.dataset.i = i; pe.appendChild(b); });
+    PERSONAS.forEach((P, i) => { const b = document.createElement('button'); b.className = 'mcbtn persona'; b.style.setProperty('--c', P.color); b.innerHTML = '<i></i><b>' + P.name + '</b><small></small>'; b.onclick = () => { this.persona = i; AU.init(); AU.play(P.snd); this.refreshMenu(); NET.connected && 0; }; b.dataset.i = i; pe.appendChild(b); });
     JOB_ORDER.forEach(id => this.addJobButton(id)); this.bindLobby();
     $('njDown').onclick = () => { const ok = SITE.openDev(); $('njMsg').textContent = !ok ? '✔ apvp4_devtool.html 을 저장했어요 (다운로드 폴더). 그 파일을 열면 개발 도구가 켜져요.' : SITE.inFrame ? '✔ 바탕화면에 개발 도구 창을 열었어요' : '✔ 새 탭에 개발 도구를 열었어요'; };
     $('njClose').onclick = () => $('newJobPop').classList.add('hide');

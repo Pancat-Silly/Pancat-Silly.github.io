@@ -1,5 +1,5 @@
 // ===================== 4중인격 로비 화면 (첫 화면 · 멀티플레이 설정 · 봇전 설정) + 능력 선택 / 능력 정보 =====================
-// #menu holds one page at a time (UI.page): home (네 개의 큰 버튼) · multi · bot · dev. 능력 선택(#jobPick)과 능력 정보(#jobInfo)는 #menu 밖의
+// #menu holds one page at a time (UI.page): home (네 개의 큰 버튼) · multi · join (인격 선택 → 난입하기!) · bot · dev. 능력 선택(#jobPick)과 능력 정보(#jobInfo)는 #menu 밖의
 // 전체 화면이라 로비 · 봇전 설정 · 경기 중 ESC → 능력 바꾸기가 모두 같은 화면을 쓴다 (UI.jobPick).
 // UI.job = null means 🎲 랜덤 (the default): UI.enter draws a job then, and the choice comes back in the lobby (UI.jobSel).
 const JOB_EXTRA = { // items a job gets while playing (능력 정보 → 얻는 아이템)
@@ -8,13 +8,13 @@ const JOB_EXTRA = { // items a job gets while playing (능력 정보 → 얻는 
 };
 Object.assign(UI, {
   // ---------- pages ----------
-  PG: { home: 'mgHome', multi: 'mgMulti', bot: 'botSetup', dev: 'mgDev' }, pgNow: 'home',
+  PG: { home: 'mgHome', multi: 'mgMulti', join: 'mgJoin', bot: 'botSetup', dev: 'mgDev' }, pgNow: 'home',
   page(k) { this.pgNow = k; for (const n in this.PG) $(this.PG[n]).classList.toggle('hide', n !== k); this.menuDirty = true; this.refreshMenu(); },
   toast(html) { const t = $('mToast'); if (!t) return; t.innerHTML = html; t.classList.add('on'); clearTimeout(this._mtT); this._mtT = setTimeout(() => t.classList.remove('on'), 4500); },
   bindLobby() {
     const click = (id, fn) => { $(id).onclick = () => { AU.init(); AU.sfx('click'); fn(); }; };
-    click('btnMulti', () => this.page('multi')); click('btnPractice', () => this.botSetup(true)); click('btnDev', () => this.page('dev')); click('bsMe', () => this.pickMine());
-    click('btnPlay', () => this.enter(false)); click('btnJob', () => this.pickMine());
+    click('btnMulti', () => this.page('multi')); click('btnPractice', () => this.botSetup(true)); click('btnDev', () => this.page('dev'));
+    click('btnPlay', () => this.page('join')); click('jnGo', () => this.enter(false)); click('btnJob', () => this.pickMine());
     for (const b of document.querySelectorAll('#menu [data-home]')) b.onclick = () => { AU.sfx('click'); this.page('home'); };
     click('jpX', () => this.jobPickClose()); click('jpGo', () => this.jobPickDone()); click('jiX', () => this.jobInfoClose());
     $('jiSnd').onclick = () => { AU.init(); DEMO.setSnd(!DEMO.snd); try { localStorage.setItem('apvp_demosnd', DEMO.snd ? '1' : '0'); } catch (e) { } this.jiSndUI(); };
@@ -27,11 +27,15 @@ Object.assign(UI, {
       if (e.code === 'Escape' && G.phase === 'menu' && $('pause').classList.contains('hide') && this.pgNow !== 'home') { AU.sfx('click'); this.page('home'); }
     }, true);
   },
+  myJobText() { const J = this.job && JOBS[this.job]; return J ? J.name + (J.tag ? ' ' + J.tag : '') : '랜덤'; },
   homeUI() { // the small text under each big button
     const J = this.job && JOBS[this.job], n = G.remotes.size; $('mtJobI').textContent = J ? J.icon : '🎲'; $('mtJob').textContent = J ? J.name + (J.tag ? ' ' + J.tag : '') : '랜덤';
-    $('mtRoom').textContent = this.name + ' · ' + PERSONAS[this.persona].name; $('mtPlay').textContent = NET.mode === 'off' || !NET.online ? (NET.busy || /연결 중/.test(NET.status) ? '연결 중…' : '오프라인') : '방 ' + this.room + ' · ' + (n ? '나 포함 ' + (n + 1) + '명' : '아직 나 혼자');
+    $('mtRoom').textContent = this.name + ' · 방 ' + this.room; $('mtPlay').textContent = NET.mode === 'off' || !NET.online ? (NET.busy || /연결 중/.test(NET.status) ? '연결 중…' : '오프라인') : '방 ' + this.room + ' · ' + (n ? '나 포함 ' + (n + 1) + '명' : '아직 나 혼자');
     $('mtPlay').title = NET.status; $('btnPlay').classList.toggle('live', !!n);
-    $('bsMe').innerHTML = '<i>' + (J ? J.icon : '🎲') + '</i><span><b>' + (J ? esc(J.name) + (J.tag ? ' ' + esc(J.tag) : '') : '랜덤') + '</b><small>' + (J ? esc(this.jobDesc(J)) : '시작할 때 아무 능력이나 하나 골라요') + '</small></span><em>바꾸기</em>';
+    // 멀티플레이 → 인격 선택: who is already in each team · 개인전 covers the cards
+    const ffa = !!G.ffa, rs = [...G.remotes.values()]; $('jnFfa').classList.toggle('hide', !ffa); $('personas').inert = ffa; $('jnNote').textContent = ffa ? '' : '팀전 · 같은 인격끼리 한 팀이에요';
+    for (const b of $('personas').children) { const t = rs.filter(r => r.persona === +b.dataset.i).map(r => r.name); b.lastChild.textContent = ffa ? '' : t.length ? t.join(', ') : '아직 없음'; }
+    $('jnMe').innerHTML = '<i>' + (J ? esc(J.icon) : '🎲') + '</i><span><b>' + esc(this.myJobText()) + '</b><small>' + esc(ffa ? '개인전' : PERSONAS[this.persona].name) + ' · ' + esc($('mtPlay').textContent) + '</small></span>';
   },
   // ---------- job list ----------
   jobIds: [],
@@ -52,7 +56,7 @@ Object.assign(UI, {
     $('jpT').textContent = P.title || '능력 선택'; $('jpNote').textContent = P.note || ''; $('jobPick').classList.remove('hide'); this.jobPickDraw(); $('jobs').scrollTop = 0;
     const s = $('jobs').querySelector('.sel'); if (s) s.scrollIntoView({ block: 'nearest' });
   },
-  pickMine() { // my own job (lobby, 봇전 설정)
+  pickMine() { // my own job (첫 화면 → 능력 선택; 봇전도 이 능력을 씀)
     this.jobPick({ cur: this.job, add: true, taken: () => NET.mode !== 'off' ? this.takenJobs() : {}, note: NET.mode !== 'off' && G.uniq ? '멀티플레이에서는 한 능력당 1명만 고를 수 있어요' : '',
       done: id => { this.job = this.jobSel = id; this.jobT = Date.now(); if (id && JOBS[id].uploaded) this.toast('⚠ 방장이 임의로 업로드한 능력이라 원활하게 작동하지 않을 수도 있어요'); this.refreshMenu(); } });
   },
