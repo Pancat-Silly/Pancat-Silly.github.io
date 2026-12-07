@@ -33,9 +33,9 @@ Object.assign(UI, {
     $('mtRoom').textContent = this.name + ' · 방 ' + this.room; $('mtPlay').textContent = NET.mode === 'off' || !NET.online ? (NET.busy || /연결 중/.test(NET.status) ? '연결 중…' : '오프라인') : '방 ' + this.room + ' · ' + (n ? '나 포함 ' + (n + 1) + '명' : '아직 나 혼자');
     $('mtPlay').title = NET.status; $('btnPlay').classList.toggle('live', !!n);
     // 멀티플레이 → 인격 선택: who is already in each team · 개인전 covers the cards
-    const ffa = !!G.ffa, rs = [...G.remotes.values()]; $('jnFfa').classList.toggle('hide', !ffa); $('personas').inert = ffa; $('jnNote').textContent = ffa ? '' : '팀전 · 같은 인격끼리 한 팀이에요';
-    for (const b of $('personas').children) { const t = rs.filter(r => r.persona === +b.dataset.i).map(r => r.name); b.lastChild.textContent = ffa ? '' : t.length ? t.join(', ') : '아직 없음'; }
-    $('jnMe').innerHTML = '<i>' + (J ? esc(J.icon) : '🎲') + '</i><span><b>' + esc(this.myJobText()) + '</b><small>' + esc(ffa ? '개인전' : PERSONAS[this.persona].name) + ' · ' + esc($('mtPlay').textContent) + '</small></span>';
+    const ffa = !!G.ffa, rs = [...G.remotes.values()]; $('jnFfa').classList.toggle('hide', !ffa); $('personas').inert = ffa; $('jnNote').textContent = ffa ? '' : '팀전에서는 같은 인격끼리 한 팀이에요';
+    for (const b of $('personas').children) { const t = rs.filter(r => r.persona === +b.dataset.i).map(r => r.name); b.lastChild.textContent = ffa ? '' : t.join(', '); }
+    $('jnMe').textContent = '내 능력: ' + (J ? J.icon : '🎲') + ' ' + this.myJobText() + ' · ' + $('mtPlay').textContent;
   },
   // ---------- job list ----------
   jobIds: [],
