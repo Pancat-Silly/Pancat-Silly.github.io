@@ -16,7 +16,7 @@ async function APVP_BOOT() {
   const frame = (now) => {
     let dt = now - last; last = now; if (dt > 250) dt = 250;
     if (!(UI.paused && G.practice)) { acc += dt; while (acc >= 50) { acc -= 50; try { G.step(); } catch (e) { console.error(e); } } }
-    try { R.frame(acc / 50, dt); if (G.phase === 'game') UI.hud(dt); } catch (e) { console.error(e); }
+    try { if (DEMO.on) DEMO.frame(dt); else { R.frame(acc / 50, dt); if (G.phase === 'game') UI.hud(dt); } } catch (e) { console.error(e); }
     fpsN++; fpsT += dt; if (fpsT > 500) { UI.fps = fpsN * 1000 / fpsT; fpsN = 0; fpsT = 0; }
     requestAnimationFrame(frame);
   };

@@ -1,0 +1,99 @@
+// ===================== 4중인격 로비 화면 (첫 화면 · 멀티플레이 설정 · 봇전 설정) + 능력 선택 / 능력 정보 =====================
+// #menu holds one page at a time (UI.page): home (네 개의 큰 버튼) · multi · bot · dev. 능력 선택(#jobPick)과 능력 정보(#jobInfo)는 #menu 밖의
+// 전체 화면이라 로비 · 봇전 설정 · 경기 중 ESC → 능력 바꾸기가 모두 같은 화면을 쓴다 (UI.jobPick).
+// UI.job = null means 🎲 랜덤 (the default): UI.enter draws a job then, and the choice comes back in the lobby (UI.jobSel).
+const JOB_EXTRA = { // items a job gets while playing (능력 정보 → 얻는 아이템)
+  randomizer: ['baghak', 'arrow', 'pot_res', 'pot_spd', 'shield', 'dia_sword'], suno: ['v4', 'runsuno'], slime: ['slimeball'], bilcorner: ['harder'],
+  dude: ['crate', 'pot_heal', 'pot_turtle', 'pot_fire', 'pot_swift', 'aglet', 'boots'], dude_new: ['dude_bullet'],
+};
+Object.assign(UI, {
+  // ---------- pages ----------
+  PG: { home: 'mgHome', multi: 'mgMulti', bot: 'botSetup', dev: 'mgDev' }, pgNow: 'home',
+  page(k) { this.pgNow = k; for (const n in this.PG) $(this.PG[n]).classList.toggle('hide', n !== k); this.menuDirty = true; this.refreshMenu(); },
+  toast(html) { const t = $('mToast'); if (!t) return; t.innerHTML = html; t.classList.add('on'); clearTimeout(this._mtT); this._mtT = setTimeout(() => t.classList.remove('on'), 4500); },
+  bindLobby() {
+    const click = (id, fn) => { $(id).onclick = () => { AU.init(); AU.sfx('click'); fn(); }; };
+    click('btnMulti', () => this.page('multi')); click('btnPractice', () => this.botSetup(true)); click('btnDev', () => this.page('dev')); click('bsMe', () => this.pickMine());
+    click('btnPlay', () => this.enter(false)); click('btnJob', () => this.pickMine());
+    for (const b of document.querySelectorAll('#menu [data-home]')) b.onclick = () => { AU.sfx('click'); this.page('home'); };
+    click('jpX', () => this.jobPickClose()); click('jpGo', () => this.jobPickDone()); click('jiX', () => this.jobInfoClose());
+    $('jiSnd').onclick = () => { AU.init(); DEMO.setSnd(!DEMO.snd); try { localStorage.setItem('apvp_demosnd', DEMO.snd ? '1' : '0'); } catch (e) { } this.jiSndUI(); };
+    try { DEMO.snd = localStorage.getItem('apvp_demosnd') !== '0'; } catch (e) { }
+    // Esc = one step back (능력 정보 → 능력 선택 → where it was opened; lobby pages → first screen)
+    addEventListener('keydown', e => {
+      if (e.code !== 'Escape' && e.code !== 'Enter') return; if (typeof DESK !== 'undefined' && DESK.hidden()) return;
+      const info = !$('jobInfo').classList.contains('hide'), pick = !$('jobPick').classList.contains('hide'); if (document.getElementById('askBox') || !$('newJobPop').classList.contains('hide')) return;
+      if (info || pick) { e.preventDefault(); e.stopImmediatePropagation(); if (e.repeat) return; AU.sfx('click'); if (e.code === 'Enter') this.jobPickDone(); else if (info) this.jobInfoClose(); else this.jobPickClose(); return; }
+      if (e.code === 'Escape' && G.phase === 'menu' && $('pause').classList.contains('hide') && this.pgNow !== 'home') { AU.sfx('click'); this.page('home'); }
+    }, true);
+  },
+  homeUI() { // the small text under each big button
+    const J = this.job && JOBS[this.job], n = G.remotes.size; $('mtJobI').textContent = J ? J.icon : '🎲'; $('mtJob').textContent = J ? J.name + (J.tag ? ' ' + J.tag : '') : '랜덤';
+    $('mtRoom').textContent = this.name + ' · ' + PERSONAS[this.persona].name; $('mtPlay').textContent = NET.mode === 'off' || !NET.online ? (NET.busy || /연결 중/.test(NET.status) ? '연결 중…' : '오프라인') : '방 ' + this.room + ' · ' + (n ? '나 포함 ' + (n + 1) + '명' : '아직 나 혼자');
+    $('mtPlay').title = NET.status; $('btnPlay').classList.toggle('live', !!n);
+    $('bsMe').innerHTML = '<i>' + (J ? J.icon : '🎲') + '</i><span><b>' + (J ? esc(J.name) + (J.tag ? ' ' + esc(J.tag) : '') : '랜덤') + '</b><small>' + (J ? esc(this.jobDesc(J)) : '시작할 때 아무 능력이나 하나 골라요') + '</small></span><em>바꾸기</em>';
+  },
+  // ---------- job list ----------
+  jobIds: [],
+  addJobButton(id) { // (name kept: mod · upload · built-in code registers jobs through this)
+    if (!this.jobIds.includes(id)) this.jobIds.push(id); const dev = j => { const J = JOBS[j]; return DEV_JOBS.has(j) || (J && (J.custom || J.uploaded || J.builtin)) ? 1 : 0; };
+    this.jobIds = this.jobIds.filter(j => JOBS[j]).map((j, i) => [j, i]).sort((a, b) => dev(a[0]) - dev(b[0]) || a[1] - b[1]).map(a => a[0]); // finished jobs first, then 개발중 · custom · uploaded in the order they came
+    if (this.JP) this.jobPickDraw();
+  },
+  jobCatOf(id) { const J = JOBS[id]; return J && ORIG_JOBS.has(id) && !J.custom && !J.uploaded && !J.builtin ? 'orig' : 'new'; },
+  jobDesc(J) { return String(J.desc || '').replace(/^(미완성 직업|커스텀)\s*·\s*/, ''); },
+  jobTags(J) { return (J.tag ? '<small class="jtag">' + esc(J.tag) + '</small>' : '') + (J.uploaded ? '<small class="upl">업로드됨</small>' : J.wip ? '<small class="wip">' + (J.custom && !J.builtin ? '커스텀' : '미완성') + '</small>' : ''); },
+  randomJob(not) { const tk = NET.mode !== 'off' ? this.takenJobs() : {}, all = this.jobIds.filter(id => JOBS[id] && !JOBS[id].uploaded && (!JOBS[id].custom || JOBS[id].builtin)), free = all.filter(id => !tk[id] && id !== not); return choice(free.length ? free : all); },
+  // ---------- 능력 선택 ----------
+  // o = { title, cur (null = 🎲), now (id that gets the "지금" label), random, taken() -> {id: name}, note, add (＋ 새로 추가하기), done(id) }
+  JP: null,
+  jobPick(o) {
+    this.JP = Object.assign({ random: true, taken: () => ({}) }, o); const P = this.JP; P.pick = P.cur || null; P.cat = P.pick ? this.jobCatOf(P.pick) : this.jobCat || (DEV.on ? 'new' : 'orig');
+    $('jpT').textContent = P.title || '능력 선택'; $('jpNote').textContent = P.note || ''; $('jobPick').classList.remove('hide'); this.jobPickDraw(); $('jobs').scrollTop = 0;
+    const s = $('jobs').querySelector('.sel'); if (s) s.scrollIntoView({ block: 'nearest' });
+  },
+  pickMine() { // my own job (lobby, 봇전 설정)
+    this.jobPick({ cur: this.job, add: true, taken: () => NET.mode !== 'off' ? this.takenJobs() : {}, note: NET.mode !== 'off' && G.uniq ? '멀티플레이에서는 한 능력당 1명만 고를 수 있어요' : '',
+      done: id => { this.job = this.jobSel = id; this.jobT = Date.now(); if (id && JOBS[id].uploaded) this.toast('⚠ 방장이 임의로 업로드한 능력이라 원활하게 작동하지 않을 수도 있어요'); this.refreshMenu(); } });
+  },
+  jobPickClose() { this.jobInfoClose(); $('jobPick').classList.add('hide'); this.JP = null; },
+  jobPickDone() { const P = this.JP; if (!P || (P.pick && P.taken()[P.pick]) || (!P.pick && !P.random) || (P.now && P.pick === P.now)) return; const id = P.pick; this.jobPickClose(); P.done(id); },
+  jobPickDraw() {
+    const P = this.JP, el = $('jobs'); if (!P) return; const y = el.scrollTop, tk = P.taken(); if (P.pick && !JOBS[P.pick]) P.pick = null;
+    $('jpCats').innerHTML = JOB_CATS.map(([k, n, svg]) => '<button class="mcbtn jcat' + (k === P.cat ? ' on' : '') + '" data-cat="' + k + '" title="' + n + '">' + svg + '<span>' + n + '</span></button>').join('');
+    let h = P.random ? '<button class="mcbtn job jrand' + (P.pick ? '' : ' sel') + '" data-id=""><i>🎲</i><span class="jt"><b>랜덤</b><small class="desc">시작할 때 아무 능력이나 하나 골라요</small></span></button>' : '';
+    for (const id of this.jobIds) { const J = JOBS[id]; if (!J || this.jobCatOf(id) !== P.cat) continue; const t = id !== P.now && tk[id];
+      h += '<button class="mcbtn job' + (id === P.pick ? ' sel' : '') + (t ? ' taken' : '') + (DEV.on && DEV.editId === id ? ' editing' : '') + '" data-id="' + esc(id) + '"><i>' + esc(J.icon) + '</i><span class="jt"><b>' + esc(J.name) + this.jobTags(J) + (id === P.now ? '<small class="jnow">지금</small>' : '') + '</b><small class="desc">' + esc(this.jobDesc(J)) + '</small>'
+        + (t ? '<small class="tk">사용 중: ' + esc(t) + '</small>' : '') + '</span><span class="jkit">' + J.kit.filter(k => k && ITEMS[k[0]] && k[0] !== 'arrow').slice(0, 6).map(k => '<u>' + ART.iconHTML(k[0]) + '</u>').join('') + '</span>' + (DEV.on ? '<span class="jedit" data-edit="' + esc(id) + '" title="이 직업 수정하기 (개발 도구)">✏️</span>' : '') + '</button>'; }
+    if (P.add && P.cat === 'new') h += '<button class="mcbtn job jobnew" data-new="1"><i>＋</i><span class="jt"><b>능력 새로 추가하기</b><small class="desc">내 AI로 능력을 만들어 테스트해요 (시스템 수정 요청도 가능)</small></span></button>';
+    el.innerHTML = h; el.scrollTop = y; this.jobPickFoot();
+    for (const b of $('jpCats').children) b.onclick = () => { AU.init(); AU.sfx('click'); P.cat = this.jobCat = b.dataset.cat; el.scrollTop = 0; this.jobPickDraw(); };
+    for (const b of el.children) {
+      b.onclick = e => { AU.init(); AU.sfx('click'); if (b.dataset.new) { if (DEV.on) { this.jobPickClose(); this.page('dev'); } else $('newJobPop').classList.remove('hide'); return; }
+        const ed = e.target.closest('[data-edit]'); if (ed) { this.jobPickClose(); this.page('dev'); DEV.edit(ed.dataset.edit); return; }
+        P.pick = b.dataset.id || null; for (const c of el.children) c.classList.toggle('sel', c === b); this.jobPickFoot(); };
+      b.ondblclick = () => { if (b.dataset.new) return; this.jobPickDone(); };
+    }
+  },
+  jobPickFoot() {
+    const P = this.JP, J = P.pick && JOBS[P.pick], t = P.pick && P.pick !== P.now && P.taken()[P.pick], go = $('jpGo');
+    $('jpCur').innerHTML = '<i>' + (J ? esc(J.icon) : '🎲') + '</i><span><b>' + (J ? esc(J.name) + this.jobTags(J) : '랜덤') + '</b>' + (t ? '<small class="tk">사용 중: ' + esc(t) + '</small>' : J && J.uploaded ? '<small>⚠ 방장이 임의로 업로드한 능력이에요</small>' : '') + '</span>' + (J ? '<button class="mcbtn jinf" id="jpInfo" title="능력 자세히 보기" aria-label="능력 자세히 보기">i</button>' : '');
+    go.disabled = !!t || (!!P.now && P.pick === P.now); if (J) $('jpInfo').onclick = () => { AU.init(); AU.sfx('click'); this.jobInfo(P.pick); };
+  },
+  // ---------- 능력 정보 ----------
+  jobInfo(id) {
+    const J = JOBS[id]; if (!J) return; const el = $('jobInfo'), play = DEMO.itemsOf(id), bg = $('jiBg'), cv = $('cv');
+    if (!DEMO.on) { try { R.frame(0, 0); bg.width = 480; bg.height = Math.max(1, Math.round(480 * cv.height / Math.max(1, cv.width))); bg.getContext('2d').drawImage(cv, 0, 0, bg.width, bg.height); } catch (e) { } } // the canvas moves into the demo box: keep a still picture of what was behind
+    $('jiT').innerHTML = '<i>' + esc(J.icon) + '</i> ' + esc(J.name) + this.jobTags(J);
+    const row = (iid, kind, extra) => { const D = ITEMS[iid]; if (!D) return ''; const can = play.includes(iid), chips = [kind && '<em class="k">' + kind + '</em>', D.dmg && D.dmg > 1 && '<em>⚔ 피해 ' + D.dmg + '</em>', D.cd && '<em>⏱ ' + D.cd + '초</em>', D.consume && '<em>1회용</em>'].filter(Boolean).join('');
+      return '<' + (can ? 'button' : 'div') + ' class="jir' + (extra ? ' x' : '') + '" data-id="' + esc(iid) + '"><span class="ic">' + ART.iconHTML(iid) + '</span><span class="tx"><b>' + esc(D.name) + chips + '</b>' + (D.lore ? '<span>' + esc(D.lore) + '</span>' : '') + '</span>' + (can ? '<span class="pl">▶</span>' : '') + '</' + (can ? 'button' : 'div') + '>'; };
+    const kit = J.kit.filter(Boolean).map(k => k[0]), ex = (JOB_EXTRA[id] || []).filter(i => ITEMS[i] && !kit.includes(i)); let first = true;
+    $('jiList').innerHTML = '<p class="jid">' + esc(this.jobDesc(J)) + '</p>' + kit.map(i => { const D = ITEMS[i]; if (!D) return ''; const w = !D.use || (D.dmg && D.use === 'skill'); const k = w && D.dmg ? (first ? '주 무기' : '무기') : D.use === 'skill' ? '능력' : D.use ? '무기' : '아이템'; if (w && D.dmg) first = false; return row(i, k); }).join('') + (J.off ? row(J.off, '보조손') : '') + (ex.length ? '<h3>얻는 아이템</h3>' + ex.map(i => row(i, '', 1)).join('') : '');
+    const A = { iron: '철 갑옷', chain: '사슬 갑옷', leather: '가죽 갑옷' }; $('jiMeta').innerHTML = ['❤️ 체력 ' + (J.maxHp || 20), J.armor && '🛡️ ' + (A[J.armor] || '갑옷'), J.boots && '👢 다이아 부츠', J.speedMul && J.speedMul !== 1 && '💨 이동 속도 ' + Math.round(J.speedMul * 100) + '%'].filter(Boolean).map(t => '<span>' + t + '</span>').join('');
+    el.classList.remove('hide'); $('jiList').scrollTop = 0; this.jiSndUI(); $('jiDemo').classList.toggle('none', !play.length);
+    for (const b of $('jiList').querySelectorAll('button.jir')) b.onclick = () => { AU.init(); DEMO.go(play.indexOf(b.dataset.id)); };
+    DEMO.start($('jiDemo'), id, iid => { const D = ITEMS[iid]; $('jiCap').innerHTML = ART.iconHTML(iid) + ' ' + esc(D.name); for (const r of $('jiList').querySelectorAll('.jir')) r.classList.toggle('on', r.dataset.id === iid); });
+  },
+  jiSndUI() { $('jiSnd').textContent = DEMO.snd ? '🔊' : '🔇'; },
+  jobInfoClose() { DEMO.stop(); $('jobInfo').classList.add('hide'); },
+});

@@ -227,7 +227,7 @@ const DEV = {
       const ids = Object.keys(MOD.defs).filter(i => !before.has(i) || true); if (!ids.length) { this.log('error', '코드는 실행됐지만 APVP.addJob(...)이 한 번도 불리지 않았어요'); return false; }
       if (P.edit && JOBS[P.edit] && P.edit !== this.editId) this.edit(P.edit, true);
       this.code = P.code; if (P.job) this.jobReq = P.job; if (P.sys) this.sysReq = P.sys; $('devJob').value = this.jobReq; $('devSys').value = this.sysReq;
-      for (const m of this.analyze(P.code)) this.log('warn', '코드 분석 ' + m.replace(/^- /, '')); this.log('ok', '적용 완료 → 직업 목록 맨 끝에서 고르거나 "▶ 적용하고 연습 모드"를 누르세요'); UI.refreshMenu(); return true;
+      for (const m of this.analyze(P.code)) this.log('warn', '코드 분석 ' + m.replace(/^- /, '')); this.log('ok', '적용 완료 → 첫 화면 → 능력 선택 → New 맨 끝에서 고르거나 "▶ 적용하고 연습 모드"를 누르세요'); UI.refreshMenu(); return true;
     } catch (e) { this.log('error', '코드 실행 오류: ' + e.message + MOD.where(e) + ' — "📋 오류 보고 복사"를 눌러 AI에게 보내면 고쳐 줘요'); return false; }
   },
   // static look at the code for API workarounds (what the AI had to fake) -> listed as needed APIs in the result memo
@@ -268,7 +268,6 @@ const DEV = {
   edit(id, quiet) {
     if (id && !JOBS[id]) return;
     this.editId = id || null; const el = $('devEdit'), J = id && JOBS[id];
-    for (const b of document.querySelectorAll('#jobs .job')) { const BJ = JOBS[b.dataset.id]; b.classList.toggle('editing', !!id && b.dataset.id === id); }
     if (!J) { el.classList.add('hide'); el.innerHTML = ''; $('devJob').placeholder = '새 직업: 이름, 무기, 능력, 쿨타임, 효과음 등을 자유롭게'; if (!quiet) this.log('info', '수정 취소 → 새 직업 만들기로 돌아왔어요'); return; }
     const code = MOD.src[id];
     el.innerHTML = '✏️ 수정 중: <b>' + J.icon + ' ' + esc(J.name) + '</b> (id ' + id + ') · ' + (code ? '지금 코드가 프롬프트에 들어가요' : '정식 직업 → 지금 아이템·능력 정보와 게임 코드가 프롬프트에 들어가요') + '<button class="mcbtn" id="devEditX">✕ 수정 취소</button>';
@@ -342,7 +341,7 @@ const DEV = {
     this.log(ok ? 'ok' : 'error', ok ? what + ' 복사했어요 (' + text.length + '자)' : '복사 실패 — 로그 칸을 길게 눌러 직접 선택해 주세요');
   },
   init() {
-    document.body.classList.add('devmode'); $('devPanel').classList.remove('hide'); $('devBanner').classList.remove('hide');
+    document.body.classList.add('devmode'); $('devPanel').classList.remove('hide'); $('devBanner').classList.remove('hide'); $('btnDev').classList.remove('hide'); UI.page('dev');
     $('devPrompt').onclick = () => { this.save('apvp4_ai_prompt.txt', this.prompt()); this.log('ok', '프롬프트 txt 저장 (apvp4_ai_prompt.txt). 이 파일을 내 AI에 첨부하거나 내용을 붙여넣으세요.'); };
     $('devCopy').onclick = () => this.copy(this.prompt(), '프롬프트를');
     $('devApply').onclick = () => this.apply($('devResp').value);

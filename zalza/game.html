@@ -887,7 +887,7 @@
 const $ = id => document.getElementById(id);
 
 // 사이트 버전 (tools/bump_version.py가 커밋마다 채움): 채보·가사를 받을 때 ?v= 로 붙여 옛날 캐시를 안 씀
-const ZALZA_VER = '2026.12.06-6-2';
+const ZALZA_VER = '2026.12.07-1-1';
 const withVer = u => ZALZA_VER ? u + (u.includes("?") ? "&" : "?") + "v=" + ZALZA_VER : u;
 // ================= 저장 =================
 const store = {
@@ -2963,11 +2963,11 @@ $("calFirstClose").addEventListener("click", () => ($("calFirst").hidden = true)
 requestAnimationFrame(frame);
 </script>
 <!-- 팬클럽 (베타): 개구리 모델(팔꿈치 관절) + 게임 -->
-<script src="fanclub/frog.js?v=2026.12.06-6-2"></script>
-<script src="fanclub/fanclub.js?v=2026.12.06-6-2"></script>
+<script src="fanclub/frog.js?v=2026.12.07-1-1"></script>
+<script src="fanclub/fanclub.js?v=2026.12.07-1-1"></script>
 <!-- 듀드 통역 (베타) -->
-<script src="alien/alien.js?v=2026.12.06-6-2"></script>
+<script src="alien/alien.js?v=2026.12.07-1-1"></script>
 <!-- 채보 제작기: 범용 게임 채보 (이벤트 1~9 · 텍스트) -->
-<script src="gen.js?v=2026.12.06-6-2"></script>
-<script src="scene.js?v=2026.12.06-6-2"></script>
-<script src="tut.js?v=2026.12.06-6-2"></script>
+<script src="gen.js?v=2026.12.07-1-1"></script>
+<script src="scene.js?v=2026.12.07-1-1"></script>
+<script src="tut.js?v=2026.12.07-1-1"></script>

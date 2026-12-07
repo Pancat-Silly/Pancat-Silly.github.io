@@ -252,6 +252,7 @@ const R = {
         eye = { x: eye.x + dir.x * dd, y: eye.y + dir.y * dd, z: eye.z + dir.z * dd }; if (this.third === 2) { yaw += Math.PI; pitch = -pitch; }
       }
     } else { const t = performance.now() / 1000 * .06; eye = { x: 36 + Math.cos(t) * 34, y: 38, z: 35 + Math.sin(t) * 34 }; yaw = yawTo(36 - eye.x, 35 - eye.z); pitch = .45; }
+    if (this.demoCam) { eye = this.demoCam.eye; yaw = this.demoCam.yaw; pitch = this.demoCam.pitch; roll = 0; } // 능력 시범 (DEMO)
     const cut = this.cutCam(eye, yaw, pitch); if (cut) { eye = cut.eye; yaw = cut.yaw; pitch = cut.pitch; roll = 0; }
     G.camPos = eye; this.cam = { eye, yaw, pitch }; G.dogLoops();
     let fov = this.fov; if (me && G.phase === 'game') { const f = clamp(me.moveSpeed() / me.baseSpd, .5, 3); this.fovS = lerp(this.fovS || 1, me.sprinting ? 1.1 * (1 + (f - 1) * .25) : 1 + (f - 1) * .25, .15); fov *= this.fovS; if (me.drawT > 0) fov *= 1 - .15 * Math.min(1, me.drawT / 20); }

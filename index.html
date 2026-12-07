@@ -5,7 +5,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>팬캣실리의 프로젝트</title>
-<link rel="stylesheet" href="css/site.css?v=2026.12.06-6-2">
+<link rel="stylesheet" href="css/site.css?v=2026.12.07-1-1">
 </head>
 <body>
 <div id="boot"><div class="bootin">
@@ -57,32 +57,50 @@
 </div>
 <div id="menu">
   <div id="devBanner" class="hide">🛠 개발 도구 모드 · 오프라인 연습 전용 (커스텀 직업 테스트용 · 온라인 대전 불가)</div>
-  <div class="panel">
-    <button class="mcbtn" id="mGear" title="설정">⚙️</button>
-    <h1>4중인격 PvP</h1>
-    <div class="sub">Minecraft 1.21.4 서버 맵·커맨드 블록 이식판 · 1인칭 팀전 · 개인전 · 부활 10회</div>
-    <div class="grid2">
+  <section class="mpg" id="mgHome">
+    <div class="mtop"><button class="mcbtn mic frameonly" id="btnDesk" title="게임 끄고 바탕화면으로">🖥️</button><span class="mgap"></span><button class="mcbtn mic" id="btnLand" title="가로 전체화면">📱</button><button class="mcbtn mic" id="mGear" title="설정">⚙️</button></div>
+    <div class="mlogo"><h1>4중인격 <span>PVP</span></h1></div>
+    <div class="mtiles">
+      <button class="mtile sm" id="btnMulti"><span class="mbox"><i>🌐</i></span><b>멀티플레이 설정</b><small id="mtRoom"></small></button>
+      <button class="mtile lg" id="btnPlay"><span class="mbox"><i>⚔️</i></span><b>멀티플레이</b><small id="mtPlay"></small></button>
+      <button class="mtile lg" id="btnPractice"><span class="mbox"><i>🤖</i></span><b>봇전</b><small>연습 모드</small></button>
+      <button class="mtile sm" id="btnJob"><span class="mbox"><i id="mtJobI">🎲</i></span><b>능력 선택</b><small id="mtJob">랜덤</small></button>
+      <button class="mtile sm hide" id="btnDev"><span class="mbox"><i>🛠️</i></span><b>개발 도구</b><small>직업 만들기 · 수정</small></button>
+    </div>
+    <div id="mToast"></div>
+    <div class="sub">팀전 · 개인전 · 부활 10회</div>
+  </section>
+  <section class="mpg hide" id="mgMulti">
+    <header class="mhd"><button class="mcbtn mx" data-home title="돌아가기">✕</button><h2>멀티플레이 설정</h2></header>
+    <div class="mbody mcols">
       <div class="box">
-        <h3>플레이어</h3>
-        <div class="row"><input type="text" id="nick" maxlength="16" placeholder="닉네임"></div>
-        <div class="row"><input type="text" id="skinName" maxlength="16" placeholder="마크 스킨 닉네임 (영문, 비우면 기본)" autocapitalize="off" autocorrect="off" spellcheck="false"><canvas id="skinPrev" width="32" height="32" style="image-rendering:pixelated;width:36px;height:36px;background:#222;border:2px solid #555;flex:none"></canvas></div>
-        <div id="skinStat" style="font-size:12px;color:#ccc;margin:-4px 0 8px">비우면 기본 모습</div>
-        <h3>인격 선택</h3>
+        <h3>내 정보</h3>
+        <label class="mfld"><span>닉네임</span><input type="text" id="nick" maxlength="16" placeholder="닉네임"></label>
+        <label class="mfld"><span>마크 스킨</span><input type="text" id="skinName" maxlength="16" placeholder="마크 닉네임 (비우면 기본)" autocapitalize="off" autocorrect="off" spellcheck="false"><canvas id="skinPrev" width="32" height="32"></canvas></label>
+        <div id="skinStat">비우면 기본 모습</div>
+        <h3>인격 <small>팀전에서는 같은 인격끼리 한 팀이에요</small></h3>
         <div id="personas"></div>
-        <h3 style="margin-top:12px">방</h3>
-        <div class="row"><input type="text" id="room" maxlength="30" placeholder="방 코드 (기본 main)"></div>
-        <div class="row" style="font-size:13px">게임 모드 <select id="mode" style="flex:1"><option value="team">팀전 · 같은 인격끼리 아군</option><option value="ffa">개인전 · 모두가 적</option></select></div>
-        <div class="row" style="font-size:13px">직업 선택 <select id="uniq" style="flex:1"><option value="1">직업당 1명 (먼저 고른 사람)</option><option value="0">여러 명 같은 직업 가능</option></select></div>
-        <div style="font-size:11px;color:#bbb" id="roomNote"></div>
-        <div class="row" style="font-size:13px"><label class="mcbtn" id="upBtn" style="flex:1;cursor:pointer;text-align:center">📂 직업 업로드 (개발 도구 결과물 txt · 방장만)<input type="file" id="upFile" accept=".txt,text/plain" style="display:none"></label></div>
-        <div style="font-size:11px;color:#9cf" id="upList"></div>
-        <div id="netstat"></div>
-        <div id="plist" style="margin-top:6px"></div>
       </div>
+      <div class="box">
+        <h3>방 <small id="roomNote"></small></h3>
+        <label class="mfld"><span>방 코드</span><input type="text" id="room" maxlength="30" placeholder="기본 main"></label>
+        <label class="mfld"><span>게임 모드</span><select id="mode"><option value="team">팀전 · 같은 인격끼리 아군</option><option value="ffa">개인전 · 모두가 적</option></select></label>
+        <label class="mfld"><span>능력 중복</span><select id="uniq"><option value="1">한 능력당 1명 (먼저 고른 사람)</option><option value="0">여러 명이 같은 능력 가능</option></select></label>
+        <label class="mcbtn" id="upBtn">📂 직업 업로드 <small>개발 도구 결과물 txt · 방장만</small><input type="file" id="upFile" accept=".txt,text/plain" style="display:none"></label>
+        <div id="upList"></div>
+        <h3>접속 상태</h3>
+        <div id="netstat"></div>
+        <div id="plist"></div>
+      </div>
+    </div>
+  </section>
+  <section class="mpg hide" id="mgDev">
+    <header class="mhd"><button class="mcbtn mx" data-home title="돌아가기">✕</button><h2>개발 도구</h2></header>
+    <div class="mbody">
       <div class="box hide" id="devPanel">
         <h3>🛠 커스텀 직업 개발 도구 <button id="devFold" class="mcbtn" style="float:right;padding:2px 8px;font-size:12px">접기/펴기</button></h3>
         <div class="devbody">
-          <div class="devstep"><b>① 만들고 싶은 것 적기</b> (비워 두고 AI에게 직접 말해도 돼요) · 기존 직업을 고치려면 직업 카드의 <b>✏️</b>를 누르세요
+          <div class="devstep"><b>① 만들고 싶은 것 적기</b> (비워 두고 AI에게 직접 말해도 돼요) · 기존 직업을 고치려면 첫 화면 → 능력 선택 카드의 <b>✏️</b>를 누르세요
             <div id="devEdit" class="devedit hide"></div>
             <textarea id="devJob" rows="3" placeholder="새 직업: 이름, 무기, 능력, 쿨타임, 효과음 등을 자유롭게"></textarea>
             <textarea id="devSys" rows="2" placeholder="(선택) 기존 직업 · 시스템 변경 요청 — 코드로 바뀌지 않고 원문 그대로 결과물에 들어가요"></textarea>
@@ -105,57 +123,24 @@
           <pre id="devLog"></pre>
         </div>
       </div>
-      <div class="box">
-        <h3>직업 선택</h3>
-        <div id="jobs"></div>
-        <div id="jobinfo" style="margin-top:10px"></div>
-      </div>
     </div>
-    <div class="play">
-      <button class="mcbtn" id="btnPlay" disabled>⚔️ 아레나 입장 (멀티플레이)</button>
-      <button class="mcbtn" id="btnPractice" disabled>🤖 봇전 (연습 모드)</button>
-    </div>
-    <button class="mcbtn frameonly" id="btnDesk">게임 끄고 바탕화면으로</button>
-    <button class="mcbtn" id="btnLand">📱 가로 전체화면: 꺼짐</button>
-    <div class="box" style="margin-top:10px" id="packBox">
-      <h3>🎨 마인크래프트 바닐라 리소스팩 (선택)</h3>
-      <div style="font-size:12px;color:#ddd;margin-bottom:8px;line-height:1.5">버튼 한 번이면 블록 텍스처와 효과음(발소리 · 타격음 · 모루 · 폭발 · 노트블록 등 커맨드 playsound 소리)을 마인크래프트 1.21.4 원본으로 바꿔요. 필요한 파일 약 100개(수 MB)만 공개 에셋 서버에서 이 기기로 받아 저장하고, 게임 파일에는 들어 있지 않아요.</div>
-      <button class="mcbtn" id="packGet" style="width:100%;margin-bottom:8px">⬇️ 바닐라 리소스팩 받아서 적용</button>
-      <button class="mcbtn" id="packUpd" style="width:100%;margin-bottom:8px;display:none">✨ 리소스팩 업데이트</button>
-      <div class="row" style="font-size:13px;flex-wrap:wrap">
-        <label><input type="checkbox" id="packOn" disabled> 리소스팩 사용</label>
-        <button class="mcbtn" id="packDel" style="padding:4px 10px;font-size:13px" disabled>지우기</button>
-      </div>
-      <div id="packSt" style="font-size:12px;color:#ccc">불러온 리소스팩 없음 · 기본 텍스처/효과음 사용 중</div>
-    </div>
-    <div class="box" style="margin-top:10px">
-      <button class="mcbtn" id="btnHelp">조작법 · 규칙 보기</button>
-      <div id="help" class="hide" style="margin-top:8px">
-        <b>PC</b> WASD 이동 · 마우스 시점 · 좌클릭 공격 · 우클릭 사용(스킬/방패/활 당기기) · 1~9/휠 핫바 · Space 점프 · Shift 웅크리기 · Ctrl 또는 W 두 번 달리기 (W를 누른 채 Ctrl을 톡 치면 계속 달려요) · E 스폰포인트 설정 · F 보조손 교체 · V/F5 시점 · Tab 점수판 · T 채팅 · F3 좌표 · Esc 메뉴<br>
-        <b>모바일</b> 왼쪽 드래그 이동(끝까지 밀면 달리기) · 오른쪽 드래그 시점 · 짧게 탭 = 공격 · ✋ 사용(누르고 있으면 방패/활) · ⇩ 웅크리기 토글 · ⛶ 가로 전체화면 · 핫바 칸 두 번 탭 = 바로 사용<br>
-        <b>규칙</b> 자연 회복 없음(스킬·포션으로만 회복) · 낙하 피해 있음 · 섬 밖 구덩이는 가루눈(감속) 아래 용암 · 죽으면 찍어 둔 스폰 패드에서 즉시 부활, 아이템 유지 · "경기 시작" 후 11번째 사망 시 관전자 · 마지막 생존자 승리 · 매끄러운 돌 위에 서면 빙글빙글 돌아요(원본 맵 장치)<br>
-        <b>스킬</b> 스킬 아이템을 손에 들고 우클릭(모바일 ✋). 그랩은 웅크린 채 1.1초 차징 후, 웅크린 상태 그대로 사용(웅크리기를 풀면 차징 취소). 스킬이 쿨타임이면 우클릭이 보조손 방패로 넘어가요(원본과 같은 동작).
-      </div>
-    </div>
-  </div>
-  <div class="panel hide" id="botSetup">
-    <h1>🤖 봇전 설정</h1>
-    <div class="sub" id="bsSub">봇 칸을 눌러 직업을 고르고, 오른쪽 ＋로 봇을 더해요</div>
+  </section>
+  <section class="mpg hide" id="botSetup">
+    <header class="mhd"><button class="mcbtn mx" id="bsBack" title="돌아가기">✕</button><h2>봇전 설정</h2></header>
+    <div class="mbody">
+    <div class="box"><h3>내 능력</h3><button class="mcbtn bsme" id="bsMe"></button></div>
     <div class="box">
       <h3>봇 난이도</h3>
       <div class="row bslv"><button class="mcbtn" data-lv="0">쉬움</button><button class="mcbtn" data-lv="1">보통</button><button class="mcbtn" data-lv="2">어려움</button></div>
       <div id="bsLvNote" style="font-size:12px;color:#ccc"></div>
     </div>
     <div class="box" style="margin-top:10px">
-      <h3>봇 <span id="bsN"></span> <button class="mcbtn" id="bsRand" style="float:right;padding:2px 10px;font-size:13px">🎲 직업 일괄 랜덤</button></h3>
+      <h3>봇 <span id="bsN"></span> <button class="mcbtn" id="bsRand" style="float:right;padding:2px 10px;font-size:13px">🎲 능력 일괄 랜덤</button></h3>
       <div id="bsList"></div>
     </div>
-    <div class="play">
-      <button class="mcbtn" id="bsBack">◀ 돌아가기</button>
-      <button class="mcbtn" id="bsGo">▶ 봇전 시작</button>
     </div>
-    <div id="bsPick" class="hide"><div class="njbox" id="bsPickL"></div></div>
-  </div>
+    <footer class="mft"><div class="mfl" id="bsSub">봇 칸을 눌러 능력을 고르고, ＋로 봇을 더해요</div><button class="mcbtn mgo" id="bsGo">시작 <i>▶</i></button></footer>
+  </section>
 </div>
 <div id="pause" class="hide">
   <div class="inner">
@@ -186,9 +171,36 @@
     <button class="mcbtn pconly" id="pWinMode" style="justify-content:center">창 모드로</button>
     <button class="mcbtn" id="pHelp">조작법</button>
     <div id="help2" class="hide">PC: WASD/마우스, 좌클릭 공격, 우클릭 사용, Shift 웅크리기, Ctrl 또는 W 두 번 달리기, E 스폰 설정, F 보조손 교체, V 시점, Tab 점수판, T 채팅<br>모바일: 왼쪽 드래그 이동, 오른쪽 드래그 시점, 탭 공격, ✋ 사용, ⇩ 웅크리기</div>
+    <div class="pbox" id="packBox">
+      <h3>🎨 마인크래프트 바닐라 리소스팩 (선택)</h3>
+      <div style="font-size:12px;color:#ddd;margin-bottom:8px;line-height:1.5">버튼 한 번이면 블록 텍스처와 효과음(발소리 · 타격음 · 모루 · 폭발 · 노트블록 등 커맨드 playsound 소리)을 마인크래프트 1.21.4 원본으로 바꿔요. 필요한 파일 약 100개(수 MB)만 공개 에셋 서버에서 이 기기로 받아 저장하고, 게임 파일에는 들어 있지 않아요.</div>
+      <button class="mcbtn" id="packGet" style="width:100%;margin-bottom:8px">⬇️ 바닐라 리소스팩 받아서 적용</button>
+      <button class="mcbtn" id="packUpd" style="width:100%;margin-bottom:8px;display:none">✨ 리소스팩 업데이트</button>
+      <div class="row" style="font-size:13px;flex-wrap:wrap">
+        <label><input type="checkbox" id="packOn" disabled> 리소스팩 사용</label>
+        <button class="mcbtn" id="packDel" style="padding:4px 10px;font-size:13px" disabled>지우기</button>
+      </div>
+      <div id="packSt" style="font-size:12px;color:#ccc">불러온 리소스팩 없음 · 기본 텍스처/효과음 사용 중</div>
+    </div>
+    <div class="pbox" id="helpBox">
+        <b>PC</b> WASD 이동 · 마우스 시점 · 좌클릭 공격 · 우클릭 사용(스킬/방패/활 당기기) · 1~9/휠 핫바 · Space 점프 · Shift 웅크리기 · Ctrl 또는 W 두 번 달리기 (W를 누른 채 Ctrl을 톡 치면 계속 달려요) · E 스폰포인트 설정 · F 보조손 교체 · V/F5 시점 · Tab 점수판 · T 채팅 · F3 좌표 · Esc 메뉴<br>
+        <b>모바일</b> 왼쪽 드래그 이동(끝까지 밀면 달리기) · 오른쪽 드래그 시점 · 짧게 탭 = 공격 · ✋ 사용(누르고 있으면 방패/활) · ⇩ 웅크리기 토글 · ⛶ 가로 전체화면 · 핫바 칸 두 번 탭 = 바로 사용<br>
+        <b>규칙</b> 자연 회복 없음(스킬·포션으로만 회복) · 낙하 피해 있음 · 섬 밖 구덩이는 가루눈(감속) 아래 용암 · 죽으면 찍어 둔 스폰 패드에서 즉시 부활, 아이템 유지 · "경기 시작" 후 11번째 사망 시 관전자 · 마지막 생존자 승리 · 매끄러운 돌 위에 서면 빙글빙글 돌아요(원본 맵 장치)<br>
+        <b>스킬</b> 스킬 아이템을 손에 들고 우클릭(모바일 ✋). 그랩은 웅크린 채 1.1초 차징 후, 웅크린 상태 그대로 사용(웅크리기를 풀면 차징 취소). 스킬이 쿨타임이면 우클릭이 보조손 방패로 넘어가요(원본과 같은 동작).
+    </div>
     <button class="mcbtn frameonly" id="pDeskX">🖥️ 게임 끄고 바탕화면으로</button>
     <button class="mcbtn gameonly" id="pLobby">로비로 나가기</button>
   </div>
+</div>
+<div id="jobPick" class="mscr hide">
+  <header class="mhd"><button class="mcbtn mx" id="jpX" title="돌아가기">✕</button><h2 id="jpT">능력 선택</h2><small id="jpNote"></small></header>
+  <div class="jpmain"><nav id="jpCats"></nav><div id="jobs"></div></div>
+  <footer class="mft"><div class="mfl" id="jpCur"></div><button class="mcbtn mgo" id="jpGo">선택 <i>▶</i></button></footer>
+</div>
+<div id="jobInfo" class="mscr hide">
+  <canvas id="jiBg"></canvas>
+  <header class="mhd"><button class="mcbtn mx" id="jiX" title="돌아가기">↩</button><h2 id="jiT"></h2></header>
+  <div class="jimain"><div id="jiList"></div><div class="jiside"><div id="jiDemo"><div id="jiMsg"></div><div class="jicap"><span id="jiCap"></span><button class="mcbtn" id="jiSnd" title="시범 소리"></button></div><div class="jibar"></div></div><div id="jiMeta"></div></div></div>
 </div>
 </div>
 <div id="newJobPop" class="hide"><div class="njbox">
@@ -203,70 +215,72 @@
   <div class="row" style="margin-top:10px"><button class="mcbtn" id="njDown" style="flex:1">🛠 개발 도구 창 열기</button><button class="mcbtn" id="njClose">닫기</button></div>
   <div id="njMsg" style="font-size:12px;color:#8f8;margin-top:6px"></div>
 </div></div>
-<script src="js/data/version.js?v=2026.12.06-6-2"></script>
-<script src="js/data/apvp_assets.js?v=2026.12.06-6-2"></script>
-<script src="js/data/apvp_extra_snd.js?v=2026.12.06-6-2"></script>
-<script src="js/data/rbs_data.js?v=2026.12.06-6-2"></script>
-<script src="js/data/rbs_assets.js?v=2026.12.06-6-2"></script>
-<script src="js/data/rbs_icon.js?v=2026.12.06-6-2"></script>
-<script src="js/data/dances.js?v=2026.12.06-6-2"></script>
-<script src="js/data/frog.js?v=2026.12.06-6-2"></script>
-<script src="js/game/00_wall.js?v=2026.12.06-6-2"></script>
-<script src="js/game/01_core.js?v=2026.12.06-6-2"></script>
-<script src="js/game/01b_dance.js?v=2026.12.06-6-2"></script>
-<script src="js/game/02_gfx.js?v=2026.12.06-6-2"></script>
-<script src="js/game/02b_skin.js?v=2026.12.06-6-2"></script>
-<script src="js/game/03_audio.js?v=2026.12.06-6-2"></script>
-<script src="js/game/03b_pack.js?v=2026.12.06-6-2"></script>
-<script src="js/game/04_items.js?v=2026.12.06-6-2"></script>
-<script src="js/game/05_player.js?v=2026.12.06-6-2"></script>
-<script src="js/game/06_skills.js?v=2026.12.06-6-2"></script>
-<script src="js/jobs/rusher.js?v=2026.12.06-6-2"></script>
-<script src="js/jobs/policer.js?v=2026.12.06-6-2"></script>
-<script src="js/jobs/spider.js?v=2026.12.06-6-2"></script>
-<script src="js/jobs/360.js?v=2026.12.06-6-2"></script>
-<script src="js/jobs/ice_wizard.js?v=2026.12.06-6-2"></script>
-<script src="js/jobs/randomizer.js?v=2026.12.06-6-2"></script>
-<script src="js/jobs/suno.js?v=2026.12.06-6-2"></script>
-<script src="js/jobs/mefab3.js?v=2026.12.06-6-2"></script>
-<script src="js/jobs/slime.js?v=2026.12.06-6-2"></script>
-<script src="js/jobs/viggle.js?v=2026.12.06-6-2"></script>
-<script src="js/jobs/summoner.js?v=2026.12.06-6-2"></script>
-<script src="js/jobs/seryong.js?v=2026.12.06-6-2"></script>
-<script src="js/jobs/ai.js?v=2026.12.06-6-2"></script>
-<script src="js/jobs/bilcorner.js?v=2026.12.06-6-2"></script>
-<script src="js/jobs/dude.js?v=2026.12.06-6-2"></script>
-<script src="js/jobs/dude_new.js?v=2026.12.06-6-2"></script>
-<script src="js/jobs/jemwenti.js?v=2026.12.06-6-2"></script>
-<script src="js/jobs/susu.js?v=2026.12.06-6-2"></script>
-<script src="js/jobs/yuntomman.js?v=2026.12.06-6-2"></script>
-<script src="js/game/06b_lyrics.js?v=2026.12.06-6-2"></script>
-<script src="js/game/07_net.js?v=2026.12.06-6-2"></script>
-<script src="js/game/08_bot.js?v=2026.12.06-6-2"></script>
-<script src="js/game/09_game.js?v=2026.12.06-6-2"></script>
-<script src="js/game/10_render.js?v=2026.12.06-6-2"></script>
-<script src="js/game/11_ui.js?v=2026.12.06-6-2"></script>
-<script src="js/game/11b_touch.js?v=2026.12.06-6-2"></script>
-<script src="js/game/11c_mod.js?v=2026.12.06-6-2"></script>
-<script src="js/game/11d_prompt.js?v=2026.12.06-6-2"></script>
-<script src="js/game/11e_desk.js?v=2026.12.06-6-2"></script>
-<script src="js/game/11f_upload.js?v=2026.12.06-6-2"></script>
-<script src="js/game/12_main.js?v=2026.12.06-6-2"></script>
-<script src="js/game/20_rbs_tex.js?v=2026.12.06-6-2"></script>
-<script src="js/game/21_rbs_blocks.js?v=2026.12.06-6-2"></script>
-<script src="js/game/22_rbs_items.js?v=2026.12.06-6-2"></script>
-<script src="js/game/23_rbs_world.js?v=2026.12.06-6-2"></script>
-<script src="js/game/24_rbs_player.js?v=2026.12.06-6-2"></script>
-<script src="js/game/25_rbs_game.js?v=2026.12.06-6-2"></script>
-<script src="js/game/26_rbs_bot.js?v=2026.12.06-6-2"></script>
-<script src="js/game/27_rbs_render.js?v=2026.12.06-6-2"></script>
-<script src="js/game/28_rbs_audio.js?v=2026.12.06-6-2"></script>
-<script src="js/game/29_rbs_input.js?v=2026.12.06-6-2"></script>
-<script src="js/game/29b_rbs_touch.js?v=2026.12.06-6-2"></script>
-<script src="js/game/31_rbs_ui.js?v=2026.12.06-6-2"></script>
-<script src="js/game/32_rbs_gui.js?v=2026.12.06-6-2"></script>
-<script src="js/game/33_rbs_pack.js?v=2026.12.06-6-2"></script>
-<script src="js/game/34_rbs_main.js?v=2026.12.06-6-2"></script>
-<script src="js/game/99_boot.js?v=2026.12.06-6-2"></script>
+<script src="js/data/version.js?v=2026.12.07-1-1"></script>
+<script src="js/data/apvp_assets.js?v=2026.12.07-1-1"></script>
+<script src="js/data/apvp_extra_snd.js?v=2026.12.07-1-1"></script>
+<script src="js/data/rbs_data.js?v=2026.12.07-1-1"></script>
+<script src="js/data/rbs_assets.js?v=2026.12.07-1-1"></script>
+<script src="js/data/rbs_icon.js?v=2026.12.07-1-1"></script>
+<script src="js/data/dances.js?v=2026.12.07-1-1"></script>
+<script src="js/data/frog.js?v=2026.12.07-1-1"></script>
+<script src="js/game/00_wall.js?v=2026.12.07-1-1"></script>
+<script src="js/game/01_core.js?v=2026.12.07-1-1"></script>
+<script src="js/game/01b_dance.js?v=2026.12.07-1-1"></script>
+<script src="js/game/02_gfx.js?v=2026.12.07-1-1"></script>
+<script src="js/game/02b_skin.js?v=2026.12.07-1-1"></script>
+<script src="js/game/03_audio.js?v=2026.12.07-1-1"></script>
+<script src="js/game/03b_pack.js?v=2026.12.07-1-1"></script>
+<script src="js/game/04_items.js?v=2026.12.07-1-1"></script>
+<script src="js/game/05_player.js?v=2026.12.07-1-1"></script>
+<script src="js/game/06_skills.js?v=2026.12.07-1-1"></script>
+<script src="js/jobs/rusher.js?v=2026.12.07-1-1"></script>
+<script src="js/jobs/policer.js?v=2026.12.07-1-1"></script>
+<script src="js/jobs/spider.js?v=2026.12.07-1-1"></script>
+<script src="js/jobs/360.js?v=2026.12.07-1-1"></script>
+<script src="js/jobs/ice_wizard.js?v=2026.12.07-1-1"></script>
+<script src="js/jobs/randomizer.js?v=2026.12.07-1-1"></script>
+<script src="js/jobs/suno.js?v=2026.12.07-1-1"></script>
+<script src="js/jobs/mefab3.js?v=2026.12.07-1-1"></script>
+<script src="js/jobs/slime.js?v=2026.12.07-1-1"></script>
+<script src="js/jobs/viggle.js?v=2026.12.07-1-1"></script>
+<script src="js/jobs/summoner.js?v=2026.12.07-1-1"></script>
+<script src="js/jobs/seryong.js?v=2026.12.07-1-1"></script>
+<script src="js/jobs/ai.js?v=2026.12.07-1-1"></script>
+<script src="js/jobs/bilcorner.js?v=2026.12.07-1-1"></script>
+<script src="js/jobs/dude.js?v=2026.12.07-1-1"></script>
+<script src="js/jobs/dude_new.js?v=2026.12.07-1-1"></script>
+<script src="js/jobs/jemwenti.js?v=2026.12.07-1-1"></script>
+<script src="js/jobs/susu.js?v=2026.12.07-1-1"></script>
+<script src="js/jobs/yuntomman.js?v=2026.12.07-1-1"></script>
+<script src="js/game/06b_lyrics.js?v=2026.12.07-1-1"></script>
+<script src="js/game/07_net.js?v=2026.12.07-1-1"></script>
+<script src="js/game/08_bot.js?v=2026.12.07-1-1"></script>
+<script src="js/game/09_game.js?v=2026.12.07-1-1"></script>
+<script src="js/game/10_render.js?v=2026.12.07-1-1"></script>
+<script src="js/game/11_ui.js?v=2026.12.07-1-1"></script>
+<script src="js/game/11b_touch.js?v=2026.12.07-1-1"></script>
+<script src="js/game/11c_mod.js?v=2026.12.07-1-1"></script>
+<script src="js/game/11d_prompt.js?v=2026.12.07-1-1"></script>
+<script src="js/game/11e_desk.js?v=2026.12.07-1-1"></script>
+<script src="js/game/11f_upload.js?v=2026.12.07-1-1"></script>
+<script src="js/game/11g_lobby.js?v=2026.12.07-1-1"></script>
+<script src="js/game/11h_demo.js?v=2026.12.07-1-1"></script>
+<script src="js/game/12_main.js?v=2026.12.07-1-1"></script>
+<script src="js/game/20_rbs_tex.js?v=2026.12.07-1-1"></script>
+<script src="js/game/21_rbs_blocks.js?v=2026.12.07-1-1"></script>
+<script src="js/game/22_rbs_items.js?v=2026.12.07-1-1"></script>
+<script src="js/game/23_rbs_world.js?v=2026.12.07-1-1"></script>
+<script src="js/game/24_rbs_player.js?v=2026.12.07-1-1"></script>
+<script src="js/game/25_rbs_game.js?v=2026.12.07-1-1"></script>
+<script src="js/game/26_rbs_bot.js?v=2026.12.07-1-1"></script>
+<script src="js/game/27_rbs_render.js?v=2026.12.07-1-1"></script>
+<script src="js/game/28_rbs_audio.js?v=2026.12.07-1-1"></script>
+<script src="js/game/29_rbs_input.js?v=2026.12.07-1-1"></script>
+<script src="js/game/29b_rbs_touch.js?v=2026.12.07-1-1"></script>
+<script src="js/game/31_rbs_ui.js?v=2026.12.07-1-1"></script>
+<script src="js/game/32_rbs_gui.js?v=2026.12.07-1-1"></script>
+<script src="js/game/33_rbs_pack.js?v=2026.12.07-1-1"></script>
+<script src="js/game/34_rbs_main.js?v=2026.12.07-1-1"></script>
+<script src="js/game/99_boot.js?v=2026.12.07-1-1"></script>
 </body>
 </html>

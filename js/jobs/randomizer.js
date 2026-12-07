@@ -1,9 +1,9 @@
 // ===================== 랜더마이져 (randomizer) =====================
 // 직업 정의 → JOBS · 아이템 → ITEMS · 능력 → SK · 봇 행동 → BOT_JOB. 게임 엔진 쪽 훅(맞을 때·그리기 등)은 05~10 모듈에 그대로 있다
-JOBS.randomizer = { name: '랜더마이져', icon: '🎲', desc: '랜덤형 · 철 검 + 활 · 럭키 박스로 아이템을 뽑아요', kit: [['iron_sword'], ['bow'], ['luckybox']] };
+JOBS.randomizer = { name: '랜더마이져', icon: '🎁', desc: '랜덤형 · 철 검 + 활 · 럭키 박스로 아이템을 뽑아요', kit: [['iron_sword'], ['bow'], ['luckybox']] };
 
 Object.assign(ITEMS, {
-  luckybox: { name: '럭키 박스', icon: '🎲', use: 'skill', cd: 5, group: 'lucky', cast: 'lucky', lore: '하나 뽑기: 백학 개인정보 · 화살 5개 · 저항 포션 · 신속 포션 · 방패(한 번만) · 다이아 검(내구도 5)' },
+  luckybox: { name: '럭키 박스', icon: '🎁', use: 'skill', cd: 5, group: 'lucky', cast: 'lucky', lore: '하나 뽑기: 백학 개인정보 · 화살 5개 · 저항 포션 · 신속 포션 · 방패(한 번만) · 다이아 검(내구도 5)' },
   baghak: { name: '백학 개인정보', icon: '🗺️', use: 'skill', cd: 1, group: 'baghak', cast: 'baghak', consume: true, stack: true, lore: '먹으면 5초 신속 III + 10초 힘 II·저항 II · 25칸 안 적 1명의 위치가 10초 동안 보여요' },
   pot_res: { name: '즉시 적용 저항포션', icon: '🧪', use: 'skill', cd: 5, group: 'pot_res', cast: 'pot_res', consume: true, stack: true, lore: '바로 5초 동안 받는 피해가 줄어요 (저항 II)' },
   pot_spd: { name: '즉시 적용 신속포션', icon: '🧪', use: 'skill', cd: 5, group: 'pot_spd', cast: 'pot_spd', consume: true, stack: true, lore: '바로 5초 동안 빨라져요 (신속 II)' },
