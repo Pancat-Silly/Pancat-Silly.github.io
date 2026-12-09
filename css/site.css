@@ -70,6 +70,8 @@ input[type=text]{font:inherit;background:#000;color:#fff;border:2px solid #a0a0a
 .slot .dur{position:absolute;left:4px;right:4px;bottom:3px;height:3px;background:#000;display:none}.slot .dur i{display:block;height:100%}
 .slot .key{position:absolute;left:3px;top:1px;font-size:10px;color:#ccc;opacity:.7}
 #offhand{background:rgba(0,0,0,.45);border:3px solid #222}
+body.apwin #bottom,body.apwin #cross,body.apwin #info,body.apwin #effects,body.apwin #prompt,body.apwin #atkind,body.apwin #touch,body.apwin #pauseBtn,body.apwin #lyrics{display:none!important}
+#mtimer{left:50%;top:max(8px,env(safe-area-inset-top));transform:translateX(-50%);font-size:20px;text-shadow:2px 2px 0 #3f3f3f;background:rgba(0,0,0,.35);padding:2px 10px;display:none}#mtimer.low{color:#ff5555}
 #specBar{display:none;flex-direction:column;align-items:center;gap:4px;pointer-events:auto}body.apspec #specBar{display:flex}body.apspec #hotbarWrap,body.apspec #heartsRow{display:none}
 #specBar .sbn{font-size:14px;text-shadow:2px 2px 0 #3f3f3f}#specBar .sbh{display:flex;background:rgba(0,0,0,.45);border:3px solid #222}#specBar .slot{cursor:pointer}
 #specBar .slot img{width:34px;height:34px;image-rendering:pixelated}#specBar .spg{flex-direction:column;font-size:16px;line-height:1}#specBar .spg small{font-size:10px}

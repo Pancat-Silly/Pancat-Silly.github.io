@@ -20,10 +20,9 @@ const RR = {
   planes(m) { const r = i => [m[i], m[4 + i], m[8 + i], m[12 + i]], R0 = r(0), R1 = r(1), R2 = r(2), R3 = r(3), P = [];
     for (const [a, s] of [[R0, 1], [R0, -1], [R1, 1], [R1, -1], [R2, 1], [R2, -1]]) P.push([R3[0] + s * a[0], R3[1] + s * a[1], R3[2] + s * a[2], R3[3] + s * a[3]]); return P; },
   boxVis(x0, y0, z0, x1, y1, z1) { const F = this.fr; if (!F) return true; for (const p of F) if (p[0] * (p[0] > 0 ? x1 : x0) + p[1] * (p[1] > 0 ? y1 : y0) + p[2] * (p[2] > 0 ? z1 : z0) + p[3] < 0) return false; return true; },
-  // 설정 '렌더 거리' (arena only), like Minecraft: chunks on the MC chunk grid (MC x,z = engine - 60) around the player's
-  // position. r chunks = every MC chunk touching [player - r*16, player + r*16] on x and z (whole numbers = exactly MC's
-  // square of r chunks around the player's chunk; 3 = the whole 25-player arena from any corner). Returns the area in engine coords.
-  rdReg(p) { const r = RUI.rdist > 0 ? RUI.rdist : .5, R = r * CH, O = 60, a = v => [Math.floor((v - O - R) / CH) * CH + O, (Math.floor((v - O + R) / CH) + 1) * CH + O];
+  // 설정 '렌더 거리' (arena only) = 마크와 1:1: 마크 청크 격자(MC x,z = engine - 60)에서 플레이어가 있는 청크 ± r 청크의 정사각형
+  // (r = 1~3, 3 = 25인 경기장 어느 모서리에서든 전부). Returns the area in engine coords.
+  rdReg(p) { const r = clamp(Math.round(RUI.rdist) || 2, 1, 3), O = 60, a = v => { const c = Math.floor((v - O) / CH); return [(c - r) * CH + O, (c + r + 1) * CH + O]; }; // 마크 렌더 거리와 같음: 플레이어가 있는 마크 청크 ± r 청크 (정사각형)
     const [x0, x1] = a(p.x), [z0, z1] = a(p.z); return { x0, x1, z0, z1 }; },
   chunkVis(k) { const W = RW.w, cx = k % W.cx, cz = Math.floor(k / W.cx) % W.cz, cy = Math.floor(k / (W.cx * W.cz)); const y0 = cy * CH, y1 = y0 + CH;
     const z = this.camZ; if (z >= 0) { const Z = this.ZONES[z]; if (y1 <= Z[0] || y0 >= Z[1]) return false; }

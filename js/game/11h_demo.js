@@ -7,10 +7,10 @@ const DEMO = {
   on: false, job: null, items: [], i: 0, t: 0, acc: 0, S: null, box: null, snd: true, onItem: null, srcs: [], world: null, orig: null, chunks: null, fx: [],
   A: { x: 24.5, y: 3, z: 15.5 }, // where the demo player starts (looks toward +z, the dummy stands d blocks ahead)
   // G fields that belong to one "game"
-  KEYS: ['tick', 'phase', 'world', 'orig', 'me', 'bots', 'remotes', 'mobs', 'rmobs', 'arrows', 'drops', 'chains', 'parts', 'timers', 'ices', 'vigs', 'pigs', 'dancers', 'jvis', 'vbolts', 'cut', 'domains', 'ghosts', 'dashFx', 'fangs', 'fangLines', 'zones', 'fangHit', 'match', 'winShown', 'kills', 'practice', 'ffa', 'uniq', 'camPos', 'lastStep', 'pads'],
+  KEYS: ['tick', 'phase', 'world', 'orig', 'me', 'bots', 'remotes', 'mobs', 'rmobs', 'arrows', 'drops', 'chains', 'parts', 'timers', 'ices', 'vigs', 'pigs', 'dancers', 'jvis', 'vbolts', 'cut', 'domains', 'ghosts', 'dashFx', 'fangs', 'fangLines', 'zones', 'fangHit', 'match', 'winShown', 'matchT0', 'winCut', 'endGrace', 'kills', 'practice', 'ffa', 'uniq', 'camPos', 'lastStep', 'pads'],
   fresh() {
     const A = this.A, pad = z => ({ x: A.x, y: A.y, z, k: 'red' });
-    return { tick: 1000, phase: 'game', world: this.world, orig: this.orig, me: null, bots: [], remotes: new Map(), mobs: [], rmobs: new Map(), arrows: [], drops: [], chains: [], parts: [], timers: [], ices: [], vigs: [], pigs: [], dancers: new Map(), jvis: new Map(), vbolts: [], cut: null, domains: [], ghosts: [], dashFx: new Map(), fangs: [], fangLines: [], zones: [], fangHit: new Map(), match: false, winShown: false, kills: {}, practice: true, ffa: true, uniq: false, camPos: null, lastStep: 0, pads: [pad(A.z), pad(A.z + 8), pad(A.z + 8), pad(A.z + 8)] };
+    return { tick: 1000, phase: 'game', world: this.world, orig: this.orig, me: null, bots: [], remotes: new Map(), mobs: [], rmobs: new Map(), arrows: [], drops: [], chains: [], parts: [], timers: [], ices: [], vigs: [], pigs: [], dancers: new Map(), jvis: new Map(), vbolts: [], cut: null, domains: [], ghosts: [], dashFx: new Map(), fangs: [], fangLines: [], zones: [], fangHit: new Map(), match: false, winShown: false, matchT0: 0, winCut: null, endGrace: 0, kills: {}, practice: true, ffa: true, uniq: false, camPos: null, lastStep: 0, pads: [pad(A.z), pad(A.z + 8), pad(A.z + 8), pad(A.z + 8)] };
   },
   // stage: floor top at y 2 (비글's 다 부셔버려 only breaks blocks above it), a few walls and pillars to break / climb
   build() {

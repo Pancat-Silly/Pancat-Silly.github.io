@@ -6,7 +6,8 @@ const PAD_ORDER = ['red', 'lime', 'purple', 'blue'];
 const PAD_KO = { red: '빨강', lime: '연두', purple: '보라', blue: '파랑' };
 const G = {
   tick: 0, phase: 'menu', world: null, me: null, bots: [], remotes: new Map(), mobs: [], rmobs: new Map(), arrows: [], drops: [], chains: [], parts: [], timers: [], ices: [], vigs: [], pigs: [], dancers: new Map(), jvis: new Map(), vbolts: [], cut: null, domains: [], ghosts: [], dashFx: new Map(), fangs: [], fangLines: [], zones: [], fangHit: new Map(),
-  match: false, winShown: false, kills: {}, mobN: 0, fangN: 0, arrowN: 0, dropN: 0, practice: false, nid: uid(6),
+  match: false, winShown: false, matchT0: 0, winCut: null, endGrace: 0, MATCH_MS: 15 * 60 * 1000, WIN_CUT: 200, // 경기 15분 · 승리 컷씬 10초(틱)
+  kills: {}, mobN: 0, fangN: 0, arrowN: 0, dropN: 0, practice: false, nid: uid(6),
   pads: PAD_ORDER.map(k => ({ x: PAD_POS[k][0], y: PAD_POS[k][1], z: PAD_POS[k][2], k })),
   initWorld() { const [sx, sy, sz] = MAPDATA.size; this.world = new World(sx, sy, sz); this.world.loadRLE(MAPDATA.rle);
     const W = this.world; for (let z = 0; z < sz; z++) for (let x = 0; x < sx; x++) if (W.get(x, 1, z) === 39 && W.get(x, 2, z) === 39) W.set(x, 1, z, 1); // lava sea 1 deep: y1 = light gray concrete (same as y0)
@@ -170,6 +171,7 @@ const G = {
       case 'death': this.jvis.delete(ev.v); this.deathMsg(ev.v, ev.by, ev.c, ev.p ? { x: ev.p[0], y: ev.p[1], z: ev.p[2] } : null); break;
       case 'start': if (ev.fm) this.setMode(ev.fm[0], ev.fm[1], ev.fm[2]); this.startMatch(false); break;
       case 'end': this.endMatch(false); break;
+      case 'win': this.startWinCut(ev); break;
       case 'mode': if (!this.isHost()) this.setMode(ev.ffa, ev.t, ev.uniq); break;
       case 'chat': UI.chat('<' + this.nameOf(from) + '§f> ' + String(ev.m).slice(0, 120), true); break;
     }
@@ -178,7 +180,8 @@ const G = {
     if (pres.fm && pres.H && !this.isHost() && (pres.fm[0] !== (this.ffa ? 1 : 0) || pres.fm[2] !== (this.uniq ? 1 : 0))) this.setMode(pres.fm[0], pres.fm[1], pres.fm[2]); // follow the host's room settings
     if (pres.uj) UPJ.onPresence(pres);
     if (pres.H && !this.practice && this.phase === 'game' && this.me) { // 방장의 경기 상태를 따름: 경기 중에 들어온 사람 = 관전, 경기가 끝났는데 못 들은 사람 = 자유대전
-      if (pres.mt && !this.match) this.lateJoin(); else if (pres.mt === 0 && this.match) this.endMatch(false); }
+      if (pres.mt && !this.match && !this.winCut && Date.now() > this.endGrace) this.lateJoin(pres); else if (pres.mt === 0 && this.match && !this.winCut && !this.isHost()) this.endMatch(false);
+      if (pres.mt && this.match && pres.mtT !== undefined) { const t0 = Date.now() - pres.mtT; if (Math.abs(t0 - this.matchT0) > 1500) this.matchT0 = t0; } } // 경기 타이머는 방장 것을 따름
     let r = this.remotes.get(peer);
     if (!r) { r = new Remote(peer, pres); this.remotes.set(peer, r); }
     else { const was = r.ph; r.upd(pres); if (was !== 'game' && r.ph === 'game' && this.phase === 'game') UI.chat('§e' + r.name + ' 님이 아레나에 들어왔습니다'); }
@@ -236,31 +239,70 @@ const G = {
     if (p === this.me) { UI.hurtFlash(); if (UI.deathMode !== 'hide') UI.chat('§7사망 ' + (p.deaths + 1) + '회' + (this.match ? ' (11번째 사망 시 탈락)' : '')); }
     this.after(1, () => this.checkWin());
   },
+  isLate(p) { return p.local ? !!p.lateSpec : !!p.lateF; }, // 경기 도중에 들어와 관전만 하는 사람: 승패 계산에서 빠짐
+  // 승패는 방장(연습 모드는 나)만 정해서 'win'으로 모두에게 알림 → 다 같이 승리 컷씬 → 자유대전으로 리셋
   checkWin() {
-    if (!this.match || this.winShown) return; const ps = this.players(); if (ps.length < 2) return;
+    if (!this.match || this.winShown || this.winCut || !this.isHost()) return; const ps = this.players().filter(p => !this.isLate(p)); if (ps.length < 2) return;
     const alive = ps.filter(p => !p.spectator); if (!alive.length) return;
     const key = p => this.ffa ? p.id : p.persona;
     const teams = new Set(alive.map(key)); if (teams.size !== 1 || new Set(ps.map(key)).size < 2) return;
-    this.winShown = true; const T = PERSONAS[alive[0].persona] || PERSONAS[0];
-    UI.title(alive.length === 1 ? '§6' + alive[0].name + ' 승리!' : '§x' + T.color + T.name + ' §6팀 승리!', '§e마지막 생존' + (alive.length === 1 ? '자' : ' 팀'), { fi: 10, st: 100, fo: 20 }); AU.sfx('levelup', null);
+    const T = PERSONAS[alive[0].persona] || PERSONAS[0];
+    this.declareWin(alive.map(p => p.id), alive.length === 1 ? '§6' + alive[0].name + ' 승리!' : '§x' + T.color + T.name + ' §6팀 승리!', '§e마지막 생존' + (alive.length === 1 ? '자' : ' 팀'));
+  },
+  // 15분이 끝남: 남은 목숨(11 - 사망, 탈락 0)이 가장 많은 사람/팀, 같으면 처치 수, 그것도 같으면 무승부
+  timeUp() {
+    const ps = this.players().filter(p => !this.isLate(p)), key = p => this.ffa ? p.id : p.persona, sc = new Map();
+    for (const p of ps) { const k = key(p), o = sc.get(k) || { lives: 0, kills: 0, ids: [], p }; o.lives += p.spectator && (p.deaths || 0) >= 11 ? 0 : Math.max(0, 11 - (p.deaths || 0)); o.kills += this.kills[p.id] || 0; o.ids.push(p.id); sc.set(k, o); }
+    const L = [...sc.values()].sort((a, b) => b.lives - a.lives || b.kills - a.kills);
+    if (!L.length || (L[1] && L[0].lives === L[1].lives && L[0].kills === L[1].kills)) { this.declareWin([], '§e시간 종료!', '§7무승부'); return; }
+    const T = PERSONAS[L[0].p.persona] || PERSONAS[0];
+    this.declareWin(L[0].ids, this.ffa ? '§6' + L[0].p.name + ' 승리!' : '§x' + T.color + T.name + ' §6팀 승리!', '§e시간 종료 · 남은 목숨이 가장 많아요');
+  },
+  declareWin(w, t, st) {
+    const e = w.length && this.players().find(p => p.id === w[0]) || this.me; if (!e) return;
+    const ev = { k: 'win', w, t, st, c: [r1(e.x), r1(e.y), r1(e.z)], ids: this.players().map(p => p.id).sort(), dn: DANCE.pick(randi(0, 999)) || 'gangnam' };
+    NET.emit(ev); this.startWinCut(ev);
+  },
+  // 승리 컷씬: 모두(관전하던 사람도) 승리자 주위에 모여 같은 춤을 추고, 카메라가 승리자 주위를 돎. 그동안 입력·피해 없음. 끝나면 리셋
+  startWinCut(ev) {
+    if (this.winCut || this.phase !== 'game') return; this.winShown = true; this.cut = null;
+    const c = { x: ev.c[0], y: ev.c[1], z: ev.c[2] }, W = new Set(ev.w || []), id = uid(4);
+    this.winCut = { id, t0: performance.now(), c, w: W, dn: ev.dn || 'gangnam' };
+    this.mobs = []; this.arrows = []; this.drops = []; this.dancers.clear(); AU.loop('360song', false);
+    UI.title(ev.t || '§6승리!', ev.st || '', { fi: 10, st: 150, fo: 30 }); AU.sfx('levelup', null);
+    const ids = ev.ids || [], Wl = ids.filter(i => W.has(i)), Ol = ids.filter(i => !W.has(i));
+    const spot = pid => { let i = Wl.indexOf(pid), n = Wl.length, r = n > 1 ? 1.3 : 0; if (i < 0) { i = Ol.indexOf(pid); n = Ol.length; r = 3.2; } if (i < 0) { i = 0; n = 1; r = 4; } const a = i / Math.max(1, n) * Math.PI * 2 + (r > 2 ? .5 : 0); return { x: c.x + Math.cos(a) * r, z: c.z + Math.sin(a) * r }; };
+    const free = (x, z) => !this.world.get(Math.floor(x), Math.floor(c.y), Math.floor(z)) && !this.world.get(Math.floor(x), Math.floor(c.y + 1), Math.floor(z));
+    for (const p of [this.me, ...this.bots]) { if (!p) continue; SK.onDeath(p);
+      p.spectator = false; p.alive = true; p.hp = p.maxHp(); p.fire = 0; p.effects = {}; p.st = {}; p.vx = p.vy = p.vz = 0; p.drawT = 0; p.blocking = false;
+      const s = spot(p.id), ok = free(s.x, s.z); p.x = p.px = ok ? s.x : c.x; p.z = p.pz = ok ? s.z : c.z; p.y = p.py = c.y;
+      p.yaw = W.has(p.id) && Wl.length === 1 ? 0 : yawTo(c.x - p.x, c.z - p.z); p.pitch = 0; p.prot = this.tick + this.WIN_CUT + 40; }
+    this.after(this.WIN_CUT, () => this.endWinCut(id));
+  },
+  endWinCut(id) {
+    if (!this.winCut || this.winCut.id !== id) return; this.winCut = null;
+    if (this.practice) { this.startMatch(false); return; } // 연습 모드(봇전)는 자유대전이 없어서 새 경기
+    this.endMatch(this.isHost());
   },
   startMatch(local) {
     if (local) NET.emit({ k: 'start', fm: this.roomArr() });
-    this.match = true; this.winShown = false; this.kills = {};
+    this.match = true; this.winShown = false; this.kills = {}; this.matchT0 = Date.now(); this.winCut = null;
     for (const p of [this.me, ...this.bots]) { if (!p) continue; p.deaths = 0; p.spectator = false; p.lateSpec = p.outSpec = false; p.cds = {}; p.effects = {}; p.giveKit(true); p.respawn(); }
     this.mobs = []; this.arrows = []; this.drops = []; this.resetWorld();
-    UI.title('§a경기 시작!', '부활 10회 · 11번째 사망 시 관전', { fi: 5, st: 50, fo: 15 }); AU.sfx('levelup', null);
+    UI.title('§a경기 시작!', '15분 · 부활 10회 · 11번째 사망 시 관전', { fi: 5, st: 50, fo: 15 }); AU.sfx('levelup', null);
   },
   // 방장이 게임 종료: 다시 자유대전 (사망 수 안 셈) · 탈락한 사람과 경기 도중에 들어와 관전하던 사람도 스폰 지점에서 다시 참가
   endMatch(local) {
     if (local) NET.emit({ k: 'end' });
-    if (!this.match) return; this.match = false; this.winShown = false;
-    for (const p of [this.me, ...this.bots]) { if (!p) continue; p.deaths = 0; if (p.spectator && (p.lateSpec || p.outSpec)) { p.spectator = false; p.respawn(); } p.lateSpec = p.outSpec = false; }
-    UI.title('§b자유대전 모드', '§7게임 시작을 기다리는 중...', { fi: 5, st: 50, fo: 15 }); UI.chat('§e경기가 끝났어요 · 다시 자유대전 모드예요'); UI.menuDirty = true;
+    this.winCut = null; if (!this.match) return; this.match = false; this.winShown = false; this.kills = {}; this.endGrace = Date.now() + 5000; // endGrace: 방장의 예전 presence(경기 중)로 다시 관전되지 않게
+    for (const p of [this.me, ...this.bots]) { if (!p) continue; const keep = p.spectator && !p.lateSpec && !p.outSpec; p.deaths = 0; p.lateSpec = p.outSpec = false; if (keep) continue; // 스스로 관전하던 사람은 그대로
+      SK.onDeath(p); p.spectator = false; p.cds = {}; p.cdLen = {}; p.effects = {}; p.giveKit(true); p.respawn(); }
+    this.mobs = []; this.arrows = []; this.drops = []; this.resetWorld();
+    UI.title('§b자유대전 모드', '§7게임 시작을 기다리는 중...', { fi: 5, st: 50, fo: 15 }); UI.chat('§e경기가 끝났어요 · 다시 자유대전 모드예요 (누구나 들어와서 바로 참가)'); UI.menuDirty = true;
   },
   // 경기가 이미 시작된 방에 들어옴: 참가하지 않고 관전 (방장이 게임 종료를 누르면 참가)
-  lateJoin() {
-    const me = this.me; this.match = true; this.winShown = true; // winShown: 늦게 들어온 사람은 승리 판정을 하지 않음
+  lateJoin(pres) {
+    const me = this.me; this.match = true; if (pres && pres.mtT !== undefined) this.matchT0 = Date.now() - pres.mtT; this.winShown = true; // winShown: 늦게 들어온 사람은 승리 판정을 하지 않음
     if (!me.spectator) { SK.onDeath(me); me.spectator = true; me.alive = true; me.hp = me.maxHp(); me.vx = me.vy = me.vz = 0; }
     me.lateSpec = true; UI.title('§e경기 진행 중', '§7관전 모드로 들어왔어요 · 방장이 게임을 끝내면 참가할 수 있어요', { fi: 5, st: 70, fo: 20 }); UI.chat('§7이미 경기가 시작된 방이라 관전 모드로 들어왔어요');
   },
@@ -363,9 +405,9 @@ const G = {
   },
   // ---------- presence ----------
   buildPresence() {
-    const me = this.me; const o = { fm: this.roomArr(), H: this.isHost() ? 1 : 0, mt: this.phase === 'game' && !this.practice ? (this.match ? 1 : 0) : undefined, uj: this.isHost() && UPJ.files.size ? UPJ.list() : undefined, hs: this.since, nid: this.nid, n: UI.name, sk: UI.skinName || '', pe: UI.persona, j: UI.job, jt: UI.job ? (UI.jobT || 0) : 0, ph: this.phase };
+    const me = this.me; const o = { fm: this.roomArr(), H: this.isHost() ? 1 : 0, mt: this.phase === 'game' && !this.practice ? (this.match ? 1 : 0) : undefined, mtT: this.match && this.isHost() ? Date.now() - this.matchT0 : undefined, uj: this.isHost() && UPJ.files.size ? UPJ.list() : undefined, hs: this.since, nid: this.nid, n: UI.name, sk: UI.skinName || '', pe: UI.persona, j: UI.job, jt: UI.job ? (UI.jobT || 0) : 0, ph: this.phase };
     if (this.phase === 'game' && me) {
-      let fl = 0; if (me.sneaking) fl |= 1; if (me.blocking) fl |= 2; if (me.eff('glowing')) fl |= 4; if (me.hurtTime > 5) fl |= 8; if (me.spectator) fl |= 16; if (me.sprinting) fl |= 32; if (me.fire > 0) fl |= 64; if (G.tick < (me.prot || 0)) fl |= 128; if (me.st.rewind) fl |= 256; if (!me.alive) fl |= 512;
+      let fl = 0; if (me.sneaking) fl |= 1; if (me.blocking) fl |= 2; if (me.eff('glowing')) fl |= 4; if (me.hurtTime > 5) fl |= 8; if (me.spectator) fl |= 16; if (me.sprinting) fl |= 32; if (me.fire > 0) fl |= 64; if (G.tick < (me.prot || 0)) fl |= 128; if (me.st.rewind) fl |= 256; if (!me.alive) fl |= 512; if (me.lateSpec) fl |= 1024;
       o.s = [r1(me.x), r1(me.y), r1(me.z), r1(me.yaw), r1(me.pitch), r1(me.hp), me.maxHp(), fl, me.swing % 100, me.inv[me.sel] ? me.inv[me.sel].id : 0, r1(me.scale), me.off ? me.off.id : 0, me.armorType || 0, me.drawT];
       o.d = me.deaths; o.m = this.mobs.filter(m => m.alive).slice(0, 48).map(m => [+m.id.split(':m')[1], MOB_TYPES.indexOf(m.type), r1(m.x), r1(m.y), r1(m.z), r1(m.yaw), m.hurtTime > 5 ? 1 : 0]);
     }
@@ -380,7 +422,9 @@ const G = {
     for (const t of due) { try { t.fn(); } catch (e) { console.error(e); } }
     if (this.phase === 'game' && this.me) {
       UI.applyInput(this.me);
-      for (const b of this.bots) botThink(b);
+      if (this.winCut) { for (const p of [this.me, ...this.bots]) Object.assign(p.inp, { f: 0, s: 0, jump: false, sneak: false, sprint: false, use: false }); } // 승리 컷씬: 제자리에서 춤만
+      else for (const b of this.bots) botThink(b);
+      if (this.match && !this.winCut && !this.winShown && this.isHost() && this.matchT0 && Date.now() - this.matchT0 >= this.MATCH_MS) this.timeUp(); // 15분
       this.me.tick(); for (const b of this.bots) b.tick();
       for (const m of this.mobs) m.tick(); this.mobs = this.mobs.filter(m => m.alive);
       // dogs push other mobs apart (MC Entity.push) so they don't stack inside each other

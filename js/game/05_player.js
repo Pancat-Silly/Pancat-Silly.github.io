@@ -222,7 +222,7 @@ class Player {
     return { t: best };
   }
   attack(opt = {}) {
-    if (this.st.dance || this.st.cutUntil > G.tick) return;
+    if (this.st.dance || this.st.cutUntil > G.tick || G.winCut) return;
     if (this.spectator || !this.alive || this.st.rewind) return;
     this.prot = 0; this.swing++; this.swingT = 6;
     let best = null;
@@ -259,7 +259,7 @@ class Player {
   }
   // use: called on press
   usePress() {
-    if (this.spectator || !this.alive || this.st.rewind) return;
+    if (this.spectator || !this.alive || this.st.rewind || G.winCut) return;
     const slot = this.inv[this.sel]; const D = slot ? ITEMS[slot.id] : null;
     if (D && D.use === 'skill') {
       if (this.cdLeft(D.group) > 0 || (this.st.dance && D.cast !== 'dance') || this.st.cutUntil > G.tick) return;
@@ -291,7 +291,7 @@ class Player {
   // ---------- damage ----------
   hurt(amt, src) {
     if (this === G.me && UI.god && (G.practice || DEV.on) && src.type !== 'void') return false; // 무적 (practice / dev tool only)
-    if (!this.alive || this.spectator || G.phase !== 'game') return false;
+    if (!this.alive || this.spectator || G.phase !== 'game' || G.winCut) return false;
     if (G.tick < (this.prot || 0) && src.type !== 'void') return false;
     if (src.by && src.by !== this.id && G.sameTeam(src.by, this.id)) return false;
     if (this.st.rewind && src.type !== 'void') { }

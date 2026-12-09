@@ -203,7 +203,7 @@ const UI = {
     if (!this.job || !JOBS[this.job]) { this.job = this.randomJob(); this.jobT = Date.now(); } /* 🎲 랜덤 */ if (this.JP) this.jobPickClose(); AU.init(); this.name = ($('nick').value || this.name).slice(0, 16); this.save();
     if (!this.jobT) this.jobT = Date.now();
     this.resetInput();
-    G.practice = practice; G.bots = []; G.mobs = []; G.arrows = []; G.drops = []; G.chains = []; G.vigs = []; G.match = false; G.kills = {};
+    G.practice = practice; G.winCut = null; G.bots = []; G.mobs = []; G.arrows = []; G.drops = []; G.chains = []; G.vigs = []; G.match = false; G.kills = {};
     if (practice) { NET.disconnect(); NET.status = '연습 모드'; G.remotes.clear(); G.rmobs.clear(); }
     G.resetWorld();
     const me = new Player(G.nid, this.name, this.persona, this.job); me.skin = this.skinName; G.me = me; me.respawn();
@@ -212,17 +212,17 @@ const UI = {
       const pool = JOB_ORDER.filter(j => j !== this.job).sort(() => Math.random() - .5);
       const jobs = botJobs && botJobs.length ? botJobs.filter(j => JOBS[j]) : Array.from({ length: this.botCount }, (_, i) => pool[i % pool.length]); this.botCount = jobs.length;
       for (let i = 0; i < jobs.length; i++) { const b = new Player('bot' + i, this.botName(i), randi(0, 4), jobs[i], true); b.skin = BOT_SKINS[i % BOT_SKINS.length]; b.pad = (me.pad + 1 + i) % 4; b.respawn(); G.bots.push(b); }
-      G.match = true;
+      G.match = true; G.matchT0 = Date.now(); G.winShown = false;
     }
     G.phase = 'game'; $('menu').classList.add('hide'); $('hud').classList.remove('hide'); this.layout();
     this.buildHotbar(); this.chat('§e[' + JOBS[this.job].name + '] §f직업으로 입장했습니다. ' + (practice ? '봇 ' + this.botCount + '명과 대전합니다.' : '바닥의 색 콘크리트 위에서 §e' + (this.mobile ? '[스폰]' : '[E]') + '§f로 스폰포인트를 찍을 수 있어요.'));
-    if (!practice) { this.chat('§7메뉴(' + (this.mobile ? '☰' : 'Esc') + ') → "게임 시작"을 누르면 모두의 사망 수가 초기화되고 경기가 시작돼요.'); if (!G.match) this.title('§b자유대전 모드', '§7게임 시작을 기다리는 중...'); }
+    if (!practice) { this.chat('§7메뉴(' + (this.mobile ? '☰' : 'Esc') + ') → 방장이 "게임 시작"을 누르면 모두의 사망 수가 초기화되고 15분 경기가 시작돼요. 경기 중에 들어온 사람은 관전, 끝나면 다시 자유대전이에요.'); if (!G.match) this.title('§b자유대전 모드', '§7게임 시작을 기다리는 중...'); }
     if (!this.mobile) this.lock();
   },
   resetInput() { this.paused = false; this.keys = {}; this.mouse.l = this.mouse.r = false; Object.assign(this.touch, { f: 0, s: 0, use: false, jump: false, sprint: false, attackHold: false, sneak: false }); this.sneakToggle = false; this.sprintW = false; const ts = $('tSneak'); if (ts) ts.classList.remove('lock'); const j = $('joy'); if (j) j.style.display = 'none'; if (this.chatOpen) this.closeChat(); if (this.resetTouch) this.resetTouch(); if (this.closeMenu) this.closeMenu(); },
   toLobby() {
     this.resetInput();
-    G.phase = 'menu'; G.me = null; G.bots = []; G.mobs = []; G.arrows = []; G.match = false; AU.loop('360song', false);
+    G.phase = 'menu'; G.me = null; G.bots = []; G.mobs = []; G.arrows = []; G.match = false; G.winCut = null; AU.loop('360song', false);
     $('pause').classList.add('hide'); $('hud').classList.add('hide'); $('menu').classList.remove('hide'); if (this.JP) this.jobPickClose(); this.job = this.jobSel && JOBS[this.jobSel] ? this.jobSel : null; this.page(DEV.on ? 'dev' : 'home'); this.layout();
     if (document.exitPointerLock) document.exitPointerLock();
     try { navigator.keyboard && navigator.keyboard.unlock(); } catch (x) { } if (!this.mobile && document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(() => { }); if (!this.mobile) SITE.toParent({ t: 'unfs' });
@@ -387,7 +387,9 @@ const UI = {
   hud(dt) {
     const me = G.me; if (!me) return; const now = performance.now();
     this.fireOv(me); this.burnFx();
-    this.drawHearts(me); this.specBar(me); TCTL.hotSync && TCTL.hotSync(me);
+    document.body.classList.toggle('apwin', !!G.winCut); // 승리 컷씬: 제목·이름표 말고 HUD 숨김
+    this.drawHearts(me); this.specBar(me);
+    { const el = $('mtimer'), on = G.match && G.matchT0 && !G.winCut && !G.winShown; el.style.display = on ? '' : 'none'; if (on) { const left = Math.max(0, G.MATCH_MS - (Date.now() - G.matchT0)), sec = Math.ceil(left / 1000), t = '⏱ ' + (sec / 60 | 0) + ':' + String(sec % 60).padStart(2, '0'); if (el.textContent !== t) el.textContent = t; el.classList.toggle('low', sec <= 60); } } // 경기 남은 시간 (15분) TCTL.hotSync && TCTL.hotSync(me);
     { const bh = $('bottom').offsetHeight, k = bh + ':' + this.mobile; if (k !== this._abk) { this._abk = k; const ab = bh + 18; $('actionbar').style.bottom = ab + 'px'; $('lyrics').style.bottom = (ab + 26) + 'px'; } } // actionbar · 가사는 언제나 하트·핫바 위 (체력 40이면 하트가 2줄)
     // hotbar
     const hb = $('hotbar').children;
