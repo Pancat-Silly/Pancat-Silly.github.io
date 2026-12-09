@@ -63,7 +63,7 @@ const R = {
       const tgt = Math.min(1, dtick * 4 / sc); e.walkA = (e.walkA || 0) + (tgt - (e.walkA || 0)) * (1 - Math.pow(0.6, ft)); e.walkP = (e.walkP || 0) + e.walkA * ft;
     }
     const legA = Math.cos(e.walkP * 0.6662) * 1.4 * e.walkA, armA = Math.cos(e.walkP * 0.6662) * e.walkA;
-    const wc = G.winCut, own = G.dancers.get(e.id), dd = own || (wc ? { t0: wc.t0, yaw: e.yaw } : null), D = dd ? DANCE.pose(own ? 'gangnam' : wc.dn, (performance.now() - dd.t0) / 1000) : null; // dude 댄스: 강남스타일 · 승리 컷씬: 모두 같은 춤
+    const wc = G.winCut, own = G.dancers.get(e.id), dd = own || (wc && wc.w.has(e.id) ? { t0: wc.t0, yaw: e.yaw } : null), D = dd ? DANCE.pose(own ? 'gangnam' : wc.dn, (performance.now() - dd.t0) / 1000) : null; // dude 댄스: 강남스타일 · 승리 컷씬: 승리자만 춤
     let base = M4.T(M4.id(), x, y, z); base = M4.RY(base, -(dd ? dd.yaw : e.yaw)); base = M4.S(base, k, k, k);
     if (sneak) base = M4.T(base, 0, -2, 0);
     if (D) { base = M4.RY(base, D.yaw); base = M4.T(base, D.off[0], D.off[1], D.off[2]); }

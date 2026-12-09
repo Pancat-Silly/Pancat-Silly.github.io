@@ -39,6 +39,39 @@ const IDB = {
   get(k) { return this.op('readonly', s => s.get(k)); }, set(k, v) { return this.op('readwrite', s => s.put(v, k)); }, del(k) { return this.op('readwrite', s => s.delete(k)); },
 };
 
+// 첫 실행 '외부 다운로드' 화면 (랜덤블록 RDL과 같은 방식, 사용자 요청): 바닐라 리소스팩이 없으면 한 번만 묻고(apvp_dl_asked) 고르면 받음.
+// 받는 동안에도 게임을 시작할 수 있고 나중에 설정 → 리소스팩에서 바꿀 수 있음
+const APDL = {
+  need() { if (typeof APVP_DEV !== 'undefined' && APVP_DEV) return false; try { if (localStorage.getItem('apvp_dl_asked')) return false; } catch (e) { } return !PACK.has; },
+  show() {
+    if (!this.need() || $('apDl')) return; if (document.pointerLockElement) document.exitPointerLock();
+    const el = document.createElement('div'); el.className = 'apdl'; el.id = 'apDl';
+    el.innerHTML = '<div class="apw"><h3>📦 외부 다운로드</h3><p>게임에 들어 있지 않은 파일을 이 기기의 브라우저가 외부에서 직접 받아 저장해요.<br>받을 것을 골라 주세요 · 나중에 설정에서도 바꿀 수 있어요.</p>'
+      + '<label class="apdo"><input type="checkbox" id="apdlPack" checked><div><b>🧱 마인크래프트 리소스팩</b><small>1.21.4 바닐라 텍스처 · 사운드 (공식 미러) · 없으면 직접 만든 텍스처와 합성음을 써요</small></div></label>'
+      + '<div class="apdb"><button data-dl="0">받지 않기</button><button class="on" data-dl="1">선택한 것 받기</button></div></div>';
+    document.body.appendChild(el);
+    for (const b of el.querySelectorAll('[data-dl]')) b.onclick = () => this.start(b.dataset.dl === '1' && $('apdlPack').checked);
+  },
+  start(pack) {
+    try { localStorage.setItem('apvp_dl_asked', '1'); } catch (e) { } AU.init();
+    if (!pack) { this.close(); return; }
+    const w = $('apDl').querySelector('.apw');
+    w.innerHTML = '<h3>📦 외부 다운로드 중…</h3><p>받는 동안에도 게임을 시작할 수 있어요 (다운로드는 계속돼요).</p><b class="apdh">🧱 마인크래프트 리소스팩</b><div class="apdp"><i style="width:0"></i><em>대기 중</em></div>'
+      + '<div class="apdb"><button id="apdlGo">받으면서 시작하기</button></div>';
+    $('apdlGo').onclick = () => this.close();
+    const pk = w.querySelector('.apdp'), st0 = UI.packStatus;
+    UI.packStatus = function (m) {
+      st0.call(UI, m); const mm = /(\d+)\/(\d+)/.exec(m || '');
+      if (mm) pk.firstChild.style.width = Math.round(mm[1] / mm[2] * 100) + '%';
+      pk.lastChild.textContent = m || (PACK.has ? '✔ 완료' : '✖ 실패');
+      if (m && /실패/.test(m)) pk.classList.add('bad');
+      if (!m || /실패/.test(m)) { pk.classList.toggle('ok', PACK.has); pk.firstChild.style.width = PACK.has ? '100%' : '0'; UI.packStatus = st0; const g = $('apdlGo'); if (g) { g.textContent = PACK.has ? '✔ 다 받았어요 · 시작하기' : '닫기'; g.classList.add('on'); } const h = w.querySelector('h3'); if (h) h.textContent = PACK.has ? '📦 외부 다운로드 완료' : '📦 외부 다운로드 실패'; }
+    };
+    PACK.download();
+  },
+  close() { const el = $('apDl'); if (el) el.remove(); },
+};
+
 const PACK = {
   art: {}, on: false, has: false, data: null, bufs: {}, orig: null, busy: false,
   async boot() {

@@ -350,3 +350,16 @@ body.devmode #btnPlay,body.devmode #btnMulti{display:none}
 }
 @media(min-aspect-ratio:1/1) and (max-width:900px){#jobs{gap:8px;padding:10px}.job{padding:8px 10px;gap:4px 8px}.job>i{font-size:30px}.job .jkit u{width:22px;height:22px;font-size:13px}.job .desc{-webkit-line-clamp:2}}
 @media(min-aspect-ratio:1/1) and (max-height:480px){.mhd{padding-top:calc(5px + var(--sat));padding-bottom:5px}.mtop{top:calc(8px + var(--sat))}.mlogo{margin-bottom:2vh}#jpCats{padding-top:8px;gap:6px}.jimain{padding-top:8px;gap:10px}}
+
+/* 4중인격 첫 실행 외부 다운로드 화면 (APDL, 랜덤블록 .rdl과 같은 모양) */
+.apdl{position:fixed;inset:0;z-index:150000;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.6);font:14px system-ui,'Malgun Gothic',sans-serif}
+.apdl .apw{width:min(460px,94vw);max-height:94vh;overflow:auto;display:flex;flex-direction:column;gap:8px;background:#c6c6c6;border:3px solid;border-color:#fff #555 #555 #fff;border-radius:4px;padding:8px 10px;color:#3f3f3f;box-shadow:0 0 0 2px #000}
+.apdl h3{margin:2px 0 0;font-size:18px;font-weight:normal;color:#222;text-align:center}
+.apdl p{margin:0;font-size:13px;color:#333;line-height:1.45;text-align:center}
+.apdo{display:flex;gap:10px;align-items:flex-start;background:#8b8b8b;border:2px solid;border-color:#373737 #fff #fff #373737;padding:8px;cursor:pointer;color:#fff;text-shadow:1px 1px 0 #333}
+.apdo input{width:20px;height:20px;margin:2px 0 0;flex:none;accent-color:#3d8a3d}
+.apdo div{display:flex;flex-direction:column;gap:3px;min-width:0}.apdo b{font-size:15px;font-weight:normal}.apdo small{font-size:12px;line-height:1.4;color:#eee}
+.apdh{font-weight:normal;font-size:15px;color:#222;margin-top:4px}
+.apdp{position:relative;height:16px;background:#555;border:1px solid #222}.apdp i{position:absolute;left:0;top:0;bottom:0;background:#5a9;transition:width .15s}.apdp em{position:relative;display:block;text-align:center;font:normal 11px/16px system-ui,sans-serif;color:#fff;text-shadow:1px 1px 0 #000;font-style:normal}
+.apdp.bad i{background:#a44}
+.apdb{display:flex;gap:6px}.apdb button{flex:1;background:#6f6f6f;border:2px solid;border-color:#aaa #333 #333 #aaa;color:#fff;font-size:15px;padding:9px;cursor:pointer;text-shadow:1px 1px 0 #333}.apdb button:hover{background:#7f86c0}.apdb button.on{background:#3d8a3d}

@@ -4,6 +4,7 @@ class RWorld extends World {
   constructor(sx, sy, sz) { super(sx, sy, sz); this.b = new Uint16Array(sx * sy * sz); } // 16-bit block ids (more than 255 block states)
   loadRLE16(b64) { const bin = atob(b64); let p = 0, i = 0; const N = this.b.length; const vi = () => { let v = 0, sh = 0, c; do { c = bin.charCodeAt(p++); v += (c & 127) * Math.pow(2, sh); sh += 7; } while (c & 128); return v; }; while (p < bin.length && i < N) { const v = vi(), run = vi(); this.b.fill(v, i, i + run); i += run; } }
   shape(x, y, z, B) { return B.dyn ? B.dyn(this, x, y, z) : B.boxes; }
+  set(x, y, z, v) { super.set(x, y, z, v); if (RREACH.m && this === RW.w) RREACH.onSet(x, y, z); } // 경기장: 파서 이어진 칸이면 '도달한 곳'을 넓힘
   boxes(x0, y0, z0, x1, y1, z1, out) {
     out.length = 0;
     for (let y = Math.floor(y0) - 1; y <= Math.floor(y1); y++) for (let z = Math.floor(z0); z <= Math.floor(z1); z++) for (let x = Math.floor(x0); x <= Math.floor(x1); x++) {
@@ -44,7 +45,7 @@ const RW = {
   getM(x, y, z) { return this.w.get(x + RB_DIM.ox, y + RB_DIM.oy, z + RB_DIM.oz); },
   setM(x, y, z, id) { this.w.set(x + RB_DIM.ox, y + RB_DIM.oy, z + RB_DIM.oz, id); },
   init() {
-    const D = RB_DIM; const w = this.w = new RWorld(D.sx, D.sy, D.sz); w.loadRLE16(RB_WORLD); w.dirty.clear();
+    const D = RB_DIM; const w = this.w = new RWorld(D.sx, D.sy, D.sz); w.loadRLE16(RB_WORLD); w.dirty.clear(); RREACH.init();
     // deathmatch snapshot (restored after every round, players may build there)
     this.dmSnap = this.snap(-3, 71, -6, 10, 82, 7); this.dmSnap25 = this.snap(-4, 59, -7, 13, 70, 10);
     this.miniClear(); // the saved world still holds the last mini round
@@ -60,7 +61,7 @@ const RW = {
   genTicks(big) { return (this.R(big) + 1) * 15; }, // 255 / 405 steps of the original sweep (genAll runs them all at once)
   PREP_MS: 2000, // prep phase length: the arena is built at once, this only gives every client time to get the round
   rng(seed) { let s = seed >>> 0 || 1; return () => { s ^= s << 13; s >>>= 0; s ^= s >>> 17; s ^= s << 5; s >>>= 0; return s / 4294967296; }; },
-  clearArena() { this.fill(-27, 216, -28, 27, 220, 27, 0); this.fill(-26, 201, -26, 26, 215, 26, 0); for (const k of [...RG.be.keys()]) { const y = +k.split(',')[1]; if (y >= 200 && y <= 216) RG.be.delete(k); } RG.chestType.clear(); },
+  clearArena() { RREACH.reset(); this.fill(-27, 216, -28, 27, 220, 27, 0); this.fill(-26, 201, -26, 26, 215, 26, 0); for (const k of [...RG.be.keys()]) { const y = +k.split(',')[1]; if (y >= 200 && y <= 216) RG.be.delete(k); } RG.chestType.clear(); },
   // 9-player walls (the original fills bedrock at ±17 when a 9-player round starts; 25 players use the whole box)
   // (25 players: only the inside layers y201..215 are cleared - y200 is the bedrock floor and y216 the ceiling, clearing those left holes)
   walls(big) { const id = big ? 0 : RBLK.K('bedrock'), y0 = big ? 201 : 200, y1 = big ? 215 : 216; for (const v of [-17, 17]) { this.fill(v, y0, -17, v, y1, 17, id); this.fill(-17, y0, v, 17, y1, v, id); } },
@@ -82,7 +83,7 @@ const RW = {
   },
   // V2.1 sweep: two rows of stands start at z=+R and z=-R, build a 15-high wall slice one layer per tick, then step one block inward
   genTick(k, seed, pal, cnt, big) { const R = this.R(big); const s = Math.floor(k / 15), y = 201 + (k % 15); if (s > R) return; this.genRow(y, R - s, seed, pal, cnt, R); this.genRow(y, -R + s, seed, pal, cnt, R); },
-  genAll(seed, pal, cnt, big) { const n = this.genTicks(big); for (let k = 0; k < n; k++) this.genTick(k, seed, pal, cnt, big); },
+  genAll(seed, pal, cnt, big) { RREACH.reset(); const n = this.genTicks(big); for (let k = 0; k < n; k++) this.genTick(k, seed, pal, cnt, big); },
   ceiling() { this.fill(-27, 216, -27, 27, 216, 27, RBLK.K('bedrock')); },
   pocket(diamond, big) { for (const [x, z] of this.spawns(big)) { this.fill(x, 210, z, x, 211, z, 0); if (diamond) this.setM(x, 209, z, RBLK.K('diamond_block')); } },
   // ---------- mini random block survival (V2.1 playground, 1v1): 5x5x11 arena x14..18, y92..96, z-2..8 ----------
@@ -95,6 +96,27 @@ const RW = {
   cage(on) { const g = RBLK.K('red_stained_glass'); for (let y = 92; y <= 95; y++) for (let z = 5; z <= 8; z++) for (let x = 10; x <= 12; x++) { const wall = x === 10 || x === 12 || z === 5 || z === 8 || y === 95; if (!wall) continue; const cur = this.getM(x, y, z); if (on && !cur) this.setM(x, y, z, g); else if (!on && cur === g) this.setM(x, y, z, 0); } },
 };
 
+// ---------------- 경기장 '도달한 곳' (사용자 요청): 경기장 안(MC x,z -26..26, y201..215)은 플레이어가 있던 칸에서 지나갈 수 있는 칸(공기·풀·횃불·물 …,
+// 상자·유리는 아님)을 따라 이어진 곳만 '도달'로 치고, 도달한 칸과 맞닿은 면·도달한 칸의 블록만 그림. 그래서 관전자가 봐도 아직 아무도 파서 닿지
+// 않은 블록은 비어 보임. 플레이어(관전자 빼고) 위치가 씨앗(RR.frame → seedPlayers), 블록이 바뀌면 이어 넓힘(RWorld.set → onSet). 판이 새로 지어지면 초기화
+const RREACH = {
+  X0: 34, X1: 86, Y0: 201, Y1: 215, Z0: 34, Z1: 86, on: true, m: null,
+  idx(x, y, z) { if (x < this.X0 || x > this.X1 || y < this.Y0 || y > this.Y1 || z < this.Z0 || z > this.Z1) return -1; return ((y - this.Y0) * (this.Z1 - this.Z0 + 1) + (z - this.Z0)) * (this.X1 - this.X0 + 1) + (x - this.X0); },
+  init() { this.m = new Uint8Array((this.X1 - this.X0 + 1) * (this.Y1 - this.Y0 + 1) * (this.Z1 - this.Z0 + 1)); },
+  inR(x, y, z) { return this.on && !!this.m && this.idx(x, y, z) >= 0; },
+  reset() { if (!this.m) return; this.m.fill(0); const W = RW.w; if (!W) return; for (let y = this.Y0 / CH | 0; y <= (this.Y1 / CH | 0); y++) for (let z = this.Z0 / CH | 0; z <= (this.Z1 / CH | 0); z++) for (let x = this.X0 / CH | 0; x <= (this.X1 / CH | 0); x++) W.dirty.add((y * W.cz + z) * W.cx + x); },
+  open(x, y, z) { const id = RW.w.get(x, y, z); return !id || !BL[id].solid; }, // 공기·풀·횃불·물처럼 지나갈 수 있는 칸만 (상자·유리 너머로는 안 퍼짐)
+  near(x, y, z) { for (const [a, b, c] of [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]]) { const j = this.idx(x + a, y + b, z + c); if (j >= 0 && this.m[j]) return true; } return false; },
+  // mesher: may the face toward (x,y,z) / the block in (x,y,z) be drawn?
+  seen(x, y, z) { if (!this.on || !this.m) return true; const i = this.idx(x, y, z); return i < 0 || this.m[i] === 1; },
+  flood(x, y, z) { const i0 = this.idx(x, y, z); if (i0 < 0 || this.m[i0] || !this.open(x, y, z)) return; const W = RW.w, q = [[x, y, z]]; this.m[i0] = 1;
+    const mark = (X, Y, Z) => { for (const [a, b, c] of [[0, 0, 0], [1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]]) { const A = X + a, B = Y + b, C = Z + c; if (W.inB(A, B, C)) W.dirty.add(((B / CH | 0) * W.cz + (C / CH | 0)) * W.cx + (A / CH | 0)); } };
+    while (q.length) { const [X, Y, Z] = q.pop(); if (X % CH === 0 || X % CH === CH - 1 || Y % CH === 0 || Y % CH === CH - 1 || Z % CH === 0 || Z % CH === CH - 1) mark(X, Y, Z); else W.dirty.add(((Y / CH | 0) * W.cz + (Z / CH | 0)) * W.cx + (X / CH | 0));
+      for (const [a, b, c] of [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]]) { const A = X + a, B = Y + b, C = Z + c, j = this.idx(A, B, C); if (j < 0 || this.m[j] || !this.open(A, B, C)) continue; this.m[j] = 1; q.push([A, B, C]); } } },
+  onSet(x, y, z) { const i = this.idx(x, y, z); if (i < 0 || this.m[i] || !this.open(x, y, z)) return; for (const [a, b, c] of [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]]) { const j = this.idx(x + a, y + b, z + c); if (j >= 0 && this.m[j]) { this.flood(x, y, z); return; } } },
+  seedPlayers() { if (!this.m) return; for (const p of RG.players()) { if (!p || p.spectator || p.mode === 'spectator' || p.alive === false || p.dead) continue; const X = Math.floor(p.x), Y = Math.floor(p.y), Z = Math.floor(p.z); if (this.idx(X, Y, Z) < 0) continue; this.flood(X, Y, Z); this.flood(X, Y + 1, Z); } },
+};
+
 // ---------------- chunk mesher (per-face tiles, connected shapes, cross plants, liquids) ----------------
 const RMESH = {
   FACES: FACES, AOV: [0.5, 0.66, 0.83, 1],
@@ -103,7 +125,7 @@ const RMESH = {
   cvis(world, cx, cy, cz) {
     const x0 = cx * CH, y0 = cy * CH, z0 = cz * CH, nx = Math.min(CH, world.sx - x0), ny = Math.min(CH, world.sy - y0), nz = Math.min(CH, world.sz - z0), N = nx * ny * nz;
     const wall = new Uint8Array(N), seen = new Uint8Array(N), q = new Int32Array(N), v = new Uint8Array(6); let open = 0;
-    for (let y = 0; y < ny; y++) for (let z = 0; z < nz; z++) for (let x = 0; x < nx; x++) { const d = BL[world.get(x0 + x, y0 + y, z0 + z)]; if (d.opaque && d.full) wall[(y * nz + z) * nx + x] = 1; else open++; }
+    for (let y = 0; y < ny; y++) for (let z = 0; z < nz; z++) for (let x = 0; x < nx; x++) { const d = BL[world.get(x0 + x, y0 + y, z0 + z)]; if (d.opaque && d.full && !(world === RW.w && RREACH.inR(x0 + x, y0 + y, z0 + z))) wall[(y * nz + z) * nx + x] = 1; else open++; }
     if (!open) return v; if (open === N) { v.fill(63); return v; }
     for (let i0 = 0; i0 < N; i0++) { if (wall[i0] || seen[i0]) continue; let h = 0, t = 0, m = 0; q[t++] = i0; seen[i0] = 1;
       while (h < t) { const i = q[h++], x = i % nx, z = Math.floor(i / nx) % nz, y = Math.floor(i / (nx * nz));
@@ -121,6 +143,7 @@ const RMESH = {
     const x0 = cx * CH, y0 = cy * CH, z0 = cz * CH;
     for (let y = y0; y < Math.min(world.sy, y0 + CH); y++) for (let z = z0; z < Math.min(world.sz, z0 + CH); z++) for (let x = x0; x < Math.min(world.sx, x0 + CH); x++) {
       const id = world.get(x, y, z); if (!id) continue; const B = BL[id]; if (B.invisible) continue;
+      if (world === RW.w && RREACH.inR(x, y, z)) { if (!B.solid ? !RREACH.seen(x, y, z) : !B.full && !RREACH.near(x, y, z)) continue; } // 경기장: 아직 아무도 닿지 않은 칸 (상자 같은 꽉 안 찬 블록은 도달한 칸에 붙어 있을 때만)
       if (B.cross) { // two diagonal planes (plants, fire, torch)
         const [u0, v0, s] = tUV(B.tiles[0]); const uv = [[u0, v0 + s], [u0 + s, v0 + s], [u0 + s, v0], [u0, v0]]; const h = B.crossH || 1; const c = B.col; const o = B.crossOff || [0, 0, 0]; const X = x + o[0], Y = y + o[1], Z = z + o[2]; const q0 = B.crossW ? .5 - B.crossW : .15, q1 = 1 - q0;
         quad2('o', [[X + q0, Y, Z + q0], [X + q1, Y, Z + q1], [X + q1, Y + h, Z + q1], [X + q0, Y + h, Z + q0]], uv, c, 1);
@@ -140,7 +163,7 @@ const RMESH = {
       if (B.full) {
         for (let f = 0; f < 6; f++) {
           const F = this.FACES[f], nx = x + F.d[0], ny = y + F.d[1], nz = z + F.d[2]; const nid = world.get(nx, ny, nz), N = BL[nid];
-          if (N.opaque && N.full) continue; if (nid === id && (B.cut || B.trans)) continue; if (B.cut && N.cut && N.full && N.glass === B.glass) continue;
+          if (N.opaque && N.full) continue; if (world === RW.w && !RREACH.seen(nx, ny, nz)) continue; if (nid === id && (B.cut || B.trans)) continue; if (B.cut && N.cut && N.full && N.glass === B.glass) continue;
           const [u0, v0, s] = tUV(B.tiles[f]); const uvs = [[u0, v0 + s], [u0 + s, v0 + s], [u0 + s, v0], [u0, v0]]; const pts = F.c.map(c => [x + c[0], y + c[1], z + c[2]]);
           const ao = [1, 1, 1, 1];
           if (!B.emis && !B.cut) for (let k = 0; k < 4; k++) {
@@ -155,7 +178,7 @@ const RMESH = {
         for (const bx of bxs) for (let f = 0; f < 6; f++) {
           const F = this.FACES[f];
           const onEdge = (F.d[0] === 1 && bx[3] >= 1) || (F.d[0] === -1 && bx[0] <= 0) || (F.d[1] === 1 && bx[4] >= 1) || (F.d[1] === -1 && bx[1] <= 0) || (F.d[2] === 1 && bx[5] >= 1) || (F.d[2] === -1 && bx[2] <= 0);
-          if (onEdge && occ(x + F.d[0], y + F.d[1], z + F.d[2])) continue;
+          if (onEdge && occ(x + F.d[0], y + F.d[1], z + F.d[2])) continue; if (onEdge && world === RW.w && !RREACH.seen(x + F.d[0], y + F.d[1], z + F.d[2])) continue;
           if (onEdge && B.conn === 'pane' && BL[world.get(x + F.d[0], y + F.d[1], z + F.d[2])].conn === 'pane') continue; // pane meeting pane (side by side or stacked): no face in between
           const pts = F.c.map(c => [x + (c[0] ? bx[3] : bx[0]), y + (c[1] ? bx[4] : bx[1]), z + (c[2] ? bx[5] : bx[2])]);
           const [u0, v0, s] = tUV((bx[6] || B.tiles)[f]); // bx[6]: per-box tiles (glass panes)

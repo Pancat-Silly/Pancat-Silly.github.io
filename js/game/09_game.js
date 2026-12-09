@@ -263,7 +263,7 @@ const G = {
     const ev = { k: 'win', w, t, st, c: [r1(e.x), r1(e.y), r1(e.z)], ids: this.players().map(p => p.id).sort(), dn: DANCE.pick(randi(0, 999)) || 'gangnam' };
     NET.emit(ev); this.startWinCut(ev);
   },
-  // 승리 컷씬: 모두(관전하던 사람도) 승리자 주위에 모여 같은 춤을 추고, 카메라가 승리자 주위를 돎. 그동안 입력·피해 없음. 끝나면 리셋
+  // 승리 컷씬: 모두(관전하던 사람도) 승리자 주위에 모이고 승리자만 춤을 추고, 카메라가 승리자 주위를 돎. 그동안 입력·피해 없음. 끝나면 리셋
   startWinCut(ev) {
     if (this.winCut || this.phase !== 'game') return; this.winShown = true; this.cut = null;
     const c = { x: ev.c[0], y: ev.c[1], z: ev.c[2] }, W = new Set(ev.w || []), id = uid(4);

@@ -103,7 +103,7 @@ const RR = {
     if (RTEX.dirty) { RTEX.dirty = false; this.gfx.refreshAtlas(); } // tiles first used after start-up (crack stages, new items)
     this.dt = dtMs; this.frameN = (this.frameN || 0) + 1; const g = this.gfx, gl = g.gl, cv = this.cv; const me = RG.me;
     const dpr = Math.min(window.devicePixelRatio || 1, RUI.mobile ? 1.5 : 2) * (RUI.res || 1); const W = Math.floor(cv.clientWidth * dpr), H = Math.floor(cv.clientHeight * dpr); if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
-    gl.viewport(0, 0, W, H); this.rebuild(RG.gs.ph === 'prep' ? 40 : 8);
+    gl.viewport(0, 0, W, H); RREACH.seedPlayers(); this.rebuild(RG.gs.ph === 'prep' ? 40 : 8);
     for (const r of RG.remotes.values()) { r.interp(); if (r.bots) for (const b of r.bots) b.interp(); }
     // camera: me / third person / spectator following someone
     if (RUI.follow && me.spectator && !RUI.specOk(RG.byId(RUI.follow))) RUI.specNext(1); // the followed player left the match (died, back to the lobby): next one, or free camera

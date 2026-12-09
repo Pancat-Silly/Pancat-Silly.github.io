@@ -108,7 +108,7 @@ const UI = {
     $('packUpd').onclick = () => PACK.update();
     $('packOn').onchange = e => { AU.init(); PACK.setOn(e.target.checked); };
     $('packDel').onclick = () => { askBox('저장된 리소스팩을 지울까요?', { ok: '지우기', danger: 1 }).then(y => { if (y) PACK.clear(); }); };
-    PACK.boot();
+    PACK.boot().then(() => APDL.show()); // 첫 실행: 외부 다운로드(리소스팩) 묻기
   },
   // ---------- PC key bindings (조작 설정): action -> KeyboardEvent.code or Mouse0/1/2 ----------
   BINDS: [['attack', '공격', 'Mouse0'], ['use', '사용', 'Mouse2'], ['fwd', '앞으로', 'KeyW'], ['back', '뒤로', 'KeyS'], ['left', '왼쪽', 'KeyA'], ['right', '오른쪽', 'KeyD'], ['jump', '점프', 'Space'], ['sneak', '웅크리기', 'ShiftLeft'], ['sprint', '달리기', 'ControlLeft'],
