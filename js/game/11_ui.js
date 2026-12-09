@@ -37,6 +37,7 @@ const UI = {
     if (!this.name) this.name = '플레이어' + randi(100, 999);
     $('nick').value = this.name; $('skinName').value = this.skinName || ''; $('room').value = this.room; $('sens').value = this.sens; $('pFov').value = R.fov; $('fovv').textContent = R.fov; $('vol').value = this.vol; $('vSfx').value = AU.vSfx; $('vAb').value = AU.vAb;
     this.buildMenu(); this.bindInput(); this.buildHotbar(); this.layout();
+    { const sb = $('specBar'), f = e => { const t = e.target.closest('[data-si]'); if (!t) return; e.preventDefault(); e.stopPropagation(); this.specJump(+t.dataset.si); }; sb.addEventListener('pointerdown', f); }
     setInterval(() => { if (G.phase === 'menu' && this.menuDirty) { this.menuDirty = false; this.refreshMenu(); } }, 300);
     NET.onChange = () => { this.menuDirty = true; };
   },
@@ -152,7 +153,7 @@ const UI = {
     $('vol').oninput = e => { this.vol = +e.target.value; AU.setVol('vol', this.vol); this.save(); };
     for (const k of ['vSfx', 'vAb']) $(k).oninput = e => { AU.setVol(k, +e.target.value); this.save(); };
     $('pResume').onclick = () => this.resume();
-    $('pStart').onclick = () => { G.startMatch(true); this.resume(); };
+    $('pStart').onclick = () => { if (G.match && !G.practice) { if (!G.isHost()) { this.chat('§c게임 종료는 방장만 할 수 있어요'); return; } G.endMatch(true); } else G.startMatch(true); this.resume(); };
     $('pLobby').onclick = () => this.toLobby();
     $('pRes').onchange = e => { this.resScale = +e.target.value; };
     $('pDeath').value = this.deathMode; $('pDeath').onchange = e => { this.deathMode = e.target.value; this.save(); };
@@ -277,11 +278,11 @@ const UI = {
   mcRefresh() { for (const lb of document.querySelectorAll('#pause .mcw')) if (lb._mcShow) lb._mcShow(); this.kbShow();
     const v = $('pView'); if (v) v.textContent = '시점: ' + ['1인칭', '3인칭 (뒤)', '3인칭 (앞)'][R.third | 0];
     const jn = this.pjNav; if (jn) { jn.classList.toggle('dis', !!G.match); jn.textContent = G.match ? '능력 바꾸기 (경기 중에는 못 바꿔요)' : '능력 바꾸기...'; jn.title = G.match ? '경기 시작 전(사망 수를 세지 않는 동안)에만 바꿀 수 있어요' : ''; }
-    { const st = $('pStart'), hostGo = !G.match && !G.practice && G.isHost(); if (st) { st.classList.toggle('hostgo', hostGo); st.innerHTML = hostGo ? '<span class="hgi">👑</span> 게임 시작 <span class="hgi">▶</span>' : '게임 시작'; st.title = hostGo ? '방장인 내가 눌러서 모두의 경기를 시작해요 (사망 수 초기화 · 이후 능력 변경 불가)' : ''; } } // 방장에게 게임 시작 강조
-    const sb = this.specBtn, me = G.me; if (sb && me) { const out = G.match && me.deaths >= 11; sb.textContent = me.spectator ? (out ? '관전 중 (탈락)' : '관전 끝내기') : '관전하기'; sb.classList.toggle('dis', !!(me.spectator && out)); }
+    { const st = $('pStart'), host = G.isHost(), end = G.match && !G.practice, hostGo = !G.match && !G.practice && host; if (st) { st.classList.toggle('hostgo', hostGo); st.classList.toggle('dis', end && !host); st.innerHTML = end ? (host ? '<span class="hgi">👑</span> 게임 종료 <span class="hgi">■</span>' : '게임 종료 (방장만)') : hostGo ? '<span class="hgi">👑</span> 게임 시작 <span class="hgi">▶</span>' : '게임 시작'; st.title = end ? '경기를 끝내고 자유대전 모드로 돌아가요 (탈락·관전하던 사람도 다시 참가)' : hostGo ? '방장인 내가 눌러서 모두의 경기를 시작해요 (사망 수 초기화 · 이후 능력 변경 불가)' : ''; } } // 방장에게 게임 시작/종료 강조
+    const sb = this.specBtn, me = G.me; if (sb && me) { const out = G.match && (me.deaths >= 11 || me.lateSpec); sb.textContent = me.spectator ? (out ? (me.lateSpec ? '관전 중 (경기 끝나면 참가)' : '관전 중 (탈락)') : '관전 끝내기') : '관전하기'; sb.classList.toggle('dis', !!(me.spectator && out)); }
     if (this.JP && this.JP.now && G.match) this.jobPickClose(); }, // the match started while 능력 바꾸기 was open
   // 관전하기: fly around and watch (nobody can hit you). 관전 끝내기 = back at the spawn pad (not after being knocked out of a match)
-  toggleSpec() { const me = G.me; if (!me || G.phase !== 'game') return; if (me.spectator) { if (G.match && me.deaths >= 11) return; me.spectator = false; me.respawn(); this.chat('§7관전을 끝냈어요'); } else { SK.onDeath(me); me.spectator = true; me.alive = true; me.hp = me.maxHp(); me.vx = me.vy = me.vz = 0; this.chat('§7관전 중 · 메뉴에서 관전 끝내기'); if (G.match) G.checkWin(); } this.resume(); },
+  toggleSpec() { const me = G.me; if (!me || G.phase !== 'game') return; if (me.spectator) { if (G.match && (me.deaths >= 11 || me.lateSpec)) return; me.spectator = false; me.respawn(); this.chat('§7관전을 끝냈어요'); } else { SK.onDeath(me); me.spectator = true; me.alive = true; me.hp = me.maxHp(); me.vx = me.vy = me.vz = 0; this.chat('§7관전 중 · 메뉴에서 관전 끝내기'); if (G.match) G.checkWin(); } this.resume(); },
   kbShow() { for (const bt of document.querySelectorAll('#pause .mckb')) { const a = bt.dataset.act; const nm = this.BINDS.find(x => x[0] === a)[1]; const c = this.kb[a]; const dup = c && Object.entries(this.kb).some(([k, v]) => k !== a && v === c);
     bt.innerHTML = this.kbWait === bt ? '<span style="color:#ffff60">&gt; ' + nm + ': 키를 누르세요 &lt;</span>' : '<span>' + nm + ': <span style="color:' + (dup ? '#ff5555' : '#fff') + '">' + this.keyName(c) + '</span></span>'; } },
   // MC style: click a binding, then press any key or mouse button (Esc = 없음 / cancel)
@@ -335,6 +336,20 @@ const UI = {
       hb.appendChild(s);
     }
   },
+  // 관전 핫바 (랜덤블록 #rbSpecBar처럼): 경기에 있는 플레이어 머리, 누르거나 숫자 키 = 그 플레이어에게 이동. 9명 넘으면 9번 칸 = 다음 페이지
+  specPage: 0,
+  specList() { const me = G.me; return G.players().filter(p => p !== me && !p.spectator && p.alive !== false); },
+  specSlots() { const L = this.specList(); if (L.length <= 9) { this.specPage = 0; return { items: L, more: false, pages: 1 }; } const pages = Math.ceil(L.length / 8); this.specPage %= pages; return { items: L.slice(this.specPage * 8, this.specPage * 8 + 8), more: true, pages }; },
+  specJump(i) { const me = G.me; if (!me || !me.spectator) return; const S = this.specSlots(); if (S.more && i === 8) { this.specPage = (this.specPage + 1) % S.pages; this._sbs = ''; return; }
+    const p = S.items[i]; if (!p) return; me.x = me.px = p.x; me.y = me.py = p.y; me.z = me.pz = p.z; me.yaw = p.yaw || 0; me.pitch = p.pitch || 0; me.vx = me.vy = me.vz = 0; this.specAt = p.id; this._sbs = ''; this.actionbar('§7' + p.name + ' 님에게 이동했어요'); },
+  specBar(me) {
+    const on = !!(me && me.spectator); document.body.classList.toggle('apspec', on); if (!on) { this._sbs = ''; return; }
+    const S = this.specSlots(); const sig = S.items.map(p => p.id + SKIN.state(p.skin)).join('|') + '/' + this.specAt + '/' + S.more + this.specPage; if (sig === this._sbs) return; this._sbs = sig;
+    let h = ''; for (let i = 0; i < 9; i++) { const p = S.items[i];
+      if (S.more && i === 8) h += '<div class="slot spg" data-si="8" title="다음 페이지">▶<small>' + (this.specPage + 1) + '/' + S.pages + '</small></div>';
+      else h += '<div class="slot' + (p && p.id === this.specAt ? ' sel' : '') + '" data-si="' + i + '"' + (p ? ' title="' + esc(p.name) + '"><img src="' + RUI.headURL(p) + '"><span class="key">' + (i + 1) + '</span>' : '>') + '</div>'; }
+    $('specBar').innerHTML = '<div class="sbn">' + (S.items.length ? '👁 관전 중 · 머리를 누르면 그 플레이어에게 이동' : '👁 관전 중 · 경기에 있는 플레이어가 없어요') + '</div><div class="sbh">' + h + '</div>';
+  },
   drawHearts(me) {
     const cv = $('heartsC'); const max = me.maxHp(), hp = me.hp > 0 ? Math.ceil(me.hp) : 0; /* rounded up like MC: alive = at least half a heart */ const n = Math.ceil(max / 2); const rows = Math.ceil(n / 10);
     const key = Math.ceil(hp) + '/' + max + '/' + me.eff('poison') + '/' + (me.hurtTime > 0 ? 1 : 0) + '/' + (G.tick >> 2 & 1) * (hp <= 4 ? 1 : 0); if (key === this._hk) return; this._hk = key;
@@ -372,7 +387,8 @@ const UI = {
   hud(dt) {
     const me = G.me; if (!me) return; const now = performance.now();
     this.fireOv(me); this.burnFx();
-    this.drawHearts(me);
+    this.drawHearts(me); this.specBar(me); TCTL.hotSync && TCTL.hotSync(me);
+    { const bh = $('bottom').offsetHeight, k = bh + ':' + this.mobile; if (k !== this._abk) { this._abk = k; const ab = bh + 18; $('actionbar').style.bottom = ab + 'px'; $('lyrics').style.bottom = (ab + 26) + 'px'; } } // actionbar · 가사는 언제나 하트·핫바 위 (체력 40이면 하트가 2줄)
     // hotbar
     const hb = $('hotbar').children;
     for (let i = 0; i < 9; i++) {
@@ -419,15 +435,16 @@ const UI = {
   tags() {
     let n = 0; const wrap = $('tags');
     for (const p of G.players()) { // job above every head; hp + bar with the 체력 표시 setting
-      if (p === G.me || p.spectator) continue; const sc = p.scale || 1; const hp = p.local ? p.hp : p.hp; const mx = p.local ? p.maxHp() : p.maxHp;
-      const pr = R.project(p.x, p.y + p.h + .35 * sc, p.z); if (!pr || pr.d > 48) continue;
+      const spH = p.spectator && G.me && G.me.spectator; // 관전자끼리는 관전자 이름표도 보임 (머리 위)
+      if (p === G.me || (p.spectator && !spH)) continue; const sc = p.scale || 1; const hp = p.local ? p.hp : p.hp; const mx = p.local ? p.maxHp() : p.maxHp;
+      const pr = R.project(p.x, p.y + (spH ? 2.05 * sc : p.h + .35 * sc), p.z); if (!pr || pr.d > 48) continue;
       const glow = p.local ? p.eff('glowing') : p.glowing;
       if (!glow) { const e = G.camPos; const d = { x: p.x - e.x, y: p.y + p.h - e.y, z: p.z - e.z }; const l = Math.hypot(d.x, d.y, d.z); if (G.world.ray(e, { x: d.x / l, y: d.y / l, z: d.z / l }, l - .3)) continue; }
       let el = this.tagPool[n]; if (!el) { el = document.createElement('div'); el.className = 'tag'; el.innerHTML = '<u></u><em></em><span></span><i><b></b></i>'; wrap.appendChild(el); this.tagPool[n] = el; }
       n++; el.style.display = 'block'; el.classList.toggle('ally', G.sameTeam(p.id, G.me.id)); el.style.transform = `translate(${pr.x}px,${pr.y}px) translate(-50%,-100%) scale(${clamp(8 / pr.d, .55, 1.2)})`;
       { const t = G.dancers.has(p.id) ? LYR.of(p.id) : null, h = t === null ? '' : LYR.html(t), u = el.firstChild; if (u._h !== h) { u._h = h; u.innerHTML = h; } u.style.display = h ? '' : 'none'; } // dude 댄스 가사 above the head
-      const J = JOBS[p.job], jt = J ? J.icon + ' ' + J.name : ''; const em = el.children[1]; if (em.textContent !== jt) em.textContent = jt; em.style.display = jt ? '' : 'none';
-      const hs = el.children[2], hb = el.lastChild; hs.style.display = hb.style.display = this.showHp ? '' : 'none';
+      const J = JOBS[p.job], jt = spH ? '👁 ' + (p.name || '') : J ? J.icon + ' ' + J.name : ''; const em = el.children[1]; if (em.textContent !== jt) em.textContent = jt; em.style.display = jt ? '' : 'none';
+      const hs = el.children[2], hb = el.lastChild; hs.style.display = hb.style.display = this.showHp && !spH ? '' : 'none';
       hs.textContent = ((p.local ? G.tick < (p.prot || 0) : p.protF) ? '🛡 ' : '') + (p.alive !== false ? Math.max(1, Math.ceil(hp)) : 0) + ' ❤'; hb.firstChild.style.width = clamp(p.alive !== false ? Math.max(hp, mx * .03) / mx : 0, 0, 1) * 100 + '%'; // alive never reads 0 (hp is sent rounded to .1)
     }
     for (let i = n; i < this.tagPool.length; i++) this.tagPool[i].style.display = 'none';
@@ -497,7 +514,7 @@ const UI = {
       if (e.repeat) return;
       this.keys[e.code] = true; const me = G.me;
       if (e.code !== 'Escape' && !this.paused && this.press(e.code)) { e.preventDefault(); return; }
-      if (/^Digit[1-9]$/.test(e.code) && me) { me.sel = +e.code[5] - 1; this.equip = 1; }
+      if (/^Digit[1-9]$/.test(e.code) && me) { if (me.spectator) this.specJump(+e.code[5] - 1); else { me.sel = +e.code[5] - 1; this.equip = 1; } }
       if (e.code === 'F5') R.third = (R.third + 1) % 3;
       if (e.code === 'F3') { this.debug = !this.debug; $('debug').style.display = this.debug ? 'block' : 'none'; }
       if (e.code === 'Enter') { e.preventDefault(); this.openChat(); }

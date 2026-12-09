@@ -254,7 +254,7 @@ class Player {
       G.particles('sweep', best.x, best.y + 1, best.z);
     }
     if (crit) G.particles('crit', best.x, best.y + best.h * .6, best.z);
-    { const w = this.inv[this.sel]; if (w && w.dur !== undefined) { w.dur--; if (w.dur <= 0) { if (w.count > 1) { w.count--; w.dur = w.max; } else this.inv[this.sel] = null; AU.sfx('shieldbreak', this); this.msg('§c다이아몬드 검이 부서졌습니다'); } } }
+    { const w = this.inv[this.sel]; if (w && w.dur !== undefined) { w.dur--; if (w.dur <= 0) { if (w.count > 1) { w.count--; w.dur = w.max; } else this.inv[this.sel] = w.base ? mkSlot(w.base) : null; AU.sfx('shieldbreak', this); this.msg('§c다이아몬드 검이 부서졌습니다' + (w.base && ITEMS[w.base] ? ' · ' + ITEMS[w.base].name + '으로 돌아가요' : '')); } } }
     this.attackTimer = 0;
   }
   // use: called on press
@@ -343,7 +343,7 @@ class Player {
     SK.onDeath(this); jobHook(this, 'death'); if (MOD.defs[this.job]) MOD.fire(this, 'death');
     this.effects = {}; this.fire = 0; this.vx = this.vy = this.vz = 0; this.fallDist = 0; this.lastAtk = null; this.blockT = 0; this.drawT = 0; this.st = {};
     this.updAttr();
-    if (G.match && this.deaths >= 11) { this.spectator = true; this.alive = true; this.hp = this.maxHp(); if (this === G.me) UI.title('§c탈락', '관전자 모드로 전환되었습니다'); G.checkWin(); return; }
+    if (G.match && this.deaths >= 11) { this.spectator = true; this.outSpec = true; this.alive = true; this.hp = this.maxHp(); if (this === G.me) UI.title('§c탈락', '관전자 모드로 전환되었습니다'); G.checkWin(); return; }
     if (hold > 0) { this.alive = false; this.st.cutUntil = G.tick + hold; G.after(hold, () => { if (!this.alive && !this.spectator) this.respawn(); }); return; }
     this.respawn();
   }

@@ -169,6 +169,7 @@ const G = {
       }
       case 'death': this.jvis.delete(ev.v); this.deathMsg(ev.v, ev.by, ev.c, ev.p ? { x: ev.p[0], y: ev.p[1], z: ev.p[2] } : null); break;
       case 'start': if (ev.fm) this.setMode(ev.fm[0], ev.fm[1], ev.fm[2]); this.startMatch(false); break;
+      case 'end': this.endMatch(false); break;
       case 'mode': if (!this.isHost()) this.setMode(ev.ffa, ev.t, ev.uniq); break;
       case 'chat': UI.chat('<' + this.nameOf(from) + '§f> ' + String(ev.m).slice(0, 120), true); break;
     }
@@ -176,6 +177,8 @@ const G = {
   onPresence(peer, pres, first) {
     if (pres.fm && pres.H && !this.isHost() && (pres.fm[0] !== (this.ffa ? 1 : 0) || pres.fm[2] !== (this.uniq ? 1 : 0))) this.setMode(pres.fm[0], pres.fm[1], pres.fm[2]); // follow the host's room settings
     if (pres.uj) UPJ.onPresence(pres);
+    if (pres.H && !this.practice && this.phase === 'game' && this.me) { // 방장의 경기 상태를 따름: 경기 중에 들어온 사람 = 관전, 경기가 끝났는데 못 들은 사람 = 자유대전
+      if (pres.mt && !this.match) this.lateJoin(); else if (pres.mt === 0 && this.match) this.endMatch(false); }
     let r = this.remotes.get(peer);
     if (!r) { r = new Remote(peer, pres); this.remotes.set(peer, r); }
     else { const was = r.ph; r.upd(pres); if (was !== 'game' && r.ph === 'game' && this.phase === 'game') UI.chat('§e' + r.name + ' 님이 아레나에 들어왔습니다'); }
@@ -244,9 +247,22 @@ const G = {
   startMatch(local) {
     if (local) NET.emit({ k: 'start', fm: this.roomArr() });
     this.match = true; this.winShown = false; this.kills = {};
-    for (const p of [this.me, ...this.bots]) { if (!p) continue; p.deaths = 0; p.spectator = false; p.cds = {}; p.effects = {}; p.giveKit(true); p.respawn(); }
+    for (const p of [this.me, ...this.bots]) { if (!p) continue; p.deaths = 0; p.spectator = false; p.lateSpec = p.outSpec = false; p.cds = {}; p.effects = {}; p.giveKit(true); p.respawn(); }
     this.mobs = []; this.arrows = []; this.drops = []; this.resetWorld();
     UI.title('§a경기 시작!', '부활 10회 · 11번째 사망 시 관전', { fi: 5, st: 50, fo: 15 }); AU.sfx('levelup', null);
+  },
+  // 방장이 게임 종료: 다시 자유대전 (사망 수 안 셈) · 탈락한 사람과 경기 도중에 들어와 관전하던 사람도 스폰 지점에서 다시 참가
+  endMatch(local) {
+    if (local) NET.emit({ k: 'end' });
+    if (!this.match) return; this.match = false; this.winShown = false;
+    for (const p of [this.me, ...this.bots]) { if (!p) continue; p.deaths = 0; if (p.spectator && (p.lateSpec || p.outSpec)) { p.spectator = false; p.respawn(); } p.lateSpec = p.outSpec = false; }
+    UI.title('§b자유대전 모드', '§7게임 시작을 기다리는 중...', { fi: 5, st: 50, fo: 15 }); UI.chat('§e경기가 끝났어요 · 다시 자유대전 모드예요'); UI.menuDirty = true;
+  },
+  // 경기가 이미 시작된 방에 들어옴: 참가하지 않고 관전 (방장이 게임 종료를 누르면 참가)
+  lateJoin() {
+    const me = this.me; this.match = true; this.winShown = true; // winShown: 늦게 들어온 사람은 승리 판정을 하지 않음
+    if (!me.spectator) { SK.onDeath(me); me.spectator = true; me.alive = true; me.hp = me.maxHp(); me.vx = me.vy = me.vz = 0; }
+    me.lateSpec = true; UI.title('§e경기 진행 중', '§7관전 모드로 들어왔어요 · 방장이 게임을 끝내면 참가할 수 있어요', { fi: 5, st: 70, fo: 20 }); UI.chat('§7이미 경기가 시작된 방이라 관전 모드로 들어왔어요');
   },
   // ice jail: lasts 98 ticks (4.9 s, wall-clock so it also expires while this tab is in the menu / throttled) and is
   // removed right away when its 얼빙 leaves the arena. Inside it: the owner gets Strength I, enemies get Weakness I.
@@ -347,7 +363,7 @@ const G = {
   },
   // ---------- presence ----------
   buildPresence() {
-    const me = this.me; const o = { fm: this.roomArr(), H: this.isHost() ? 1 : 0, uj: this.isHost() && UPJ.files.size ? UPJ.list() : undefined, hs: this.since, nid: this.nid, n: UI.name, sk: UI.skinName || '', pe: UI.persona, j: UI.job, jt: UI.job ? (UI.jobT || 0) : 0, ph: this.phase };
+    const me = this.me; const o = { fm: this.roomArr(), H: this.isHost() ? 1 : 0, mt: this.phase === 'game' && !this.practice ? (this.match ? 1 : 0) : undefined, uj: this.isHost() && UPJ.files.size ? UPJ.list() : undefined, hs: this.since, nid: this.nid, n: UI.name, sk: UI.skinName || '', pe: UI.persona, j: UI.job, jt: UI.job ? (UI.jobT || 0) : 0, ph: this.phase };
     if (this.phase === 'game' && me) {
       let fl = 0; if (me.sneaking) fl |= 1; if (me.blocking) fl |= 2; if (me.eff('glowing')) fl |= 4; if (me.hurtTime > 5) fl |= 8; if (me.spectator) fl |= 16; if (me.sprinting) fl |= 32; if (me.fire > 0) fl |= 64; if (G.tick < (me.prot || 0)) fl |= 128; if (me.st.rewind) fl |= 256; if (!me.alive) fl |= 512;
       o.s = [r1(me.x), r1(me.y), r1(me.z), r1(me.yaw), r1(me.pitch), r1(me.hp), me.maxHp(), fl, me.swing % 100, me.inv[me.sel] ? me.inv[me.sel].id : 0, r1(me.scale), me.off ? me.off.id : 0, me.armorType || 0, me.drawT];

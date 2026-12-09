@@ -70,6 +70,10 @@ input[type=text]{font:inherit;background:#000;color:#fff;border:2px solid #a0a0a
 .slot .dur{position:absolute;left:4px;right:4px;bottom:3px;height:3px;background:#000;display:none}.slot .dur i{display:block;height:100%}
 .slot .key{position:absolute;left:3px;top:1px;font-size:10px;color:#ccc;opacity:.7}
 #offhand{background:rgba(0,0,0,.45);border:3px solid #222}
+#specBar{display:none;flex-direction:column;align-items:center;gap:4px;pointer-events:auto}body.apspec #specBar{display:flex}body.apspec #hotbarWrap,body.apspec #heartsRow{display:none}
+#specBar .sbn{font-size:14px;text-shadow:2px 2px 0 #3f3f3f}#specBar .sbh{display:flex;background:rgba(0,0,0,.45);border:3px solid #222}#specBar .slot{cursor:pointer}
+#specBar .slot img{width:34px;height:34px;image-rendering:pixelated}#specBar .spg{flex-direction:column;font-size:16px;line-height:1}#specBar .spg small{font-size:10px}
+.tb.thot{padding:0;overflow:hidden}.tb.thot .ic{font-size:26px;line-height:1;display:flex;align-items:center;justify-content:center}.tb.thot .ic img,.tb.thot .ic canvas{width:30px;height:30px;image-rendering:pixelated}.tb.thot b{position:absolute;left:5px;top:2px;font-size:10px;opacity:.75;font-weight:normal}.tb.thot.sel{box-shadow:0 0 0 3px #fff}.tb.thot .cd{position:absolute;left:0;bottom:0;width:100%;background:rgba(255,255,255,.4);border-radius:inherit;pointer-events:none}
 #info{left:max(10px,env(safe-area-inset-left));top:max(8px,env(safe-area-inset-top));font-size:14px;text-shadow:2px 2px 0 #3f3f3f;line-height:1.4}
 #info small{color:#bbb}
 #effects{right:max(10px,env(safe-area-inset-right));top:max(8px,env(safe-area-inset-top));display:flex;flex-direction:column;gap:4px;align-items:flex-end}
@@ -84,7 +88,7 @@ body.mobile #chatbar{top:max(8px,env(safe-area-inset-top));bottom:auto}
 #title{left:0;right:0;top:28%;text-align:center;opacity:0}
 #tt{font-size:clamp(28px,6vw,64px);font-weight:800;text-shadow:4px 4px 0 #3f3f3f}
 #ts{font-size:clamp(16px,3vw,28px);text-shadow:3px 3px 0 #3f3f3f;margin-top:6px}
-#actionbar{left:0;right:0;bottom:150px;text-align:center;font-size:17px;text-shadow:2px 2px 0 #3f3f3f;opacity:0}
+#actionbar{left:0;right:0;bottom:150px;text-align:center;font-size:17px;text-shadow:2px 2px 0 #3f3f3f;opacity:0;z-index:2}
 .folpop{position:absolute;font-size:clamp(15px,2.4vw,22px);font-weight:700;color:#55ffff;text-shadow:2px 2px 0 #3f3f3f;white-space:nowrap;pointer-events:none;animation:folpop 1.25s ease-out forwards}
 .folpop.bleed{color:#ff3a3a;font-size:clamp(18px,3vw,28px);font-weight:800}
 @keyframes folpop{0%{opacity:0;transform:translateY(8px) scale(.9)}12%{opacity:1;transform:translateY(0) scale(1)}100%{opacity:0;transform:translateY(-70px)}}

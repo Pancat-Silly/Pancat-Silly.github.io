@@ -12,6 +12,8 @@ const TCTL = {
     sneak: { ic: '⇩', name: '웅크리기' }, sprint: { ic: '»', name: '달리기' }, more: { ic: '⋯', name: '메뉴', sm: 1 }, chat: { ic: '💬', name: '채팅', sm: 1 },
     tab: { ic: '📋', name: '점수판', sm: 1 }, view: { ic: '👁', name: '시점', sm: 1 }, swap: { ic: '⇄', name: '보조손', sm: 1 }, land: { ic: '⛶', name: '가로 전체화면', sm: 1 },
     slotL: { ic: '◀', name: '이전 칸', sm: 1 }, slotR: { ic: '▶', name: '다음 칸', sm: 1 },
+    // 핫바 칸 버튼: 그 칸에 놓인 능력(아이템) 아이콘이 뜨고, 누르면 그 칸으로 바꿈 (hotSync가 아이콘·쿨타임을 채움)
+    ...Object.fromEntries([1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => ['hot' + n, { ic: n + '', name: n + '번 칸 (핫바)', hot: n }])),
   },
   DEF: {
     classic: { atk: { x: .92, y: .6, s: 1.2 }, use: { x: .8, y: .64, s: 1 }, jump: { x: .92, y: .84, s: 1 }, sneak: { x: .8, y: .87, s: 1 }, more: { x: .9, y: .17, s: 1 } },
@@ -38,7 +40,8 @@ const TCTL = {
     for (const k in this.lay) { if (!this.KEYS[this.base(k)]) continue; const el = k === 'dpad' ? this.mkDpad() : this.mkBtn(this.base(k)); el.dataset.k = k; tz.appendChild(el); this.els[k] = el; this.bind(k, el); }
     this.place(); UI.closeMenu && UI.closeMenu();
   },
-  mkBtn(k) { const K = this.KEYS[k], el = document.createElement('div'); el.className = 'tb tdyn' + (K.sm ? ' tsm' : ''); el.innerHTML = K.ic + (K.sm ? '' : '<small>' + K.name + '</small>'); return el; },
+  mkBtn(k) { const K = this.KEYS[k], el = document.createElement('div');
+    if (K.hot) { el.className = 'tb tdyn thot'; el.innerHTML = '<span class="ic">' + K.hot + '</span><span class="cd"></span><b>' + K.hot + '</b>'; return el; } el.className = 'tb tdyn' + (K.sm ? ' tsm' : ''); el.innerHTML = K.ic + (K.sm ? '' : '<small>' + K.name + '</small>'); return el; },
   mkDpad() {
     const el = document.createElement('div'); el.className = 'dpad tdyn';
     for (const [c, r, k, t] of [[0, 0, 'ul', '◤'], [1, 0, 'up', '▲'], [2, 0, 'ur', '◥'], [0, 1, 'left', '◀'], [1, 1, 'mid', '⇩'], [2, 1, 'right', '▶'], [1, 2, 'down', '▼']]) { const d = document.createElement('div'); d.className = 'dc dc-' + k; d.style.left = c * 56 + 'px'; d.style.top = r * 56 + 'px'; d.textContent = t; el.appendChild(d); }
@@ -54,13 +57,23 @@ const TCTL = {
       chat: () => setTimeout(() => UI.openChat(), 50), tab: () => { UI.tabOpen = !UI.tabOpen; $('tab').classList.toggle('hide', !UI.tabOpen); }, view: () => { R.third = (R.third + 1) % 3; },
       swap: () => { const me = G.me; if (me) { const t = me.off; me.off = me.inv[me.sel]; me.inv[me.sel] = t; } }, land: () => UI.toggleLand(),
       slotL: () => { const me = G.me; if (me) me.sel = (me.sel + 8) % 9; }, slotR: () => { const me = G.me; if (me) me.sel = (me.sel + 1) % 9; },
-    }[this.base(k)], up = { atk: () => { T.attackHold = false; }, use: () => { T.use = false; }, jump: () => { T.jump = false; }, sneak: () => { if (this.sneakHold) T.sneak = false; } }[this.base(k)];
+    }[this.base(k)] || (this.KEYS[this.base(k)].hot ? () => { const me = G.me; if (!me) return; const i = this.KEYS[this.base(k)].hot - 1; if (me.spectator) UI.specJump(i); else { me.sel = i; UI.equip = 1; } } : null), up = { atk: () => { T.attackHold = false; }, use: () => { T.use = false; }, jump: () => { T.jump = false; }, sneak: () => { if (this.sneakHold) T.sneak = false; } }[this.base(k)];
     if (k === 'dpad') return this.bindDpad(el);
     el.addEventListener('pointerdown', e => {
       e.preventDefault(); e.stopPropagation(); if (this.editing) return this.dragStart(k, e); AU.init();
       el.classList.add('on'); down && down(); try { el.setPointerCapture(e.pointerId); } catch (x) { }
     });
     const u = () => { if (this.editing) return; if (this.base(k) !== 'more') el.classList.remove('on'); up && up(); }; el.addEventListener('pointerup', u); el.addEventListener('pointercancel', u);
+  },
+  hotSync(me) { // 핫바 칸 버튼: 아이콘 · 고른 칸 · 쿨타임
+    for (const k in this.els) { const K = this.KEYS[this.base(k)]; if (!K || !K.hot) continue; const el = this.els[k], i = K.hot - 1, s = me.inv[i], D = s ? ITEMS[s.id] : null;
+      const ic = D ? ART.iconHTML(s.id) : '<small style="position:static;opacity:.5">' + K.hot + '</small>'; if (el._ic !== ic) { el._ic = ic; el.firstChild.innerHTML = ic; }
+      el.classList.toggle('sel', me.sel === i && !me.spectator); const cd = D && D.group ? me.cdLeft(D.group) : 0, cl = D && D.group ? me.cdLen[D.group] || 1 : 1; el.children[1].style.height = (cd > 0 ? cd / cl * 100 : 0) + '%'; }
+  },
+  addHotAll() { // 지금 핫바에 놓인 칸마다 버튼을 오른쪽에 세로로 한꺼번에 넣음
+    const me = G.me; const idx = []; for (let i = 0; i < 9; i++) if (!me || me.inv[i]) idx.push(i); let row = 0;
+    for (const i of idx) { const k = 'hot' + (i + 1); if (this.lay[k]) continue; this.lay[k] = { x: .66 - Math.floor(row / 4) * .08, y: .22 + (row % 4) * .13, s: .8 }; row++; }
+    this.sel = null; this.build(); this.editBar();
   },
   lockSync() { for (const e of this.copies('sneak')) e.classList.toggle('lock', UI.sneakToggle); for (const e of this.copies('sprint')) e.classList.toggle('lock', !!UI.sprintLock); const m = this.els.dpad && this.els.dpad.querySelector('.dc-mid'); if (m) m.classList.toggle('lock', UI.sneakToggle); },
   bindDpad(el) {
@@ -111,7 +124,7 @@ const TCTL = {
     this.editBar(); this.place();
   },
   editBar() {
-    const add = $('teAdd'); add.innerHTML = '<option value="">＋ 버튼 추가…</option>' + Object.keys(this.KEYS).filter(k => k !== 'dpad' || !this.lay.dpad).map(k => '<option value="' + k + '">' + (this.KEYS[k].ic || '✚') + ' ' + this.KEYS[k].name + '</option>').join('');
+    const add = $('teAdd'); add.innerHTML = '<option value="">＋ 버튼 추가…</option><option value="__hot">🎒 핫바 칸 버튼 한꺼번에 (능력마다)</option>' + Object.keys(this.KEYS).filter(k => k !== 'dpad' || !this.lay.dpad).map(k => '<option value="' + k + '">' + (this.KEYS[k].ic || '✚') + ' ' + this.KEYS[k].name + '</option>').join('');
     const SK = this.sel && this.KEYS[this.base(this.sel)];
     $('teSel').textContent = this.sel ? (SK.ic || '✚') + ' ' + SK.name + ' · 크기 ' + Math.round(this.lay[this.sel].s * 100) + '%' : '버튼을 끌어서 옮기고, 눌러서 고르세요';
     $('teScheme').value = this.scheme;
@@ -131,7 +144,7 @@ const TCTL = {
   init() {
     this.load(); this.build(); this.bindZone();
     $('teMinus').onclick = () => this.size(-.1); $('tePlus').onclick = () => this.size(.1); $('teDel').onclick = () => this.remove(); $('teReset').onclick = () => { askBox('이 조작 방식의 버튼 배치를 처음 상태로 되돌릴까요?', { ok: '되돌리기' }).then(y => { if (y) this.reset(); }); };
-    $('teDone').onclick = () => this.closeEditor(); $('teAdd').onchange = e => { this.addKey(e.target.value); e.target.value = ''; };
+    $('teDone').onclick = () => this.closeEditor(); $('teAdd').onchange = e => { if (e.target.value === '__hot') this.addHotAll(); else this.addKey(e.target.value); e.target.value = ''; };
     $('teScheme').onchange = e => { this.setScheme(e.target.value); $('pCtl').value = this.scheme; this.sel = null; this.editBar(); };
     $('pCtl').value = this.scheme; $('pCtl').onchange = e => { this.setScheme(e.target.value); UI.chat('§e모바일 조작: ' + (this.scheme === 'pe' ? '마크 PE (방향키 · 길게 눌러 사용)' : '기존 (조이스틱 · 버튼)')); };
     $('pEdit').onclick = () => this.openEditor();

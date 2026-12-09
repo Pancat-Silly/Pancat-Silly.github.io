@@ -40,6 +40,13 @@ const R = {
     else if (id === 'breeze_rod') { b.box(m, -.035, -.1, -.035, .035, .6, .035, c); }
     else { const s = big ? .12 : .1; b.box(m, -s, .05 - s, -s, s, .05 + s, s, c); }
   },
+  // spectator head (only spectators see it): the head cube centred on the eye, turned by yaw + pitch
+  drawSpecHead(b, e, alpha, sb, sk) {
+    const x = e.local ? lerp(e.px, e.x, alpha) : e.x, y = e.local ? lerp(e.py, e.y, alpha) : e.y, z = e.local ? lerp(e.pz, e.z, alpha) : e.z;
+    const k = (e.scale || 1) * 0.9375 / 16; let m = M4.T(M4.id(), x, y + 1.62 * (e.scale || 1), z); m = M4.RY(m, -e.yaw); m = M4.S(m, k, k, k); m = M4.RX(m, e.pitch);
+    if (sb && sk) { sb.skinBox(m, -4, -4, -4, 4, 4, 4, 0, 0, 8, 8, 8, [1, 1, 1]); sb.skinBox(m, -4.5, -4.5, -4.5, 4.5, 4.5, 4.5, 32, 0, 8, 8, 8, [1, 1, 1]); }
+    else { b.box(m, -4, -4, -4, 4, 4, 4, [.8, .6, .45], 0, 16); b.box(m, -4.2, 2, -4.2, 4.2, 4.3, 4.2, [.3, .2, .1]); }
+  },
   drawPlayer(b, e, alpha, glowB, sb, sk) {
     const x = e.local ? lerp(e.px, e.x, alpha) : e.x, y = e.local ? lerp(e.py, e.y, alpha) : e.y, z = e.local ? lerp(e.pz, e.z, alpha) : e.z;
     const sc = e.scale || 1; const k = sc * 0.9375 / 16;
@@ -300,6 +307,13 @@ const R = {
       const sk = SKIN.get(e.skin); bt.am = am;
       if (sk) { const sb = this.bs; sb.reset(); sb.am = am; this.drawPlayer(bt, q, alpha, null, sb, sk); gfx.bind(sk.tex); gfx.drawBatch(sb); gfx.bind(); sb.am = 1; }
       else this.drawPlayer(bt, q, alpha);
+      bt.am = 1;
+    }
+    // 관전자끼리: 다른 관전자는 마크처럼 반투명한 머리만 (어디를 보는지 = 머리 방향)
+    if (me && me.spectator && G.phase === 'game') for (const p of G.players()) {
+      if (p === me || !p.spectator) continue; const sk = SKIN.get(p.skin); bt.am = .45;
+      if (sk) { const sb = this.bs; sb.reset(); sb.am = .45; this.drawSpecHead(bt, p, alpha, sb, sk); gfx.bind(sk.tex); gfx.drawBatch(sb); gfx.bind(); sb.am = 1; }
+      else this.drawSpecHead(bt, p, alpha);
       bt.am = 1;
     }
     gfx.drawBatch(bt);
