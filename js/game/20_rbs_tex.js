@@ -120,7 +120,7 @@ RTEX.PAINT = {
   chest_side(t) { this.img(t, (x, y, r) => (x === 0 || x === 15 || y === 15 || y === 5) ? [55, 35, 15] : this.sh([160, 110, 50], .9 + r * .15)); },
   chest_bottom(t) { this.PAINT.chest_top.call(this, t); },
   chest_top(t) { this.img(t, (x, y, r) => (x === 0 || x === 15 || y === 0 || y === 15) ? [55, 35, 15] : this.sh([160, 110, 50], .9 + r * .15)); },
-  anvil(t) { this.img(t, (x, y, r) => this.sh([68, 68, 68], .85 + r * .3)); }, anvil_top(t) { this.img(t, (x, y, r) => (x < 2 || x > 13) ? [50, 50, 50] : this.sh([75, 75, 75], .85 + r * .3)); },
+  anvil(t) { this.img(t, (x, y, r) => this.sh([68, 68, 68], .85 + r * .3)); }, anvil_top(t) { this.img(t, (x, y, r) => (x === 3 || x === 12 || y === 0 || y === 15) ? [50, 50, 50] : (x < 3 || x > 12) ? [40, 40, 40] : this.sh([75, 75, 75], .85 + r * .3)); },
   campfire_log(t) { this.img(t, (x, y, r) => y >= 4 && y < 8 && x < 4 ? ((x === 0 || x === 3 || y === 4 || y === 7) ? this.sh([90, 70, 40], .8) : this.sh([170, 135, 85], .9 + r * .15)) : this.sh([90, 70, 40], (x % 4 === 0 ? .72 : 1) * (.85 + r * .3))); },
   campfire_log_lit(t) { this.img(t, (x, y, r) => r < .35 ? [255, 150 + (r * 200 | 0), 40] : this.sh([70, 50, 30], .8 + r * .3)); },
   campfire_fire(t) { this.PAINT.fire_0.call(this, t); },

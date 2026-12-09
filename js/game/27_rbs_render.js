@@ -34,7 +34,19 @@ const RR = {
   // particles are only made where this player can see them (same area, close, roughly on screen): a round start breaks the
   // blocks around every spawn at once, which used to build thousands of particles nobody could see
   fxOk(x, y, z) { const pm = RUI.pmax === undefined ? 3000 : RUI.pmax; if (RG.parts.length >= pm) return false; if (!this.cam) return true; if (!this.sameZone(y)) return false; /* 설정 '파티클' = max count */ const e = this.cam.eye; if ((x - e.x) ** 2 + (y - e.y) ** 2 + (z - e.z) ** 2 > 32 * 32) return false; const m = 1.5; return this.boxVis(x - m, y - m, z - m, x + m, y + m, z + m); },
-  rebuild(max = 99) { const W = RW.w; let n = 0; for (const k of [...W.dirty]) { if (n++ >= max) break; W.dirty.delete(k); const cx = k % W.cx, cz = Math.floor(k / W.cx) % W.cz, cy = Math.floor(k / (W.cx * W.cz)); this.gfx.upload(k, RMESH.chunk(W, cx, cy, cz)); } },
+  rebuild(max = 99) { const W = RW.w; let n = 0; for (const k of [...W.dirty]) { if (n++ >= max) break; W.dirty.delete(k); const cx = k % W.cx, cz = Math.floor(k / W.cx) % W.cz, cy = Math.floor(k / (W.cx * W.cz)); this.gfx.upload(k, RMESH.chunk(W, cx, cy, cz)); this.cvis.set(k, RMESH.cvis(W, cx, cy, cz)); } },
+  // 동굴 컬링 (MC식): 카메라가 있는 청크에서 시작해 청크 사이의 트인 면(cvis)을 따라 화면 안 청크만 넓혀 감. 한 번 간 방향의 반대로는
+  // 다시 안 감(MC처럼 돌아 들어가지 않음). 그래서 블록 속에 묻힌, 파서 뚫린 길로 이어지지 않은 청크는 안 그림. 카메라가 월드 밖이면 null(= 다 그림)
+  cvis: new Map(), occ: true,
+  occVis(pass) { const W = RW.w, e = this.cam.eye, X = Math.floor(e.x / CH), Y = Math.floor(e.y / CH), Z = Math.floor(e.z / CH);
+    if (!this.occ || X < 0 || Y < 0 || Z < 0 || X >= W.cx || Y >= W.cy || Z >= W.cz) return null;
+    const key = (x, y, z) => (y * W.cz + z) * W.cx + x, D = [[-1, 0, 0], [1, 0, 0], [0, -1, 0], [0, 1, 0], [0, 0, -1], [0, 0, 1]];
+    const out = new Set(), got = new Map(), q = [[X, Y, Z, -1, 0]]; got.set(key(X, Y, Z), 1); out.add(key(X, Y, Z));
+    for (let h = 0; h < q.length; h++) { const [x, y, z, from, used] = q[h], k = key(x, y, z), cv = this.cvis.get(k);
+      for (let d = 0; d < 6; d++) { if (used >> (d ^ 1) & 1) continue; if (from >= 0 && cv && !(cv[from] >> d & 1)) continue;
+        const nx = x + D[d][0], ny = y + D[d][1], nz = z + D[d][2]; if (nx < 0 || ny < 0 || nz < 0 || nx >= W.cx || ny >= W.cy || nz >= W.cz) continue;
+        const nk = key(nx, ny, nz); if (got.has(nk)) continue; got.set(nk, 1); if (!pass(nk)) continue; out.add(nk); q.push([nx, ny, nz, d ^ 1, used | 1 << d]); } }
+    return out; },
   // box with a tile per face [S,N,W,E,U,D] (block items, held blocks)
   boxT(b, m, x0, y0, z0, x1, y1, z1, tiles, col = [1, 1, 1], a = 1) {
     const c = [[x0, y0, z0], [x1, y0, z0], [x1, y1, z0], [x0, y1, z0], [x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1]].map(p => m ? M4.tp(m, p[0], p[1], p[2]) : p);
@@ -118,7 +130,7 @@ const RR = {
     if (this.camZ === 0 && !cut) { // arena: chunks outside the render distance are not drawn, so the fog must be solid (sky color) before the nearest edge of that area
       const pl = fol && me.spectator && fol.alive !== false ? fol : me, A = this.rdA = this.rdReg({ x: pl.local ? lerp(pl.px, pl.x, alpha) : pl.x, z: pl.local ? lerp(pl.pz, pl.z, alpha) : pl.z });
       fogB = Math.min(fogB, Math.max(3, Math.min(eye.x - A.x0, A.x1 - eye.x, eye.z - A.z0, A.z1 - eye.z))); fogA = Math.min(fogA, fogB * .5); } g.setU(vp, eye, fogA, fogB); g.bind();
-    this.fr = this.planes(vp); this.fogB = fogB; const vis = new Set(); for (const k of g.chunks.keys()) if (this.chunkVis(k)) vis.add(k); const visF = k => vis.has(k); this.visN = vis.size;
+    this.fr = this.planes(vp); this.fogB = fogB; const vis = new Set(), ov = this.occVis(k => this.chunkVis(k)); for (const k of g.chunks.keys()) if ((!ov || ov.has(k)) && this.chunkVis(k)) vis.add(k); const visF = k => vis.has(k); this.visN = vis.size;
     gl.disable(gl.BLEND); gl.depthMask(true); g.drawChunks('o', eye, visF);
     const b = this.bo; b.reset(); const bt = this.bt; bt.reset();
     // players

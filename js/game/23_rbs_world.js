@@ -98,6 +98,21 @@ const RW = {
 // ---------------- chunk mesher (per-face tiles, connected shapes, cross plants, liquids) ----------------
 const RMESH = {
   FACES: FACES, AOV: [0.5, 0.66, 0.83, 1],
+  // MC식 동굴 컬링(VisGraph): 청크 안에서 불투명한 꽉 찬 블록이 아닌 칸끼리 이어진 덩어리를 찾아, 어느 면(0 -x, 1 +x, 2 -y, 3 +y, 4 -z, 5 +z)과
+  // 어느 면이 안쪽으로 이어지는지 기록 → v[a] 비트 b = a 면으로 들어와서 b 면으로 나갈 수 있음 (RR.occVis가 카메라 청크부터 이걸 따라감)
+  cvis(world, cx, cy, cz) {
+    const x0 = cx * CH, y0 = cy * CH, z0 = cz * CH, nx = Math.min(CH, world.sx - x0), ny = Math.min(CH, world.sy - y0), nz = Math.min(CH, world.sz - z0), N = nx * ny * nz;
+    const wall = new Uint8Array(N), seen = new Uint8Array(N), q = new Int32Array(N), v = new Uint8Array(6); let open = 0;
+    for (let y = 0; y < ny; y++) for (let z = 0; z < nz; z++) for (let x = 0; x < nx; x++) { const d = BL[world.get(x0 + x, y0 + y, z0 + z)]; if (d.opaque && d.full) wall[(y * nz + z) * nx + x] = 1; else open++; }
+    if (!open) return v; if (open === N) { v.fill(63); return v; }
+    for (let i0 = 0; i0 < N; i0++) { if (wall[i0] || seen[i0]) continue; let h = 0, t = 0, m = 0; q[t++] = i0; seen[i0] = 1;
+      while (h < t) { const i = q[h++], x = i % nx, z = Math.floor(i / nx) % nz, y = Math.floor(i / (nx * nz));
+        if (x === 0) m |= 1; if (x === nx - 1) m |= 2; if (y === 0) m |= 4; if (y === ny - 1) m |= 8; if (z === 0) m |= 16; if (z === nz - 1) m |= 32;
+        const go = j => { if (!wall[j] && !seen[j]) { seen[j] = 1; q[t++] = j; } };
+        if (x > 0) go(i - 1); if (x < nx - 1) go(i + 1); if (z > 0) go(i - nx); if (z < nz - 1) go(i + nx); if (y > 0) go(i - nx * nz); if (y < ny - 1) go(i + nx * nz); }
+      for (let a = 0; a < 6; a++) if (m >> a & 1) v[a] |= m; }
+    return v;
+  },
   chunk(world, cx, cy, cz) {
     const out = { o: { v: [], i: [] }, t: { v: [], i: [] }, center: { x: cx * CH + 8, y: cy * CH + 8, z: cz * CH + 8 } };
     const occ = (x, y, z) => { const d = BL[world.get(x, y, z)]; return d.opaque && d.full ? 1 : 0; };
