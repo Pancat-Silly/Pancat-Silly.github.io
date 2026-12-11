@@ -37,6 +37,14 @@ th{color:var(--dim);font-weight:500}
 details summary{cursor:pointer;color:var(--dim)}
 pre,textarea.ta{width:100%;max-height:260px;overflow:auto;background:var(--bg);border:1px solid var(--ln);border-radius:8px;padding:8px;font:12px/1.4 ui-monospace,Consolas,monospace;color:var(--tx);margin:6px 0 0}
 textarea.ta{height:240px}
+.card.res{position:relative;padding-right:84px}
+.cbtns{position:absolute;top:8px;right:10px;display:flex;gap:4px}
+.cbtns button{padding:2px 9px;font-size:13px;line-height:1.4}
+.cbtns button.x:hover{background:#7a2a2a;border-color:#c44}
+.card.res.min > :not(:first-child):not(.cbtns){display:none}
+.card.res .sum{display:none;margin-left:10px;color:var(--ac);font-weight:600}
+.card.res.min .sum{display:inline}
+
 ul{margin:6px 0;padding-left:20px}
 </style>
 </head>
@@ -340,14 +348,25 @@ function copyText(t, btn, label) {
 function download(name, text) { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type: 'text/plain;charset=utf-8' })); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); }
 
 // ---------- UI ----------
+// 결과 카드: ▾ 축소(제목 줄 + 요약만) / ✕ 닫기. innerHTML을 다시 쓸 때마다 다시 붙임
+function cardCtl(el, onClose) {
+  el.classList.add('res');
+  const c = document.createElement('div'); c.className = 'cbtns';
+  c.innerHTML = '<button class="mn" title="축소">' + (el.classList.contains('min') ? '▸' : '▾') + '</button><button class="x" title="닫기">✕</button>';
+  el.appendChild(c);
+  c.querySelector('.mn').onclick = e => { const m = el.classList.toggle('min'); e.target.textContent = m ? '▸' : '▾'; e.target.title = m ? '펼치기' : '축소'; };
+  c.querySelector('.x').onclick = () => { if (onClose) onClose(); el.remove(); };
+}
 let JOB = null;
 async function run(file) {
   stopAll();
   const el = document.createElement('div'); el.className = 'card';
   el.innerHTML = '<b>' + esc(file.name) + '</b> <span class="note st">디코딩 중…</span><div class="prog"><i></i></div>';
   $('out').innerHTML = ''; $('out').appendChild(el);
+  const close = () => { stopAll(); if (JOB === job) { JOB = null; $('re').hidden = true; } };
   const st = el.querySelector('.st'), bar = el.querySelector('.prog i'), P = (a, b) => p => bar.style.width = ((a + (b - a) * p) * 100).toFixed(1) + '%';
   const job = JOB = { file, el, buf: JOB && JOB.file === file ? JOB.buf : null };
+  cardCtl(el, close);
   try {
     NAMES = $('sharp').checked ? SHARP : FLAT;
     await tick(); const x = job.x = await load(file);
@@ -360,7 +379,7 @@ async function run(file) {
     st.textContent = '스펙트로그램 그리는 중…';
     const S = await spectrogram(x, R, P(.65, 1)); job.pxs = S.pxs;
     const md = markdown(R, file.name), bpm8 = 60 / R.unit;
-    el.innerHTML = '<div class="row" style="justify-content:space-between"><b>' + esc(file.name) + ' <span class="note">(' + R.dur.toFixed(2) + '초 · 조율 오차 ' + fmtSign(R.tune * 100, 0) + '센트 보정 · 8분음표 ' + R.unit.toFixed(3) + '초 = 4분음표 ' + (bpm8 / 2).toFixed(0) + ' BPM / 점4분음표 ' + (bpm8 / 3).toFixed(0) + ' BPM)</span></b></div>'
+    el.innerHTML = '<div class="row" style="justify-content:space-between"><b>' + esc(file.name) + ' <span class="note">(' + R.dur.toFixed(2) + '초 · 조율 오차 ' + fmtSign(R.tune * 100, 0) + '센트 보정 · 8분음표 ' + R.unit.toFixed(3) + '초 = 4분음표 ' + (bpm8 / 2).toFixed(0) + ' BPM / 점4분음표 ' + (bpm8 / 3).toFixed(0) + ' BPM)</span><span class="sum">' + esc(R.notes.map(noteLabel).join(' ')) + '</span></b></div>'
       + (R.notes.length ? '<code class="one">' + esc(R.notes.map(noteLabel).join(' – ')) + '</code>' : '<div class="warn" style="margin:8px 0">음을 찾지 못했어요 (타악기·잡음이거나 소리가 너무 작아요)</div>')
       + '<div class="notes">' + R.notes.map(n => '<span>' + esc(name(n.m)) + '</span>').join('') + '</div>'
       + '<div class="row" style="margin-top:8px"><button class="pri" data-p="orig">▶ 원본</button><button data-p="synth">▶ 찾은 음 (원래 시간)</button><button data-p="both">▶ 같이</button><button data-p="q">▶ 정리한 박자로</button><label>4분음표 <input type="number" class="qbpm" value="' + (bpm8 / 2).toFixed(1) + '" step="0.1"> BPM</label><button data-p="stop">■</button></div>'
@@ -371,6 +390,7 @@ async function run(file) {
       + '<textarea class="ta aip" hidden readonly></textarea>'
       + '<details style="margin-top:8px"><summary>pitch.txt (프레임별 음높이)</summary><pre>' + esc(job.pitch) + '</pre></details>';
     el.querySelector('.specw').prepend(S.cv);
+    cardCtl(el, close);
     for (const b of el.querySelectorAll('[data-p]')) b.onclick = () => b.dataset.p === 'stop' ? stopAll() : play(job, b.dataset.p);
     const base = file.name.replace(/\.[^.]+$/, '');
     el.querySelector('.md').onclick = e => copyText(md, e.target, 'melody.md 복사');

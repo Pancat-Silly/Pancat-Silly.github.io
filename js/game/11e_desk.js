@@ -312,7 +312,7 @@ DESK.addApp({ id: 'zalza', in: 'games', icon: '🌙', label: '빡따빡 <b class
 // 개발 도구: the 4중인격 game with APVP_DEV, offline only. No icon; opened from the game's '개발 도구 창 열기' or 사이트주소/ability_pvp_dev
 DESK.addApp({ id: 'apvp_dev', app: 'apvp', dev: true, offline: true, hidden: true, icon: '🛠', title: '4중인격 개발 도구', game: true, w: 1280, h: 800 });
 // 가사 맞추기 (베타): 노래 가사를 문장·단어·글자 단위로 TAP해서 시간을 찍는 도구 (lyrics/index.html, 게임과 따로인 한 파일) -> 확장 LRC
-DESK.addApp({ id: 'lyrics', icon: '🎵', label: '가사 맞추기 <b class="dkbeta">베타</b>', title: '가사 맞추기 · 베타', frame: 'lyrics/index.html', w: 900, h: 760, bg: 'linear-gradient(#b05cff,#5a2a9a)' });
+DESK.addApp({ id: 'lyrics', in: 'tools', icon: '🎵', label: '가사 맞추기 <b class="dkbeta">베타</b>', title: '가사 맞추기 · 베타', frame: 'lyrics/index.html', w: 900, h: 760, bg: 'linear-gradient(#b05cff,#5a2a9a)' });
 // 도구 폴더: 사이트에 넣은 분석 도구 (원래 로컬 Python 도구 bpmtool/bpm.py · melody_tool/melody_tool.py를 브라우저로 옮긴 한 파일 페이지, 파일은 브라우저 안에서만 분석).
 // 결과마다 'AI 에이전트용 프롬프트 복사' (정밀 분석이 필요하면 에이전트에 붙여 넣음)
 DESK.addApp({ id: 'tools', folder: true, icon: '📁', label: '도구', title: '도구' });

@@ -34,6 +34,13 @@ th{color:var(--dim);font-weight:500}
 .warn{color:var(--bad)}
 details summary{cursor:pointer;color:var(--dim)}
 ul{margin:6px 0;padding-left:20px}
+.card.res{position:relative;padding-right:84px}
+.cbtns{position:absolute;top:8px;right:10px;display:flex;gap:4px}
+.cbtns button{padding:2px 9px;font-size:13px;line-height:1.4}
+.cbtns button.x:hover{background:#7a2a2a;border-color:#c44}
+.card.res.min > :not(:first-child):not(.cbtns){display:none}
+.card.res .sum{display:none;margin-left:10px;color:var(--ac);font-weight:600}
+.card.res.min .sum{display:inline}
 textarea.aip{width:100%;height:220px;margin-top:8px;background:var(--bg);color:var(--tx);border:1px solid var(--ln);border-radius:8px;padding:8px;font:12px/1.4 ui-monospace,Consolas,monospace}
 </style>
 </head>
@@ -248,7 +255,7 @@ async function playWith(job, btn, from) {
 function render(job) {
   const R = job.res, el = job.el;
   const [on, off] = R.onoff;
-  el.innerHTML = '<div class="row" style="justify-content:space-between"><b>' + esc(job.file.name) + ' <span class="note">(' + R.dur.toFixed(1) + '초)</span></b><button class="cp">복사</button></div>'
+  el.innerHTML = '<div class="row" style="justify-content:space-between"><b>' + esc(job.file.name) + ' <span class="note">(' + R.dur.toFixed(1) + '초)</span><span class="sum">' + R.bpm.toFixed(3) + ' BPM · ' + R.beat0.toFixed(1) + ' ms</span></b><button class="cp">복사</button></div>'
     + '<div class="row" style="gap:22px;margin-top:6px"><div class="big">' + R.bpm.toFixed(3) + ' <small>BPM</small></div><div class="big">' + R.beat0.toFixed(1) + ' <small>ms · 오프셋(0번 박)</small></div></div>'
     + '<div class="kv">'
     + '<b>박 간격</b><span>' + R.period.toFixed(2) + ' ms</span>'
@@ -265,6 +272,7 @@ function render(job) {
   el.querySelector('.pl').onclick = e => playWith(job, e.target, Math.max(0, +el.querySelector('.from').value || 0));
   el.querySelector('.ai').onclick = e => copyText(aiPrompt(job), e.target, '🤖 AI 에이전트용 프롬프트 복사');
   el.querySelector('.aiv').onclick = () => { const p = el.querySelector('.aip'); p.hidden = !p.hidden; if (!p.hidden) p.value = aiPrompt(job); };
+  cardCtl(el, () => { job.gone = 1; if (playing && el.contains(playing.btn)) stopPlay(); });
   el.querySelector('.cp').onclick = e => copyText('BPM ' + R.bpm.toFixed(3) + ' · 오프셋(0번 박) ' + R.beat0.toFixed(1) + ' ms', e.target, '복사');
 }
 function copyText(t, btn, label) {
@@ -308,6 +316,15 @@ function aiPrompt(job) {
     '- 마디 첫 박 위치, 템포 변화(있으면), 판단 근거 몇 줄',
   ].join('\n');
 }
+// 결과 카드: ▾ 축소(제목 줄 + 요약만) / ✕ 닫기. innerHTML을 다시 쓸 때마다 다시 붙임
+function cardCtl(el, onClose) {
+  el.classList.add('res');
+  const c = document.createElement('div'); c.className = 'cbtns';
+  c.innerHTML = '<button class="mn" title="축소">' + (el.classList.contains('min') ? '▸' : '▾') + '</button><button class="x" title="닫기">✕</button>';
+  el.appendChild(c);
+  c.querySelector('.mn').onclick = e => { const m = el.classList.toggle('min'); e.target.textContent = m ? '▸' : '▾'; e.target.title = m ? '펼치기' : '축소'; };
+  c.querySelector('.x').onclick = () => { if (onClose) onClose(); el.remove(); };
+}
 let queue = Promise.resolve();
 function add(files) {
   for (const file of files) {
@@ -315,7 +332,9 @@ function add(files) {
     el.innerHTML = '<b>' + esc(file.name) + '</b> <span class="note st">기다리는 중…</span><div class="prog"><i></i></div>';
     $('out').prepend(el);
     const job = { file, el };
+    cardCtl(el, () => job.gone = 1);
     queue = queue.then(async () => {
+      if (job.gone) return; // 기다리는 중에 닫음
       const st = el.querySelector('.st'), bar = el.querySelector('.prog i');
       try {
         st.textContent = '디코딩 중…'; await tick();
@@ -323,7 +342,7 @@ function add(files) {
         st.textContent = '분석 중…';
         let bmin = +$('bmin').value || 70, bmax = +$('bmax').value || 200; if (bmin > bmax) [bmin, bmax] = [bmax, bmin];
         job.res = await analyze(x, bmin, bmax, p => bar.style.width = (p * 100).toFixed(1) + '%');
-        render(job);
+        if (!job.gone) render(job);
       } catch (e) { console.error(e); st.innerHTML = '<span class="warn">실패: ' + esc(e && e.message || e) + '</span>'; }
     });
   }
