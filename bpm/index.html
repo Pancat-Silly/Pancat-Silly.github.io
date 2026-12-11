@@ -1,0 +1,338 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>BPM 측정</title>
+<meta name="description" content="mp3/wav 등의 BPM과 첫 박(오프셋, ms)을 자동 측정하는 도구 (bpmtool/bpm.py를 브라우저로 옮긴 것).">
+<style>
+:root{--bg:#15171c;--pn:#1f232b;--pn2:#2a2f39;--ln:#3a404c;--tx:#e8eaee;--dim:#8a919e;--ac:#ffb74a;--ok:#62d26f;--bad:#ff6a6a}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--tx);font:14px/1.45 system-ui,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif}
+body{padding:14px;max-width:900px;margin:0 auto}
+h1{font-size:19px;margin:0 0 4px}
+.sub{color:var(--dim);font-size:12.5px;margin-bottom:12px}
+button,input{font:inherit;color:inherit}
+button,.fbtn{background:var(--pn2);border:1px solid var(--ln);border-radius:8px;padding:6px 11px;cursor:pointer;white-space:nowrap;display:inline-block}
+button:hover,.fbtn:hover{filter:brightness(1.2)}
+button.pri,.fbtn.pri{background:#6b4a14;border-color:var(--ac)}
+input[type=number]{background:var(--pn2);border:1px solid var(--ln);border-radius:8px;padding:5px 6px;width:72px}
+.card{background:var(--pn);border:1px solid var(--ln);border-radius:12px;padding:12px 14px;margin-bottom:12px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+#drop{border:2px dashed var(--ln);border-radius:12px;padding:22px;text-align:center;color:var(--dim)}
+#drop.over{border-color:var(--ac);color:var(--tx)}
+.big{font-size:26px;font-weight:700;color:var(--ac)}
+.big small{font-size:13px;color:var(--dim);font-weight:400}
+table{border-collapse:collapse;width:100%;margin-top:6px;font-size:13px}
+td,th{border-bottom:1px solid var(--ln);padding:4px 6px;text-align:left}
+th{color:var(--dim);font-weight:500}
+.kv{display:grid;grid-template-columns:max-content 1fr;gap:3px 14px;margin-top:8px}
+.kv b{color:var(--dim);font-weight:500}
+.prog{height:6px;background:var(--pn2);border-radius:3px;overflow:hidden;margin-top:8px}
+.prog i{display:block;height:100%;width:0;background:var(--ac);transition:width .1s}
+.note{color:var(--dim);font-size:12.5px}
+.warn{color:var(--bad)}
+details summary{cursor:pointer;color:var(--dim)}
+ul{margin:6px 0;padding-left:20px}
+textarea.aip{width:100%;height:220px;margin-top:8px;background:var(--bg);color:var(--tx);border:1px solid var(--ln);border-radius:8px;padding:8px;font:12px/1.4 ui-monospace,Consolas,monospace}
+</style>
+</head>
+<body>
+<h1>🥁 BPM 측정</h1>
+<div class="sub">곡 파일의 BPM과 첫 박(오프셋, ms)을 자동으로 찾아요. 파일은 이 브라우저 안에서만 분석하고 어디에도 올리지 않아요.</div>
+
+<div class="card">
+  <div id="drop">여기에 음악 파일(mp3 · wav · ogg · m4a …)을 끌어다 놓거나 &nbsp;<label class="fbtn pri">파일 고르기<input type="file" id="file" accept="audio/*,video/*" multiple hidden></label></div>
+  <div class="row" style="margin-top:10px">
+    <label>BPM 탐색 범위 <input type="number" id="bmin" value="70" step="1"> ~ <input type="number" id="bmax" value="200" step="1"></label>
+  </div>
+</div>
+
+<div id="out"></div>
+
+<div class="card">
+  <details>
+    <summary>사용법 · 원리</summary>
+    <ul>
+      <li><b>오프셋(0번 박)</b>을 게임 오프셋에 넣으세요. BPM은 반올림하지 말고 소수점까지 쓰세요.</li>
+      <li>구간별 BPM이 거의 같으면 고정 템포 곡이에요.</li>
+      <li>×2 / ÷2 BPM은 같은 그리드라 소리만으로는 구분 못 해요. 체감 템포로 고르세요.</li>
+      <li>0 ms = 브라우저가 디코딩한 첫 샘플(게임이 곡을 재생하는 기준과 같아요).</li>
+      <li>'박에 맞춰 들어 보기'로 곡 위에 메트로놈을 얹어 맞는지 귀로 확인할 수 있어요(첫 박마다 높은 소리, 4박 묶음은 0번 박 기준).</li>
+    </ul>
+    <div class="note">원리: ① 모노 44.1kHz로 디코딩 ② 스펙트럴 플럭스로 음 시작(onset) 세기 곡선 ③ 자기상관으로 대략 BPM → 빗(comb) 그리드 탐색으로 BPM·위상 정밀화 ④ 그리드 근처 onset들을 곡 전체에 대해 선형회귀 → 최종 BPM, 0번 박 ⑤ 4구간 BPM으로 템포 흔들림 확인.</div>
+  </details>
+</div>
+
+<script>
+'use strict';
+const SR = 44100, HOP = 64, NFFT = 1024;
+const $ = id => document.getElementById(id);
+const tick = () => new Promise(r => setTimeout(r, 0));
+
+// ---------- FFT (radix-2, in place) ----------
+const FFTS = {};
+function fftPlan(n) {
+  if (FFTS[n]) return FFTS[n];
+  const rev = new Uint32Array(n), bits = Math.log2(n);
+  for (let i = 0; i < n; i++) { let r = 0; for (let b = 0; b < bits; b++) r |= ((i >> b) & 1) << (bits - 1 - b); rev[i] = r; }
+  const cs = new Float64Array(n / 2), sn = new Float64Array(n / 2);
+  for (let i = 0; i < n / 2; i++) { cs[i] = Math.cos(-2 * Math.PI * i / n); sn[i] = Math.sin(-2 * Math.PI * i / n); }
+  return FFTS[n] = { rev, cs, sn };
+}
+function fft(re, im) {
+  const n = re.length, { rev, cs, sn } = fftPlan(n);
+  for (let i = 0; i < n; i++) { const j = rev[i]; if (j > i) { let t = re[i]; re[i] = re[j]; re[j] = t; t = im[i]; im[i] = im[j]; im[j] = t; } }
+  for (let size = 2; size <= n; size <<= 1) {
+    const half = size >> 1, step = n / size;
+    for (let s = 0; s < n; s += size) for (let k = 0; k < half; k++) {
+      const a = s + k, b = a + half, wr = cs[k * step], wi = sn[k * step];
+      const tr = re[b] * wr - im[b] * wi, ti = re[b] * wi + im[b] * wr;
+      re[b] = re[a] - tr; im[b] = im[a] - ti; re[a] += tr; im[a] += ti;
+    }
+  }
+}
+
+// ---------- numpy-ish helpers ----------
+function percentile(arr, p) { const s = Float64Array.from(arr).sort(); if (!s.length) return 0; const i = (s.length - 1) * p / 100, lo = Math.floor(i), hi = Math.ceil(i); return s[lo] + (s[hi] - s[lo]) * (i - lo); }
+function mean(a) { let s = 0; for (const v of a) s += v; return a.length ? s / a.length : 0; }
+function std(a) { const m = mean(a); let s = 0; for (const v of a) s += (v - m) ** 2; return a.length ? Math.sqrt(s / a.length) : 0; }
+function linfit(x, y) { const mx = mean(x), my = mean(y); let sxy = 0, sxx = 0; for (let i = 0; i < x.length; i++) { sxy += (x[i] - mx) * (y[i] - my); sxx += (x[i] - mx) ** 2; } const per = sxx ? sxy / sxx : 0; return [per, my - per * mx]; }
+// scipy.signal.find_peaks(x, height, distance)
+function findPeaks(x, height, distance) {
+  let pk = [];
+  const n = x.length; let i = 1;
+  while (i < n - 1) {
+    if (x[i - 1] < x[i]) {
+      let ia = i + 1; while (ia < n - 1 && x[ia] === x[i]) ia++;
+      if (x[ia] < x[i]) { pk.push((i + ia - 1) >> 1); i = ia; continue; }
+    }
+    i++;
+  }
+  pk = pk.filter(p => x[p] >= height);
+  if (distance > 1 && pk.length) {
+    const keep = new Uint8Array(pk.length).fill(1), order = pk.map((_, k) => k).sort((a, b) => x[pk[a]] - x[pk[b]] || a - b).reverse();
+    for (const k of order) {
+      if (!keep[k]) continue;
+      for (let j = k - 1; j >= 0 && pk[k] - pk[j] < distance; j--) keep[j] = 0;
+      for (let j = k + 1; j < pk.length && pk[j] - pk[k] < distance; j++) keep[j] = 0;
+    }
+    pk = pk.filter((_, k) => keep[k]);
+  }
+  return pk;
+}
+
+// ---------- decode (mono 44.1kHz, like ffmpeg -ac 1 -ar 44100) ----------
+async function decode(file) {
+  const ab = await file.arrayBuffer();
+  const ctx = new OfflineAudioContext(1, 1, SR);
+  const buf = await ctx.decodeAudioData(ab);
+  const n = buf.length, x = new Float64Array(n), C = buf.numberOfChannels;
+  for (let c = 0; c < C; c++) { const d = buf.getChannelData(c); for (let i = 0; i < n; i++) x[i] += d[i] / C; }
+  return x;
+}
+
+// spectral flux onset envelope (scipy stft: hann, nperseg 1024, hop 64, boundary None, padded False, scaled 1/sum(win))
+async function onsetEnvelope(x, prog) {
+  const nF = Math.max(0, Math.floor((x.length - NFFT) / HOP) + 1), NB = NFFT / 2 + 1;
+  const win = new Float64Array(NFFT); let ws = 0;
+  for (let i = 0; i < NFFT; i++) { win[i] = 0.5 - 0.5 * Math.cos(2 * Math.PI * i / NFFT); ws += win[i]; }
+  const flux = new Float64Array(nF), re = new Float64Array(NFFT), im = new Float64Array(NFFT);
+  let prev = null; const A = new Float64Array(NB), B = new Float64Array(NB);
+  const take = (M) => { if (prev) { let s = 0; for (let k = 0; k < NB; k++) { const d = M[k] - prev[k]; if (d > 0) s += d; } return s; } return 0; };
+  let last = performance.now();
+  for (let f = 0; f < nF; f += 2) {
+    // two real frames in one complex FFT
+    const o1 = f * HOP, o2 = (f + 1) * HOP, two = f + 1 < nF;
+    for (let i = 0; i < NFFT; i++) { re[i] = x[o1 + i] * win[i]; im[i] = two ? x[o2 + i] * win[i] : 0; }
+    fft(re, im);
+    for (let k = 0; k < NB; k++) {
+      const j = (NFFT - k) % NFFT;
+      const xr = (re[k] + re[j]) / 2, xi = (im[k] - im[j]) / 2, yr = (im[k] + im[j]) / 2, yi = -(re[k] - re[j]) / 2;
+      A[k] = Math.log1p(100 * Math.hypot(xr, xi) / ws); B[k] = Math.log1p(100 * Math.hypot(yr, yi) / ws);
+    }
+    flux[f] = take(A); prev = prev || new Float64Array(NB); prev.set(A);
+    if (two) { flux[f + 1] = take(B); prev.set(B); }
+    if (performance.now() - last > 40) { prog(f / nF * 0.55); await tick(); last = performance.now(); }
+  }
+  // env = max(flux - movingavg(64, 'same'), 0)
+  const env = new Float64Array(nF), cs = new Float64Array(nF + 1);
+  for (let i = 0; i < nF; i++) cs[i + 1] = cs[i] + flux[i];
+  for (let i = 0; i < nF; i++) { const a = Math.max(0, i - 32), b = Math.min(nF, i + 32); env[i] = Math.max(flux[i] - (cs[b] - cs[a]) / 64, 0); }
+  return env;
+}
+
+async function analyze(x, bmin, bmax, prog) {
+  const dur = x.length / SR, env = await onsetEnvelope(x, prog), nF = env.length, fps = SR / HOP;
+  if (nF < 64) throw new Error('곡이 너무 짧아요');
+  const ft0 = NFFT / 2 / SR, dt = HOP / SR, ftL = ft0 + (nF - 1) * dt, ft = i => ft0 + i * dt;
+  const interp = t => { const p = (t - ft0) / dt; if (p <= 0) return env[0]; if (p >= nF - 1) return env[nF - 1]; const i = Math.floor(p); return env[i] + (env[i + 1] - env[i]) * (p - i); };
+
+  let amax = 0; for (const v of x) amax = Math.max(amax, Math.abs(v));
+  const th = 10 ** (-50 / 20) * amax; let fs = 0; while (fs < x.length && !(Math.abs(x[fs]) > th)) fs++; if (fs >= x.length) fs = 0;
+
+  // 1) autocorrelation -> candidate BPMs (only the lags inside the range)
+  const cands = [];
+  for (let L = Math.max(1, Math.floor(60 * fps / bmax)); L <= Math.ceil(60 * fps / bmin); L++) {
+    const bpm = 60 * fps / L; if (!(bpm > bmin && bpm < bmax)) continue;
+    let s = 0; for (let i = 0; i + L < nF; i++) s += env[i] * env[i + L];
+    cands.push([s, bpm]);
+  }
+  if (!cands.length) throw new Error('BPM 범위를 확인해 주세요');
+  cands.sort((a, b) => b[0] - a[0]);
+  const coarse = cands[0][1];
+  prog(0.6); await tick();
+
+  // 2) comb grid search
+  const score = (bpm, off) => { const st = 60 / bpm, n = Math.ceil((ftL - off) / st); let s = 0; for (let k = 0; k < n; k++) s += interp(off + k * st); return n > 0 ? s / n : 0; };
+  let best = [-1, coarse, 0];
+  const nb = Math.ceil((coarse * 1.03 - coarse * 0.97) / 0.01); let last = performance.now();
+  for (let a = 0; a < nb; a++) {
+    const bpm = coarse * 0.97 + a * 0.01, no = Math.ceil(60 / bpm / 0.002);
+    for (let o = 0; o < no; o++) { const off = o * 0.002, s = score(bpm, off); if (s > best[0]) best = [s, bpm, off]; }
+    if (performance.now() - last > 40) { prog(0.6 + a / nb * 0.35); await tick(); last = performance.now(); }
+  }
+  let [, bpm, off] = best;
+  for (let a = 0, na = Math.ceil(0.04 / 0.0005); a < na; a++) { const b2 = bpm - 0.02 + a * 0.0005; for (let o = 0, no = Math.ceil(0.008 / 0.0002); o < no; o++) { const o2 = off - 0.004 + o * 0.0002, s = score(b2, o2); if (s > best[0]) best = [s, b2, o2]; } }
+  [, bpm, off] = best;
+  prog(0.97); await tick();
+
+  // 3) onset peaks near the grid + linear regression
+  const pk = findPeaks(env, percentile(env, 90), Math.floor(fps * 0.05)), pt = pk.map(ft);
+  const near = t => { let lo = 0, hi = pt.length; while (lo < hi) { const m = (lo + hi) >> 1; if (pt[m] < t) lo = m + 1; else hi = m; } let j = lo; if (j >= pt.length || (j > 0 && Math.abs(pt[j - 1] - t) <= Math.abs(pt[j] - t))) j--; return j; };
+  let idx = [], tt = [];
+  for (let k = 0, n = Math.ceil((ftL - off) / (60 / bpm)); k < n; k++) { const g = off + k * 60 / bpm; if (!pt.length) break; const j = near(g); if (Math.abs(pt[j] - g) < 0.025) { idx.push(k); tt.push(pt[j]); } }
+  if (idx.length < 4) throw new Error('박을 찾지 못했어요 (박이 뚜렷하지 않은 곡일 수 있어요)');
+  let per, b0, r;
+  for (let it = 0; it < 3; it++) {
+    [per, b0] = linfit(idx, tt); r = tt.map((t, i) => t - (per * idx[i] + b0)); const lim = 3 * std(r) + 1e-4;
+    const keep = r.map(v => Math.abs(v) < lim); idx = idx.filter((_, i) => keep[i]); tt = tt.filter((_, i) => keep[i]);
+  }
+  [per, b0] = linfit(idx, tt); r = tt.map((t, i) => t - (per * idx[i] + b0));
+  while (b0 - per >= 0) b0 -= per; // 0번 박 = 0 이상인 가장 이른 박
+
+  const sections = [], n = idx.length; let p0 = 0;
+  for (let q = 0; q < 4; q++) {
+    const sz = Math.floor(n / 4) + (q < n % 4 ? 1 : 0), I = idx.slice(p0, p0 + sz), T = tt.slice(p0, p0 + sz), R = r.slice(p0, p0 + sz); p0 += sz;
+    if (I.length < 4) continue;
+    const [pq] = linfit(I, T); sections.push([T[0], T[T.length - 1], 60 / pq, mean(R)]);
+  }
+
+  // per-beat strength (first beat with sound), on/off-beat
+  const at = ts => ts.map(t => { let i = Math.max(0, Math.min(nF, Math.ceil((t - ft0) / dt - 1e-9))); let m = 0; for (let k = Math.max(0, i - 3); k < Math.min(nF, i + 4); k++) m = Math.max(m, env[k]); return m; });
+  const grid = []; for (let t = b0; t < ftL; t += per) grid.push(t);
+  const strength = at(grid), thr = percentile(strength, 50) * 0.3;
+  let fnb = strength.findIndex(v => v > thr); if (fnb < 0) fnb = 0;
+  const onbeat = mean(strength), offbeat = mean(at(grid.map(t => t + per / 2)));
+  prog(1);
+  return { dur, bpm: 60 / per, period: per * 1000, beat0: b0 * 1000, matched: idx.length, resid: std(r) * 1000, sections, firstSound: fs / SR * 1000, firstNoteBeat: fnb, firstNote: (grid[fnb] || 0) * 1000, cands: cands.slice(0, 5).map(c => Math.round(c[1] * 100) / 100), onoff: [onbeat, offbeat] };
+}
+
+// ---------- UI ----------
+let AC = null, playing = null;
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+function stopPlay() { if (playing) { for (const s of playing.nodes) try { s.stop(); } catch (e) { } playing.btn.textContent = '▶ 박에 맞춰 들어 보기'; clearInterval(playing.iv); playing = null; } }
+async function playWith(job, btn, from) {
+  const was = playing && playing.btn === btn; stopPlay(); if (was) return;
+  AC = AC || new AudioContext(); if (AC.state === 'suspended') await AC.resume();
+  if (!job.buf) job.buf = await AC.decodeAudioData(await job.file.arrayBuffer());
+  const R = job.res, t0 = AC.currentTime + 0.1, nodes = [], vol = +job.el.querySelector('.mvol').value;
+  const src = AC.createBufferSource(); src.buffer = job.buf; src.connect(AC.destination); src.start(t0, from); nodes.push(src);
+  // clicks (scheduled a few seconds ahead)
+  const per = R.period / 1000, b0 = R.beat0 / 1000; let k = Math.max(0, Math.ceil((from - b0) / per));
+  const sched = () => { const now = AC.currentTime; for (; ; k++) { const bt = b0 + k * per, when = t0 + bt - from; if (bt > job.buf.duration) return; if (when > now + 3) return; if (when < now) continue; const o = AC.createOscillator(), g = AC.createGain(); o.frequency.value = k % 4 === 0 ? 1760 : 1100; g.gain.setValueAtTime(vol, when); g.gain.exponentialRampToValueAtTime(0.0001, when + 0.05); o.connect(g).connect(AC.destination); o.start(when); o.stop(when + 0.06); nodes.push(o); } };
+  sched();
+  playing = { nodes, btn, iv: setInterval(sched, 500) }; btn.textContent = '■ 멈춤';
+  src.onended = () => { if (playing && playing.btn === btn) stopPlay(); };
+}
+function render(job) {
+  const R = job.res, el = job.el;
+  const [on, off] = R.onoff;
+  el.innerHTML = '<div class="row" style="justify-content:space-between"><b>' + esc(job.file.name) + ' <span class="note">(' + R.dur.toFixed(1) + '초)</span></b><button class="cp">복사</button></div>'
+    + '<div class="row" style="gap:22px;margin-top:6px"><div class="big">' + R.bpm.toFixed(3) + ' <small>BPM</small></div><div class="big">' + R.beat0.toFixed(1) + ' <small>ms · 오프셋(0번 박)</small></div></div>'
+    + '<div class="kv">'
+    + '<b>박 간격</b><span>' + R.period.toFixed(2) + ' ms</span>'
+    + '<b>첫 음이 있는 박</b><span>' + R.firstNoteBeat + '번 박 = ' + R.firstNote.toFixed(1) + ' ms</span>'
+    + '<b>첫 소리</b><span>' + R.firstSound.toFixed(1) + ' ms</span>'
+    + '<b>정밀도</b><span>박 ' + R.matched + '개 매칭, 잔차 ' + R.resid.toFixed(2) + ' ms</span>'
+    + '<b>정박 / 엇박 세기</b><span>' + on.toFixed(2) + ' / ' + off.toFixed(2) + (off > on ? ' <span class="warn">엇박이 더 세요: 그리드가 반 박 밀렸을 수 있어요</span>' : ' <span class="note">(엇박이 더 세면 그리드가 반 박 밀렸을 수 있음)</span>') + '</span>'
+    + '<b>자기상관 후보</b><span>' + R.cands.join(', ') + ' <span class="note">(×2, ÷2 관계 후보는 같은 그리드)</span></span>'
+    + '</div>'
+    + '<table><tr><th>구간 (초)</th><th>BPM</th><th>평균 오차</th></tr>' + R.sections.map(([a, b, bpm, mr]) => '<tr><td>' + a.toFixed(1) + ' – ' + b.toFixed(1) + '</td><td>' + bpm.toFixed(3) + '</td><td>' + (mr * 1000 >= 0 ? '+' : '') + (mr * 1000).toFixed(2) + ' ms</td></tr>').join('') + '</table>'
+    + '<div class="row" style="margin-top:10px"><button class="pri pl">▶ 박에 맞춰 들어 보기</button><label>시작 <input type="number" class="from" value="0" min="0" step="1">초</label><label>메트로놈 <input type="range" class="mvol" min="0.02" max="0.8" step="0.02" value="0.3"></label></div>'
+    + '<div class="row" style="margin-top:8px"><button class="ai">🤖 AI 에이전트용 프롬프트 복사</button><button class="aiv">프롬프트 보기</button><span class="note">결과가 이상하거나 더 정밀하게 보고 싶으면 AI 에이전트(Claude Code 등)에 붙여 넣고 곡 파일을 같이 주세요</span></div>'
+    + '<textarea class="aip" hidden readonly></textarea>';
+  el.querySelector('.pl').onclick = e => playWith(job, e.target, Math.max(0, +el.querySelector('.from').value || 0));
+  el.querySelector('.ai').onclick = e => copyText(aiPrompt(job), e.target, '🤖 AI 에이전트용 프롬프트 복사');
+  el.querySelector('.aiv').onclick = () => { const p = el.querySelector('.aip'); p.hidden = !p.hidden; if (!p.hidden) p.value = aiPrompt(job); };
+  el.querySelector('.cp').onclick = e => copyText('BPM ' + R.bpm.toFixed(3) + ' · 오프셋(0번 박) ' + R.beat0.toFixed(1) + ' ms', e.target, '복사');
+}
+function copyText(t, btn, label) {
+  const ok = () => { btn.textContent = '복사됨 ✓'; setTimeout(() => btn.textContent = label, 1400); };
+  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(ok, () => fallback()); else fallback();
+  function fallback() { const ta = document.createElement('textarea'); ta.value = t; document.body.appendChild(ta); ta.select(); let done = false; try { done = document.execCommand('copy'); } catch (e) { } ta.remove(); if (done) ok(); else prompt('복사하세요', t); }
+}
+// 정밀 분석이 필요할 때 AI 에이전트에 붙여 넣는 프롬프트 (브라우저 측정 결과 + 할 일 + 답 형식)
+function aiPrompt(job) {
+  const R = job.res, f = job.file, [on, off] = R.onoff;
+  return [
+    '# 곡 BPM · 첫 박(오프셋) 정밀 분석 요청',
+    '',
+    '리듬 게임 채보에 쓸 곡의 BPM과 0번 박 시각을 정밀하게 확인해 줘. 브라우저 도구(BPM 측정)로 먼저 잰 결과가 아래에 있어.',
+    '곡 파일: `' + f.name + '` (' + (f.size / 1048576).toFixed(2) + ' MB, ' + R.dur.toFixed(2) + '초) — 파일은 이 메시지와 같이 주거나 경로를 알려 줄게. 없으면 먼저 물어봐.',
+    '',
+    '## 브라우저 측정 결과',
+    '- BPM: ' + R.bpm.toFixed(4) + ' (박 간격 ' + R.period.toFixed(3) + ' ms)',
+    '- 오프셋(0번 박): ' + R.beat0.toFixed(2) + ' ms  (0 ms = 디코딩된 첫 샘플, mp3 인코더 지연 제거 기준)',
+    '- 첫 음이 있는 박: ' + R.firstNoteBeat + '번 박 = ' + R.firstNote.toFixed(1) + ' ms / 첫 소리: ' + R.firstSound.toFixed(1) + ' ms',
+    '- 정밀도: 박 ' + R.matched + '개 매칭, 잔차 ' + R.resid.toFixed(2) + ' ms',
+    '- 정박 / 엇박 onset 세기: ' + on.toFixed(3) + ' / ' + off.toFixed(3),
+    '- 자기상관 BPM 후보(센 순): ' + R.cands.join(', '),
+    '- 탐색 범위: ' + ($('bmin').value || 70) + '~' + ($('bmax').value || 200) + ' BPM',
+    '- 구간별 BPM:',
+    ...R.sections.map(([a, b, bpm, mr]) => '  - ' + a.toFixed(1) + '–' + b.toFixed(1) + '초: ' + bpm.toFixed(3) + ' BPM, 평균 오차 ' + (mr * 1000).toFixed(2) + ' ms'),
+    '',
+    '## 측정 방법 (같은 방식으로 재현 가능)',
+    '모노 44.1kHz 디코딩 → STFT(hann 1024, hop 64) 로그 크기 log1p(100|Z|)의 스펙트럴 플럭스 − 64프레임 이동평균 = onset 곡선 → 자기상관으로 대략 BPM → BPM ±3%·위상 빗(comb) 그리드 탐색 → 그리드 25 ms 안 onset 피크(상위 10%)를 박 번호에 선형회귀(3σ 이상치 3번 제거) → 0 이상인 가장 이른 박을 0번 박으로.',
+    '',
+    '## 해 줄 것',
+    '1. ffmpeg + numpy/scipy(또는 librosa 등)로 직접 분석해서 위 값이 맞는지 확인해 줘. 필요하면 도구를 써서 파일을 직접 디코딩해.',
+    '2. 그리드가 반 박 밀렸는지(엇박이 더 센지), BPM이 ×2 / ÷2가 아닌지 체감 템포(킥·스네어 패턴) 기준으로 판단해 줘.',
+    '3. 템포가 곡 중간에 바뀌거나 흔들리는지(구간별 BPM, 잔차가 시간에 따라 커지는지) 확인하고, 바뀌면 바뀌는 시각과 구간별 BPM·첫 박을 따로 알려 줘.',
+    '4. 0번 박이 실제 첫 킥/첫 강박과 맞는지, 첫 음이 몇 번 박에서 나오는지, 마디 첫 박(1박)이 0번 박에서 몇 박 뒤인지 알려 줘.',
+    '5. 가능하면 곡 위에 박마다 클릭을 얹은 확인용 wav를 만들어 줘.',
+    '',
+    '## 답 형식',
+    '- 최종 BPM (반올림하지 말고 소수점 3자리 이상)',
+    '- 오프셋(0번 박, ms, 소수점 1자리)',
+    '- 마디 첫 박 위치, 템포 변화(있으면), 판단 근거 몇 줄',
+  ].join('\n');
+}
+let queue = Promise.resolve();
+function add(files) {
+  for (const file of files) {
+    const el = document.createElement('div'); el.className = 'card';
+    el.innerHTML = '<b>' + esc(file.name) + '</b> <span class="note st">기다리는 중…</span><div class="prog"><i></i></div>';
+    $('out').prepend(el);
+    const job = { file, el };
+    queue = queue.then(async () => {
+      const st = el.querySelector('.st'), bar = el.querySelector('.prog i');
+      try {
+        st.textContent = '디코딩 중…'; await tick();
+        const x = await decode(file);
+        st.textContent = '분석 중…';
+        let bmin = +$('bmin').value || 70, bmax = +$('bmax').value || 200; if (bmin > bmax) [bmin, bmax] = [bmax, bmin];
+        job.res = await analyze(x, bmin, bmax, p => bar.style.width = (p * 100).toFixed(1) + '%');
+        render(job);
+      } catch (e) { console.error(e); st.innerHTML = '<span class="warn">실패: ' + esc(e && e.message || e) + '</span>'; }
+    });
+  }
+}
+$('file').onchange = e => { add([...e.target.files]); e.target.value = ''; };
+const D = $('drop');
+for (const ev of ['dragenter', 'dragover']) addEventListener(ev, e => { e.preventDefault(); D.classList.add('over'); });
+for (const ev of ['dragleave', 'drop']) addEventListener(ev, e => { e.preventDefault(); D.classList.remove('over'); });
+addEventListener('drop', e => add([...e.dataTransfer.files]));
+</script>
+</body>
+</html>
