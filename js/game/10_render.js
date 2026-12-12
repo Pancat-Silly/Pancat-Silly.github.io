@@ -200,13 +200,56 @@ const R = {
     b.box(hm, -2.2, .5, 4, -1, 1.5, 4.2, [.08, .08, .08]); b.box(hm, 1, .5, 4, 2.2, 1.5, 4.2, [.08, .08, .08]);
     let tm = M4.T(base, 0, 12, -6); tm = M4.RX(tm, -.9 + Math.sin(G.tick * .5) * .15); b.box(tm, -1, -8, -1, 1, 0, 1, fur);
   },
-  // 성진이: MC pig model (body 10x8x16, head 8x8x8, snout, 4 legs), pink
-  drawPig(b, x, y, z, yaw) {
-    const k = 1 / 16; let m = M4.T(M4.id(), x, y, z); m = M4.RY(m, -yaw); m = M4.S(m, k, k, k);
-    const pk = [.96, .67, .68], dk = [.86, .52, .55], sn = [.93, .5, .55];
-    for (const [lx, lz] of [[-3, -5], [3, -5], [-3, 5], [3, 5]]) b.box(m, lx - 2, 0, lz - 2, lx + 2, 6, lz + 2, dk);
-    b.box(m, -5, 6, -8, 5, 14, 8, pk); b.box(m, -4, 8, 8, 4, 16, 16, pk); b.box(m, -2, 9, 16, 2, 12, 17, sn);
-    b.box(m, -3.5, 13, 16, -1.5, 14.5, 16.2, [.1, .1, .1]); b.box(m, 1.5, 13, 16, 3.5, 14.5, 16.2, [.1, .1, .1]);
+  // 성진이 (세룡이): green-screen video as a sprite sheet (js/data/seongjin.js, tools/mkseongjin.py), one cell per tick.
+  // Played in place on the hit spot (never moved: the fall is in the video), only turned to the camera and drawn just in front of whoever stands there. Lands on tick SJ_LAND (SK.srPigTick does the damage)
+  sjTex: null,
+  drawSeongjin(alpha) {
+    if (!G.pigs.length || typeof SEONGJIN === 'undefined') return;
+    if (!this.sjTex) { if (!this._sjIm) { const im = this._sjIm = new Image(); im.onload = () => { this.sjTex = this.gfx.makeTex(im, true); }; im.src = SEONGJIN.tex; } return; }
+    const A = SEONGJIN, sb = this.bs, eye = this.cam.eye, H = 2.5, W = H * A.asp, m = .0008; sb.reset();
+    for (const g of G.pigs.slice().sort((a, b) => dist3(b, eye) - dist3(a, eye))) {
+      const a = G.tick + alpha - g.t0; if (a < 0 || a >= SK.SJ_END) continue; const k = Math.min(A.n - 1, Math.floor(a) + A.land - SK.SJ_LAND);
+      let dx = g.x - eye.x, dz = g.z - eye.z; const l = Math.hypot(dx, dz); if (l < .3) { const v = lookVec(this.cam.yaw, 0); dx = v.x; dz = v.z; } else { dx /= l; dz /= l; }
+      const f = Math.min(.5, l * .3), P = (u, y) => [g.x - dx * f - dz * u, g.y + y, g.z - dz * f + dx * u], x0 = -A.cx * W, u = (k % A.cols) * A.du, v = Math.floor(k / A.cols) * A.dv; sb.am = Math.min(1, (SK.SJ_END - a) / 8);
+      sb.quadUV(P(x0, 0), P(x0 + W, 0), P(x0 + W, H), P(x0, H), u + m, v + m, u + A.uw - m, v + A.vh - m, [1, 1, 1]);
+    }
+    sb.am = 1; this.gfx.bind(this.sjTex); this.gfx.drawBatch(sb); this.gfx.bind(); sb.reset();
+  },
+  // 젬웬티's allays: the MC AllayModel. Texture = vanilla entity/allay/allay (resource pack), else a drawn one
+  allayTex() {
+    const B = (PACK.on && PACK.data && PACK.data.itex && PACK.data.itex['entity/allay/allay']) || 0; if (this._alB === B) return this._alT; this._alB = B;
+    const cv = document.createElement('canvas'); cv.width = cv.height = 32; const g = cv.getContext('2d'), R4 = (c, ...L) => { g.fillStyle = c; for (const r of L) g.fillRect(...r); }, up = () => { if (this._alT) this.gfx.gl.deleteTexture(this._alT); this._alT = this.gfx.makeTex(cv); this.gfx.bind(); };
+    R4('#4fe3fb', [0, 5, 20, 5], [5, 0, 5, 5]); R4('#2bb2e8', [10, 0, 5, 5], [0, 9, 20, 1], [0, 10, 10, 6]); R4('#8ff6ff', [5, 4, 5, 1]); R4('#fff', [6, 7, 1, 2], [8, 7, 1, 2]); // head + eyes, body
+    R4('rgba(70,110,170,.75)', [0, 18, 10, 3], [0, 21, 1, 2], [2, 21, 1, 2], [6, 21, 3, 1], [7, 22, 1, 1]); R4('#2cc4fb', [23, 0, 6, 6], [23, 6, 6, 6]); // robe, arms
+    R4('#3fc9f5', [16, 23, 7, 1], [21, 22, 3, 1], [18, 24, 2, 1], [21, 24, 2, 1], [17, 25, 2, 1], [21, 25, 1, 1], [17, 26, 1, 1]); up(); // wing
+    if (B) createImageBitmap(B).then(im => { if (this._alB !== B) return; g.clearRect(0, 0, 32, 32); g.imageSmoothingEnabled = false; g.drawImage(im, 0, 0, 32, 32); up(); }, () => { });
+    return this._alT;
+  },
+  drawAllay(sb, x, y, z, yaw, t, fly) {
+    const bx = (m, x0, y0, z0, x1, y1, z1, u, v, w, h, d) => sb.skinBox(m, x0, y0, z0, x1, y1, z1, u * 2, v * 2, w * 2, h * 2, d * 2, [1.12, 1.12, 1.12]); // 32x32 texture on the 64 layout · a bit brighter (it glows)
+    let m = M4.T(M4.id(), x, y, z); m = M4.RY(m, -yaw); m = M4.S(m, 1 / 16, 1 / 16, 1 / 16); m = M4.T(m, 0, .5 + Math.cos(t * .16) * .6, 0);
+    const hd = M4.RX(M4.T(m, 0, 3.99, 0), fly * .15); bx(hd, -2.5, 0, -2.5, 2.5, 5, 2.5, 0, 0, 5, 5, 5);
+    const bd = M4.RX(M4.T(m, 0, 4, 0), fly * .785); bx(bd, -1.5, -4, -1, 1.5, 0, 1, 0, 10, 3, 4, 2); bx(bd, -1.3, -4.8, -.8, 1.3, -.2, .8, 0, 16, 3, 5, 2);
+    const sway = .436 * (1 - fly) + Math.cos(t * .16 + 4.7) * .08, flap = Math.cos(t * 1.25) * Math.PI * .15;
+    for (const s of [-1, 1]) {
+      const am = M4.RZ(M4.T(bd, s * 1.75, -.5, 0), s * sway), o = s < 0 ? -.75 : -.25; bx(am, o, -3.5, -1, o + 1, .5, 1, 23, s < 0 ? 0 : 6, 1, 4, 2);
+      let wm = M4.T(bd, s * .5, 0, -.6); wm = M4.RX(M4.RY(wm, -s * (.785 - flap)), .436 * (1 - fly)); const A = M4.tp(wm, 0, -6, -8), B = M4.tp(wm, 0, -6, 0), C = M4.tp(wm, 0, -1, 0), D = M4.tp(wm, 0, -1, -8), c = [1, 1, 1];
+      sb.quadUV(A, B, C, D, .5, 22 / 32, .75, 27 / 32, c); sb.quadUV(B, A, D, C, .75, 22 / 32, .5, 27 / 32, c); // flat wing, seen from both sides (only one face is on the texture)
+    }
+  },
+  drawAllays(alpha) {
+    const sb = this.bs; sb.reset();
+    for (const [id, v] of G.jvis) {
+      const age = G.tick + alpha - v.t0; if (v.j !== 'jemwenti' || !v.s.v || age >= v.s.v) continue; const e = G.entity(id); if (!e || !e.alive || e.spectator || e.job !== v.j) continue;
+      const at = q => q.local ? { x: lerp(q.px, q.x, alpha), y: lerp(q.py, q.y, alpha), z: lerp(q.pz, q.z, alpha) } : { x: q.x, y: q.y, z: q.z }, E = at(e), now = G.tick + alpha;
+      for (let i = 0; i < SK.JW_ALLAY_N; i++) {
+        const c = SK.jwAllayPos(E, i, now), n = SK.jwAllayPos(E, i, now + 1); let yaw = yawTo(n.x - c.x, n.z - c.z), fly = .45;
+        const H = (v.s.h || []).find(q => q[0] === i), T = H && G.entity(H[1]), k = T ? (age + H[2]) / 10 : 2; // struck: out in 10 ticks, back in 10
+        if (k < 2) { const t = at(T), u = k < 1 ? k * k : (2 - k) * (2 - k), d = k < 1 ? 1 : -1; yaw = yawTo((t.x - c.x) * d, (t.z - c.z) * d); fly = 1; c.x = lerp(c.x, t.x, u * .85); c.y = lerp(c.y, t.y + .9, u * .85); c.z = lerp(c.z, t.z, u * .85); }
+        this.drawAllay(sb, c.x, c.y, c.z, yaw, now + i * 7, fly);
+      }
+    }
+    if (sb.ni) { this.gfx.bind(this.allayTex()); this.gfx.drawBatch(sb); this.gfx.bind(); } sb.reset();
   },
   // evoker-fang style silver triangular pyramid; k: 0..1 how far it has risen out of the ground
   drawFang(b, f, k) {
@@ -294,14 +337,13 @@ const R = {
     }
     for (const m of G.mobs) this.drawMob(b, m, alpha); for (const m of G.rmobs.values()) this.drawMob(b, m, alpha);
     for (const a of G.arrows) { if (a.potion) { const t = (G.tick + alpha) * .4; let m = M4.T(M4.id(), a.x, a.y, a.z); m = M4.RY(m, t); m = M4.RX(m, t * .7); b.box(m, -.1, -.12, -.1, .1, .08, .1, [.45, .05, .12]); b.box(m, -.04, .08, -.04, .04, .16, .04, [.8, .8, .85]); continue; } const sp = Math.hypot(a.vx, a.vy, a.vz) || 1; let m = M4.T(M4.id(), a.x, a.y, a.z); m = M4.RY(m, -yawTo(a.vx, a.vz)); m = M4.RX(m, -Math.asin(clamp(a.vy / sp, -1, 1))); if (a.stuck) { } b.box(m, -.025, -.025, -.45, .025, .025, .05, [.55, .4, .25]); b.box(m, -.06, -.01, -.45, .06, .01, -.3, [.95, .95, .95]); b.box(m, -.05, -.05, .02, .05, .05, .1, [.6, .6, .65]); }
-    for (const g of G.pigs) { const a = G.tick + alpha - g.t0; if (a > 29) continue; const h = a <= 20 ? 4 + Math.sin(a * .3) * .08 : 4 * (1 - Math.pow(Math.min(1, (a - 20) / 8), 2)); this.drawPig(b, g.x, g.y + h, g.z, g.yaw); }
     for (const f of G.fangs) { const tt = G.tick + alpha; if (tt < f.at) continue; const k = clamp(Math.min((tt - f.at) / 3, (f.end - tt) / 3), 0, 1); if (k > 0) this.drawFang(b, f, k); }
     for (const dr of G.drops) { const t = (G.tick + alpha) * .1; let m = M4.T(M4.id(), dr.x, dr.y + .15 + Math.sin(t) * .05, dr.z); m = M4.RY(m, t); b.box(m, -.12, -.12, -.12, .12, .12, .12, [.45, .85, .35]); }
     for (const c of G.chains) { const tip = Math.min(c.l === undefined ? 20 : c.l, c.t <= 10 ? 2 * c.t : 20 - 2 * (c.t - 10)); for (let s = 0; s <= tip; s += .8) { let m = M4.T(M4.id(), c.o.x + c.d.x * s, c.o.y + c.d.y * s, c.o.z + c.d.z * s); m = M4.RY(m, -yawTo(c.d.x, c.d.z) + (s * 1.3 % 2 > 1 ? Math.PI / 2 : 0)); b.box(m, -.04, -.12, -.2, .04, .12, .2, [.35, .37, .42]); } }
     for (const p of G.parts) b.cube(p.x, p.y, p.z, p.s * (p.life < 5 ? p.life / 5 : 1), p.col, 0);
     gfx.drawBatch(b); this.drawFrogs();
     // transparent
-    gl.enable(gl.BLEND); gl.depthMask(false); gfx.drawChunks('t', eye);
+    gl.enable(gl.BLEND); if (G.jvis.size) this.drawAllays(alpha); gl.depthMask(false); this.drawSeongjin(alpha); gfx.drawChunks('t', eye);
     for (const v of G.vigs) if (v.t < 45 + VIG_N) { const F = [[0, 1], [-1, 0], [0, -1], [1, 0]][v.d]; const L = [-F[1], F[0]];
       for (let kk = 0; kk <= Math.min(VIG_N - 1, v.t); kk++) { if (v.t >= 45 + kk) continue; const fw = kk + 1; const cx = v.x + F[0] * fw + .5, cz = v.z + F[1] * fw + .5; const hx = Math.abs(L[0]) * (VIG_W + .5) + Math.abs(F[0]) * .5, hz = Math.abs(L[1]) * (VIG_W + .5) + Math.abs(F[1]) * .5; bt.box(null, cx - hx, v.y - 20, cz - hz, cx + hx, v.y + 21, cz + hz, [1, .1, .1], 21, -1, .28, false); } }
     gfx.drawBatch(bt); bt.reset();

@@ -4,14 +4,16 @@ JOBS.seryong = { name: '세룡이', icon: '🐷', desc: '미완성 직업 · 근
 
 Object.assign(ITEMS, {
   sr_sword: { name: '세명컴고 입학증', icon: '🗡️', dmg: 6, spd: 1.6, sword: true, col: [.8, .85, .95], lore: '6 피해 · 처치할 때마다 더 세져요 (날카로움 +1, 죽기 전까지)' },
-  sr_pig: { name: '성진이 소환', icon: '🐷', use: 'skill', cd: 7, group: 'sr_pig', cast: 'srPig', lore: '상대 머리 위에 성진이를 1초 띄웠다가 떨궈요 · 떨어진 곳 1.6칸 안 5 피해 · 바닥 표시를 보고 피할 수 있어요' },
+  sr_pig: { name: '성진이 소환', icon: '🐷', use: 'skill', cd: 7, group: 'sr_pig', cast: 'srPig', lore: '상대가 있던 자리에 성진이가 떨어져요 · 1.4초 뒤 바닥에 닿는 순간 펑! 1.6칸 안 5 피해 · 바닥 표시를 보고 피할 수 있어요' },
   sr_laser: { name: '세명컴고가', icon: '🔴', use: 'skill', cd: 9, group: 'sr_laser', cast: 'srLaser', lore: '일직선 40칸 레이저 · 처음 맞은 적은 3초 기절' },
   sr_domain: { name: '귀멸의 세명컴고', icon: '🌀', use: 'skill', cd: 40, group: 'sr_domain', cast: 'srDomain', lore: '3초 안에 레이저를 맞힌 적이 있어야 써요 · 그 적 옆으로 돌진해 7초 동안 못 빠져나가는 공간을 열어요 (다른 사람은 밀려나요) · 나는 재생 III + 힘 II · 공간 안에서 처치하면 최대 체력 +5' },
 });
 
 Object.assign(SK, {
-  // 성진이 소환: a pig hovers 4 blocks above the target's spot for 1 s (warning ring), falls in 8 ticks, 5 magic in r 1.6.
+  // 성진이 소환: 성진이 (green-screen video sprite, R.drawSeongjin) plays in place on the target's spot (warning ring, brighter from SJ_DROP);
+  // the moment he lands in the video (SJ_LAND) it bursts: 5 magic in r 1.6; then he rolls over, sits up and fades (SJ_END).
   // Everyone sees it (event); each client resolves the landing for its own players / mobs (no ping error).
+  SJ_DROP: 20, SJ_LAND: 28, SJ_END: 64,
   srPig(p) {
     const t = SK.aimTarget(p, 30) || nearestOf(p, otherTargets(p, 20)); if (!t) { p.actionbar && p.actionbar('§7대상이 없습니다'); return false; }
     const gy = SK.fangY(t.x, t.y + 1, t.z); G.emitAndApply({ k: 'srpig', x: r1(t.x), y: r1(gy === null ? t.y : gy), z: r1(t.z), by: p.id, yaw: r1(Math.random() * 6.28) });
@@ -20,10 +22,11 @@ Object.assign(SK, {
   srPigTick() {
     for (const g of G.pigs) {
       const a = G.tick - g.t0;
-      if (a <= 20 && a % 4 === 0) SK.srRing(g.x, g.y + .1, g.z, 1.6, [1, .3, .4], 20);
-      if (a > 20 && a < 28) SK.srRing(g.x, g.y + .1, g.z, 1.6, [1, .2, .2], 20);
-      if (a === 28) {
-        G.particles('explosion', g.x, g.y + .5, g.z, 3); G.particles('poof', g.x, g.y + .3, g.z, 12); AU.sfx('anvil', g, .7);
+      if (a <= SK.SJ_DROP && a % 4 === 0) SK.srRing(g.x, g.y + .1, g.z, 1.6, [1, .3, .4], 20);
+      if (a > SK.SJ_DROP && a < SK.SJ_LAND) SK.srRing(g.x, g.y + .1, g.z, 1.6, [1, .2, .2], 20);
+      if (a === SK.SJ_LAND) { // 펑!
+        G.particles('explosion', g.x, g.y + .5, g.z); G.particles('poof', g.x, g.y + .3, g.z, 20); for (const [r, n] of [[.9, 18], [1.6, 28]]) SK.srRing(g.x, g.y + .15, g.z, r, [1, .75, .25], n);
+        AU.sfx('explode', g, .9); AU.sfx('smash', g, .6);
         if (G.phase === 'game') for (const t of [G.me, ...G.bots, ...G.mobs]) {
           if (!t || !t.alive || t.spectator || t.id === g.by || (t.kind === 'mob' && t.owner === g.by) || G.sameTeam(t.id, g.by)) continue;
           if (Math.hypot(t.x - g.x, t.y + t.h / 2 - (g.y + .9), t.z - g.z) > 1.6 + t.w / 2) continue;
@@ -31,7 +34,7 @@ Object.assign(SK, {
         }
       }
     }
-    G.pigs = G.pigs.filter(g => G.tick - g.t0 < 34);
+    G.pigs = G.pigs.filter(g => G.tick - g.t0 < SK.SJ_END);
   },
   // 세명컴고가: 40-block laser (width 0.8, stops at walls); first enemy player hit is stunned 3 s
   srLaser(p) {

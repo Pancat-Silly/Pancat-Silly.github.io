@@ -37,6 +37,7 @@ js/data/              생성된 데이터 (손으로 고치지 말고 tools/ 스
   cnr_data.js         경찰과 도둑 V1.1 월드 MAP_CNR: keys, dim, 로비+공용 RLE, 맵 6개(maps[i]: 이름·색·감옥·금고·RLE 조각), 표지판, 책, pts (tools/bedrockconv.py, 원본 = 사용자 로컬 마크be minecraftWorlds\gZcxYW6YAAA=)
   snow_data.js        크리스마스 눈싸움 월드 MAP_SNOW: keys, dim, RLE, 점령 구역 areas, 현수막 banners, 표지판, 책, pts (tools/bedrockconv.py)
   frog.js             dude New 댄스 개구리 FROG (Frog Marauder FBX → mkfrog.py, 6부위에 정점마다 2부위 가중치 스키닝 + 텍스처 PNG)
+  seongjin.js         세룡이 성진이 소환 애니메이션 SEONGJIN (사용자 제공 그린스크린 영상 → mkseongjin.py, 1틱에 한 칸 스프라이트 시트)
   dances.js           공용 춤 DANCE_DATA (마카레나·강남스타일, Mixamo FBX → mkdance.py). 두 게임이 같이 쓴다
 js/jobs/<직업>.js     4중인격 직업 전부 (직업당 한 파일, dude는 dude.js + dude_new.js). 06_skills.js 바로 뒤에 로드
                       정식 직업(손으로 씀): JOBS.<id> = {...} · Object.assign(ITEMS, {...}) · Object.assign(SK, {...}) · BOT_JOB.<id> = (b, I, ai, t, dist, r, wantYaw) => {...}
@@ -136,6 +137,8 @@ tools/                [로컬 전용 · .gitignore로 저장소에 안 올림] p
   - **dude old / New:** 따로 된 두 직업 카드. old = 원래 dude(오리지널 카테고리), New = 직업 `dude_new`(New 카테고리, JOB_ORDER에 있음, 돌 검 + 체력 40). 카드 아래 old/New는 고르는 버튼이 아니라 표시 라벨(`JOBS.<id>.tag`).
   - **dude New 댄스(`SK.dance` 토글):** 제자리 춤(이동·공격·다른 스킬 잠김), 카메라는 뒷통수 기준 뒤 5.5·위 1.6에서 플레이어를 보고 마우스로 주변을 돌려 볼 수 있음(몸 방향은 `G.dancers`의 yaw로 고정). 노래 `dude_dance`(사용자 제공 mp3, `AU.posLoop`로 주변에도 들림), 1초마다 주변에 개구리(`R.drawFrogs`, FROG 모델)가 나타나 같이 강남스타일. 개구리 수 제한 없음. 그만두면 개구리당 소수 단위로 쌓아 내림(`SK.DANCE_PER`, 40마리 = 힘 1.5·신속 2·회복 6·체력 증가 4레벨)한 버프 30초, 개구리당 5% `dude_bullet`(총알). 이벤트 `dance`/`dfrog`, 상태 `G.dancers`. 노래 가사는 06b_lyrics.js `DUDE_LRC`(사용자가 가사 타이밍 도구로 찍은 확장 LRC 원문, 고칠 땐 통째로 붙여 넣기) → `lrcParse` → `DUDE_LYRICS`(글자별 시각; 시간 없는 단어는 뺌, 이상한 줄 끝은 고침)·`LYR`: 실제로 재생 중인 루프 위치(`AU.loopPos`)를 따라 본인은 액션바 위 `#lyrics`, 다른 사람은 머리 위(`.tag u`)에 뜨고 부른 글자는 노란색.
   - **dude New 권총(`use: 'gun'`, `SK.gunFire`):** 총알 1개, 활처럼 꾹 눌러 조준(느려짐), 떼면 일직선 히트스캔. 플레이어를 맞히면 쏜 사람·맞은 사람만 컷씬(`G.cut`, `R.cutCam`/`cutDraw`, `SK.CUT_T`): 카메라가 두 사람 사이 옆으로(그쪽에 블록이 가리면 반대쪽 → 돌려서 → 더 높이 → 더 가까이 순으로 두 사람이 다 보이는 자리를 찾음) easeOutCubic 0.977초 → 검은 화면 0.088초 → 빨간 배경에 두 사람·총알만 흰색 1.167초(맞은 사람이 천천히 뒤로 쓰러짐), 효과음 `dudeshot`. 맞은 사람이 안 죽으면(스폰 보호·같은 팀은 쏘는 쪽이 미리 판단, 창찬 각성 등은 `gcutx`로 취소) 컷씬 없음. 맞은 사람은 맞자마자 죽지만(`alive=false`, presence 플래그 512) 겉보기엔 안 죽음(계속 그리고 이름표도 유지, 사망 연기·소리는 컷씬 끝날 때) 컷씬이 끝나면 리스폰(`Player.die`의 `cutUntil` 대기). 쏜 사람은 컷씬 동안 제자리에서 못 움직이고 무적(`prot`). 컷씬을 보는 두 사람 화면에서는 무적 깜빡임을 안 그리고(10_render.js), 다른 사람에게는 깜빡임이 보인다. 권총을 들면 모바일 마크 PE에서도 십자선이 뜸.
+- **세룡이 성진이 소환:** 사용자 제공 영상을 맞는 자리(바닥)에 **고정해서** 재생(`R.drawSeongjin`, 위치는 안 움직이고 카메라 쪽으로만 돎 — 떨어지는 동작은 영상 안에 있음, 사용자 요청). 영상의 착지 칸 = `SK.SJ_LAND`(28틱)에 펑 + 5 피해, 앉은 뒤 사라짐(`SJ_END`).
+- **젬웬티 알레이:** 궁극기로 소환하는 3마리(예전 벡스)는 마크 AllayModel(`R.drawAllays`/`drawAllay`), 텍스처는 리소스팩 `entity/allay/allay`(없으면 `allayTex`가 그린 것). 추가타 때 그 알레이가 적에게 날아갔다 돌아옴(`jv` 상태의 `h`).
 - **360 노래 가사:** 360 블록 위에서 돌 때 본인에게만 나오는 `360song`(`AU.loop`)도 06b_lyrics.js `LRC_360`(확장 LRC, `[offset:250]`)을 액션바 위 `#lyrics`에 띄운다(`LYR.mine`, 재생 위치 `AU.loopTime`). 곡별 가사는 `SONG_LYRICS`.
 - **모드 API·개발 도구:** 직업 코드는 `new Function('APVP','api', code)`로 실행된다. 프롬프트 버전은 `DEV_VER`이고, 프롬프트를 바꾸면 하나 올린다.
   - **기존 직업 수정(✏️):** 개발 도구에서는 직업 카드마다 ✏️(`.jedit`) → `DEV.edit(id)`. 프롬프트 `{{EDIT}}`에 `DEV.editInfo(id)`가 들어간다: 모드 직업은 등록한 코드 그대로(`MOD.src[id]`, `MOD.curCode`로 기록), 정식 직업은 JOBS·ITEMS 정의 + 관련 `SK` 함수 소스(kit의 cast, 직업 id를 쓰는 함수, 그 함수가 부르는 SK.xxx, 세운 `p.st` 플래그를 보는 *Tick). AI는 원래 id로 addJob → 정식 직업이면 `<id>_mod`로 불러와 비교(아이템도 정식 id와 겹치면 `<아이템>_mod`로 불러오고 `MOD.alias`로 api.useItem·cooldown 등이 알아서 바꿈). 정식 직업의 프롬프트에는 JOBS·ITEMS 정의 + SK 함수·상수 + `JOB_HOOK`·`BOT_JOB` 소스가 들어간다. 결과물에 `=====수정한 기존 직업=====` 칸.
@@ -242,6 +245,7 @@ python3 tools/bedrockconv.py cnr <월드 폴더|.mcworld> js/data/cnr_data.js   
 python3 tools/bedrockconv.py snow <월드 폴더|.mcworld> js/data/snow_data.js
 python3 tools/mkmodjobs.py          # tools/modjobs/<직업>/ -> js/jobs/<직업>.js + index.html <script> (손으로 쓴 정식 직업 파일은 안 건드림) (새·바뀐 효과음만 ffmpeg, .snd_cache.json)
 python3 tools/mkfrog.py            # tools/frog/FrogMarauder.fbx + png -> js/data/frog.js (dude New 댄스 개구리)
+python3 tools/mkseongjin.py        # tools/seongjin/seongjin.mp4 -> js/data/seongjin.js (세룡이 성진이 소환, ffmpeg·opencv 필요)
 python3 tools/mkdance.py           # tools/dance/*.fbx (Mixamo) -> js/data/dances.js (목록은 LIST)
 python3 tools/mkextrasnd.py         # tools/sounds/*.wav|mp3 -> js/data/apvp_extra_snd.js (ffmpeg 필요, G.sound('<파일 이름>'))
 python3 tools/split_sounds.py       # 위 스크립트들이 넣은 base64 효과음 -> sounds/*.mp3 (생성 스크립트 다음에 항상 실행)

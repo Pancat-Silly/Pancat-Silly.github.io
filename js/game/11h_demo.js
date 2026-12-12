@@ -113,7 +113,7 @@ const DEMO = {
     fangc: { d: 2.6, n: 80, f: t => { DEMO.aim(); if (t === 16) DEMO.use('fangc'); } },
     // 세룡이 · Ai · 창찬
     sr_laser: { d: 10, n: 90, f: t => { DEMO.aim(); if (t === 18) DEMO.use('sr_laser'); } },
-    sr_pig: { d: 7, n: 80, f: t => { DEMO.aim(); if (t === 18) DEMO.use('sr_pig'); } },
+    sr_pig: { d: 7, n: 96, f: t => { DEMO.aim(); if (t === 18) DEMO.use('sr_pig'); } },
     sr_domain: { d: 8, n: 170, f: t => { if (t === 14) DEMO.use('sr_laser'); if (t === 34) DEMO.use('sr_domain'); if (t > 50) { DEMO.hold('sr_sword'); DEMO.chase(5); } else DEMO.aim(); } },
     ai_glasses: { d: 7, n: 130, foe: 'ice_wizard', f: t => { DEMO.aim(); if (t === 16) DEMO.use('ai_glasses'); if (t === 50) { const s = G.me.st.aiSteal, id = s && Object.keys(s.ids)[0]; if (id && ITEMS[id]) DEMO.use(id); } } },
     big_data: { d: 8, n: 110, hp: 10, f: t => { const m = G.me; if (t === 14) DEMO.use('big_data'); if (t > 20 && t < 56) { m.yaw = -1.1; m.inp.f = 1; m.inp.sprint = true; } if (t === 66) DEMO.use('big_data'); } },

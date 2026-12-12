@@ -78,7 +78,7 @@ const SK = {
   nl(a, b, col, step) { SK.vfx(['l', a.x, a.y, a.z, b.x, b.y, b.z, col, step]); },
   nr(x, y, z, r, col, n) { SK.vfx(['r', x, y, z, r, col, n]); },
   nsyn(d, at) { G.emitAndApply({ k: 'syn', d, p: at ? [r1(at.x), r1(at.y), r1(at.z)] : 0 }); }, // AU.synth heard by everyone nearby
-  // lasting visuals of one player (vex circling, gauge orbs …): s = small state, null = off. Every client calls JOB_HOOK[job].vis(e, s, age, tick) each tick
+  // lasting visuals of one player (allays circling, gauge orbs …): s = small state, null = off. Every client calls JOB_HOOK[job].vis(e, s, age, tick) each tick
   // (s holds durations in ticks from now: age = ticks since it was sent). Cleared on death.
   jv(p, s) { G.emitAndApply({ k: 'jv', id: p.id, j: p.job, s: s || null }); },
   jvisTick() {
