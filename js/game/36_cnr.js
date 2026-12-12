@@ -8,13 +8,13 @@
 // · 금고: 금 블록(금고 갑옷 거치대 +3)을 캐면 남은 금고 -1, 55틱 뒤 다시 생김 (12개 다 털리면 도둑 승리)
 // · 감옥: 도둑은 죽으면 감옥(스폰 거치대 +3)에서 다시 시작. 석재 벽돌(모든 종류) 위 = 감옥. 도둑이 모두 감옥이면 경찰 승리,
 //   경찰이 석재 벽돌을 밟으면 80 50 30으로 보냄. 감옥 철문은 밖의 버튼으로만 열림
-// · 3분이 지나면 Time Over -> 원작 체인대로 경찰 승리 (규칙 책에는 도둑 승리라고 쓰여 있지만 원작 버그로 둠)
+// · 3분이 지나면 Time Over -> 원작 체인대로 경찰 승리 (원작 규칙 책에는 도둑 승리라고 쓰여 있어서, 다시 쓴 책 RBTX.CNR_RULE에는 실제대로 경찰 승리로 적음)
 // 맵 아이콘·커스텀 텍스처(mef:team*)는 쓰지 않음 (사용자 요청): 능력 아이템은 바닐라 아이템 그림
 RMODE.add('cnr', (() => {
-  const D = typeof MAP_CNR !== 'undefined' ? MAP_CNR : null;
+  const D = typeof MAP_CNR !== 'undefined' ? MAP_CNR : null; if (D) for (const m of D.maps) m.name = RBTX.MAP[m.name] || m.name;
   const JAILB = new Set(['stone_bricks', 'mossy_stone_bricks', 'cracked_stone_bricks', 'chiseled_stone_bricks']); // detect stonebrick -1 (any data)
-  const LOAD = ['§6도둑들이 탈옥을 하는중...', '§6경찰들이 출동하는중...', '§6경찰들이 직무태만을 하는중...', '§6금고를 닦는중...', '§6LemonyMEF가 커맨드질을 하는중...', '§6도둑이 곡괭이를 챙기는중...', '§6경찰들이 장비를 챙기는중...', '§6경찰들이 수갑을 챙기는중...', '§6도둑들이 계획을 펼치는중...', '§6맵을 불러오는중...'];
-  const ABTXT = '특수능력 설명\n\n§b경찰§r\n[1] 공중부양 : 자신을 위로 올려보낸다 (1초)\n[2] 전자발찌 : 도둑들을 모두 느리게(3초) 만들고 경찰 모두 신속(5초) 을 얻는다\n\n§6도둑§r\n[1] 전파마비 : 경찰들을 모두 마비시킨다 (1초)\n[2] 도망쳐라! : 신속(2초)를 얻는다';
+  const LOAD = ['§6도둑들이 탈옥하는 중...', '§6경찰들이 출동하는 중...', '§6경찰들이 직무 태만인 중...', '§6금고를 닦는 중...', '§6LemonyMEF가 커맨드를 짜는 중...', '§6도둑이 곡괭이를 챙기는 중...', '§6경찰들이 장비를 챙기는 중...', '§6경찰들이 수갑을 챙기는 중...', '§6도둑들이 계획을 세우는 중...', '§6맵을 불러오는 중...'];
+  const ABTXT = '§l특수 능력 설명§r\n§b경찰§r\n[1] 전자발찌: 모든 도둑이 느려지고(3초) 모든 경찰이 신속(5초)을 얻어요\n[2] 공중부양: 1초 동안 공중으로 떠올라요\n§6도둑§r\n[1] 도망쳐라!: 신속(2초)을 얻어요\n[2] 전파마비: 모든 경찰을 1.5초 동안 마비시켜요';
   const COPS = n => n <= 5 ? 1 : n <= 9 ? 2 : n <= 15 ? 3 : n <= 20 ? 4 : 5;
   const SWORD = n => n <= 5 ? 'diamond_sword' : n <= 15 ? 'iron_sword' : 'stone_sword';
   const T = p => RMODE.team(p); // 1 경찰 · 2 도둑
@@ -32,7 +32,7 @@ RMODE.add('cnr', (() => {
     kit: [null, null, null, 'menu_multi', 'menu_start', 'menu_rbook', null, null, null],
     keys: ['gold_block'],
     botNames: ['도둑봇', '경찰봇', '금고봇', '수갑봇', '탈옥봇', '순찰봇', '레모니봇', '곡괭이봇'],
-    botTip: '경찰과 도둑으로 나뉘어요 (5명 이하면 경찰 1명). 최소인원 2명.',
+    botTip: '경찰과 도둑으로 나뉘어요 (5명 이하면 경찰 1명). 최소 인원 2명.',
     setup() {
       // ability items (vanilla item art; the map's own icons are not used)
       rItem('cnr_lev', { name: '§b공중부양', tex: 'item/feather', mode: 'lev' }); rItem('cnr_band', { name: '§b전자발찌', tex: 'item/chain', mode: 'band' });
@@ -42,8 +42,8 @@ RMODE.add('cnr', (() => {
     },
     pvp: p => true, feedC: ['#fff', '#7fd4ff', '#ffb04a'], feedI: '🔗', dieT: '에게 잡혔어요 · 감옥',
     canEdit(x, y, z, me) { const g = goldAt(); return RG.gs.ph === 'game' && T(me) === 2 && x === g[0] && y === g[1] && z === g[2] && RB_KEYS[RW.getM(x, y, z)] === 'gold_block' && !!me.held() && me.held().id === 'stone_pickaxe'; }, // can_destroy: gold_block
-    bookList() { const B = D.books; const f = b => b.pages.filter(s => s.trim()); const rule = B.find(b => b.pages.join('').includes('게임 규칙')), cred = B.find(b => b.pages.join('').includes('Urbanattic')), pat = B.find(b => b.pages.join('').includes('2021')) || B.find(b => b.title === '패치 노트');
-      return [['게임 규칙', f(rule)], ['Credits', f(cred)], ['패치 노트', f(pat)]].filter(b => b[1] && b[1].length); },
+    bookList() { const B = D.books; const f = b => b.pages.filter(s => s.trim()).map(s => RBTX.page(s)); const cred = B.find(b => b.pages.join('').includes('Urbanattic')), pat = B.find(b => b.pages.join('').includes('2021')) || B.find(b => b.title === '패치 노트');
+      return [['게임 규칙', RBTX.CNR_RULE], ['만든 사람들', f(cred)], ['패치노트', f(pat)]].filter(b => b[1] && b[1].length); },
     teams(L) {
       const n = L.length, k = COPS(n), team = {}; L.forEach((p, i) => team[p.id] = i < k ? 1 : 2);
       const pool = D.pool && D.pool.length ? D.pool : [1, 2, 3, 4, 5]; return { team, map: pool[randi(0, pool.length - 1)], online: n, gold: 12, gr: 0, end: 0, why: '' };
@@ -60,7 +60,7 @@ RMODE.add('cnr', (() => {
     onPhase(ph, prev, fresh) {
       if (ph === 'intro') { this.stamp(); for (const p of RMODE.mine()) { if (!T(p)) continue; p.clearInv(); p.clearEff(); p.hp = 20; p.mode = 'adventure'; } }
       if (ph === 'game') this.stamp();
-      if (ph === 'end') RUI.actionbar(RG.gs.why === 'time' ? '§a남은시간 §c§lTIME OVER!' : '§a남은시간 §c§lGAME OVER!');
+      if (ph === 'end') RUI.actionbar(RG.gs.why === 'time' ? '§a남은 시간 §c§lTIME OVER!' : '§a남은 시간 §c§lGAME OVER!');
       if (ph === 'lobby' && prev && prev !== 'lobby') RG.title('', '');
     },
     // timelines = the original command chains (repeater delays traced block by block; ms from the start button / from the thieves' drop)
@@ -77,28 +77,28 @@ RMODE.add('cnr', (() => {
         for (let i = 0; i < 12; i++) L.push([7550 + i * 200, () => { S('note.hat'); ti('선택된 맵은...', names[i % names.length], T1); }]);
         L.push([9950, () => { S('note.pling', 1.5); ti('선택된 맵은...', '§' + (m.c || 'e') + m.name, T1); }]);
         // 맵 로딩중: a random line every second while the map loads, then Done!
-        for (let i = 0; i < 9; i++) L.push([11800 + i * 1000, () => ti('맵 로딩중', LOAD[(gs.rnd * 7 + i * 3) % LOAD.length], T1)]);
-        L.push([21750, () => { ti('맵 로딩중', '§aDone!', T1); S('note.pling', 1.5); }]);
+        for (let i = 0; i < 9; i++) L.push([11800 + i * 1000, () => ti('맵 로딩 중', LOAD[(gs.rnd * 7 + i * 3) % LOAD.length], T1)]);
+        L.push([21750, () => { ti('맵 로딩 중', '§aDone!', T1); S('note.pling', 1.5); }]);
         RMODE.seq(el, L, 'i');
         return;
       }
       if (gs.ph === 'game') {
         // thieves drop first (portal sound), "경찰이온다" for everyone, then the cops drop and everyone gets the items
-        const TY = [[4400, '경', '', 1], [4900, '경찰', '', 1], [5150, '경찰이', '', 1], [5400, '경찰이온', '', 1], [5900, '경찰이온다', '', .9], [6400, '경찰이온다', '§c2 §75 10', 1], [6900, '경찰이온다', '§c2 §65 §710', .7], [7400, '경찰이온다', '§c2 §65 §a10', .85]];
+        const TY = [[4400, '경', '', 1], [4900, '경찰', '', 1], [5150, '경찰이', '', 1], [5400, '경찰이 온', '', 1], [5900, '경찰이 온다', '', .9], [6400, '경찰이 온다', '§c2 §75 10', 1], [6900, '경찰이 온다', '§c2 §65 §710', .7], [7400, '경찰이 온다', '§c2 §65 §a10', .85]];
         RMODE.seq(el, [
           [0, () => { for (const p of RMODE.mine()) if (T(p) === 2) { RG.tp(p, D.pts.drop); p.mode = 'adventure'; p.clearEff(); p.hp = 20; } }, 1],
-          [0, () => { if (mt === 2) S('portal.trigger'); if (mt === 1) ti('당신은 경찰 입니다.', '§a행운을 빌죠', T1); }],
+          [0, () => { if (mt === 2) S('portal.trigger'); if (mt === 1) ti('당신은 경찰입니다!', '§a행운을 빕니다!', T1); }],
           ...TY.map(([t, a, b, pi]) => [t, () => { ti(a, b, T1); S('note.hat', pi); }]),
           [COPT, () => {
             for (const p of RMODE.mine()) { const t = T(p); if (!t) continue; if (t === 1) RG.tp(p, D.pts.drop); p.clearInv(); p.mode = 'adventure';
               if (t === 1) { p.give({ id: SWORD(gs.online), n: 1 }); p.give({ id: 'cnr_band', n: 1 }); p.give({ id: 'cnr_lev', n: 16 }); } else { p.give({ id: 'cnr_run', n: 1 }); p.give({ id: 'cnr_jam', n: 1 }); p.give({ id: 'stone_pickaxe', n: 1 }); } }
           }, 1],
-          [COPT, () => RUI.chat('[@] ' + RG.players().filter(p => T(p) === 1).map(p => p.name).join(', ') + '님이 경찰입니다!')],
+          [COPT, () => RUI.chat('[@] ' + RG.players().filter(p => T(p) === 1).map(p => p.name).join(', ') + ' 님이 경찰입니다!')],
         ], 'g');
         // HUD: time left; the vault subtitle (+ camera shutter, a Bedrock-only sound) when gold goes, the blaze shot when it comes back
-        const left = gs.end - RG.hostNow(); RUI.actionbar('§a남은시간 §r' + RMODE.mmss(Math.min(left, 180000)));
+        const left = gs.end - RG.hostNow(); RUI.actionbar('§a남은 시간 §r' + RMODE.mmss(Math.min(left, 180000)));
         if (this._gold === undefined || this._rnd !== gs.rnd) { this._gold = gs.gold; this._gr = gs.gr; this._rnd = gs.rnd; }
-        if (gs.gold < this._gold) { ti('§r', '금고가 털렸습니다. §c금고가 ' + gs.gold + '개 남았습니다.', T1); S('random.screenshot'); }
+        if (gs.gold < this._gold) { ti('§r', gs.gold ? '금고가 털렸습니다! §c남은 금고 ' + gs.gold + '개' : '§c금고가 모두 털렸습니다!', T1); S('random.screenshot'); }
         if (gs.gr !== this._gr) S('mob.blaze.shoot'); this._gold = gs.gold; this._gr = gs.gr;
         return;
       }
@@ -140,9 +140,9 @@ RMODE.add('cnr', (() => {
         if (t === 2) { p.addEff('haste', 1, 2); p.addEff('weakness', 1, 2); p.addEff('regeneration', 0, 2); }
       }
       // cops can't go into the jail
-      if (gs.ph === 'game' && t === 1 && a === 'arena' && onBrick(p) && !(p.jailT > RG.tick)) { p.jailT = RG.tick + 5; RG.tp(p, D.pts.drop); if (p === RG.me) RUI.chat('§c경찰은 감옥안에 들어갈 수 없습니다.'); }
+      if (gs.ph === 'game' && t === 1 && a === 'arena' && onBrick(p) && !(p.jailT > RG.tick)) { p.jailT = RG.tick + 5; RG.tp(p, D.pts.drop); if (p === RG.me) RUI.chat('§c경찰은 감옥 안에 들어갈 수 없습니다.'); }
       // 전파마비: frozen in place (tp ~~~ every tick)
-      if (p.jam > 0) { p.jam--; if (!p.jamAt) p.jamAt = [p.x, p.z]; p.x = p.jamAt[0]; p.z = p.jamAt[1]; p.vx = p.vz = 0; if (p.vy > 0) p.vy = 0; if (p === RG.me && p.jam >= 20) RMODE.ti('§r', '§c마비되셧습니다.', [0, 2, 0]); if (!p.jam) p.jamAt = null; }
+      if (p.jam > 0) { p.jam--; if (!p.jamAt) p.jamAt = [p.x, p.z]; p.x = p.jamAt[0]; p.z = p.jamAt[1]; p.vx = p.vz = 0; if (p.vy > 0) p.vy = 0; if (p === RG.me && p.jam >= 20) RMODE.ti('§r', '§c마비되었습니다!', [0, 2, 0]); if (!p.jam) p.jamAt = null; }
       if (gs.ph === 'lobby' && a === 'arena') RG.toSpawn(p); // left in the map after a round
     },
     respawn(p) { if ((RG.gs.ph === 'game' || RG.gs.ph === 'end') && T(p)) RG.tp(p, jailPt()); else RG.toSpawn(p); },
@@ -167,7 +167,7 @@ RMODE.add('cnr', (() => {
     },
     side() {
       const gs = RG.gs, L = RG.players();
-      if (gs.ph !== 'game') return RMODE.side('§b경찰§r과 §6도둑', [['서버 인원', L.length], ['최소인원', '2명']]);
+      if (gs.ph !== 'game') return RMODE.side('§b경찰§r과 §6도둑', [['서버 인원', L.length], ['최소 인원', '2명']]);
       const th = L.filter(p => T(p) === 2), j = th.filter(jailed).length;
       return RMODE.side('§b경찰§r과 §6도둑', [['남은 금고', gs.gold], ['남은 시간', RMODE.mmss(Math.min(gs.end - RG.hostNow(), 180000))], ['§b경찰', L.filter(p => T(p) === 1).length], ['§6도둑 §7(감옥)', (th.length - j) + ' §7(' + j + ')']]);
     },
@@ -175,7 +175,7 @@ RMODE.add('cnr', (() => {
       main({ B }) {
         const me = RG.me, inGame = RG.area(me) === 'arena' && !me.spectator && RG.gs.ph === 'game'; let h = '';
         h += B('게임으로 돌아가기', () => this.pause(false), 'full');
-        h += B('게임 시작', () => { this.pause(false); RMODE.askStart(); }, RG.gs.ph === 'lobby' ? '' : 'dis', '최소인원 2명 · 혼자면 봇 수를 골라요');
+        h += B('게임 시작', () => { this.pause(false); RMODE.askStart(); }, RG.gs.ph === 'lobby' ? '' : 'dis', '최소 인원 2명 · 혼자면 봇 수를 골라요');
         h += B(me.spectator ? '관전 끝내기' : '관전하기', () => { this.pause(false); this.spec(!me.spectator); }, me.spectator ? 'on' : '', '날아다니며 경기를 봐요');
         h += B('게임 규칙 & 정보', () => this.menuTo(() => RMODE.books()));
         h += B('시점: ' + ['1인칭', '3인칭 (뒤)', '3인칭 (앞)'][RR.third | 0], () => { RR.third = (RR.third + 1) % 3; this.menuDraw(); });

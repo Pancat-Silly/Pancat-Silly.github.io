@@ -7,7 +7,7 @@ const RV = { // markers.json points (minecraft coords)
   spawn: [0.5, 31, 0.5], ret: [0.5, 32, 0.5], dm: [4.5, 73, 0.5], dmSpec: [4.5, 79, 0.5], dm25: [4.5, 61, 1.5], dmSpec25: [4.5, 67, 1.5], miniRet: [5.5, 94, -0.5], mini1: [16.5, 94, 6.5], mini2: [16.5, 94, 0.5], miniCage: [11.5, 92, 7.5], podium: [-45.5, 10, -39.5], aud: [-34.5, 10, -39.5], playground: [2.5, 96, -11.5],
   // V2.1: the arena judge box is the 25-player one in both modes; the deathmatch has a 9-player floor (y72..82) and a new 25-player floor (y60..70)
   AREAS: { arena: [-27, 200, -28, 27, 216, 27], dm: [[-2, 73, -5, 9, 78, 6], [-3, 61, -6, 12, 65, 9]], dmspec: [[-2, 79, -5, 9, 81, 6], [-3, 67, -6, 12, 69, 9]], minizone: [10, 88, -2, 18, 96, 8], lobby: [-21, 29, -21, 21, 43, 21], playground: [-22, 84, -22, 21, 105, 21], winner: [-56, 5, -56, -25, 16, -25] },
-  TIME: ['약 0초', '30초', '1분', '1분 30초', '2분', '2분 30초', '3분', '3분 30초', '4분', '4분 30초', '5분', '5분 30초', '6분', '6분 30초', '7분', '7분 30초', '8분', '8분 30초', '9분', '9분 30초', '10분', '영원히 안끝남!', '게임시간도 랜덤!', '5분 30초', '게임 시작 금지!'], // 23 = the old '5분 30초 + 기본템' (kit is its own setting now: opts.kit); skipped when cycling
+  TIME: ['약 0초', '30초', '1분', '1분 30초', '2분', '2분 30초', '3분', '3분 30초', '4분', '4분 30초', '5분', '5분 30초', '6분', '6분 30초', '7분', '7분 30초', '8분', '8분 30초', '9분', '9분 30초', '10분', '영원히 안 끝남!', '게임 시간도 랜덤!', '5분 30초', '게임 시작 금지!'], // 23 = the old '5분 30초 + 기본템' (kit is its own setting now: opts.kit); skipped when cycling
 };
 const RG = {
   tick: 0, me: null, nid: null, remotes: new Map(), bots: [], items: new Map(), projs: [], parts: [], be: new Map(), chestType: new Map(),
@@ -229,8 +229,8 @@ falls: [], // falling block entities (sand, gravel, anvil) — animated on every
     if (p === this.me && (wasArea === 'arena' || wasArea === 'dm') && (this.gs.ph === 'game' || this.gs.ph === 'dm')) { this.chat('§7탈락했어요. 핫바나 메뉴의 §b👁 관전하기§7로 경기를 볼 수 있어요.'); }
   },
   deathMsg(p, src, k) {
-    const n = p.name; if (k && k !== p) return n + '님이 ' + k.name + '님에게 살해당했습니다';
-    return n + ({ lava: '님이 용암에서 수영하려 했습니다', anvil: '님이 떨어지는 모루에 짓눌렸습니다', fire: '님이 불에 타 죽었습니다', magma: '님이 바닥이 용암인 걸 몰랐습니다', wither: '님이 시들어 죽었습니다', poison: '님이 독가스에 쓰러졌습니다', void: '님이 세상 밖으로 떨어졌습니다', starve: '님이 굶어 죽었습니다' }[src.type] || '님이 사망했습니다');
+    const n = p.name; if (k && k !== p) return n + ' 님이 ' + k.name + ' 님에게 살해당했습니다';
+    return n + ({ lava: ' 님이 용암에서 수영하려 했습니다', anvil: ' 님이 떨어지는 모루에 짓눌렸습니다', fire: ' 님이 불에 타 죽었습니다', magma: ' 님이 바닥이 용암인 걸 몰랐습니다', wither: ' 님이 시들어 죽었습니다', poison: ' 님이 독가스에 쓰러졌습니다', void: ' 님이 세상 밖으로 떨어졌습니다', starve: ' 님이 굶어 죽었습니다' }[src.type] || ' 님이 사망했습니다');
   },
   // ---------- dungeon (playground easter egg) ----------
   dungeonWall() { RAU.play('explode'); this.particles('smoke', ...Object.values(RW.P(-16.5, 90, -19.5)), 30); this.setBlock(-17, 89, -20, 0); this.setBlock(-17, 90, -20, 0); setTimeout(() => { const c = RBLK.K('cracked_stone_bricks'); this.setBlock(-17, 89, -20, c); this.setBlock(-17, 90, -20, c); }, 5000); },
@@ -328,7 +328,7 @@ falls: [], // falling block entities (sand, gravel, anvil) — animated on every
       case 'prep': { // the whole arena is built in one go (like the older layer version) instead of the V2.1 sweep of 255 / 405 ticks:
         // one chunk rebuild instead of hundreds, so much less lag. Same cells either way (every cell comes from seed, x, y, z)
         if (!this.lp.gen) { RW.genAll(gs.seed, O.pal, O.palN, gs.big); RW.ceiling(); this.lp.gen = RW.genTicks(gs.big); this.chat('§aDONE'); }
-        RUI.actionbar(el < RW.PREP_MS - 300 ? '§a게임 준비중…' : ''); break;
+        RUI.actionbar(el < RW.PREP_MS - 300 ? '§a게임 준비 중…' : ''); break;
       }
       case 'count': {
         if (!this.lp.gen || this.lp.gen < RW.genTicks(gs.big)) { RW.walls(gs.big); RW.genAll(gs.seed, O.pal, O.palN, gs.big); RW.ceiling(); this.lp.gen = RW.genTicks(gs.big); }
@@ -350,7 +350,7 @@ falls: [], // falling block entities (sand, gravel, anvil) — animated on every
       }
       case 'game': {
         const left = gs.end > 0 ? gs.end - this.hostNow() : -1;
-        if (left >= 0) { RUI.actionbar('§a남은 시간§r§l ' + RUI.mmss(left)); if (left <= 90000 && gs.end - gs.t > 95000) this.once('hurry', () => { RAU.stopBgm(); RAU.sfx('sfx_hurry', true); this.title('남은시간 1분30초', '§e서두르세요!'); setTimeout(() => { if (this.gs.ph === 'game') RAU.gameBgm(1.5); }, 2000); }); }
+        if (left >= 0) { RUI.actionbar('§a남은 시간§r§l ' + RUI.mmss(left)); if (left <= 90000 && gs.end - gs.t > 95000) this.once('hurry', () => { RAU.stopBgm(); RAU.sfx('sfx_hurry', true); this.title('남은 시간 1분 30초', '§e서두르세요!'); setTimeout(() => { if (this.gs.ph === 'game') RAU.gameBgm(1.5); }, 2000); }); }
         else if (gs.end === -1) RUI.actionbar('§a남은 시간§r§l 9 : 99');
         break;
       }
@@ -358,10 +358,10 @@ falls: [], // falling block entities (sand, gravel, anvil) — animated on every
       case 'dm': {
         const S = [[2500, '§e5'], [3500, '§e4'], [4500, '§e3'], [5500, '§e2'], [6500, '§e1']];
         for (const [t, s] of S) if (el >= t) this.once('d' + t, () => { if (el - t < 1500) { this.title('Starting in...', s); RAU.note(.8); } });
-        if (el >= 7500) this.once('pvp', () => { this.title('Starting in...', '§cpvp!!'); RAU.play('anvil_use'); if (O.build && this.area(me) === 'dm') me.mode = 'survival'; });
-        if (el >= 8500) this.once('warn', () => this.title('§c조심하세요!', O.lava ? '§c몇초 뒤에 용암이 올라옵니다!' : '§c몇초 뒤에 독가스가 퍼집니다!'));
+        if (el >= 7500) this.once('pvp', () => { this.title('Starting in...', '§cPvP!!'); RAU.play('anvil_use'); if (O.build && this.area(me) === 'dm') me.mode = 'survival'; });
+        if (el >= 8500) this.once('warn', () => this.title('§c조심하세요!', O.lava ? '§c몇 초 뒤에 용암이 올라옵니다!' : '§c몇 초 뒤에 독가스가 퍼집니다!'));
         const t = el - 7500;
-        if (t >= 45000) this.once('h1', () => { if (O.lava) { if (gs.big) RW.fill(-3, 61, -6, 12, 61, 9, RBLK.K('lava|0')); else RW.fill(-2, 73, -5, 9, 73, 6, RBLK.K('lava|0')); this.title('§c용암이 생성되었습니다!', '§c다음에는 독가스가 올라옵니다!'); RAU.play('lava'); } else { this.title('§c독가스가 올라왔습니다!', '§c다음에는 독가스의 강도가 더 세집니다!'); RAU.play('gas'); } });
+        if (t >= 45000) this.once('h1', () => { if (O.lava) { if (gs.big) RW.fill(-3, 61, -6, 12, 61, 9, RBLK.K('lava|0')); else RW.fill(-2, 73, -5, 9, 73, 6, RBLK.K('lava|0')); this.title('§c용암이 생성되었습니다!', '§c다음에는 독가스가 올라옵니다!'); RAU.play('lava'); } else { this.title('§c독가스가 올라왔습니다!', '§c다음에는 독가스가 더 강해집니다!'); RAU.play('gas'); } });
         if (t >= 60000) this.once('h2', () => { this.title('§c독가스가 뿜어져 나왔습니다!', ''); RAU.play('gas'); });
         if (t >= 45000 && !O.lava && this.tick % 4 === 0) { const c = gs.big ? RW.P(4.5, 62, 1.5) : RW.P(3.5, 74, .5); this.particles('gas', c.x + rand(-5, 5), c.y + rand(0, 4), c.z + rand(-5, 5), 2); }
         break;
@@ -383,7 +383,7 @@ falls: [], // falling block entities (sand, gravel, anvil) — animated on every
         for (const b of this.bots.filter(b => !b.mini)) { b.clearInv(); b.clearEff(); b.mode = 'adventure'; b.hp = 20; this.tp(b, [rand(-3, 3), 31, rand(-3, 3)]); }
         break;
       case 'prep':
-        RAU.stopBgm(); if (fresh) this.chat('§a게임시작 준비중입니다...');
+        RAU.stopBgm(); if (fresh) this.chat('§a게임 시작을 준비하고 있습니다...');
         RW.clearArena(); RW.restore(RW.dmSnap); RW.restore(RW.dmSnap25); RW.walls(gs.big); this.itemsClear(); this.mods = []; this.lp.gen = 0;
         if (fresh) this.chat(gs.big ? '§e이번 경기장: §c25명 §7(53×53)' : '§e이번 경기장: §a9명 §7(33×33)');
         if (!me.spectator && this.area(me) !== 'lobby') this.tp(me, RV.ret);
@@ -399,7 +399,7 @@ falls: [], // falling block entities (sand, gravel, anvil) — animated on every
         if (inA) { me.mode = 'survival'; if (O.kit) this.giveKit(me); }
         if (inA && O.brk && fresh) this.breakAround(me);
         for (const b of this.bots.filter(b => !b.mini)) if (this.area(b) === 'arena') { b.mode = 'survival'; if (O.kit && fresh) this.giveKit(b); if (O.brk && fresh) this.breakAround(b); } // bots get the same kit // bots too: 시작시 주변블록 파괴
-        if (fresh) { this.chat('§l§b>§5>§a> §r§e이번 라운드 정보 §l§a<§5<§b<'); this.chat('§e시작시 주변블록 파괴 : ' + (O.brk ? '§a활성화' : '§c비활성화')); this.chat('§e기본템 지급 : ' + (O.kit ? '§a활성화' : '§c비활성화')); this.chat('§e방패 제작 유무 : ' + (O.shield ? '§a활성화' : '§c비활성화')); this.chat('§e데스매치 패널티 : ' + (O.lava ? '§c용암' : '§a독가스')); this.chat('§e데스매치 건축 유무 : ' + (O.build ? '§a활성화' : '§c비활성화')); this.chat('§e경기장 pvp 유무 : ' + (O.pvp ? '§a활성화' : '§c비활성화')); }
+        if (fresh) { this.chat('§l§b>§5>§a> §r§e이번 라운드 정보 §l§a<§5<§b<'); this.chat('§e시작 시 주변 블록 파괴: ' + (O.brk ? '§a활성화' : '§c비활성화')); this.chat('§e기본템 지급: ' + (O.kit ? '§a활성화' : '§c비활성화')); this.chat('§e방패 제작: ' + (O.shield ? '§a활성화' : '§c비활성화')); this.chat('§e데스매치 페널티: ' + (O.lava ? '§c용암' : '§a독가스')); this.chat('§e데스매치 건축: ' + (O.build ? '§a활성화' : '§c비활성화')); this.chat('§e경기장 PvP: ' + (O.pvp ? '§a활성화' : '§c비활성화')); }
         break;
       }
       case 'tover': RAU.stopBgm(); if (fresh) { this.title('§cTime over!', ''); RAU.sfx('bell', true); } if (me.mode === 'survival') me.mode = 'adventure'; for (const b of this.bots.filter(b => !b.mini)) b.mode = 'adventure'; break;
@@ -416,7 +416,7 @@ falls: [], // falling block entities (sand, gravel, anvil) — animated on every
         if (me.spectator) { RUI.follow = null; this.tp(me, RV.aud, 90); }
         if (!me.spectator) { if (iWon) this.tp(me, RV.podium, -90); else this.tp(me, RV.aud, 90); me.pitch = 0; me.mode = 'adventure'; me.clearInv(); me.clearEff(); if (iWon) this.podiumHold(me); }
         for (const b of this.bots.filter(b => !b.mini)) { if (w.ids.includes(b.id)) { this.tp(b, RV.podium, -90); this.podiumHold(b); } else this.tp(b, RV.aud, 90); b.clearInv(); }
-        this.title((w.names || '아무도 없음') + ' 님 승리!', '');
+        this.title(w.names ? w.names + ' 님 승리!' : '승자 없음!', '');
         if (fresh) RAU.sfx(w.snd || 'sfx_win_yay');
         if (iWon && fresh) { this.wins++; this.saveStats(); if (this.wins === 1) this.achieve('ac_firstwin', '§5[달콤한 첫 승]§r', 'sfx_rare'); if (this.wins === 5) this.achieve('ac_win5', '§5[5번째 승리]§r', 'sfx_rare'); }
         break;
@@ -425,7 +425,7 @@ falls: [], // falling block entities (sand, gravel, anvil) — animated on every
   },
   // winner on the podium: held in place facing the audience (+x), no fire, no effects, full health (instead of the old splash of water)
   podiumHold(p) { this.tp(p, RV.podium, -90); p.pitch = 0; p.fire = 0; p.clearEff(); p.hp = 20; p.food = 20; p.sat = Math.max(p.sat || 0, 5); p.hurtTime = 0; p.sprinting = p.sneaking = false; if (p.inp) { p.inp.f = p.inp.s = 0; p.inp.jump = p.inp.sneak = p.inp.sprint = false; } },
-  achieve(tag, label, snd) { if (this.ach[tag]) return; this.ach[tag] = 1; this.saveStats(); const m = this.me.name + ' 님이 ' + label + ' 도전과제를 달성하였습니다!'; this.chat('* ' + m); this.emit({ k: 'chat', m: '* ' + m }); if (snd === 'levelup') RAU.play('levelup', 1, true); else RAU.sfx(snd, true); },
+  achieve(tag, label, snd) { if (this.ach[tag]) return; this.ach[tag] = 1; this.saveStats(); const m = this.me.name + ' 님이 ' + label + ' 도전 과제를 달성했습니다!'; this.chat('* ' + m); this.emit({ k: 'chat', m: '* ' + m }); if (snd === 'levelup') RAU.play('levelup', 1, true); else RAU.sfx(snd, true); },
   achTick() { const pt = this.playtime; if (pt >= 3600) this.achieve('rb_pt1', '§a[1시간의 묘미]§r', 'levelup'); if (pt >= 7200) this.achieve('rb_pt2', '§a[2시간의 묘미]§r', 'levelup'); if (pt >= 21600) this.achieve('rb_pt6', '§5[6시간의 묘미]§r', 'sfx_rare'); if (pt >= 43200) this.achieve('rb_pt12', '§5[랜덤블록 중독자]§r', 'sfx_rare'); },
   // ---------- host: the round state machine ----------
   setPh(ph, extra) { Object.assign(this.gs, { ph, t: Date.now() }, extra || {}); },
@@ -487,7 +487,7 @@ falls: [], // falling block entities (sand, gravel, anvil) — animated on every
     if (M.ph === 'fight') {
       if (mine && me.alive) { if (this.tick % 20 === 0) { me.addEff('strength', 0, 2); me.addEff('haste', 0, 2); } if (me.mode !== 'survival' && this.inMini(me)) me.mode = 'survival'; }
       const left = Math.max(0, Math.ceil((M.end - this.hostNow()) / 1000));
-      if (this.inMini(me)) RUI.actionbar('§a미니 랜덤블록 서바이벌 §r- 승 : ' + (this.miniWins | 0) + ' / 남은 시간 0 : ' + String(left).padStart(2, '0'));
+      if (this.inMini(me)) RUI.actionbar('§a미니 랜덤블록 서바이벌 §r- ' + (this.miniWins | 0) + '승 · 남은 시간 0 : ' + String(left).padStart(2, '0'));
       if (near) { if (left === 30) once('w30', () => this.chat('§e미니 랜덤블록 서바이벌: 30초 남았어요')); if (left === 15) once('w15', () => this.chat('§c미니 랜덤블록 서바이벌: 15초 남았어요')); if (left <= 5 && left > 0 && this.inMini(me)) once('n' + left, () => RAU.note(.8, true)); }
     }
   },
@@ -500,7 +500,7 @@ falls: [], // falling block entities (sand, gravel, anvil) — animated on every
       case 'count': if (mine) { this.tp(me, M.a === me.id ? RV.mini1 : RV.mini2, M.a === me.id ? 180 : 0); me.clearInv(); } break;
       case 'fight': RW.cage(false); if (mine) { me.mode = 'survival'; me.hp = 20; } break;
       case 'end': {
-        RW.cage(false); if (near && fresh) { if (M.tout) { this.title('§c시간 초과!', ''); RAU.play('explode'); } else this.title((M.wn || '아무도') + ' 님 승리!', '§a미니 랜덤블록 서바이벌'); }
+        RW.cage(false); if (near && fresh) { if (M.tout) { this.title('§c시간 초과!', ''); RAU.play('explode'); } else this.title(M.wn ? M.wn + ' 님 승리!' : '승자 없음!', '§a미니 랜덤블록 서바이벌'); }
         if (mine) { if (M.win === me.id && fresh) { this.miniWins = (this.miniWins | 0) + 1; RAU.play('levelup', 1, true); } if (this.inMini(me) || this.area(me) === 'playground') this.tp(me, RV.miniRet); me.mode = 'adventure'; me.clearInv(); me.clearEff(); }
         break;
       }
@@ -519,7 +519,7 @@ falls: [], // falling block entities (sand, gravel, anvil) — animated on every
   },
   onPresence(peer, pres) {
     const id = pres.nid; let r = this.remotes.get(id);
-    if (!r) { r = new RRemote(id); this.remotes.set(id, r); r.peer = peer; this.chat('§e' + (pres.n || '플레이어') + '님이 게임에 참여했어요'); }
+    if (!r) { r = new RRemote(id); this.remotes.set(id, r); r.peer = peer; this.chat('§e' + (pres.n || '플레이어') + ' 님이 게임에 참여했어요'); }
     r.upd(pres);
     if (pres.H && pres.gs) {
       this.hostOff = pres.now - Date.now();
@@ -532,7 +532,7 @@ falls: [], // falling block entities (sand, gravel, anvil) — animated on every
     if (pres.bots) { const ids = new Set(); r.bots = r.bots || []; for (const a of pres.bots) { ids.add(a[0]); let b = r.bots.find(x => x.id === a[0]); if (!b) { b = new RRemote(a[0]); b.isBot = true; r.bots.push(b); } b.updBot(a); } r.bots = r.bots.filter(b => ids.has(b.id)); }
     else r.bots = null;
   },
-  onLeave(peer, pres) { const id = pres && pres.nid; const r = this.remotes.get(id); if (r) { this.remotes.delete(id); this.chat('§e' + r.name + '님이 나갔어요'); } },
+  onLeave(peer, pres) { const id = pres && pres.nid; const r = this.remotes.get(id); if (r) { this.remotes.delete(id); this.chat('§e' + r.name + ' 님이 나갔어요'); } },
   onEvent(ev, nid) {
     switch (ev.k) {
       case 'fall': { const [x, y, z] = ev.p; if (RW.getM(x, y, z) === ev.id) RW.setM(x, y, z, 0); this.startFall(x, y, z, ev.id, false); break; }

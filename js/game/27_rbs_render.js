@@ -243,7 +243,7 @@ const RR = {
     if (!this.signTex.length) { for (const o of this.signs || (this.signs = this.signFix())) if (o.s[4].trim()) this.signTex.push(o); if (!this.signTex.length) this.signTex.push({ none: true }); }
     const signTex = o => { if (o.tex) return o.tex; const W = 224, H = 112;
       const c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d'); x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = '#000';
-      const lines = o.s[4].replace(/랜덤블록 서바이벌 V2[^\n]*/g, '랜덤블록 서바이벌').split('\n').slice(0, 4); while (lines.length < 4) lines.push('');
+      const lines = RBTX.sign(o.s[4]).split('\n').slice(0, 4); while (lines.length < 4) lines.push('');
       lines.forEach((l, i) => { const t = l.replace(/§./g, ''); let fs = 21; do { x.font = '500 ' + fs + "px 'Malgun Gothic','Apple SD Gothic Neo','Noto Sans KR',sans-serif"; } while (fs-- > 11 && x.measureText(t).width > W - 8); x.fillText(t, W / 2, 15 + i * 27.3); }); // long lines shrink to fit
       const id = x.getImageData(0, 0, W, H), d = id.data; for (let i = 0; i < d.length; i += 4) { const on = d[i + 3] > 105; d[i] = 26; d[i + 1] = 18; d[i + 2] = 8; d[i + 3] = on ? 255 : 0; } x.putImageData(id, 0, 0);
       return o.tex = this.gfx.makeTex(c, false); };

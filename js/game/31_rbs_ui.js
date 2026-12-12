@@ -96,9 +96,9 @@ const RUI = {
     const bs2 = bs + (me.hurtTime > 0 ? '|h' : '') + (me.hp > 0 && me.hp <= 4 ? '|' + RG.tick : ''); // hurt flash / low-health jiggle redraw
     this.fireOv(me); if (bs2 !== this._bs) { this._bs = bs2; this.drawBars(); }
     // sidebar (the original scoreboard)
-    if ((RG.tick & 7) === 0) { const all = RG.players().filter(p => !p.isBot || true); const rows = [['준비한 플레이어', RG.readyCount()], ['서버 인원', all.length], ['게임중인 플레이어', all.filter(p => !p.spectator && p.alive !== false && RG.area(p) === 'arena').length]].sort((a, b) => b[1] - a[1]);
+    if ((RG.tick & 7) === 0) { const all = RG.players().filter(p => !p.isBot || true); const rows = [['준비한 플레이어', RG.readyCount()], ['서버 인원', all.length], ['게임 중인 플레이어', all.filter(p => !p.spectator && p.alive !== false && RG.area(p) === 'arena').length]].sort((a, b) => b[1] - a[1]);
       const h = RMODE.cur ? RMODE.cur.side() : '<div class="rsh">랜덤블록 서바이벌</div>' + rows.map(r => '<div><span>' + r[0] + '</span><b>' + r[1] + '</b></div>').join(''); if (h !== this._sb) { this._sb = h; $('rbSide').innerHTML = h; }
-      const ef = Object.entries(me.effects).filter(([n]) => n !== 'saturation').map(([n, e]) => (this.EFN[n] || n) + ' ' + RITEM.ROMAN[e.amp + 1 > 5 ? 5 : e.amp + 1] + ' <small>' + Math.ceil(e.t / 20) + 's</small>').join('<br>'); if (ef !== this._ef) { this._ef = ef; $('rbEff').innerHTML = ef; }
+      const ef = Object.entries(me.effects).filter(([n]) => n !== 'saturation').map(([n, e]) => (this.EFN[n] || n) + ' ' + RITEM.ROMAN[e.amp + 1 > 5 ? 5 : e.amp + 1] + ' <small>' + Math.ceil(e.t / 20) + '초</small>').join('<br>'); if (ef !== this._ef) { this._ef = ef; $('rbEff').innerHTML = ef; }
       if (this.gui) this.guiTick();
       if (me.spectator) { const f = this.follow ? RG.byId(this.follow) : null; this.specBar(); $('rbSpecT').innerHTML = '👁 관전 중' + (f ? ' · <b>' + esc(f.name) + '</b> 시점' + (this.followThird ? ' (3인칭)' : '') : ' · 자유 시점') + '<br><small>' + (this.mobile ? '아래 핫바: 플레이어 선택 · 탭: 다음 플레이어 · 웅크리기: 자유 시점 · 메뉴(☰)에서 관전 끝내기' : '숫자 · 휠: 핫바에서 플레이어 선택 · 클릭: 다음 / 우클릭: 이전 · Shift: 자유 시점 · V: 1/3인칭 · M: 메뉴 (관전 끝내기)') + '</small>'; }
       RAU.lobbyMusic();
@@ -138,10 +138,10 @@ const RUI = {
   tags(vp, W, H) {
     const box = $('rbTags'); let h = ''; const cam = RR.cam.eye; const me = RG.me;
     for (const p of RG.players()) { if (p === me || p.spectator || p.alive === false || p.sneaking || !RR.sameZone(p.y)) continue; const pa = RG.area(p); if (!RG.gs.opts.tags && pa !== 'lobby' && pa !== 'playground') continue; /* other players' name tags: always in the lobby / playground, in matches only with the host option (default off) */ if (RUI.follow === p.id && me.spectator && !this.followThird) continue; const d = Math.hypot(p.x - cam.x, p.y - cam.y, p.z - cam.z); if (d > 40) continue; const s = RR.project(p.x, p.y + 2.1, p.z); if (!s) continue; h += '<div class="rtag" style="left:' + (s[0] * W | 0) + 'px;top:' + (s[1] * H | 0) + 'px">' + esc(p.name) + (p.isBot ? ' <small>봇</small>' : '') + '</div>'; }
-    for (const f of RB_MARK.floating_texts) { const P = RW.P(f.pos[0], f.pos[1] + 1.1, f.pos[2]); const d = Math.hypot(P.x - cam.x, P.y - cam.y, P.z - cam.z); if (d > 18) continue; const s = RR.project(P.x, P.y, P.z); if (!s) continue; h += '<div class="rtag rft" style="left:' + (s[0] * W | 0) + 'px;top:' + (s[1] * H | 0) + 'px">' + this.fmt(f.text) + '</div>'; }
+    for (const f of RB_MARK.floating_texts) { const P = RW.P(f.pos[0], f.pos[1] + 1.1, f.pos[2]); const d = Math.hypot(P.x - cam.x, P.y - cam.y, P.z - cam.z); if (d > 18) continue; const s = RR.project(P.x, P.y, P.z); if (!s) continue; h += '<div class="rtag rft" style="left:' + (s[0] * W | 0) + 'px;top:' + (s[1] * H | 0) + 'px">' + this.fmt(RBTX.sign(f.text)) + '</div>'; }
     if (h !== this._tg) { this._tg = h; box.innerHTML = h; }
   },
-  tab(on) { const t = $('rbTab'); if (!on) { t.classList.add('hide'); return; } const L = RG.players(); t.innerHTML = '<div class="rth">플레이어 · 이긴횟수</div>' + L.map(p => '<div><span>' + esc(p.name) + (p.isBot ? ' <small>봇</small>' : '') + (p === RG.me ? ' <small>(나)</small>' : '') + '</span><b>' + (p === RG.me ? RG.wins : p.wins || 0) + '</b></div>').join(''); t.classList.remove('hide'); },
+  tab(on) { const t = $('rbTab'); if (!on) { t.classList.add('hide'); return; } const L = RG.players(); t.innerHTML = '<div class="rth">플레이어 · 이긴 횟수</div>' + L.map(p => '<div><span>' + esc(p.name) + (p.isBot ? ' <small>봇</small>' : '') + (p === RG.me ? ' <small>(나)</small>' : '') + '</span><b>' + (p === RG.me ? RG.wins : p.wins || 0) + '</b></div>').join(''); t.classList.remove('hide'); },
   // ---------- the one menu (Esc · ☰ · M): 게임 메뉴 -> 설정 -> 소리 / 외부 다운로드 콘텐츠 / 화면 / 조작(-> 조작법), 호스트 설정. Minecraft-style stone buttons
   // like 4중인격's pause screen; replaces the old menu chest, the lobby hotbar items and the separate settings chests.
   pg: 'main',
@@ -164,7 +164,7 @@ const RUI = {
     const T = (name, v, act, cls, tip) => B(name + ': ' + (v ? '켜짐' : '꺼짐'), act, (v ? 'on ' : '') + (cls || ''), tip);
     const R = (name, min, max, step, v, show, set) => { const i = reg({ set, show, name }); return '<label class="rmb rmr"><input type="range" min="' + min + '" max="' + max + '" step="' + step + '" value="' + v + '" data-mr="' + i + '"><i class="rmfill" data-mf="' + i + '" style="width:' + ((v - min) / (max - min) * 100) + '%"></i><span data-mv="' + i + '">' + esc(name + ': ' + show(v)) + '</span></label>'; };
     const X = (name, v, max, set, hint) => '<label class="rmb rmt"><span>' + esc(name) + '</span><input type="text" maxlength="' + max + '" value="' + esc(v || '') + '" placeholder="' + esc(hint || '') + '" data-mt="' + reg({ set }) + '" autocapitalize="off" autocorrect="off" spellcheck="false"></label>';
-    const H = (k, v, title) => { if (!host) { this.chat('§c호스트 외 설정 불가능'); RAU.play('anvil_land', 1, true); return; } this.hostSet(k, v, title); };
+    const H = (k, v, title) => { if (!host) { this.chat('§c호스트만 바꿀 수 있어요'); RAU.play('anvil_land', 1, true); return; } this.hostSet(k, v, title); };
     const lock = host ? '' : ' dis';
     let h = ''; const MM = RMODE.cur && RMODE.cur.menu && RMODE.cur.menu[pg];
     if (MM) h += MM.call(this, { B, T, R, X, H, reg, host, lock, O, me });
@@ -176,7 +176,7 @@ const RUI = {
       h += B('튜토리얼 & 정보', () => this.menuTo(() => this.open('book', { p: 0 })));
       h += B('시점: ' + ['1인칭', '3인칭 (뒤)', '3인칭 (앞)'][RR.third | 0], () => { RR.third = (RR.third + 1) % 3; this.menuDraw(); });
       h += B('설정...', () => this.menuGo('set'));
-      h += B('호스트 설정...', () => this.menuGo('host'), '', host ? '게임 시간 · 옵션 · 봇 난이도 · 블록 커스텀' : '호스트 외 설정 불가능 (보기만 가능)');
+      h += B('호스트 설정...', () => this.menuGo('host'), '', host ? '게임 시간 · 옵션 · 봇 난이도 · 블록 커스텀' : '호스트만 바꿀 수 있어요 (보기만 가능)');
       if (SITE.inFrame) h += B('§c게임 끄고 바탕화면으로', () => { RAU.stopBgm(); SITE.toParent({ t: 'close' }); }, 'full');
     } else if (pg === 'set') {
       h += B('소리 설정...', () => this.menuGo('sound'), '', '볼륨 · 배경음악 · 효과음');
@@ -192,8 +192,8 @@ const RUI = {
       h += T('같은 소리 제한', this.sndLim, () => { this.sndLim = !this.sndLim; this.save(); this.menuDraw(); }, '', '같은 효과음이 0.08초 안에 3개 넘게 겹치면 나머지는 안 내요 (경기 시작 때처럼 블록이 한꺼번에 부서질 때)');
       const need = RBGM.has ? '' : ' · 배경음악을 받아야 나와요 (외부 다운로드 콘텐츠)';
       h += B('인게임 배경음악: ' + RBGM.name(this.gbgm), () => { const G = RBGM.GAME; this.gbgm = G[(Math.max(0, G.indexOf(this.gbgm)) + 1) % G.length]; this.save(); if (G.includes(RAU.bgmKey)) RAU.gameBgm(RAU.bgm.playbackRate); this.menuDraw(); }, 'full', 'Barge · Burner · Detour 중 하나' + need);
-      h += T('로비 음악', this.lobbyBgm, () => { this.lobbyBgm = !this.lobbyBgm; this.save(); RAU.lobbyMusic(); this.menuDraw(); }, '', '로비 · 놀이터: Sleeplessness' + need);
-      h += T('데스매치 음악', this.dmBgm, () => { this.dmBgm = !this.dmBgm; this.save(); if (!this.dmBgm && RAU.bgmKey === 'bubble') RAU.stopBgm(); else if (this.dmBgm && RG.gs.ph === 'dm') RAU.dmBgm(); this.menuDraw(); }, '', '데스매치: Bubble' + need);
+      h += T('로비 음악', this.lobbyBgm, () => { this.lobbyBgm = !this.lobbyBgm; this.save(); RAU.lobbyMusic(); this.menuDraw(); }, '', '로비와 놀이터에서 Sleeplessness가 나와요' + need);
+      h += T('데스매치 음악', this.dmBgm, () => { this.dmBgm = !this.dmBgm; this.save(); if (!this.dmBgm && RAU.bgmKey === 'bubble') RAU.stopBgm(); else if (this.dmBgm && RG.gs.ph === 'dm') RAU.dmBgm(); this.menuDraw(); }, '', '데스매치에서 Bubble이 나와요' + need);
     } else if (pg === 'ext') {
       h += '<div class="rmnote">게임에 들어 있지 않은 파일을 이 기기의 브라우저가 외부에서 직접 받아 저장해요</div>';
       h += B('리소스팩: ' + RPACK.label(), () => RPACK.click(0), RPACK.on ? 'on' : '', '마인크래프트 1.21.4 바닐라 텍스처 · 사운드 (공식 미러) · 받은 뒤에는 눌러서 켜기/끄기');
@@ -236,15 +236,15 @@ const RUI = {
     } else if (pg === 'host') {
       if (!host) h += '<div class="rmnote">호스트(가장 먼저 들어온 사람)만 바꿀 수 있어요 · 보기만 가능</div>';
       else if (ph !== 'lobby') h += '<div class="rmnote">경기 중에 바꾼 설정은 다음 판부터 적용돼요</div>';
-      const lev = (k, title, tip) => B(title + ': ' + (O[k] ? '§a허용' : '§c비허용'), () => H(k, O[k] ? 0 : 1, title), (O[k] ? 'on' : '') + lock, tip);
+      const lev = (k, title, tip) => B(title + ': ' + (O[k] ? '§a켜짐' : '§c꺼짐'), () => H(k, O[k] ? 0 : 1, title), (O[k] ? 'on' : '') + lock, tip);
       const step = d => { let t = O.time; do t = (t + d + 25) % 25; while (t === 23); return t; };
-      h += '<div class="rmb rmpair' + lock + '"><button data-m="' + reg({ act: () => H('time', step(-1), '§a게임시간') }) + '">◀</button><span>' + this.fmt('게임시간: ' + RV.TIME[O.time]) + '</span><button data-m="' + reg({ act: () => H('time', step(1), '§a게임시간') }) + '">▶</button></div>';
+      h += '<div class="rmb rmpair' + lock + '"><button data-m="' + reg({ act: () => H('time', step(-1), '§a게임 시간') }) + '">◀</button><span>' + this.fmt('게임 시간: ' + RV.TIME[O.time]) + '</span><button data-m="' + reg({ act: () => H('time', step(1), '§a게임 시간') }) + '">▶</button></div>';
       h += B('경기장 인원: ' + (O.big ? '25명' : '9명'), () => H('big', O.big ? 0 : 1, '경기장 인원'), lock, '9명: 33×33 / 25명: 53×53 · 25인 데스매치');
       const LV = ['쉬움', '보통', '어려움'], lv = O.botLv === undefined ? 1 : O.botLv | 0;
-      h += B('봇 난이도: ' + ['§a', '§e', '§c'][lv] + LV[lv], () => H('botLv', (lv + 1) % 3, '봇 난이도'), lock, '어려움: 지금까지의 봇 · 보통 / 쉬움: 판단 · 반응 · 공격이 느려요');
-      h += lev('tags', '상대 이름표 보이기', '다른 플레이어 머리 위 이름표 (기본: 안 보임)');
+      h += B('봇 난이도: ' + ['§a', '§e', '§c'][lv] + LV[lv], () => H('botLv', (lv + 1) % 3, '봇 난이도'), lock, '보통 · 쉬움은 판단 · 반응 · 공격이 느려요');
+      h += lev('tags', '상대 이름표', '다른 플레이어 머리 위 이름표 (기본: 안 보임)');
       h += lev('kit', '기본템 지급', '경기 시작 때 돌 곡괭이 · 돌 도끼 · 돌 검 + 치유 물약 4개 (봇 포함)');
-      h += lev('brk', '시작시 주변블록 파괴', '게임 시작 때 주변 블록을 부숴요');
+      h += lev('brk', '시작 시 주변 블록 파괴', '경기가 시작될 때 내 주변 블록을 부숴요');
       h += lev('pvp', '경기장 PvP');
       h += lev('shield', '방패 제작');
       h += lev('build', '데스매치 건축');
@@ -260,11 +260,11 @@ const RUI = {
     for (const r of el.querySelectorAll('[data-mr]')) { const i = +r.dataset.mr, o = M[i]; r.oninput = () => { const v = +r.value; o.set(v); el.querySelector('[data-mv="' + i + '"]').textContent = o.name + ': ' + o.show(v); el.querySelector('[data-mf="' + i + '"]').style.width = ((v - +r.min) / (+r.max - +r.min) * 100) + '%'; }; r.onchange = () => this.save(); }
     for (const t of el.querySelectorAll('[data-mt]')) { const o = M[+t.dataset.mt]; const commit = () => o.set(t.value.trim()); t.onchange = commit; t.onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter') { commit(); t.blur(); } if (e.key === 'Escape') { t.blur(); this.menuDraw(); } }; t.onkeyup = e => e.stopPropagation(); }
   },
-  HELP: '<b>PC</b><br>WASD 이동 · 마우스 시점 · 좌클릭(누르고 있기) 공격/블록 캐기 · 우클릭 놓기/사용/상자 열기 · Space 점프 · Shift 웅크리기(방패) · Ctrl 또는 W 두 번 달리기 · E 인벤토리 · Q 버리기(Ctrl+Q 묶음) · F 왼손 교체 · 1~9/휠 핫바 · T 채팅 · Tab 플레이어 목록 · V/F5 시점 · Esc 또는 M 메뉴 · F1 HUD 숨기기<br><br><b>모바일</b><br>왼쪽 드래그 이동 · 오른쪽 드래그 시점 · 탭 공격/놓기 · 길게 누르기 블록 캐기 · ☰ 메뉴',
+  HELP: [['PC', [['WASD', '이동'], ['마우스', '시점'], ['좌클릭', '공격 · 누르고 있으면 블록 캐기'], ['우클릭', '블록 놓기 · 아이템 사용 · 상자 열기'], ['Space', '점프'], ['Shift', '웅크리기 (방패 들기)'], ['Ctrl · W 두 번', '달리기'], ['E', '인벤토리'], ['Q', '아이템 버리기 (Ctrl+Q 한 묶음)'], ['F', '왼손과 바꾸기'], ['1~9 · 휠', '핫바 고르기'], ['T', '채팅'], ['Tab', '플레이어 목록'], ['V · F5', '시점 바꾸기'], ['Esc · M', '메뉴'], ['F1', 'HUD 숨기기']]], ['모바일', [['왼쪽 끌기', '이동'], ['오른쪽 끌기', '시점'], ['탭', '공격 · 블록 놓기'], ['길게 누르기', '블록 캐기'], ['☰', '메뉴']]]].sort((a, b) => (SITE.isMobile() ? -1 : 1) * (a[0] === 'PC' ? -1 : 1)).map(([t, L]) => '<b class="rmht">' + t + '</b><div class="rmhk">' + L.map(([k, v]) => '<kbd>' + k + '</kbd><span>' + v + '</span>').join('') + '</div>').join(''),
   // ---------- spectator (관전) ----------
   spec(on, quiet) {
     const me = RG.me;
-    if (on) { const ar = RG.area(me); if ((ar === 'arena' || ar === 'dm') && me.mode === 'survival') { this.chat('§c경기 중에는 관전할 수 없어요'); return; } me.mode = 'spectator'; RG.rd = 0; this.follow = null; const ph = RG.gs.ph; if (RMODE.cur) { if (ph !== 'lobby') RG.tp(me, RMODE.cur.specPt || (RMODE.cur.D.pts.drop || RMODE.cur.D.pts.red || RMODE.cur.lobby)); } else if (ph === 'dm') RG.tp(me, [3.5, 80, .5]); else if (ph !== 'lobby' && ph !== 'prep') RG.tp(me, [.5, 213, .5]); this.chat('§b👁 관전 모드 · 클릭하면 플레이어를 따라가요. 메뉴 상자(M)에서 끝낼 수 있어요'); this.specNext(1); }
+    if (on) { const ar = RG.area(me); if ((ar === 'arena' || ar === 'dm') && me.mode === 'survival') { this.chat('§c경기 중에는 관전할 수 없어요'); return; } me.mode = 'spectator'; RG.rd = 0; this.follow = null; const ph = RG.gs.ph; if (RMODE.cur) { if (ph !== 'lobby') RG.tp(me, RMODE.cur.specPt || (RMODE.cur.D.pts.drop || RMODE.cur.D.pts.red || RMODE.cur.lobby)); } else if (ph === 'dm') RG.tp(me, [3.5, 80, .5]); else if (ph !== 'lobby' && ph !== 'prep') RG.tp(me, [.5, 213, .5]); this.chat('§b👁 관전 모드 · 클릭하면 플레이어를 따라가요. ' + (this.mobile ? '메뉴(☰)' : '메뉴(Esc · M)') + '에서 끝낼 수 있어요'); this.specNext(1); }
     else { if (me.mode === 'spectator') { me.mode = 'adventure'; this.follow = null; RG.toSpawn(me); if (!quiet) this.chat('§7관전을 끝냈어요'); } }
   },
   specOk(p) { if (!p || p === RG.me || p.spectator || p.alive === false) return false; const a = RG.area(p); return a === 'arena' || a === 'dm'; }, // spectating picks only players in the match (arena / deathmatch)
@@ -332,7 +332,7 @@ body.rbsapp #app,body.rbsapp #newJobPop{display:none!important}body.rbsapp{backg
 #rbAct{position:absolute;left:0;right:0;bottom:134px;text-align:center;font-size:16px}
 #rbChat{position:absolute;left:6px;bottom:150px;width:min(520px,70vw);max-height:44vh;overflow:hidden;font-size:14px;line-height:1.35}#rbChat.open{background:rgba(0,0,0,.4);overflow-y:auto;pointer-events:auto}.rcl{padding:1px 4px;background:rgba(0,0,0,.35);white-space:pre-wrap;transition:opacity .3s}
 #rbChatF{position:absolute;left:6px;right:6px;bottom:110px;display:flex;gap:6px;pointer-events:auto}#rbChatF.hide{display:none}#rbChatIn{flex:1;font-size:16px;padding:6px;background:rgba(0,0,0,.6);color:#fff;border:1px solid #888}#rbChatF button{padding:0 12px}
-#rbSide{position:absolute;right:4px;top:42%;transform:translateY(-50%);background:rgba(0,0,0,.35);font-size:13px;min-width:180px;text-shadow:none}#rbSide .rsh{text-align:center;padding:2px 6px;background:rgba(0,0,0,.3)}#rbSide>div:not(.rsh){display:flex;justify-content:space-between;gap:12px;padding:1px 6px}#rbSide b{color:#ff5555}
+#rbSide{position:absolute;right:4px;top:42%;transform:translateY(-50%);background:rgba(0,0,0,.7);font-size:13px;min-width:180px;text-shadow:none}#rbSide .rsh{text-align:center;padding:2px 6px;background:rgba(0,0,0,.3)}#rbSide>div:not(.rsh){display:flex;justify-content:space-between;gap:12px;padding:1px 6px}#rbSide b{color:#ff8080}
 #rbCredit{position:absolute;right:6px;top:4px;font-size:12px;opacity:.85}.rbver{opacity:.8;margin-left:4px}
 #rbEff{position:absolute;right:6px;top:24px;font-size:13px;text-align:right}
 #rbTags .rtag{position:absolute;transform:translate(-50%,-100%);background:rgba(0,0,0,.3);padding:0 4px;font-size:13px;white-space:nowrap;text-shadow:none}#rbTags .rft{background:transparent;text-shadow:2px 2px 0 #222;font-size:14px}
@@ -357,7 +357,7 @@ button.rmb:hover,.rmpair button:hover{background:#7f86c0}.rmb.on{box-shadow:inse
 .rmr{padding:0;overflow:hidden;background:#3c3c3c}.rmr input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer;z-index:2}.rmr span{position:relative;pointer-events:none}.rmfill{position:absolute;left:0;top:0;bottom:0;background:#6f6f6f;border-right:4px solid #c8c8c8}
 .rmt{justify-content:space-between;cursor:text}.rmt input{flex:1;min-width:0;background:#000;border:2px solid #a0a0a0;color:#fff;font-size:15px;padding:4px 6px}.rmt input:focus{border-color:#fff;outline:none}
 .rmpair{padding:0;justify-content:space-between;cursor:default}.rmpair button{background:#5a5a5a;border:0;border-right:2px solid #333;color:#fff;font-size:15px;width:56px;align-self:stretch;cursor:pointer}.rmpair button:last-child{border:0;border-left:2px solid #333}
-.rmhelp{font-size:14px;line-height:1.6;color:#ddd;background:rgba(0,0,0,.35);padding:10px}.rmnote{font-size:12px;color:#bbb;text-align:center;padding:4px}.rmdone{margin-top:10px;width:min(300px,100%);align-self:center}
+.rmht{display:block;color:#ffd75e;margin:2px 0 6px}.rmhk{display:grid;grid-template-columns:max-content 1fr;gap:5px 12px;align-items:center;margin-bottom:12px}.rmhk:last-child{margin-bottom:0}@media(min-width:700px){.rmhk{grid-template-columns:max-content 1fr max-content 1fr}}.rmgrid{scrollbar-width:thin;scrollbar-color:#888 transparent}.rmb [style*='color:#f55']{color:#ffb3aa!important}.rmhk kbd{font:inherit;font-size:13px;justify-self:start;background:#4a4a4a;border:1px solid #777;border-bottom-width:2px;padding:0 7px;color:#fff;white-space:nowrap}.rmhk span{line-height:1.35}.rmhelp{font-size:14px;line-height:1.6;color:#ddd;background:rgba(0,0,0,.35);padding:10px}.rmnote{font-size:12px;color:#bbb;text-align:center;padding:4px}.rmdone{margin-top:10px;width:min(300px,100%);align-self:center}
 @media (max-width:560px){.rmgrid{grid-template-columns:1fr}}
 .rbookw{display:flex;flex-direction:column;align-items:center;gap:10px;max-width:100vw}.rbook{position:relative;display:flex;box-sizing:border-box;width:min(350px,94vw);height:min(430px,calc(100vh - 76px));background:#7a3b1d;padding:9px;border-radius:5px;box-shadow:inset 0 0 0 2px #a65a30,inset 0 0 0 4px #5a2912,0 10px 30px rgba(0,0,0,.55);color:#2b2118;font-size:14px;line-height:1.5;text-shadow:none}.rbook.two{width:min(690px,96vw)}.rbpg{position:relative;flex:1 1 0;min-width:0;display:flex;flex-direction:column;box-sizing:border-box;padding:10px 20px 34px;background:#fbf3dc;box-shadow:inset 0 0 26px rgba(150,110,50,.28)}.rbpg.one,.rbpg.r{border-right:3px double #cdb98c;border-bottom:3px double #cdb98c}.rbpg.l{border-left:3px double #cdb98c;border-bottom:3px double #cdb98c;background:linear-gradient(90deg,#fbf3dc 84%,#e2d0a4 97%,#b99f6c)}.rbpg.r{background:linear-gradient(270deg,#fbf3dc 84%,#e2d0a4 97%,#b99f6c)}.rbno{text-align:right;font-size:12px;color:#9a8358;margin-bottom:4px}.rbpg.l .rbno{text-align:left}.rbp{flex:1;min-height:0;overflow-y:auto;scrollbar-width:thin;word-break:keep-all;overflow-wrap:anywhere}.rbp.ti{display:flex;flex-direction:column;justify-content:center}.rbp p{margin:0}.rbp .sp{height:.75em}.rbp .ce{text-align:center}.rbp.ti .ce:first-of-type{font-size:20px;font-weight:bold;margin-bottom:4px}.rbp .hd{text-align:center;font-weight:bold;font-size:16px;color:#7a3b1d;margin:2px 0}.rbp .hd:after{content:'';display:block;width:56%;margin:3px auto 0;border-bottom:2px solid #d9c493}.rbp .dt{font-weight:bold;color:#7a3b1d;border-bottom:1px dashed #d9c493}.rbook .rblink{color:#1a4fd6;text-decoration:underline;cursor:pointer}.rbar{position:absolute;right:26px;bottom:15px;width:40px;height:23px;padding:0;border:0;cursor:pointer;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 10' shape-rendering='crispEdges'%3E%3Cpath fill='%239c6b3a' d='M0 3h10V0h2v1h2v1h2v1h1v1h1v2h-1v1h-1v1h-2v1h-2v1h-2V7H0z'/%3E%3C/svg%3E") center/36px 20px no-repeat}.rbar:hover{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 10' shape-rendering='crispEdges'%3E%3Cpath fill='%23d9402a' d='M0 3h10V0h2v1h2v1h2v1h1v1h1v2h-1v1h-1v1h-2v1h-2v1h-2V7H0z'/%3E%3C/svg%3E")}.rbar:disabled{visibility:hidden}.rbar:not(.nx){right:auto;left:26px;transform:scaleX(-1)}body.rbmob .rbar{width:60px;height:40px;bottom:6px}.rbdone{width:min(220px,60vw)}@media(max-height:420px){.rbook{font-size:12.5px;line-height:1.38;height:calc(100vh - 58px)}.rbpg{padding:6px 16px 28px}.rbookw{gap:6px}.rbdone{padding:5px}}
 .rform{display:flex;flex-direction:column;gap:8px;min-width:280px}.rform label{display:flex;justify-content:space-between;align-items:center;gap:10px}.rform input[type=text]{flex:1;padding:6px;font-size:15px}

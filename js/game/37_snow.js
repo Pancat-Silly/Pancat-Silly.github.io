@@ -7,7 +7,7 @@
 //   100이면 그 팀 것(점령 알림 + 엔더드래곤 날갯짓 소리, 0으로). 주인 팀은 구역마다 매초 +5. 현수막 색 = 주인 (흰 / 빨강 / 하늘)
 // · 웅크리면 눈을 모음 (매 틱 +1, 10이면 눈덩이 2개, 액션바 막대 · 눈 파는 소리), 눈덩이 피해 4 + 넉백, 같은 팀은 안 맞음
 // · 자연 회복 없음 (gamerule naturalregeneration false), 낙하 피해 없음, 죽어도 아이템 유지 · 팀 상자 자리에서 다시 시작
-// · 로비 '서버 설정': 날씨(레버) · 맨손 피격 여부(레버) — 호스트만 바꿀 수 있음
+// · 로비 '서버 설정': 날씨(레버) · 맨손 피격(레버) — 호스트만 바꿀 수 있음
 // · 눈덩이는 처음엔 없음: 웅크려서 모음 (게임 설명 책 "각 플레이어는 눈덩이를 모아"; 맵의 '핫바 0칸 눈덩이 16개' 반복 블록은 꺼져 있음)
 // · 점령 구역: 구역 거치대가 2틱마다 18°씩 돌며 ^^3.5^±3에 치명타 파티클 2개(= 점령 범위 둘레), 현수막도 2틱마다 22.5°씩 돌아감
 //   (현수막 거치대가 16칸 줄을 지나며 방향별 현수막을 복사) — 팀 고르기 끝(10.7초)부터 게임이 끝나고 로비로 갈 때까지
@@ -27,7 +27,7 @@ RMODE.add('snow', (() => {
     kit: [null, null, null, 'menu_multi', 'menu_start', 'menu_rbook', null, null, null],
     keys: ['sbanner|1', 'sbanner|12', 'sbanner|15', 'glass', 'lever|south|0', 'lever|south|1'],
     botNames: ['눈사람봇', '루돌프봇', '산타봇', '트리봇', '썰매봇', '양말봇', '선물봇', '레모니봇'],
-    botTip: '레드팀과 블루팀으로 나뉘어 눈덩이를 던지며 구역을 점령해요. 최소인원 2명.',
+    botTip: '레드팀과 블루팀으로 나뉘어 눈덩이를 던지며 구역을 점령해요. 최소 인원 2명.',
     friendly: true, noRegen: true, feedC: ['#fff', '#ff7a7a', '#6fd3ff'], feedI: '❄', dieT: '의 눈덩이에 맞아 쓰러졌어요',
     setup() {
       rItem('snowball', { name: '눈덩이', tex: 'item/snowball', stack: 1e9, use: 'throw', proj: 'snow', holdThrow: true });
@@ -35,15 +35,15 @@ RMODE.add('snow', (() => {
       rItem('menu_start', { name: '§a§l게임 시작', stack: 1, tex: 'item/emerald', menu: 'start' }); rItem('menu_rbook', { name: '§e게임 설명 & 패치노트', stack: 1, tex: 'item/written_book', glint: true, menu: 'rbook' });
       RG.gs.opts = { bots: 0, botLv: 1, tags: 1, rain: 0, fist: 1 }; try { const o = JSON.parse(localStorage.getItem('snow_host') || 'null'); if (o) for (const k of ['botLv', 'tags', 'rain', 'fist']) if (o[k] !== undefined) RG.gs.opts[k] = o[k]; } catch (e) { }
     },
-    pvp: p => !!RG.gs.opts.fist, // 맨손 피격 여부
+    pvp: p => !!RG.gs.opts.fist, // 맨손 피격
     hotN() { const me = RG.me; return T(me) && RG.gs.ph !== 'lobby' && RG.area(me) === 'arena' ? 2 : 9; }, // 경기 중 핫바: 눈덩이 · 맨손
-    bookList() { const f = b => b.pages.filter(s => s.trim()); return [['게임 설명', f(D.books[0])], ['패치노트', f(D.books[1])]]; },
+    bookList() { const f = b => b.pages.filter(s => s.trim()).map(s => RBTX.page(s)); return [['게임 설명', RBTX.SNOW_RULE], ['패치노트', f(D.books[1])]]; },
     teams(L) { const team = {}; L.forEach((p, i) => team[p.id] = i % 2 ? 2 : 1); return { team, sc: [0, 0, 0], cap: D.areas.map(() => ({ c: 0, o: 0, h: 0 })), end: 0, why: '' }; },
     onPhase(ph, prev, fresh) {
       const gs = RG.gs;
       if (ph === 'intro') { for (const p of RMODE.mine()) { if (!T(p)) continue; p.clearInv(); p.clearEff(); p.hp = 20; p.mode = 'adventure'; } box(1, RBLK.K('glass')); box(2, RBLK.K('glass')); this.banners(); }
       if (ph === 'game') { box(1, 0); box(2, 0); }
-      if (ph === 'end') RUI.actionbar('§a남은시간 §c' + (gs.why === 'time' ? 'Time Over!' : gs.why === 'tie' ? 'Tie!' : 'Game Over!'));
+      if (ph === 'end') RUI.actionbar('§a남은 시간 §c' + (gs.why === 'time' ? 'Time Over!' : gs.why === 'tie' ? 'Tie!' : 'Game Over!'));
       if (ph === 'lobby') { box(1, 0); box(2, 0); this.banners(); }
     },
     // the area banners are drawn by draw() (they turn), so their blocks stay empty
@@ -67,7 +67,7 @@ RMODE.add('snow', (() => {
       if (gs.ph === 'intro') {
         // the start chain (ms from the button), title times as the commands set them
         const L = [
-          [50, () => RUI.chat('[@] 웅크리기를 하면 눈덩이를 모을수있습니다!')],
+          [50, () => RUI.chat('[@] 웅크리고 있으면 눈덩이가 모입니다!')],
           [2150, () => { S('dig.chain'); ti('§2§l크§c리§2스§c마§2스      §r', '', [0, 40, 20]); }],
           [2650, () => { S('dig.chain'); ti(NAME, '', [0, 40, 20]); }],
           [4150, () => { S('random.levelup'); ti(NAME, 'By. LemonyMEF', [0, 30, 30]); }],
@@ -84,7 +84,7 @@ RMODE.add('snow', (() => {
       }
       if (gs.ph === 'game') {
         RMODE.seq(el, [[0, () => { ti('§bStart', '', [0, 60, 20]); S('random.explode'); }]], 'g');
-        if (!me.sh || me.sh < 2) RUI.actionbar('§a남은시간 §r' + RMODE.mmss(gs.end - RG.hostNow()));
+        if (!me.sh || me.sh < 2) RUI.actionbar('§a남은 시간 §r' + RMODE.mmss(gs.end - RG.hostNow()));
         // captured: message + wings (heard map-wide), banner colour
         const own = (gs.cap || []).map(c => c.o); if (this._own) own.forEach((o, i) => { if (!o || o === this._own[i]) return; RMODE.note('🚩 <b style="color:' + this.feedC[o] + '">' + ['', '레드팀', '블루팀'][o] + '</b><i>›</i>' + ZN(i) + ' 구역 점령'); S('mob.enderdragon.flap'); }); // (원작은 채팅 '점령지역의 한 구역이 점령당했습니다!')
         this._own = own;
@@ -95,7 +95,7 @@ RMODE.add('snow', (() => {
         RMODE.seq(el, [
           [50, () => { ti(why === 'time' ? '§cTime Over!' : why === 'tie' ? '§cTie!' : '§cGame Over!', '', TE); S('block.bell.hit'); }],
           [3050, () => { for (const p of RMODE.mine()) { if (p.spectator) continue; RG.toSpawn(p); p.clearInv(); p.clearEff(); p.mode = 'adventure'; } }, 1],
-          [3050, () => ti(why === 'time' ? '§c시간이 초과되었습니다.' : why === 'tie' ? '§6무승부' : gs.win === 1 ? '§c레드팀이 승리하였습니다.' : '§b블루팀이 승리하였습니다.', '', TE)],
+          [3050, () => ti(why === 'time' ? '§c시간이 다 되었습니다.' : why === 'tie' ? '§6무승부' : gs.win === 1 ? '§c레드팀이 승리했습니다!' : '§b블루팀이 승리했습니다!', '', TE)],
         ], 'e');
       }
       if (gs.ph === 'lobby') this._own = undefined;
@@ -127,7 +127,7 @@ RMODE.add('snow', (() => {
       if (gs.ph === 'lobby' && a === 'arena') RG.toSpawn(p);
       if (gs.ph === 'game' && t && a === 'arena') {
         // gather snow: sneak (on the ground) -> +1 a tick, 2 snowballs at 10
-        if (p.sneaking && p.onGround) { p.sh = (p.sh || 0) + 1; if (p.sh % 2 === 0 && p.sh >= 2) { if (p === RG.me) { RUI.actionbar('§a눈덩이 ' + '■'.repeat(p.sh / 2 - 1) + '§c' + '■'.repeat(5 - p.sh / 2) + ' §a눈덩이 지급!'); RMODE.snd('dig.snow'); } } // the dig sound plays to the sneaking player only
+        if (p.sneaking && p.onGround) { p.sh = (p.sh || 0) + 1; if (p.sh % 2 === 0 && p.sh >= 2) { if (p === RG.me) { RUI.actionbar('§a눈 모으는 중 ' + '■'.repeat(p.sh / 2) + '§7' + '■'.repeat(5 - p.sh / 2) + (p.sh >= 10 ? ' §e눈덩이 +2' : '')); RMODE.snd('dig.snow'); } } // the dig sound plays to the sneaking player only
           if (p.sh >= 10) { p.sh = 0; p.give({ id: 'snowball', n: 2 }); } }
         else p.sh = 0;
         // 눈덩이는 핫바 첫 칸 하나에 다 모음 (핫바 2칸 · 무한 스택)
@@ -147,19 +147,19 @@ RMODE.add('snow', (() => {
       if (x === 0 && y === 4 && z === -67) { RG.useBlock(x, y, z, RG.me); RMODE.askStart(); return true; }
       for (const n in LEV) { const [lx, ly, lz] = LEV[n]; if (x !== lx || y !== ly || z !== lz) continue;
         if (RG.gs.ph !== 'lobby') { RUI.chat('§7게임 중에는 바꿀 수 없어요'); return true; }
-        if (!RG.isHost()) { RUI.chat('§c호스트 외 설정 불가능'); RAU.play('anvil_land', 1, true); return true; }
+        if (!RG.isHost()) { RUI.chat('§c호스트만 바꿀 수 있어요'); RAU.play('anvil_land', 1, true); return true; }
         this.setOpt(n); return true; }
       return false;
     },
     // a server setting changed (lobby lever or Esc menu -> 호스트 설정): the lever follows, everyone gets the title
     setOpt(n) {
-        RG.gs.opts[n] = RG.gs.opts[n] ? 0 : 1; RMODE.saveOpts(); RG.useBlock(...LEV[n], RG.me); RMODE.ti(n === 'rain' ? '날씨' : '맨손 피격 여부', RG.gs.opts[n] ? '§a활성화' : '§c비활성화', [0, 20, 10]); RMODE.snd(RG.gs.opts[n] ? 'tile.piston.in' : 'tile.piston.out');
+        RG.gs.opts[n] = RG.gs.opts[n] ? 0 : 1; RMODE.saveOpts(); RG.useBlock(...LEV[n], RG.me); RMODE.ti(n === 'rain' ? '날씨' : '맨손 피격', RG.gs.opts[n] ? '§a활성화' : '§c비활성화', [0, 20, 10]); RMODE.snd(RG.gs.opts[n] ? 'tile.piston.in' : 'tile.piston.out');
         RMODE.emit({ t: 'opt', n, v: RG.gs.opts[n] });
     },
-    onEvent(ev) { if (ev.t === 'opt' && !RG.isHost()) RMODE.ti(ev.n === 'rain' ? '날씨' : '맨손 피격 여부', ev.v ? '§a활성화' : '§c비활성화', [0, 20, 10]); },
+    onEvent(ev) { if (ev.t === 'opt' && !RG.isHost()) RMODE.ti(ev.n === 'rain' ? '날씨' : '맨손 피격', ev.v ? '§a활성화' : '§c비활성화', [0, 20, 10]); },
     side() {
       const gs = RG.gs, L = RG.players(), O = gs.opts;
-      if (gs.ph !== 'game' && gs.ph !== 'end') return RMODE.side(NAME, [['서버 인원', L.length], ['날씨', O.rain ? '§a활성화' : '§c비활성화'], ['맨손 피격', O.fist ? '§a활성화' : '§c비활성화']]);
+      if (gs.ph !== 'game' && gs.ph !== 'end') return RMODE.side(NAME, [['서버 인원', L.length], ['날씨', O.rain ? '§a켜짐' : '§c꺼짐'], ['맨손 피격', O.fist ? '§a켜짐' : '§c꺼짐']]);
       // 구역마다 한 줄: 이름(우리 팀이 보는 방향) · 지금 주인 · 점령 진행 막대
       const me = T(RG.me) || 1, ord = me === 2 ? [2, 0, 1] : [1, 0, 2], CO = ['#e8e8e8', '#ff6b6b', '#5fcfff'], ON = ['중립', '레드', '블루'];
       const z = ord.map((i, k) => { const C = (gs.cap || [])[i] || { c: 0, o: 0, h: 0 }, h = C.h | 0, who = h === 3 ? 0 : h && h !== C.o ? h : 0, pc = Math.min(100, Math.floor(C.c / 5) * 5);
@@ -171,7 +171,7 @@ RMODE.add('snow', (() => {
       main({ B }) {
         const me = RG.me; let h = '';
         h += B('게임으로 돌아가기', () => this.pause(false), 'full');
-        h += B('게임 시작', () => { this.pause(false); RMODE.askStart(); }, RG.gs.ph === 'lobby' ? '' : 'dis', '최소인원 2명 · 혼자면 봇 수를 골라요');
+        h += B('게임 시작', () => { this.pause(false); RMODE.askStart(); }, RG.gs.ph === 'lobby' ? '' : 'dis', '최소 인원 2명 · 혼자면 봇 수를 골라요');
         h += B(me.spectator ? '관전 끝내기' : '관전하기', () => { this.pause(false); this.spec(!me.spectator); }, me.spectator ? 'on' : '', '날아다니며 경기를 봐요');
         h += B('게임 설명 & 패치노트', () => this.menuTo(() => RMODE.books()));
         h += B('시점: ' + ['1인칭', '3인칭 (뒤)', '3인칭 (앞)'][RR.third | 0], () => { RR.third = (RR.third + 1) % 3; this.menuDraw(); });
@@ -181,8 +181,8 @@ RMODE.add('snow', (() => {
         return h;
       },
       host(m) {
-        const { B, O, host } = m, opt = (n, label, tip) => B(label + ': ' + (O[n] ? '§a활성화' : '§c비활성화'), () => { if (!host) return; if (RG.gs.ph !== 'lobby') { this.chat('§7게임 중에는 바꿀 수 없어요'); return; } M.setOpt(n); this.menuDraw(); }, (O[n] ? 'on' : '') + (host && RG.gs.ph === 'lobby' ? '' : ' dis'), tip);
-        return RMODE.hostPage(this, m, opt('rain', '날씨', '눈이 내려요 (로비의 레버와 같아요)') + opt('fist', '맨손 피격 여부', '맨손으로도 때릴 수 있어요 (로비의 레버와 같아요)'));
+        const { B, O, host } = m, opt = (n, label, tip) => B(label + ': ' + (O[n] ? '§a켜짐' : '§c꺼짐'), () => { if (!host) return; if (RG.gs.ph !== 'lobby') { this.chat('§7게임 중에는 바꿀 수 없어요'); return; } M.setOpt(n); this.menuDraw(); }, (O[n] ? 'on' : '') + (host && RG.gs.ph === 'lobby' ? '' : ' dis'), tip);
+        return RMODE.hostPage(this, m, opt('rain', '날씨', '켜면 눈이 내려요 (로비의 레버와 같아요)') + opt('fist', '맨손 피격', '켜면 맨손으로도 상대를 때릴 수 있어요 (로비의 레버와 같아요)'));
       },
     },
     // ---------- bots: every team spreads over the three areas (zones()), walks there by RNAV, throws while moving, gathers when out of snowballs ----------

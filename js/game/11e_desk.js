@@ -152,7 +152,7 @@ const RMODE_ID = (() => { if (window.APVP_DEV) return ''; const a = window.SITE_
 const APP = (() => { if (window.APVP_DEV) return 'apvp'; const a = window.SITE_APP || SITE.q.get('app'); return a === 'apvp' || a === 'rbs' ? a : RMODE_ID ? 'rbs' : 'desk'; })();
 
 const DESK = {
-  TB: 42, TITLE: 32, z: 10, wins: {}, APPS: [], mobile: false,
+  TB: 48, TITLE: 32, z: 10, wins: {}, APPS: [], mobile: false,
   addApp(a) { this.APPS.push(Object.assign({ w: 640, h: 440 }, a)); },
   load() { try { const s = JSON.parse(localStorage.getItem('apvp_desk3') || 'null') || {}; this.saved = s.wins || {}; this.wall = s.wall || null; } catch (e) { this.saved = {}; } },
   save() { try { const wins = {}; for (const id in this.wins) { const w = this.wins[id]; wins[id] = { x: w.x, y: w.y, w: w.w, h: w.h, mode: w.mode === 'full' ? 'normal' : w.mode }; } localStorage.setItem('apvp_desk3', JSON.stringify({ wins: Object.assign({}, this.saved, wins), wall: this.wall })); } catch (e) { } },
@@ -162,13 +162,16 @@ const DESK = {
     this.mobile = SITE.isMobile(); this.load(); document.body.classList.add('desk', 'deskonly'); document.body.classList.toggle('dkmob', this.mobile);
     const d = document.createElement('div'); d.id = 'desk';
     d.innerHTML = '<div id="dkWall"></div><div id="dkIcons"></div><div id="dkWins"></div>'
-      + '<div id="dkBar"><button id="dkStart">⊞ 시작</button><div id="dkStartMenu" class="hide"></div><div id="dkTasks"></div><div class="dkfill"></div><div id="dkClock"></div><button id="dkExit"></button></div>';
+      + '<div id="dkBar"><button id="dkStart"><i class="dkst"><b></b><b></b><b></b><b></b></i><span>시작</span></button><div id="dkStartMenu" class="hide"></div><div id="dkTasks"></div><div id="dkClock"></div><button id="dkExit">⛶</button></div>';
     document.body.insertBefore(d, document.body.firstChild);
     this.setWall(this.wall);
     this.icons();
     $('dkWall').onmousedown = () => { for (const o of document.querySelectorAll('.dkIcon')) o.classList.remove('sel'); this.startMenu(false); this.folder(null); };
     $('dkExit').onclick = () => this.toggleFs();
-    $('dkStart').onclick = e => { e.stopPropagation(); this.startMenu(); };
+    $('dkStart').onclick = e => { e.stopPropagation(); this.folder(null); this.startMenu(); };
+    // 시작 메뉴: 바깥을 누르거나 Esc로 닫힘 (폴더도 Esc로 닫힘)
+    document.addEventListener('pointerdown', e => { if (e.target.closest && !e.target.closest('#dkStartMenu, #dkStart')) this.startMenu(false); }, true);
+    addEventListener('keydown', e => { if (e.key === 'Escape' && !$('sitePatch')) { this.startMenu(false); this.folder(null); } });
     SITE.onLand.push(on => { for (const w of Object.values(this.wins)) if (w.frame && w.frame.contentWindow) try { w.frame.contentWindow.postMessage({ site: 1, t: 'landst', on }, '*'); } catch (e) { } });
     document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement) { try { navigator.keyboard && navigator.keyboard.unlock(); } catch (x) { } } this.sync(); });
     addEventListener('resize', () => this.sync());
@@ -178,7 +181,7 @@ const DESK = {
     // 자동 전체화면 (PC): any click on the desktop itself also goes browser-fullscreen (game windows ask through {t:'fs', auto:1})
     // skipped on the controls that toggle fullscreen / the setting themselves
     document.addEventListener('mousedown', e => { if (this.mobile || !SITE.autoFs() || document.fullscreenElement) return; const t = e.target; if (!t.closest || t.closest('#dkExit, #dkStartMenu [data-a="fs"], #setFs')) return; const lb = t.closest('label'); if (lb && lb.querySelector('#setFs')) return; this.goFs(false); }, true);
-    const tick = () => { const n = new Date(); $('dkClock').innerHTML = n.toLocaleTimeString('ko-KR', { hour: 'numeric', minute: '2-digit' }) + '<br><small>' + n.getFullYear() + '-' + String(n.getMonth() + 1).padStart(2, '0') + '-' + String(n.getDate()).padStart(2, '0') + '</small>'; };
+    const tick = () => { const n = new Date(); $('dkClock').innerHTML = n.toLocaleTimeString('ko-KR', { hour: 'numeric', minute: '2-digit' }) + '<small>' + (n.getMonth() + 1) + '월 ' + n.getDate() + '일 (' + '일월화수목금토'[n.getDay()] + ')</small>'; };
     tick(); setInterval(tick, 5000);
     this.sync();
     // the plain site address shows just the desktop; 바로 들어가기 pages (사이트주소/ability_pvp, /randomblock -> SITE_OPEN) open that game maximised
@@ -188,7 +191,7 @@ const DESK = {
   ico(a) { return a.img ? '<img src="' + a.img + '">' : a.icon; },
   iconHTML(a) {
     const inner = a.folder ? '<div class="dkfgrid">' + this.APPS.filter(b => b.in === a.id).slice(0, 4).map(b => '<span style="background:' + (b.bg || '#3c6a24') + '">' + this.ico(b) + '</span>').join('') + '</div>' : this.ico(a);
-    return '<div class="dkIcon' + (a.folder ? ' dkfold' : '') + '" data-app="' + a.id + '" title="' + (a.folder || this.mobile ? '' : '더블클릭해서 열기') + '"><div class="dkimg" style="background:' + (a.folder ? '#000' : a.bg || '#3c6a24') + '">' + inner + '</div><div class="dklbl">' + a.label + '</div></div>';
+    return '<div class="dkIcon' + (a.folder ? ' dkfold' : '') + '" data-app="' + a.id + '" title="' + (a.folder || this.mobile ? '' : '더블클릭해서 열기') + '"><div class="dkimg"' + (a.folder ? '' : ' style="background:' + (a.bg || '#3c6a24') + '"') + '>' + inner + '</div><div class="dklbl">' + a.label + '</div></div>';
   },
   bindIcon(el, inFolder) {
     const go = () => { const A = this.APPS.find(a => a.id === el.dataset.app); if (!A) return; if (A.folder) return this.folder(A.id, el); this.folder(null); this.open(A.id); if (this.mobile && A.game) { this.setMode(A.id, 'full'); this.goFs(false); } };
@@ -247,10 +250,10 @@ const DESK = {
     el.addEventListener('mousedown', () => this.focus(id), true); el.addEventListener('touchstart', () => this.focus(id), { capture: true, passive: true });
     tt.addEventListener('mousedown', e => { if (e.target.tagName !== 'BUTTON') this.drag(W, e, 'move'); });
     for (const h of el.querySelectorAll('.dkrz')) h.addEventListener('mousedown', e => this.drag(W, e, h.dataset.k));
-    const tb = document.createElement('button'); tb.className = 'dkTask'; tb.innerHTML = '<span>' + (A.img ? '<img src="' + A.img + '">' : A.icon) + '</span> ' + A.title; tb.onclick = () => { if (W.closed || W.min || this.top() !== W) this.open(id); else this.minimize(id); }; $('dkTasks').appendChild(tb); W.task = tb;
+    const tb = document.createElement('button'); tb.className = 'dkTask'; tb.innerHTML = '<span class="dkti">' + this.ico(A) + '</span><span class="dktn">' + A.title + '</span>'; tb.title = A.title; tb.onclick = () => { if (W.closed || W.min || this.top() !== W) this.open(id); else this.minimize(id); }; $('dkTasks').appendChild(tb); W.task = tb;
     return W;
   },
-  defRect(A) { const SW = innerWidth, SH = innerHeight - this.TB; const w = Math.round(Math.min(A.w || 1280, SW * (A.game ? .78 : .5))), h = Math.round(Math.min(A.h || 800, SH * (A.game ? .8 : .6))); return { x: Math.round((SW - w) / 2), y: Math.round((SH - h - this.TITLE) / 2), w, h }; },
+  defRect(A) { const SW = innerWidth, SH = innerHeight - this.TB; const w = Math.round(Math.min(A.w || 1280, SW * (A.game ? .78 : .62))), h = Math.round(Math.min(A.h || 800, SH * (A.game ? .8 : .78))); return { x: Math.round((SW - w) / 2), y: Math.round((SH - h - this.TITLE) / 2), w, h }; },
   top() { let b = null; for (const id in this.wins) { const w = this.wins[id]; if (w.closed || w.min) continue; if (!b || w.z > b.z) b = w; } return b; },
   focus(id) { const W = this.wins[id]; if (!W || this.top() === W) return; const prev = this.top(); W.z = ++this.z; if (prev && prev !== W) this.blurApp(prev); this.sync(); },
   open(id) {
@@ -278,7 +281,7 @@ const DESK = {
       W.task.classList.toggle('on', !hide && W === top); W.task.style.display = W.closed ? 'none' : '';
     }
     document.body.classList.toggle('deskfull', full);
-    const fs = !!document.fullscreenElement; $('dkExit').textContent = fs ? '⛶ 전체화면 나가기' : '⛶ 전체화면'; $('dkExit').title = fs ? '브라우저 전체화면 나가기' : '브라우저 전체화면';
+    const fs = !!document.fullscreenElement; $('dkExit').classList.toggle('on', fs); $('dkExit').title = fs ? '브라우저 전체화면 나가기' : '브라우저 전체화면';
   },
   drag(W, e, kind) {
     if (e.button !== 0 || this.mobile) return; e.preventDefault(); this.focus(W.id);
@@ -298,9 +301,9 @@ const DESK = {
     if (s && s.remember) { this.loadGame(W, s.allow !== false); return; }
     W.body.innerHTML = '<div class="p2pask"><div class="p2pin">'
       + (W.A.img ? '<img class="p2plogo" src="' + W.A.img + '">' : '<div class="p2pico">' + W.A.icon + '</div>')
-      + '<div class="p2pq">P2P를 이용한 멀티플레이어 기능을 허용하시겠습니까?</div>'
+      + '<div class="p2pq">P2P 멀티플레이를 허용할까요?</div>'
       + '<div class="p2pd">허용하면 같은 방에 들어온 다른 플레이어의 브라우저와 직접 연결해서 함께 플레이해요 (PeerJS · WebRTC).<br>상대방에게 내 IP 주소가 보일 수 있어요. 허용하지 않으면 혼자(연습 · 봇)만 플레이할 수 있어요.</div>'
-      + '<div class="p2pb"><button class="p2pyes">허용</button><button class="p2pno">허용 안함</button></div>'
+      + '<div class="p2pb"><button class="p2pyes">허용</button><button class="p2pno">허용 안 함</button></div>'
       + '<label class="p2pr"><input type="checkbox"> 다시 물어보지 않음</label>'
       + '<div class="p2pn">나중에 게임 설정에서 다시 바꿀 수 있어요.</div></div></div>';
     const go = allow => { const rem = W.body.querySelector('.p2pr input').checked; SITE.setP2P(allow, rem); this.loadGame(W, allow); };
@@ -322,10 +325,13 @@ const DESK = {
   // ---------- start menu ----------
   startMenu(show) {
     const m = $('dkStartMenu'); if (show === false) { m.classList.add('hide'); return; } if (show === undefined && !m.classList.contains('hide')) { m.classList.add('hide'); return; }
-    const fs = !!document.fullscreenElement;
-    m.innerHTML = '<div class="smh">앱</div>' + this.APPS.filter(a => !a.hidden && !a.folder).map(a => '<div data-a="open" data-app="' + a.id + '">' + (a.img ? '<img src="' + a.img + '">' : a.icon) + ' ' + a.title + '</div>').join('')
-      + '<div class="smh">화면</div><div data-a="fs">' + (fs ? '↩ 브라우저 전체화면 나가기' : '⛶ 브라우저 전체화면') + '</div>';
-    m.onclick = e => { const t = e.target.closest('[data-a]'); if (!t) return; e.stopPropagation(); if (t.dataset.a === 'open') { this.open(t.dataset.app); const A = this.APPS.find(a => a.id === t.dataset.app); if (this.mobile && A && A.game) { this.setMode(A.id, 'full'); this.goFs(false); } } if (t.dataset.a === 'fs') { this.toggleFs(); this.startMenu(false); } };
+    const fs = !!document.fullscreenElement, A = this.APPS.filter(a => !a.hidden);
+    const tile = a => '<div class="smt" data-a="open" data-app="' + a.id + '"><div class="dkimg" style="background:' + (a.bg || '#3c6a24') + '">' + this.ico(a) + '</div><div class="dklbl">' + a.label + '</div></div>';
+    const sec = (t, L) => L.length ? '<div class="smh">' + t + '</div><div class="smg">' + L.map(tile).join('') + '</div>' : '';
+    // 폴더마다 한 묶음 (게임 · 도구), 나머지 앱은 '바로가기'
+    m.innerHTML = '<div class="smtop"><b>팬캣실리의 프로젝트</b><small>' + SITE.verLabel() + '</small></div><div class="sml">' + A.filter(a => a.folder).map(f => sec(f.title, A.filter(a => a.in === f.id))).join('') + sec('바로가기', A.filter(a => !a.folder && !a.in)) + '</div>'
+      + '<div class="smf"><button data-a="patch">📜 패치노트</button><button data-a="fs">⛶ ' + (fs ? '전체화면 나가기' : '전체화면') + '</button></div>';
+    m.onclick = e => { const t = e.target.closest('[data-a]'); if (!t) return; e.stopPropagation(); if (t.dataset.a === 'open') { this.open(t.dataset.app); const A = this.APPS.find(a => a.id === t.dataset.app); if (this.mobile && A && A.game) { this.setMode(A.id, 'full'); this.goFs(false); } } if (t.dataset.a === 'patch') { this.startMenu(false); SITE.allPatchNotes(); } if (t.dataset.a === 'fs') { this.toggleFs(); this.startMenu(false); } };
     m.classList.remove('hide');
   },
   toggleFs() { if (document.fullscreenElement) { try { document.exitFullscreen(); } catch (e) { } return; } this.goFs(false); },
@@ -353,31 +359,37 @@ DESK.addApp({ id: 'melody', in: 'tools', icon: '🎼', label: '멜로디 분석'
 // 내 정보: a link app — opens pancat-silly.carrd.co in a new browser tab (Carrd can't be shown inside a window: X-Frame-Options: deny)
 DESK.addApp({ id: 'me', icon: '🥞', label: '내 정보', title: '내 정보', url: 'https://pancat-silly.carrd.co/', bg: 'linear-gradient(#ffb347,#f0801c)' });
 DESK.addApp({ id: 'github', icon: '🐙', img: 'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxNiAxNiI+PHBhdGggZmlsbD0iI2ZmZiIgZD0iTTggMEMzLjU4IDAgMCAzLjU4IDAgOGMwIDMuNTQgMi4yOSA2LjUzIDUuNDcgNy41OS40LjA3LjU1LS4xNy41NS0uMzggMC0uMTktLjAxLS44Mi0uMDEtMS40OS0yLjAxLjM3LTIuNTMtLjQ5LTIuNjktLjk0LS4wOS0uMjMtLjQ4LS45NC0uODItMS4xMy0uMjgtLjE1LS42OC0uNTItLjAxLS41My42My0uMDEgMS4wOC41OCAxLjIzLjgyLjcyIDEuMjEgMS44Ny44NyAyLjMzLjY2LjA3LS41Mi4yOC0uODcuNTEtMS4wNy0xLjc4LS4yLTMuNjQtLjg5LTMuNjQtMy45NSAwLS44Ny4zMS0xLjU5LjgyLTIuMTUtLjA4LS4yLS4zNi0xLjAyLjA4LTIuMTIgMCAwIC42Ny0uMjEgMi4yLjgyLjY0LS4xOCAxLjMyLS4yNyAyLS4yNy42OCAwIDEuMzYuMDkgMiAuMjcgMS41My0xLjA0IDIuMi0uODIgMi4yLS44Mi40NCAxLjEuMTYgMS45Mi4wOCAyLjEyLjUxLjU2LjgyIDEuMjcuODIgMi4xNSAwIDMuMDctMS44NyAzLjc1LTMuNjUgMy45NS4yOS4yNS41NC43My41NCAxLjQ4IDAgMS4wNy0uMDEgMS45My0uMDEgMi4yIDAgLjIxLjE1LjQ2LjU1LjM4QTguMDEzIDguMDEzIDAgMDAxNiA4YzAtNC40Mi0zLjU4LTgtOC04eiIvPjwvc3ZnPg==', label: 'GitHub', title: 'GitHub', url: 'https://github.com/Pancat-Silly/Pancat-Silly.github.io', bg: 'linear-gradient(#3b4250,#161b22)' }); // link app: this site's repository in a new tab
-DESK.addApp({ id: 'settings', icon: '⚙️', label: '설정', title: '설정', w: 460, h: 520, bg: 'linear-gradient(#6a7480,#3f4650)',
+DESK.addApp({ id: 'settings', icon: '⚙️', label: '설정', title: '설정', w: 560, h: 620, bg: 'linear-gradient(#6a7480,#3f4650)',
   build(body) { body.classList.add('dkApp'); this.onOpen(body); },
   onOpen(body) {
     const p = SITE.getP2P();
-    body.innerHTML = '<h3>🌐 P2P 멀티플레이</h3>'
-      + '<label><input type="checkbox" id="setP2P"' + (!p || p.allow !== false ? ' checked' : '') + '> P2P 멀티플레이 허용 <small>게임 창을 새로 열 때부터 적용돼요. 열려 있는 게임은 게임 안 설정에서 바꿔요</small></label>'
-      + '<label><input type="checkbox" id="setAsk"' + (!p || !p.remember ? ' checked' : '') + '> 게임을 열 때마다 허용할지 물어보기</label>'
-      + '<h3>🖥️ 화면</h3>'
-      + '<label><input type="checkbox" id="setFs"' + (SITE.autoFs() ? ' checked' : '') + '> 자동 전체화면 <small>바탕화면이나 게임 화면을 클릭하면 브라우저를 전체화면으로 바꿔요 (게임 창 크기는 그대로 · PC)</small></label>'
-      + '<h3>🧱 마인크래프트 리소스팩</h3><label><input type="checkbox" id="setPack"' + (MCPACK.on() ? ' checked' : '') + '> 리소스팩 쓰기 <small>모든 게임(4중인격 · 랜덤블록 · 경찰과 도둑 · 눈싸움)이 같이 써요 · 한 게임에서 받으면 다른 게임은 다시 안 받아요 · 게임 창을 새로 열 때부터 적용돼요</small></label><div class="row"><button class="dkbtn" id="setPackDel">받아 둔 리소스팩 지우기</button></div><small class="dkhint" id="setPackMsg" style="display:block;margin-top:6px">확인 중…</small>'
-      + '<h3>🖼️ 바탕화면 그림</h3><div class="row"><label class="dkbtn">사진 고르기<input type="file" id="setWallF" accept="image/*" style="display:none"></label><button class="dkbtn" id="setWallR">기본 그림으로</button></div>'
-      + '<h3>🪟 창 위치</h3><div class="row"><button class="dkbtn" id="setWinR">모든 창 위치 · 크기 초기화</button></div>'
-      + '<h3>📜 패치노트</h3><div class="row"><button class="dkbtn" id="setPatch">모든 패치노트 보기</button></div>'
-      + '<h3>🧹 캐시</h3><div class="row"><button class="dkbtn" id="setCache">캐시 초기화</button></div><small class="dkhint" id="setCacheMsg" style="display:block;margin-top:6px">이 브라우저에 저장된 걸 전부 지우고 새로 불러와요: 받아 둔 리소스팩 · 배경음악, 사이트 파일, 모든 설정(4중인격 · 랜덤블록 · 빡따빡 채보 · 보정값, P2P 허용 등). (열려 있는 게임 창은 닫혀요)</small>'
-      + '<p class="dkhint">게임 아이콘을 ' + (DESK.mobile ? '탭' : '더블클릭') + '하면 창으로 열려요. 게임 창 제목줄의 ⛶ 로 꽉 찬 화면을 쓸 수 있어요.</p>';
+    // 카드 묶음: 한 줄 = 이름 · 설명 (왼쪽) + 스위치 / 버튼 (오른쪽)
+    const row = (t, d, c, id) => '<div class="dkrow"><div class="dkrt"><b>' + t + '</b>' + (d ? '<small' + (id ? ' id="' + id + '"' : '') + '>' + d + '</small>' : '') + '</div><div class="dkrc">' + c + '</div></div>';
+    const sw = (id, on, t, d) => '<label class="dkrow"><span class="dkrt"><b>' + t + '</b>' + (d ? '<small>' + d + '</small>' : '') + '</span><input type="checkbox" class="dksw" id="' + id + '"' + (on ? ' checked' : '') + '></label>';
+    const btn = (id, t, cls = '') => '<button class="dkbtn ' + cls + '" id="' + id + '">' + t + '</button>', card = (t, h) => '<h3>' + t + '</h3><div class="dkcard">' + h + '</div>';
+    body.innerHTML = card('🌐 멀티플레이',
+        sw('setP2P', !p || p.allow !== false, 'P2P 멀티플레이 허용', '새로 여는 게임 창부터 적용돼요. 이미 열린 게임은 게임 안 설정에서 바꿔 주세요.')
+        + sw('setAsk', !p || !p.remember, '게임을 열 때마다 물어보기', 'P2P를 허용할지 게임을 열 때마다 확인해요.'))
+      + card('🖥️ 화면',
+        (DESK.mobile ? '' : sw('setFs', SITE.autoFs(), '자동 전체화면', '바탕화면이나 게임 화면을 클릭하면 브라우저가 전체화면이 돼요. 게임 창 크기는 그대로예요.'))
+        + row('바탕화면 그림', '', '<label class="dkbtn">사진 고르기<input type="file" id="setWallF" accept="image/*" style="display:none"></label>' + btn('setWallR', '기본 그림'))
+        + (DESK.mobile ? '' : row('창 위치 · 크기', '모든 창을 처음 자리로 되돌려요.', btn('setWinR', '초기화'))))
+      + card('🧱 마인크래프트 리소스팩',
+        sw('setPack', MCPACK.on(), '리소스팩 쓰기', '4중인격 · 랜덤블록 · 경찰과 도둑 · 눈싸움이 함께 써요. 한 번만 받으면 되고, 새로 여는 게임 창부터 적용돼요.')
+        + row('받아 둔 리소스팩', '확인 중…', btn('setPackDel', '지우기'), 'setPackMsg'))
+      + card('📜 사이트 정보', row('패치노트', SITE.VER ? '지금 버전 ' + SITE.verLabel() : '', btn('setPatch', '모두 보기')))
+      + card('🧹 초기화', row('캐시 초기화', '리소스팩, 배경음악, 사이트 파일과 모든 설정(빡따빡 채보 · 보정값 포함)을 지우고 새로 불러와요. 열려 있는 게임 창은 닫혀요.', btn('setCache', '초기화', 'danger'), 'setCacheMsg'))
+      + '<p class="dkhint">' + (DESK.mobile ? '아이콘을 누르면 앱이 열려요.' : '아이콘을 더블클릭하면 창이 열려요. 게임 창 제목줄의 ⛶를 누르면 화면을 꽉 채워요.') + '</p>';
     body.querySelector('#setP2P').onchange = e => SITE.setP2P(e.target.checked);
-    body.querySelector('#setFs').onchange = e => { SITE.setAutoFs(e.target.checked); if (!e.target.checked && document.fullscreenElement) try { document.exitFullscreen(); } catch (x) { } };
+    if (body.querySelector('#setFs')) body.querySelector('#setFs').onchange = e => { SITE.setAutoFs(e.target.checked); if (!e.target.checked && document.fullscreenElement) try { document.exitFullscreen(); } catch (x) { } };
     body.querySelector('#setAsk').onchange = e => SITE.setP2P((SITE.getP2P() || {}).allow !== false, !e.target.checked);
     body.querySelector('#setWallF').onchange = e => { const f = e.target.files[0]; if (!f) return; const img = new Image(); img.onload = () => { const c = document.createElement('canvas'), k = Math.min(1, 1600 / img.width); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); DESK.setWall(c.toDataURL('image/jpeg', .6)); DESK.save(); }; img.src = URL.createObjectURL(f); };
-    const pkMsg = () => { const m = body.querySelector('#setPackMsg'); if (!m) return; m.textContent = MCPACK.has() ? '받아 둔 파일 ' + MCPACK.count() + '개 · ' + (MCPACK.bytes() / 1048576).toFixed(1) + 'MB (1.21.4 바닐라 텍스처 · 사운드)' : '아직 받지 않았어요 · 게임 안 설정(리소스팩)에서 받을 수 있어요'; };
+    const pkMsg = () => { const m = body.querySelector('#setPackMsg'); if (!m) return; m.textContent = MCPACK.has() ? '받아 둔 파일 ' + MCPACK.count() + '개 · ' + (MCPACK.bytes() / 1048576).toFixed(1) + 'MB (1.21.4 바닐라 텍스처 · 사운드)' : '아직 받지 않았어요. 게임 안 설정에서 받을 수 있어요.'; };
     MCPACK.load().then(pkMsg);
     body.querySelector('#setPack').onchange = e => MCPACK.setOn(e.target.checked);
     body.querySelector('#setPackDel').onclick = () => { askBox('받아 둔 마인크래프트 리소스팩을 지울까요?\n모든 게임에서 지워지고, 다시 쓰려면 게임 안 설정에서 다시 받아야 해요.', { ok: '지우기', danger: 1 }).then(async y => { if (!y) return; for (const id in DESK.wins) if (DESK.wins[id].A.game) DESK.close(id); await MCPACK.clear(); pkMsg(); }); };
     body.querySelector('#setPatch').onclick = () => SITE.allPatchNotes();
     body.querySelector('#setWallR').onclick = () => { DESK.setWall(null); DESK.save(); };
     body.querySelector('#setCache').onclick = () => { askBox('캐시를 전부 초기화할까요?\n받아 둔 리소스팩 · 배경음악, 사이트 파일, 모든 설정(빡따빡 채보 · 보정값 포함)을 지우고 사이트를 새로 불러와요. 되돌릴 수 없어요.', { ok: '초기화', danger: 1 }).then(y => { if (y) SITE.clearCache(body.querySelector('#setCacheMsg')); }); };
-    body.querySelector('#setWinR').onclick = () => { DESK.saved = {}; for (const id in DESK.wins) { const W = DESK.wins[id]; Object.assign(W, DESK.defRect(W.A), { mode: DESK.mobile ? 'max' : 'normal' }); } DESK.sync(); DESK.save(); };
+    if (body.querySelector('#setWinR')) body.querySelector('#setWinR').onclick = () => { DESK.saved = {}; for (const id in DESK.wins) { const W = DESK.wins[id]; Object.assign(W, DESK.defRect(W.A), { mode: DESK.mobile ? 'max' : 'normal' }); } DESK.sync(); DESK.save(); };
   } });

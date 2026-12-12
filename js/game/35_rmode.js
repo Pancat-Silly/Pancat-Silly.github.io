@@ -104,7 +104,7 @@ const RMODE = {
     const ph = RG.gs.ph; if (ph !== 'lobby') { RUI.chat('§7게임이 끝나면 다시 시작해 주세요'); return; }
     if (RG.me.spectator) { RUI.chat('§c관전 중에는 시작할 수 없어요'); return; }
     if (RUI.humans() < 2 && RG.isHost() && !this._asked) { if (RUI.paused) RUI.menuTo(() => this.botForm()); else this.botForm(); return; } this._asked = false;
-    if (RG.players().filter(p => !p.spectator).length < 2) { RUI.title('', '§c최소인원 : 2명 이상'); RAU.play('anvil_land', 1, true); return; }
+    if (RG.players().filter(p => !p.spectator).length < 2) { RUI.title('', '§c최소 인원: 2명 이상'); RAU.play('anvil_land', 1, true); return; }
     if (RG.isHost()) this.begin(); else this.emit({ t: 'start' });
   },
   botForm() {
@@ -119,12 +119,12 @@ const RMODE = {
     const no = host ? '' : ' dis', set = (k, v) => { if (!host) return; O[k] = v; this.saveOpts(); ui.menuDraw(); }, lv = O.botLv === undefined ? 1 : O.botLv | 0, lobby = RG.gs.ph === 'lobby';
     let h = host ? lobby ? '' : '<div class="rmnote">게임 중에는 일부 설정을 바꿀 수 없어요</div>' : '<div class="rmnote">호스트(가장 먼저 들어온 사람)만 바꿀 수 있어요 · 보기만 가능</div>';
     h += rows;
-    h += B('봇 난이도: ' + ['§a쉬움', '§e보통', '§c어려움'][lv], () => set('botLv', (lv + 1) % 3), no, '혼자 할 때 함께하는 봇');
-    h += B('상대 이름표 보이기: ' + (O.tags ? '§a허용' : '§c비허용'), () => set('tags', O.tags ? 0 : 1), (O.tags ? 'on' : '') + no, '경기 중 다른 플레이어 머리 위 이름표 (로비에서는 항상 보여요)');
+    h += B('봇 난이도: ' + ['§a쉬움', '§e보통', '§c어려움'][lv], () => set('botLv', (lv + 1) % 3), no, '혼자 할 때 함께하는 봇의 실력');
+    h += B('상대 이름표: ' + (O.tags ? '§a켜짐' : '§c꺼짐'), () => set('tags', O.tags ? 0 : 1), (O.tags ? 'on' : '') + no, '경기 중 다른 플레이어 머리 위 이름표 (로비에서는 항상 보여요)');
     if (RG.bots.length) h += T('봇 AI', ui.botAI, () => { if (!host) return; ui.botAI = !ui.botAI; ui.menuDraw(); }, no, '끄면 봇이 가만히 서 있어요 (테스트용)');
     return h + B('§c게임 초기화', () => { if (!host) return; RG.hostReset(); ui.pause(false); }, 'full' + (lobby ? ' dis' : no), '진행 중인 게임을 끝내고 모두 로비로 보내요');
   },
-  hostBtn(ui, B, tip) { return B('호스트 설정...', () => ui.menuGo('host'), '', RG.isHost() ? tip : '호스트 외 설정 불가능 (보기만 가능)'); },
+  hostBtn(ui, B, tip) { return B('호스트 설정...', () => ui.menuGo('host'), '', RG.isHost() ? tip : '호스트만 바꿀 수 있어요 (보기만 가능)'); },
   saveOpts() { try { localStorage.setItem(this.cur.id + '_host', JSON.stringify(RG.gs.opts)); } catch (e) { } },
   books() { const B = this.cur.bookList(); if (B.length === 1) { RUI.open('book', { p: 0, pages: B[0][1] }); return; } RUI.open('form', { html: '<div class="rgw rform"><b>📖 책</b>' + B.map((b, i) => '<button class="rbtn" data-book="' + i + '">' + esc(b[0]) + '</button>').join('') + '<button class="rbtn" data-book="x">닫기</button></div>', bind: el => { for (const e of el.querySelectorAll('[data-book]')) e.onclick = () => { const v = e.dataset.book; RUI.close(v !== 'x'); if (v !== 'x') setTimeout(() => RUI.open('book', { p: 0, pages: B[+v][1] }), 0); }; } }); },
   begin() { if (RG.gs.ph !== 'lobby') return; const L = this.shuffle(RG.players().filter(p => !p.spectator)); if (L.length < 2) return; RG.setPh('intro', Object.assign({ rnd: RG.gs.rnd + 1, win: null }, this.cur.teams(L))); },

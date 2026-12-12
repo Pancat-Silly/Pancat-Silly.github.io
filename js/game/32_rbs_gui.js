@@ -50,7 +50,7 @@ Object.assign(RUI, {
         for (let r = 0; r < 3; r++) { h += '<div class="rgrow">'; for (let c = 0; c < 9; c++) { const i = r * 9 + c; h += this.slotEl(this.addS({ get: () => d.inv[i], set: v => d.inv[i] = v, cont: true })); } h += '</div>'; }
         h += this.invSlots() + '</div>';
         if (g.ctx.pal && RG.isHost()) { // host: any item into the palette chest (tap = +1, x16 mode = +16), trash for the cursor item, swap the block
-          h = '<div class="rgwrap">' + h + '<div class="rgw rpcat"><div class="rgflex"><button class="rbtn" data-pcb="1">🔁 블록 바꾸기</button><button class="rbtn' + (g.x16 ? ' on' : '') + '" data-pc16="1">한 번에 16개</button><button class="rbtn" data-pct="1" title="커서에 든 아이템 버리기">🗑 버리기</button><button class="rbtn" data-pcc="1">상자 비우기</button></div><div class="rgnote">아이템을 누르면 상자에 들어가요 · 상자 칸을 눌러 집은 건 🗑 로 버려요</div><div class="rpick">';
+          h = '<div class="rgwrap">' + h + '<div class="rgw rpcat"><div class="rgflex"><button class="rbtn" data-pcb="1">🔁 블록 바꾸기</button><button class="rbtn' + (g.x16 ? ' on' : '') + '" data-pc16="1">한 번에 16개</button><button class="rbtn" data-pct="1" title="커서에 든 아이템 버리기">🗑 버리기</button><button class="rbtn" data-pcc="1">상자 비우기</button></div><div class="rgnote">아이템을 누르면 상자에 들어가요 · 상자 칸을 눌러 집은 아이템은 🗑로 버려요</div><div class="rpick">';
           for (const k of this.palItems()) h += '<span class="rpci" data-pci="' + k + '" title="' + esc(RITEM.name({ id: k }).replace(/§./g, '')) + '">' + this.slotHTML({ id: k, n: 1 }) + '</span>';
           h += '</div></div></div>'; }
         break;
@@ -97,7 +97,7 @@ Object.assign(RUI, {
     const g = this.gui; const r = RCRAFT.match(g.grid, w); if (!r) return null;
     for (let i = 0; i < g.grid.length; i++) if (g.grid[i]) { g.grid[i].n--; if (!g.grid[i].n) g.grid[i] = null; }
     if (r.r.shield && !RG.gs.opts.shield) { // original: shield crafting disabled by the host -> taken back, planks 6 + iron 1 returned
-      this.chat('§c호스트가 방패 제작을 비활성화 하였습니다!'); RAU.play('anvil_land', 1, true); for (const s of [{ id: 'oak_planks', n: 6 }, { id: 'iron_ingot', n: 1 }]) { const l = RG.me.give(s); if (l) RG.dropStack({ id: s.id, n: l }, RG.me.x, RG.me.y + 1.2, RG.me.z, 0, .2, 0, true, true); } return null;
+      this.chat('§c호스트가 방패 제작을 막아 두었어요!'); RAU.play('anvil_land', 1, true); for (const s of [{ id: 'oak_planks', n: 6 }, { id: 'iron_ingot', n: 1 }]) { const l = RG.me.give(s); if (l) RG.dropStack({ id: s.id, n: l }, RG.me.x, RG.me.y + 1.2, RG.me.z, 0, .2, 0, true, true); } return null;
     }
     return Object.assign({}, r.out);
   },
@@ -118,7 +118,7 @@ Object.assign(RUI, {
   },
   anvilTake() { const r = this.anvilOut(); const me = RG.me; if (!r || me.lvl < r.cost) return null; RG.useLevels(me, r.cost); this.gui.a = [null, null]; RAU.play('anvil_use', 1, false, .7); return r.out; },
   // dungeon key furnace: taking the key starts a 30 s regeneration (original furnace names count down)
-  keyTitle(d) { const st = RG.keyStage(d); if (st.v === 'ready') { if (d.regen) d.regen = 0; if (!d.inv[0]) d.inv[0] = { id: 'tripwire_hook', n: 1 }; return '자폭열쇠 재생성까지.. §a재생성됨!'; } d.inv[0] = null; return '자폭열쇠 재생성까지.. ' + (typeof st.v === 'number' ? st.v + '초' : ''); },
+  keyTitle(d) { const st = RG.keyStage(d); if (st.v === 'ready') { if (d.regen) d.regen = 0; if (!d.inv[0]) d.inv[0] = { id: 'tripwire_hook', n: 1 }; return '자폭 열쇠 §a재생성 완료!'; } d.inv[0] = null; return '자폭 열쇠 재생성까지 ' + (typeof st.v === 'number' ? st.v + '초' : ''); },
   keyTaken(d) { d.regen = RG.hostNow(); RG.emit({ k: 'be', key: '-15,88,-19', d }); },
   // ---------- 펼친 책: 넓은 화면은 두 쪽, 좁은 화면은 한 쪽. 앞 공백으로 가운데를 맞춘 줄은 진짜 가운데로, 빈 줄로 둘러싸인 가운데 줄은 소제목으로 ----------
   bookTurn(d) { const g = this.gui; if (!g || g.type !== 'book') return; const n = (g.ctx.pages || this.BOOK).length, w = this.bookWide() && n > 1 ? 2 : 1, p = Math.floor((g.ctx.p || 0) / w) * w + d * w; if (p < 0 || p >= n) return; g.ctx.p = p; RAU.play('click', 1, false, .4); this.render(); },
@@ -128,7 +128,7 @@ Object.assign(RUI, {
     while (L.length && !bare(L[0])) L.shift(); let h = '', col = '';
     L.forEach((l, i) => { const b = bare(l); if (!b) { h += '<p class="sp"></p>'; return; } const c = title || cen(l), hd = !title && (cen(l) && (!L[i - 1] || !bare(L[i - 1])) && (!L[i + 1] || !bare(L[i + 1]))), dt = /^\d{4}\/\d\d\/\d\d$/.test(b);
       h += '<p class="' + (hd ? 'hd' : c ? 'ce' : dt ? 'dt' : '') + '">' + this.fmt(col + l.replace(/^((?:§.)*)\s+/, '$1').replace(/\s+$/, '')) + '</p>'; const m = l.match(/§[0-9a-fr]/g); if (m) col = m[m.length - 1] === '§r' ? '' : m[m.length - 1]; });
-    const DK = { '#5f5': '#1f8a1f', '#5ff': '#0b8391', '#f55': '#c22d2d', '#f5f': '#a52fa5', '#ff5': '#9a7400', '#fa0': '#b86a00', '#fff': '#2b2118', '#aaa': '#7a7365', '#55f': '#3b3bd0' }; // the bright § colours can't be read on paper
+    const DK = { '#0a0': '#1f7a1f', '#0aa': '#0b7a88', '#5f5': '#1f8a1f', '#5ff': '#0b8391', '#f55': '#c22d2d', '#f5f': '#a52fa5', '#ff5': '#9a7400', '#fa0': '#b86a00', '#fff': '#2b2118', '#aaa': '#7a7365', '#55f': '#3b3bd0' }; // the bright § colours can't be read on paper
     return '<div class="rbp' + (title ? ' ti' : '') + '">' + h.replace(/color:(#\w{3});/g, (m, c) => 'color:' + (DK[c] || c) + ';').replace('{{V21}}', '<a class="rblink" href="https://youtu.be/C_QVJYME30A" target="_blank" rel="noopener">랜덤블록 서바이벌 V2.1</a>') + '</div>';
   },
   bookHTML(g) {
@@ -202,17 +202,17 @@ Object.assign(RUI, {
   },
   rbList(w) { const seen = new Set(), L = []; RREC.forEach((r, i) => { const k = r.out + '|' + r.n + '|' + JSON.stringify(r.keys); if (seen.has(k)) return; seen.add(k); const fits = r.rows.length <= w && r.rows[0].length <= w; const need = this.rbNeed(r); const ok = fits && this.rbHave(need) && !(r.shield && !RG.gs.opts.shield); L.push({ i, r, fits, ok, need }); }); return L; },
   rbHTML(w) {
-    const L = this.rbList(w); const only = this.rbOnly; let h = '<div class="rgw rrb"><div class="rrbh"><b>📖 제작법</b><label><input type="checkbox" data-rbo' + (only ? ' checked' : '') + '>제작 가능만</label></div><div class="rrbg">';
+    const L = this.rbList(w); const only = this.rbOnly; let h = '<div class="rgw rrb"><div class="rrbh"><b>📖 제작법</b><label><input type="checkbox" data-rbo' + (only ? ' checked' : '') + '>만들 수 있는 것만</label></div><div class="rrbg">';
     const show = L.filter(e => !only || e.ok).sort((a, b) => (b.ok - a.ok) || (b.fits - a.fits));
     for (const e of show) { const nm = RITEM.name({ id: e.r.out }).replace(/§./g, ''); const need = Object.entries(e.need).map(([k, n]) => (this.TAGN[k] || RITEM.name({ id: k }).replace(/§./g, '')) + ' ×' + n).join(', ');
       const tip = nm + (e.r.n > 1 ? ' ×' + e.r.n : '') + '\n§7재료: ' + need + (!e.fits ? '\n§c제작대가 필요해요 (3×3)' : e.r.shield && !RG.gs.opts.shield ? '\n§c호스트가 방패 제작을 막아 두었어요' : e.ok ? '\n§a클릭: 1번 만들기 · Shift/우클릭: 최대로' : '\n§c재료가 부족해요');
       h += '<div class="rrbi' + (e.ok ? ' ok' : '') + (e.fits ? '' : ' big') + '" data-rc="' + e.i + '" data-tip="' + esc(tip) + '"><img src="' + this.iconURL(e.r.out) + '" draggable="false">' + (e.r.n > 1 ? '<b>' + e.r.n + '</b>' : '') + '</div>'; }
-    if (!show.length) h += '<div class="rgnote">만들 수 있는 게 아직 없어요</div>';
+    if (!show.length) h += '<div class="rgnote">아직 만들 수 있는 게 없어요</div>';
     return h + '</div><div class="rrbn"><button class="rbtn" data-rp="-1">◀</button><span id="rbRp"></span><button class="rbtn" data-rp="1">▶</button></div><div class="rgnote">' + (w === 2 ? '2×2 · 회색은 제작대 필요' : '3×3 제작대') + '</div></div>';
   },
   rbCraft(i, max) {
     const r = RREC[i]; const g = this.gui; if (!r || !g) return; const me = RG.me; const w = g.rb; if (r.rows.length > w || r.rows[0].length > w) { RAU.play('anvil_land', 1, true, .4); return; }
-    if (r.shield && !RG.gs.opts.shield) { this.chat('§c호스트가 방패 제작을 비활성화 하였습니다!'); RAU.play('anvil_land', 1, true); return; }
+    if (r.shield && !RG.gs.opts.shield) { this.chat('§c호스트가 방패 제작을 막아 두었어요!'); RAU.play('anvil_land', 1, true); return; }
     const need = this.rbNeed(r); let made = 0;
     while (this.rbHave(need) && made < (max ? 64 : 1)) {
       if (me.room({ id: r.out, n: r.n }) < r.n) { if (!made) this.fullMsg(); break; } // bag full: don't craft (a drop would vanish in the lobby)
@@ -292,7 +292,7 @@ Object.assign(RUI, {
     const N = 33 * 33 * 15; const tot = g.pal.reduce((a, e) => a + Math.max(0, +e[1] || 0), 0);
     let h = '<div class="rgw rlist rpal"><div class="rlhead"><b>블록 커스텀</b><button class="rbtn" data-lb="back">◀ 뒤로</button><button class="rbtn" data-lb="x">✕ 닫기</button></div>';
     h += '<div class="rpmode"><button class="rbtn' + (!g.cnt ? ' on' : '') + '" data-pm="0">확률 (가중치)</button><button class="rbtn' + (g.cnt ? ' on' : '') + '" data-pm="1">개수 지정</button><small>' + (g.cnt ? '경기장 ' + N.toLocaleString() + '칸에 정확히 이 개수만큼 놓고, 남는 칸은 공기 · 넘치면 위에서부터 잘려요' : '경기장 ' + N.toLocaleString() + '칸마다 가중치 비율대로 무작위 · 원작은 33종이 각 1/33') + '</small></div>';
-    if (!ed) h += '<div class="rgnote">' + (host ? '§c경기 중에는 바꿀 수 없어요 (로비에서 바꿔 주세요)' : '§c호스트 외 설정 불가능 (보기만 가능)').replace(/§./g, '') + '</div>';
+    if (!ed) h += '<div class="rgnote">' + (host ? '§c경기 중에는 바꿀 수 없어요 (로비에서 바꿔 주세요)' : '§c호스트만 바꿀 수 있어요 (보기만 가능)').replace(/§./g, '') + '</div>';
     h += '<div class="rplist">';
     g.pal.forEach((e, i) => { const w = Math.max(0, +e[1] || 0); const pct = g.cnt ? Math.min(1, w / N) : tot ? w / tot : 0; const n = g.cnt ? Math.min(w, N) : Math.round(pct * N);
       h += '<div class="rpr"><img src="' + this.iconURL('blk:' + e[0]) + '"><span class="rpn">' + esc(this.palName(e)) + '</span><input type="number" min="0" step="' + (g.cnt ? 1 : 'any') + '" value="' + w + '" data-pw="' + i + '"' + (ed ? '' : ' disabled') + '><span class="rpp">' + (pct * 100).toFixed(pct < .01 && pct > 0 ? 2 : 1) + '%<br>≈' + n.toLocaleString() + '개</span>' + (ed ? '<button class="rbtn" data-px="' + i + '">✕</button>' : '') + '</div>'; });
@@ -331,9 +331,9 @@ Object.assign(RUI, {
     }
   },
   hostSet(k, v, title) {
-    if (!RG.isHost()) { this.chat('§c호스트 외 설정 불가능'); RAU.play('anvil_land', 1, true); return; }
+    if (!RG.isHost()) { this.chat('§c호스트만 바꿀 수 있어요'); RAU.play('anvil_land', 1, true); return; }
     RG.gs.opts[k] = v; try { localStorage.setItem('rbs_host2', JSON.stringify(RG.gs.opts)); } catch (e) { }
-    const val = k === 'time' ? RV.TIME[v] : k === 'botLv' ? ['§a쉬움', '§e보통', '§c어려움'][v] : k === 'bots' ? v + '명' : k === 'big' ? (v ? '§c25명' : '§a9명') : v ? '§a허용' : '§c비허용';
+    const val = k === 'time' ? RV.TIME[v] : k === 'botLv' ? ['§a쉬움', '§e보통', '§c어려움'][v] : k === 'bots' ? v + '명' : k === 'big' ? (v ? '§c25명' : '§a9명') : v ? '§a켜짐' : '§c꺼짐';
     this.title(title, k === 'time' ? (v >= 21 || v <= 3 ? '§c' : v >= 15 ? '§6' : '§a') + val : val); RAU.play(v ? 'piston_out' : 'piston_in', 1, true);
     this.refresh();
   },
@@ -344,26 +344,26 @@ Object.assign(RUI, {
     if (ph !== 'lobby') { this.chat('§7게임이 끝나면 다시 준비해 주세요'); return; }
     if (this.humans() < 2 && RG.isHost() && !this._botAsked) { if (this.paused) this.menuTo(() => this.botPick()); else this.botPick(); return; } this._botAsked = false;
     RG.rd = 1; if (RG.gs.opts.time === 24) { RAU.sfx('sfx_error'); this.chat('§c지금은 게임 시작 금지 상태예요 (호스트 설정)'); } else RAU.play('toast', 1.5);
-    this.chat('§a준비 완료! 준비한 플레이어가 2명 이상이면 시작됩니다.'); this.refresh();
+    this.chat('§a준비 완료! 준비한 플레이어가 2명 이상이면 시작돼요.'); this.refresh();
   },
   humans() { return RG.players().filter(p => !p.isBot).length; },
   // single play: how many bots join the round (chosen when pressing Ready, not in the host settings). Bots start with nothing.
   botPick() {
     const cur = RG.gs.opts.bots | 0, lv = RG.gs.opts.botLv === undefined ? 1 : RG.gs.opts.botLv | 0; const LVT = v => '봇 난이도: ' + this.fmt(['§a쉬움', '§e보통', '§c어려움'][v]); let b = ''; for (const n of RG.gs.opts.big ? [1, 2, 3, 4, 6, 8, 12, 16, 20, 24] : [1, 2, 3, 4, 5, 6, 7, 8]) b += '<button class="rbtn rbn' + (n === (cur || 3) ? ' on' : '') + '" data-bn="' + n + '">' + n + '</button>';
-    this.open('form', { html: '<div class="rgw rform rbotp"><b>싱글 플레이 · 봇 몇 명과 할까요?</b><small>봇은 아무 아이템 없이 시작해서 블록을 캐며 싸워요. 2명 이상이 준비해야 시작돼요.</small><div class="rbnrow">' + b + '</div><div class="rgflex"><button class="rbtn rblv" data-lv title="누를 때마다 바뀌어요 · 어려움: 원래 봇 · 보통 / 쉬움: 판단 · 반응 · 공격이 느려요">' + LVT(lv) + '</button><button class="rbtn" data-bn="0">봇 없이 준비</button><button class="rbtn" data-bn="x">취소</button></div></div>',
+    this.open('form', { html: '<div class="rgw rform rbotp"><b>싱글 플레이 · 봇 몇 명과 할까요?</b><small>봇은 아이템 없이 시작해서 블록을 캐며 싸워요. 2명 이상이 준비해야 시작돼요.</small><div class="rbnrow">' + b + '</div><div class="rgflex"><button class="rbtn rblv" data-lv title="누를 때마다 바뀌어요 · 보통 · 쉬움은 판단 · 반응 · 공격이 느려요">' + LVT(lv) + '</button><button class="rbtn" data-bn="0">봇 없이 준비</button><button class="rbtn" data-bn="x">취소</button></div></div>',
       bind: el => { const e = el.querySelector('[data-lv]'); e.onclick = () => { const v = ((RG.gs.opts.botLv === undefined ? 1 : RG.gs.opts.botLv | 0) + 1) % 3; RG.gs.opts.botLv = v; try { localStorage.setItem('rbs_host2', JSON.stringify(RG.gs.opts)); } catch (x) { } e.innerHTML = LVT(v); RAU.play('click', 1, true); };
         for (const e of el.querySelectorAll('[data-bn]')) e.onclick = () => { const v = e.dataset.bn; if (v === 'x') { this.close(); return; } RG.gs.opts.bots = +v; RBOT.manage(); this.close(); this._botAsked = true; this.ready(); if (+v) this.chat('§a봇 ' + v + '명이 함께해요'); }; } });
   },
   // the original book had 18 pages that weren't in the export; this one is written from the analysed game rules
   BOOK: [
-    '§l랜덤블록 서바이벌§r\n튜토리얼 & 정보\n\n무작위 블록으로 가득 찬 큐브 안에서 캐고, 만들고, 싸워서 §c최후의 1명§r이 이기는 게임이에요.\n\n· 경기장 인원은 호스트가 §a9명§r(33×33×15) / §c25명§r(53×53×15) 중에서 골라요.\n· 로비는 가문비나무 대기실이고, 로비에서는 나약함이 걸려요.\n\n원작: {{V21}}',
-    '§l시작하기§r\n\n핫바 5번 §fReady§r를 우클릭(모바일은 사용 버튼)하세요.\n준비한 플레이어가 §a2명 이상§r이면 경기장이 만들어지고 10초 뒤 시작해요.\n\n혼자라면 §6호스트 설정§r에서 봇을 추가할 수 있어요.',
-    '§l경기장§r\n\n블록 33종이 무작위로 채워져요: 원목 · 돌 · 흙 · 자갈 · 각종 광석 · 책장 · 제작대 · 화로 · 용광로 · 유리 · 모루 · 상자.\n\n상자 3종류에는 조약돌, 투척용 치유의 물약 II, 경험치 병, 다이아몬드, 마법부여대 같은 아이템이 들어 있어요.',
-    '§l생존 팁§r\n\n· 원목 → 판자 → 막대기 → 나무 곡괭이부터!\n· 철광석은 돌 곡괭이, 다이아몬드는 철 곡괭이가 필요해요.\n· 원석은 화로·용광로에서 녹여 주괴로.\n· 경험치 병 + 청금석 + 마법부여대 = 마법 부여.\n· 모든 플레이어는 항상 포만 상태라 체력이 빨리 차요.',
-    '§l제한 시간 · 데스매치§r\n\n남은 시간은 화면 아래에 보여요. 1분 30초가 남으면 음악이 빨라져요.\n\n시간이 끝났는데 2명 이상 살아 있으면 §c데스매치§r! 네더 경기장으로 이동하고, 5초 뒤 PvP가 시작돼요. 45초 뒤에는 §c치명적 독§r(호스트 설정에 따라 용암), 60초 뒤에는 더 강한 치명적 독이 퍼져요. 25명 경기는 25인 데스매치 경기장을 써요.',
-    '§l승리 · 업적§r\n\n마지막 1명이 승리 세리머니 방에서 축하를 받아요.\n\n업적: 달콤한 첫 승 · 5번째 승리 · 새로운 음악! · 1시간/2시간/6시간의 묘미 · 랜덤블록 중독자',
-    '§l관전 · 놀이터§r\n\n탈락하면 로비로 돌아와요. 메뉴의 §b관전하기§r로 날아다니며 보거나 플레이어 시점으로 따라갈 수 있어요.\n\n§a놀이터§r는 기다리는 동안 맨손으로 싸우는 곳이에요. 어딘가에 숨겨진 던전과 §f소형 자폭 열쇠§r가 있다는 소문이…',
-    '§l미니 랜덤블록 서바이벌§r\n\n놀이터 안 미니 경기장 옆 §e대기 패드§r에 2명이 들어서면 1:1 경기가 시작돼요.\n\n5×5×11 크기의 무작위 블록(상자 · 모루 · 제작대 · 유리 · 판자 · 돌 · 다이아 광석 · 원목) 속에서 §c60초§r 동안 힘 I · 성급함 I로 싸워요. 상자에는 보호 · 날카로움 책이 들어 있어요.',
-    '§l호스트 설정§r\n\n게임시간 (30초 단위 ~10분, 무한, 랜덤, 시작 금지) · 경기장 인원 9명 / 25명 · 봇 난이도\n기본템 지급 · 시작 시 주변 블록 파괴 · 데스매치 건축 · 데스매치 용암 · 경기장 PvP · 방패 제작 · 블록 커스텀\n\n호스트는 방에 가장 먼저 들어온 사람이에요.',
+    '    §l랜덤블록 서바이벌§r\n    튜토리얼 & 정보\n\n무작위 블록으로 가득 찬 큐브 안에서 블록을 캐고, 장비를 만들고, 싸워서 §c마지막 1명§r까지 살아남으면 이기는 게임이에요.\n\n경기장 인원은 호스트가 골라요.\n· §29명§r : 33×33×15\n· §c25명§r : 53×53×15\n\n원작: {{V21}}',
+    '      시작하기\n\n핫바 5번 §2Ready§r를 우클릭하세요. (모바일은 사용 버튼)\n\n준비한 플레이어가 §22명 이상§r이면 경기장이 만들어지고 잠시 뒤 시작해요.\n\n혼자라면 Ready를 누를 때 함께할 봇 수와 난이도를 고를 수 있어요.',
+    '      경기장\n\n블록 33종이 무작위로 채워져요. 원목, 돌, 흙, 자갈, 각종 광석, 책장, 제작대, 화로, 용광로, 유리, 모루, 상자가 나와요.\n\n상자는 3종류이고 조약돌, 투척용 치유의 물약 II, 경험치 병, 다이아몬드, 마법부여대 같은 아이템이 들어 있어요.',
+    '      생존 팁\n\n· 원목 → 판자 → 막대기 → 나무 곡괭이 순서로 시작하세요!\n· 철광석은 돌 곡괭이, 다이아몬드 광석은 철 곡괭이가 있어야 캘 수 있어요.\n· 원석은 화로나 용광로에서 녹이면 주괴가 돼요.\n· 경험치 병과 청금석을 모아 마법부여대에서 마법을 부여하세요.\n· 배고픔이 줄지 않아서 체력이 빨리 차요.',
+    '      제한 시간\n\n남은 시간은 화면 아래에 보여요. 1분 30초가 남으면 음악이 빨라져요.\n\n      데스매치\n\n시간이 끝났을 때 2명 이상 살아 있으면 네더 경기장에서 §c데스매치§r를 해요.\n\n· 5초 뒤 : PvP 시작\n· 45초 뒤 : 독가스 (설정에 따라 용암)\n· 60초 뒤 : 더 강한 독가스',
+    '      승리\n\n마지막까지 살아남은 1명은 시상대에서 축하를 받아요.\n\n      도전 과제\n\n· 달콤한 첫 승\n· 5번째 승리\n· 1시간 · 2시간 · 6시간의 묘미\n· 랜덤블록 중독자',
+    '      관전\n\n탈락하면 로비로 돌아와요. 메뉴의 §3관전하기§r로 날아다니며 보거나 플레이어의 시점으로 따라갈 수 있어요.\n\n      놀이터\n\n기다리는 동안 맨손으로 싸우며 노는 곳이에요. 어딘가에 던전과 소형 자폭 열쇠가 숨겨져 있다는 소문이…',
+    '      미니 랜덤블록\n\n놀이터의 미니 경기장 옆 §6대기 패드§r에 2명이 들어서면 1:1 경기가 시작돼요. 혼자라면 패드에서 웅크려 봇과 대결할 수 있어요.\n\n5×5×11 크기의 무작위 블록 속에서 힘 I, 성급함 I 효과를 받고 §c60초§r 동안 싸워요.\n\n상자에는 보호와 날카로움 마법이 부여된 책이 들어 있어요.',
+    '      호스트 설정\n\n호스트는 방에 가장 먼저 들어온 사람이에요. 메뉴의 호스트 설정에서 아래 내용을 바꿀 수 있어요.\n\n· 게임 시간, 경기장 인원, 봇 난이도\n· 상대 이름표, 기본템 지급\n· 시작 시 주변 블록 파괴\n· 경기장 PvP, 방패 제작\n· 데스매치 건축, 데스매치 용암\n· 블록 커스텀',
   ],
 });

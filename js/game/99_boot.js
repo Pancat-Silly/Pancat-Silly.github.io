@@ -6,9 +6,9 @@ function SITE_ASK_P2P(go) {
   const s = SITE.getP2P(); if (SITE.inFrame || window.APVP_DEV || window.SITE_P2PQ !== undefined || /^[01]$/.test(SITE.q.get('p2p') || '') || (s && s.remember)) { go(); return; }
   const A = DESK.APPS.find(a => a.id === APP) || {}, d = document.createElement('div'); d.className = 'p2pask'; d.style.cssText = 'position:fixed;z-index:999999';
   d.innerHTML = '<div class="p2pin">' + (A.img ? '<img class="p2plogo" src="' + A.img + '">' : '<div class="p2pico">' + (A.icon || '') + '</div>')
-    + '<div class="p2pq">P2P를 이용한 멀티플레이어 기능을 허용하시겠습니까?</div>'
+    + '<div class="p2pq">P2P 멀티플레이를 허용할까요?</div>'
     + '<div class="p2pd">허용하면 같은 방에 들어온 다른 플레이어의 브라우저와 직접 연결해서 함께 플레이해요 (PeerJS · WebRTC).<br>상대방에게 내 IP 주소가 보일 수 있어요. 허용하지 않으면 혼자(연습 · 봇)만 플레이할 수 있어요.</div>'
-    + '<div class="p2pb"><button class="p2pyes">허용</button><button class="p2pno">허용 안함</button></div>'
+    + '<div class="p2pb"><button class="p2pyes">허용</button><button class="p2pno">허용 안 함</button></div>'
     + '<label class="p2pr"><input type="checkbox"> 다시 물어보지 않음</label>'
     + '<div class="p2pn">나중에 게임 설정에서 다시 바꿀 수 있어요.</div></div>';
   document.body.appendChild(d);
