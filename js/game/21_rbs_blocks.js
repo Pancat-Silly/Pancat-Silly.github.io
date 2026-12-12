@@ -115,12 +115,12 @@ const RBLK = {
         const bx = [P(0, 2 / 16), P(14 / 16, 1)]; if (op !== '1') bx.push(ns ? [2 / 16, 6 / 16, 7 / 16, 14 / 16, 15 / 16, 9 / 16] : [7 / 16, 6 / 16, 2 / 16, 9 / 16, 15 / 16, 14 / 16]);
         box(bx, mat + '_planks'); B.solid = op !== '1'; B.colH = 1.5; mine(2, 'axe', 0, 'wood'); B.use = 'gate'; B.item = null; B.unbreak = true; B.name = '울타리 문'; break; }
       case 'lever': { // lever|direction|on — wall levers face that direction (support on the opposite side)
-        const [, d, on] = p; const up = on === '1'; let bx;
-        const wall = { north: 's', south: 'n', east: 'w', west: 'e' }[d];
-        if (wall) { const base = RBLK.panel(wall, 3 / 16).map((v, i) => (i === 1 ? .3 : i === 4 ? .7 : (wall === 'n' || wall === 's') ? (i === 0 ? .3125 : i === 3 ? .6875 : v) : (i === 2 ? .3125 : i === 5 ? .6875 : v)));
-          const out = { n: [0, 1], s: [0, -1], w: [1, 0], e: [-1, 0] }[wall]; const cx = .5 + out[0] * .3, cz = .5 + out[1] * .3; const hy = up ? [.5, .85] : [.15, .5];
-          bx = [base, [cx - .05, hy[0], cz - .05, cx + .05, hy[1], cz + .05]]; }
-        else bx = [[.3, 0, .3, .7, .19, .7], up ? [.45, .19, .45, .55, .65, .55] : [.45, .19, .45, .55, .5, .55]];
+        // MC block/lever(_on) model + blockstate rotation; B.boxes = the selection box only (the mesher draws B.model)
+        const [, d, on] = p; const up = on === '1'; const W = { north: 0, east: 90, south: 180, west: 270 }[d], ew = d === 'east' || d === 'west', C = T('cobblestone'), L = T('lever'), n = v => v / 16;
+        const S = [5, 0, 11, 3], E = [4, 0, 12, 3], H = [7, 6, 9, 16];
+        B.model = [{ f: [5, 0, 4], t: [11, 3, 12], u: [[C, ...S], [C, ...S], [C, ...E], [C, ...E], [C, 5, 4, 11, 12], [C, 5, 4, 11, 12]] }, { f: [7, 1, 7], t: [9, 11, 9], r: ['x', up ? -45 : 45, 8, 1, 8], u: [[L, ...H], [L, ...H], [L, ...H], [L, ...H], [L, 7, 6, 9, 8], null] }];
+        const down = d.startsWith('down'), flr = d.startsWith('up') || down; B.mrot = W !== undefined ? [90, W] : [down ? 180 : 0, /east_west/.test(d) ? 90 : 0];
+        const bx = flr ? [[n(4), down ? n(10) : 0, n(4), n(12), down ? 1 : n(6), n(12)]] : [{ north: [n(5), n(4), n(10), n(11), n(12), 1], south: [n(5), n(4), 0, n(11), n(12), n(6)], east: [0, n(4), n(5), n(6), n(12), n(11)], west: [n(10), n(4), n(5), 1, n(12), n(11)] }[d] || [n(5), 0, n(4), n(11), n(6), n(12)]];
         box(bx, 'cobblestone'); B.solid = false; B.use = 'lever'; B.on = up; B.item = null; B.unbreak = true; B.name = '레버'; break; }
       case 'diode': box([[0, 0, 0, 1, 2 / 16, 1], [7 / 16, 2 / 16, 7 / 16, 9 / 16, 5 / 16, 9 / 16]], p[1] === 'repeater' ? 'repeater' : 'comparator', p[1] === 'repeater' ? 'repeater' : 'comparator'); B.solid = true; B.unbreak = true; B.item = null; break;
       case 'cmd': { const kd = p[1]; full('command_block_' + kd + '_side', 'command_block_' + kd + '_side', 'command_block_' + kd + '_side'); const f = +p[2]; const fi = { 2: 1, 3: 0, 4: 2, 5: 3, 0: 5, 1: 4 }[f]; if (fi !== undefined) B.tiles[fi] = this.T('command_block_' + kd + '_front'); B.unbreak = true; B.name = '커맨드 블록'; B.item = null; break; }
@@ -181,7 +181,15 @@ const RBLK = {
       case 'wood': full(p[1] + '_log'); mine(2, 'axe', 0, 'wood'); B.item = p[1] + '_log'; break;
       case 'brewing_stand': { const n = v => v / 16; box([[n(7), 0, n(7), n(9), n(14), n(9)], [n(1), 0, n(1), n(15), n(2), n(15), this.tiles6('brewing_stand_base')]], 'brewing_stand', 'brewing_stand', 'brewing_stand_base'); B.solid = true; mine(.5, 'pickaxe', 0, 'metal'); B.name = '양조기'; B.unbreak = true; break; }
       case 'grindstone': { const n = v => v / 16; box([[n(4), n(4), n(2), n(12), n(16), n(14)]], 'grindstone_side', 'grindstone_round', 'grindstone_round'); B.solid = true; mine(2, 'pickaxe', 0); B.name = '숫돌'; B.unbreak = true; break; }
-      case 'lectern': { const n = v => v / 16; box([[0, 0, 0, 1, n(2), 1, this.tiles6('lectern_base')], [n(4), n(2), n(4), n(12), n(13), n(12)], [0, n(12), 0, 1, n(16), 1, this.tiles6('lectern_sides', 'lectern_top', 'lectern_base')]], 'lectern_front', 'lectern_base', 'lectern_base'); B.solid = true; B.use = 'lectern'; mine(2.5, 'axe', 0, 'wood'); B.name = '독서대'; B.unbreak = true; break; }
+      case 'lectern': { // lectern|facing (none = n): MC block/lectern model (the top board leans 22.5° toward the reader) + an open book on it
+        const BS = T('lectern_base'), SD = T('lectern_sides'), FR = T('lectern_front'), TP = T('lectern_top'), OK = T('oak_planks'), PG = T('book_open'), CV = T('book_cover'), R = ['x', -22.5, 8, 8, 8], n = v => v / 16;
+        const b6 = (f, t, up) => ({ f, t, r: R, u: [[CV, 0, 0, 12, 1], [CV, 0, 0, 12, 1], [CV, 0, 0, 8, 1], [CV, 0, 0, 8, 1], up, null] });
+        B.model = [{ f: [0, 0, 0], t: [16, 2, 16], u: [[BS, 0, 6, 16, 8], [BS, 0, 14, 16, 16], [BS, 0, 6, 16, 8], [BS, 0, 6, 16, 8], [BS, 0, 0, 16, 16, 180], [OK, 0, 0, 16, 16]] },
+          { f: [4, 2, 4], t: [12, 15, 12], u: [[FR, 8, 3, 16, 16], [FR, 0, 0, 8, 13], [SD, 2, 8, 15, 16, 90], [SD, 2, 16, 15, 8, 90], null, null] },
+          { f: [.0125, 12, 3], t: [15.9875, 16, 16], r: R, u: [[SD, 0, 4, 16, 8], [SD, 0, 0, 16, 4], [SD, 0, 4, 13, 8], [SD, 0, 4, 13, 8], [TP, 0, 1, 16, 14, 180], [OK, 0, 0, 16, 13]] },
+          b6([1.6, 16, 4.6], [14.4, 16.3, 13.4], [CV, 0, 0, 16, 11]), { f: [2, 16.3, 5], t: [14, 17, 13], r: R, u: [[PG, 1, 0, 15, 1], [PG, 1, 0, 15, 1], [PG, 1, 0, 13, 1], [PG, 1, 0, 13, 1], [PG, 0, 0, 16, 16, 180], null] }];
+        B.mrot = [0, { n: 0, e: 90, s: 180, w: 270 }[p[1] || 'n']];
+        box([[0, 0, 0, 1, n(2), 1], [n(4), n(2), n(4), n(12), n(14), n(12)], [0, n(12), 0, 1, n(16), 1]], 'lectern_sides', 'lectern_top', 'lectern_base'); B.solid = true; B.use = 'lectern'; mine(2.5, 'axe', 0, 'wood'); B.name = '독서대'; B.unbreak = true; break; }
       case 'sbanner': { // standing banner (sbanner|Bedrock base colour): oak pole + crossbar + a wool-coloured flag, 2 blocks tall like MC
         const n = v => v / 16, W = RBLK.WOOL[+p[1]] || 'white'; const pole = this.tiles6('oak_planks'), flag = this.tiles6(W + '_wool');
         box([[n(7), 0, n(7), n(9), n(30), n(9), pole], [n(-2), n(28), n(7), n(18), n(30), n(9), pole], [n(-2), n(4), n(9), n(18), n(28), n(10), flag]], 'oak_planks'); B.solid = false; B.unbreak = true; B.item = null; B.name = '현수막'; break; }

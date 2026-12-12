@@ -37,7 +37,7 @@ const RMODE = {
     RG.areaRules = function (p) { if (!p.alive) return; if (p.spectator) return; M.areaRules(p, this.area(p)); };
     RG.miniTick = RG.miniHost = RG.miniBotTick = RG.keyTick = RG.achTick = RG.wantWorld = () => { }; RG.saveStats = () => { };
     RG.toSpawn = function (p) { this.tp(p, M.lobby, M.lobbyYaw || 0); p.pitch = 0; };
-    RG.canEdit = function (x, y, z) { return this.me.mode === 'survival' && !!(M.canEdit && M.canEdit(x, y, z, this.me)); };
+    RG.canEdit = function (x, y, z) { return !this.me.spectator && !!(M.canEdit && M.canEdit(x, y, z, this.me)); }; // adventure mode + can_destroy: the mode decides (경찰과 도둑: 도둑의 돌 곡괭이 -> 금고 금 블록)
     RG.canEditBot = (x, y, z) => false;
     RG.safeAt = function (p) { return this.area(p) === 'lobby'; };
     RG.pvpAt = function (p) { return this.area(p) === 'arena' && this.gs.ph === 'game' && M.pvp(p); };
@@ -46,7 +46,7 @@ const RMODE = {
     // keepinventory + doimmediaterespawn (both maps): nothing drops, back at the spawn point right away
     RG.die = function (p, src) {
       if (!p.alive) return; const killer = src.by ? this.byId(src.by) : (p.lastBy && this.tick - p.lastByT < 200 ? this.byId(p.lastBy) : null);
-      const msg = this.deathMsg(p, src, killer); this.emit({ k: 'death', m: msg }); this.chat(msg);
+      const t = q => self.team(q); self.emit({ t: 'kill', v: p.id, vn: p.name, vt: t(p), a: killer && killer !== p ? killer.id : 0, an: killer ? killer.name : '', at: killer ? t(killer) : 0 }); // kill feed instead of chat lines (사용자 요청: 사망 채팅이 화면을 가림)
       p.clearEff(); p.fire = 0; p.hp = 20; p.food = 20; p.sat = 5; p.hurtTime = 0; p.dig = null; p.useT = 0; p.vx = p.vy = p.vz = 0;
       M.respawn(p);
     };
@@ -66,12 +66,13 @@ const RMODE = {
     // bots
     RBOT.think = function (b) {
       const I = b.inp, L = this.lv(); const A = b.ai || (b.ai = { off: randi(0, 99), mem: {} }); this.L = L;
-      if (A.last && b.alive && RUI.botAI !== false && (RG.tick + A.off) % L.every !== 0) { Object.assign(I, A.last); return; }
-      I.f = 0; I.s = 0; I.jump = false; I.sneak = false; I.sprint = false; b.blocking = false; b.dig = b.dig && A.digging ? b.dig : null; A.digging = false;
+      if (A.last && b.alive && RUI.botAI !== false && (RG.tick + A.off) % L.every !== 0) { // between decisions: the same inputs, but keep walking along the path (RNAV) / digging the same block
+        Object.assign(I, A.last); if (A.nav && A.nt >= A.lastT && !(b.hurtTime > 7)) { const sn = I.sneak; RNAV.steer(b, I, A); I.sneak = sn; } else I.jump = false; if (A.digG && b.dig && A.lastDig) RBOT.dig(b, A.digG); return; }
+      I.f = 0; I.s = 0; I.jump = false; I.sneak = false; I.sprint = false; b.blocking = false; b.dig = b.dig && A.digging ? b.dig : null; A.digging = false; A.face = null;
       if (!b.alive || RUI.botAI === false) return;
       if (RG.area(b) !== 'arena' || RG.gs.ph !== 'game') { if (RG.tick % 60 === 0) b.wander = Math.random() < .5 ? rand(-Math.PI, Math.PI) : null; if (b.wander != null) { b.yaw = lerpA(b.yaw, b.wander, .1); I.f = .5; if (b.hx) I.jump = true; } }
       else M.bot(b, I, A, L);
-      A.last = { f: I.f, s: I.s, jump: I.jump, sneak: I.sneak, sprint: I.sprint };
+      A.last = { f: I.f, s: I.s, jump: I.jump, sneak: I.sneak, sprint: I.sprint }; A.lastT = RG.tick; A.lastDig = A.digging;
     };
     // menu: the main page of the Esc menu and the lobby hotbar items
     const oAct = RUI.menuAct.bind(RUI); RUI.menuAct = function (k) { if (k === 'start') { self.askStart(); return; } if (k === 'rbook') { self.books(); return; } oAct(k); };
@@ -91,7 +92,7 @@ const RMODE = {
   mmss(ms) { const s = Math.max(0, Math.ceil(ms / 1000)); return Math.floor(s / 60) + ' : ' + String(s % 60).padStart(2, '0'); },
   standOn(p) { const [x, y, z] = RG.mcOf(p); return RB_KEYS[RW.getM(Math.floor(x), Math.floor(y - .5), Math.floor(z))] || 'air'; }, // detect ~~-0.5~
   emit(ev) { ev.k = 'mode'; RG.emit(ev); this.onEvent(ev, RG.nid); },
-  onEvent(ev, nid) { if (ev.t === 'start') { if (RG.isHost()) this.begin(); return; } if (this.cur.onEvent) this.cur.onEvent(ev, nid); },
+  onEvent(ev, nid) { if (ev.t === 'kill') { this.feed(ev); return; } if (ev.t === 'start') { if (RG.isHost()) this.begin(); return; } if (this.cur.onEvent) this.cur.onEvent(ev, nid); },
   // spinning title (선택된 맵은... / 당신의 직업은...): subtitle cycles through the list with a hat tick, then lands
   spin(el, t0, dur, title, list, final, pitchEnd) {
     if (el < t0) return; const k = Math.floor((el - t0) / 200), last = Math.floor(dur / 200);
@@ -113,7 +114,7 @@ const RMODE = {
         for (const e of el.querySelectorAll('[data-bn]')) e.onclick = () => { const v = e.dataset.bn; RUI.close(); if (v === 'x') return; RG.gs.opts.bots = +v; this.manageBots(); this._asked = true; this.askStart(); }; } });
   },
   saveOpts() { try { localStorage.setItem(this.cur.id + '_host', JSON.stringify(RG.gs.opts)); } catch (e) { } },
-  books() { const B = this.cur.bookList(); if (B.length === 1) { RUI.open('book', { p: 0, pages: B[0][1] }); return; } RUI.open('form', { html: '<div class="rgw rform"><b>📖 책</b>' + B.map((b, i) => '<button class="rbtn" data-bk="' + i + '">' + esc(b[0]) + '</button>').join('') + '<button class="rbtn" data-bk="x">닫기</button></div>', bind: el => { for (const e of el.querySelectorAll('[data-bk]')) e.onclick = () => { const v = e.dataset.bk; RUI.close(); if (v !== 'x') setTimeout(() => RUI.open('book', { p: 0, pages: B[+v][1] }), 0); }; } }); },
+  books() { const B = this.cur.bookList(); if (B.length === 1) { RUI.open('book', { p: 0, pages: B[0][1] }); return; } RUI.open('form', { html: '<div class="rgw rform"><b>📖 책</b>' + B.map((b, i) => '<button class="rbtn" data-book="' + i + '">' + esc(b[0]) + '</button>').join('') + '<button class="rbtn" data-book="x">닫기</button></div>', bind: el => { for (const e of el.querySelectorAll('[data-book]')) e.onclick = () => { const v = e.dataset.book; RUI.close(v !== 'x'); if (v !== 'x') setTimeout(() => RUI.open('book', { p: 0, pages: B[+v][1] }), 0); }; } }); },
   begin() { if (RG.gs.ph !== 'lobby') return; const L = this.shuffle(RG.players().filter(p => !p.spectator)); if (L.length < 2) return; RG.setPh('intro', Object.assign({ rnd: RG.gs.rnd + 1, win: null }, this.cur.teams(L))); },
   // bots: single play only (another person joins -> they leave), standing in the lobby
   manageBots() {
@@ -130,9 +131,22 @@ const RMODE = {
   // aim a thrown / chased point: yaw + pitch toward (x, y, z) from the bot's eye
   look(b, x, y, z, k = 1) { const dx = x - b.x, dz = z - b.z, dy = y - (b.y + b.eye), hd = Math.hypot(dx, dz); b.yaw = lerpA(b.yaw, Math.atan2(-dx, dz), clamp(.5 * k, 0, 1)); b.pitch = clamp(-Math.atan2(dy, hd), -1.4, 1.4); return hd; },
   // a sidebar like the original scoreboards (#rbSide)
-  side(title, rows) { return '<div class="rsh">' + RUI.fmt(title) + '</div>' + rows.map(r => '<div><span>' + RUI.fmt(r[0]) + '</span><b>' + RUI.fmt(String(r[1])) + '</b></div>').join(''); },
-  // lectern / menu books: the map's books ([title, pages])
+  side(title, rows) { if (!$('rmFeed')) this.hud(); return '<div class="rsh">' + RUI.fmt(title) + '</div>' + rows.map(r => '<div><span>' + RUI.fmt(r[0]) + '</span><b>' + RUI.fmt(String(r[1])) + '</b></div>').join(''); },
+  // kill feed (top right, 4 lines, fades after 5 s) + a short line above the hotbar for my own death
+  hud() { let F = $('rmFeed'); if (!F) { const s = document.createElement('style'); s.textContent = RM_CSS; document.head.appendChild(s); F = document.createElement('div'); F.id = 'rmFeed'; $('rbHud').appendChild(F); const d = document.createElement('div'); d.id = 'rmDie'; $('rbHud').appendChild(d); } return F; },
+  note(html, me) { const F = this.hud(), e = document.createElement('div'); e.className = me ? 'me' : ''; e.innerHTML = html; F.prepend(e); while (F.children.length > 4) F.lastChild.remove(); setTimeout(() => e.classList.add('out'), 4600); setTimeout(() => e.remove(), 5100); },
+  feed(ev) {
+    const me = RG.me.id, C = this.cur.feedC || ['#fff', '#ff6b6b', '#6bb8ff'], n = (s, t) => '<b style="color:' + (C[t] || '#fff') + '">' + esc(s) + '</b>';
+    this.note((ev.a ? n(ev.an, ev.at) + '<i>' + (this.cur.feedI || '⚔') + '</i>' : '<i>☠</i>') + n(ev.vn, ev.vt), ev.v === me || ev.a === me);
+    if (ev.v === me) { const d = $('rmDie'); d.innerHTML = '☠ ' + (ev.a ? n(ev.an, ev.at) + esc(this.cur.dieT || '에게 당했어요') : '쓰러졌어요'); d.classList.remove('on'); void d.offsetWidth; d.classList.add('on'); }
+  },
 };
+
+const RM_CSS = `#rmFeed{position:absolute;right:6px;top:52px;display:flex;flex-direction:column;align-items:flex-end;gap:3px;font-size:13px;text-shadow:none}
+#rmFeed>div{background:rgba(0,0,0,.5);padding:2px 8px;border-radius:3px;white-space:nowrap;transition:opacity .5s;animation:rmIn .15s}#rmFeed>div.me{background:rgba(0,0,0,.72);box-shadow:inset 0 0 0 1px rgba(255,255,255,.55)}#rmFeed>div.out{opacity:0}#rmFeed b{font-weight:normal}#rmFeed i{font-style:normal;margin:0 6px;color:#fff}
+@keyframes rmIn{from{transform:translateX(20px);opacity:0}}body.rbmob #rmFeed{font-size:11px;top:6px;right:auto;left:50%;transform:translateX(-50%);align-items:center}body.rbmob #rmFeed>div:nth-child(n+4){display:none}
+#rmDie{position:absolute;left:50%;bottom:164px;transform:translateX(-50%);background:rgba(90,0,0,.6);padding:4px 14px;border-radius:3px;font-size:15px;white-space:nowrap;opacity:0;text-shadow:none}#rmDie.on{animation:rmDie 1.9s}#rmDie b{font-weight:normal}@keyframes rmDie{0%{opacity:0}8%{opacity:1}75%{opacity:1}100%{opacity:0}}
+.rmz{display:block!important;padding:2px 6px!important}.rmz>p{margin:0;display:flex;justify-content:space-between;gap:12px}.rmz>u{display:block;height:4px;margin-top:2px;background:rgba(255,255,255,.18);text-decoration:none}.rmz>u>i{display:block;height:100%}`;
 
 // 베드락 리소스팩 소리 (사용자 요청: 베드락에만 있는 소리는 베드락 리소스팩에서): 두 맵의 /playsound 이벤트를 Mojang bedrock-samples의
 // resource_pack/sounds/*.fsb에서 받아(번들 안 함, 마인크래프트 리소스팩 '쓰기'일 때만) 통합 캐시 MCPACK('be/sounds/…')에 두고 직접 풀어서 틈.

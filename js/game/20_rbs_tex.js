@@ -68,6 +68,10 @@ RTEX.PAINT = {
   crafting_table_front(t) { this.img(t, (x, y, r) => y < 3 ? this.sh([109, 85, 50], .9 + r * .1) : (y > 5 && y < 13 && x > 3 && x < 12 && (x + y) % 3 === 0) ? [180, 180, 180] : this.sh([162, 130, 78], .9 + r * .15)); },
   glass_pane_top(t) { this.img(t, (x, y) => (x === 7 || x === 8) ? [220, 235, 240, 255] : [0, 0, 0, 0]); }, // the edge strip of a glass pane (x 7-8)
   glass(t) { this.img(t, (x, y, r) => (x === 0 || y === 0 || x === 15 || y === 15) ? [220, 235, 240, 255] : ((x - y === 3 || x - y === 4) && x > 4 && x < 10) ? [255, 255, 255, 170] : [0, 0, 0, 0]); },
+  lever(t) { this.img(t, (x, y, r) => x < 7 || x > 8 || y < 6 ? [0, 0, 0, 0] : y < 8 ? this.sh([150, 130, 100], .9 + r * .2) : this.sh([112, 88, 54], (x === 7 ? 1 : .82) + (r - .5) * .15)); },
+  // the open book on a lectern: two pages with lines of text · its leather cover
+  book_open(t) { this.img(t, (x, y, r) => { if (x === 0 || x === 15 || y === 15) return [214, 200, 160]; if (x === 7 || x === 8) return x === 7 ? [205, 190, 150] : [190, 174, 134]; const c = x < 7 ? x - 1 : x - 9; return y > 1 && y < 14 && y % 2 === 0 && c >= 1 && c <= 4 && !(c === 4 && r > .5) ? [140, 124, 96] : this.sh([243, 234, 206], .97 + r * .05); }); },
+  book_cover(t) { this.img(t, (x, y, r) => this.sh([122, 66, 30], .88 + r * .2)); },
   bedrock(t) { this.img(t, (x, y, r) => this.sh([85, 85, 85], .4 + r * 1.1)); },
   deny(t) { this.img(t, (x, y, r) => ((x + y) >> 2) % 2 ? [30, 30, 30] : [230, 200, 40]); },
   barrier(t) { this.img(t, () => [0, 0, 0, 0]); },

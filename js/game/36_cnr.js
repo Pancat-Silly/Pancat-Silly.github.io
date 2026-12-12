@@ -23,7 +23,9 @@ RMODE.add('cnr', (() => {
   const fl = a => a.map(Math.floor);
   const goldAt = () => { const v = fl(mapOf().vault); return [v[0], v[1] + 3, v[2]]; };
   const jailPt = () => { const j = mapOf().jail; return [j[0], j[1] + 3, j[2]]; };
-  const jailed = p => JAILB.has(RMODE.standOn(p));
+  const onBrick = p => JAILB.has(RMODE.standOn(p)); // the map's own check (right under the feet)
+  // in jail = the first solid block below (up to 3) is a jail brick, so jumping in there doesn't count as being out for a moment
+  const jailed = p => { const [x, y, z] = RG.mcOf(p).map((v, i) => i === 1 ? Math.floor(v - .5) : Math.floor(v)); for (let d = 0; d < 3; d++) { const id = RW.getM(x, y - d, z); if (id && BL[id].solid) return JAILB.has(RB_KEYS[id]); } return false; };
   const M = {
     id: 'cnr', D, name: '경찰과 도둑', lobby: D ? D.pts.lobby : [0, 5, 0], lobbyYaw: 0,
     areas: { lobby: [-26, 0, -18, 0, 20, 30], arena: [50, 0, -6, 118, 66, 70] },
@@ -38,7 +40,7 @@ RMODE.add('cnr', (() => {
       rItem('menu_start', { name: '§a§l게임 시작', stack: 1, tex: 'item/emerald', menu: 'start' }); rItem('menu_rbook', { name: '§e게임 규칙 & 정보', stack: 1, tex: 'item/written_book', glint: true, menu: 'rbook' });
       RG.gs.opts = { bots: 0, botLv: 1, tags: 1 }; try { const o = JSON.parse(localStorage.getItem('cnr_host') || 'null'); if (o && o.botLv !== undefined) RG.gs.opts.botLv = o.botLv; } catch (e) { }
     },
-    pvp: p => true,
+    pvp: p => true, feedC: ['#fff', '#7fd4ff', '#ffb04a'], feedI: '🔗', dieT: '에게 잡혔어요 · 감옥',
     canEdit(x, y, z, me) { const g = goldAt(); return RG.gs.ph === 'game' && T(me) === 2 && x === g[0] && y === g[1] && z === g[2] && RB_KEYS[RW.getM(x, y, z)] === 'gold_block' && !!me.held() && me.held().id === 'stone_pickaxe'; }, // can_destroy: gold_block
     bookList() { const B = D.books; const f = b => b.pages.filter(s => s.trim()); const rule = B.find(b => b.pages.join('').includes('게임 규칙')), cred = B.find(b => b.pages.join('').includes('Urbanattic')), pat = B.find(b => b.pages.join('').includes('2021')) || B.find(b => b.title === '패치 노트');
       return [['게임 규칙', f(rule)], ['Credits', f(cred)], ['패치 노트', f(pat)]].filter(b => b[1] && b[1].length); },
@@ -53,7 +55,7 @@ RMODE.add('cnr', (() => {
       const vi = () => { let v = 0, s = 0, c; do { c = bin.charCodeAt(p++); v += (c & 127) * 2 ** s; s += 7; } while (c & 128); return v; };
       while (p < bin.length && i < n) { const v = vi(), r = vi(); for (let k = 0; k < r && i < n; k++, i++) { const x = i % sx, z = Math.floor(i / sx) % sz, y = Math.floor(i / (sx * sz)); RW.setM(ox + x, oy + y, oz + z, v); } }
       RB_SIGNS.length = 0; for (const s of D.signs.concat(m.signs || [])) RB_SIGNS.push(s); RR.signs = RR.signFix(); if (RR.signTex) RR.signTex.length = 0;
-      RG.be.clear();
+      RG.be.clear(); this._ji = null; this._rl = null; this._rg = this.reachCell(goldAt(), 4.3); const j = this.jinfo(); this._rb = j.btn ? this.reachCell(j.btn, 2.9) : () => false;
     },
     onPhase(ph, prev, fresh) {
       if (ph === 'intro') { this.stamp(); for (const p of RMODE.mine()) { if (!T(p)) continue; p.clearInv(); p.clearEff(); p.hp = 20; p.mode = 'adventure'; } }
@@ -138,7 +140,7 @@ RMODE.add('cnr', (() => {
         if (t === 2) { p.addEff('haste', 1, 2); p.addEff('weakness', 1, 2); p.addEff('regeneration', 0, 2); }
       }
       // cops can't go into the jail
-      if (gs.ph === 'game' && t === 1 && a === 'arena' && jailed(p) && !(p.jailT > RG.tick)) { p.jailT = RG.tick + 5; RG.tp(p, D.pts.drop); if (p === RG.me) RUI.chat('§c경찰은 감옥안에 들어갈 수 없습니다.'); }
+      if (gs.ph === 'game' && t === 1 && a === 'arena' && onBrick(p) && !(p.jailT > RG.tick)) { p.jailT = RG.tick + 5; RG.tp(p, D.pts.drop); if (p === RG.me) RUI.chat('§c경찰은 감옥안에 들어갈 수 없습니다.'); }
       // 전파마비: frozen in place (tp ~~~ every tick)
       if (p.jam > 0) { p.jam--; if (!p.jamAt) p.jamAt = [p.x, p.z]; p.x = p.jamAt[0]; p.z = p.jamAt[1]; p.vx = p.vz = 0; if (p.vy > 0) p.vy = 0; if (p === RG.me && p.jam >= 20) RMODE.ti('§r', '§c마비되셧습니다.', [0, 2, 0]); if (!p.jam) p.jamAt = null; }
       if (gs.ph === 'lobby' && a === 'arena') RG.toSpawn(p); // left in the map after a round
@@ -153,11 +155,11 @@ RMODE.add('cnr', (() => {
       if (I.mode === 'band' || I.mode === 'jam') RMODE.emit({ t: I.mode, by: p.id });
     },
     onEvent(ev) {
-      if (ev.t === 'band') { for (const p of RMODE.mine()) { if (T(p) === 2) p.addEff('slowness', 3, 3); if (T(p) === 1) p.addEff('speed', 3, 5); } RAU.play('chain', .8); if (T(RG.me) === 2) RG.title('§r', '§c전자발찌가 채워졌습니다!', { stay: 30 }); }
-      if (ev.t === 'jam') { for (const p of RMODE.mine()) if (T(p) === 1) { p.jam = 30; p.jamAt = null; } RAU.play('portal', 2, false, .5); }
+      if (ev.t === 'band') { this._bandT = RG.tick; for (const p of RMODE.mine()) { if (T(p) === 2) p.addEff('slowness', 3, 3); if (T(p) === 1) p.addEff('speed', 3, 5); } RAU.play('chain', .8); if (T(RG.me) === 2) RG.title('§r', '§c전자발찌가 채워졌습니다!', { stay: 30 }); }
+      if (ev.t === 'jam') { this._jamT = RG.tick; for (const p of RMODE.mine()) if (T(p) === 1) { p.jam = 30; p.jamAt = null; } RAU.play('portal', 2, false, .5); }
     },
     // the jail's iron door only opens from its button (stone button: 1 s)
-    interact(x, y, z, B) { const k = RB_KEYS[RW.getM(x, y, z)] || ''; if (k.startsWith('door|iron')) return true; if (k.startsWith('lectern')) { RMODE.books(); return true; } if (x === -13 && y === 6 && z === 20 && k.startsWith('button')) { RG.useBlock(x, y, z, RG.me); RMODE.askStart(); return true; } return false; },
+    interact(x, y, z, B) { const k = RB_KEYS[RW.getM(x, y, z)] || ''; if (k.startsWith('door|iron')) return true; if (k.startsWith('chest') && RG.area(RG.me) === 'lobby') { RMODE.books(); RAU.play('chest_open', 1, false, .6); return true; } /* 로비 상자 = 원작에서 책을 꺼내던 상자 -> 책 목록 */ if (k.startsWith('lectern')) { RMODE.books(); return true; } if (x === -13 && y === 6 && z === 20 && k.startsWith('button')) { RG.useBlock(x, y, z, RG.me); RMODE.askStart(); return true; } return false; },
     afterUse(x, y, z) {
       const k = RB_KEYS[RW.getM(x, y, z)] || ''; if (!k.startsWith('button')) return;
       for (let dx = -2; dx <= 2; dx++) for (let dy = -2; dy <= 1; dy++) for (let dz = -2; dz <= 2; dz++) { const id = RW.getM(x + dx, y + dy, z + dz), q = (RB_KEYS[id] || '').split('|'); if (q[0] !== 'door' || q[1] !== 'iron' || q[3] === '1') continue;
@@ -183,41 +185,107 @@ RMODE.add('cnr', (() => {
         return h;
       },
     },
-    // ---------- bots ----------
+    // ---------- bots (길찾기 = RNAV, 26b_rbs_nav.js) ----------
+    // per map: the jail's cells (inside, doors shut), its iron door, the button that opens it, the places to wait for the door
+    jinfo() {
+      const m = mapOf(), key = RG.gs.rnd + ':' + m.n; if (this._ji && this._ji.key === key) return this._ji;
+      const E = a => RW.ix(Math.floor(a[0]), Math.floor(a[1]), Math.floor(a[2])), s = E(jailPt()), R = RNAV.region([s[0] + .5, s[1], s[2] + .5]) || new Set();
+      const [ox, oy, oz, sx, sy, sz] = m.box, door = [], btn = [];
+      for (let x = ox; x < ox + sx; x++) for (let y = oy; y < oy + sy; y++) for (let z = oz; z < oz + sz; z++) { const q = (RB_KEYS[RW.getM(x, y, z)] || '').split('|'); if (q[0] === 'door' && q[1] === 'iron' && q[5] === 'l') door.push([x, y, z]); else if (q[0] === 'button') btn.push([x, y, z]); }
+      const j = this._ji = { key, R, door: door[0] || null, btn: door[0] ? btn.find(b => Math.abs(b[0] - door[0][0]) <= 2 && Math.abs(b[1] - door[0][1]) <= 2 && Math.abs(b[2] - door[0][2]) <= 2) || null : null, wait: [] };
+      if (j.door) { const d = RW.ix(...j.door); j.d = d; j.wait = [...R].map(k => k.split(',').map(Number)).filter(c => Math.hypot(c[0] - d[0], c[1] - d[1], c[2] - d[2]) >= 1).sort((a, b) => Math.hypot(a[0] - d[0], a[1] - d[1], a[2] - d[2]) - Math.hypot(b[0] - d[0], b[1] - d[1], b[2] - d[2])).slice(0, 5); }
+      return j;
+    },
+    inJail(p) { const R = this.jinfo().R; return R.size ? R.has(RNAV.cell(p).join(',')) : jailed(p); }, // really inside (jumping doesn't change it)
+    doorOpen() { const j = this.jinfo(); return !!j.door && (RB_KEYS[RW.getM(...j.door)] || '').split('|')[3] === '1'; },
+    noJail(x, y, z) { return JAILB.has(RB_KEYS[RW.w.get(x, y - 1, z)]) || JAILB.has(RB_KEYS[RW.w.get(x, y, z)]); }, // cops never step on the jail's bricks
+    // can a body standing in this cell reach / see block t (minecraft coords)?
+    reachCell(t, r) { const c = RW.P(t[0] + .5, t[1] + .5, t[2] + .5), bx = RW.ix(...t); return (x, y, z) => { const e = { x: x + .5, y: RNAV.fh(x, y, z) + 1.62, z: z + .5 }, dx = c.x - e.x, dy = c.y - e.y, dz = c.z - e.z, L = Math.hypot(dx, dy, dz); if (L > r) return false; const h = RW.w.ray(e, { x: dx / L, y: dy / L, z: dz / L }, L, B => (B.solid || B.use === 'button') && !B.invisible); return !h || (h.x === bx[0] && h.y === bx[1] && h.z === bx[2]); }; },
+    dist(c) { return (x, y, z) => Math.hypot(x - c[0], (y - c[1]) * 1.5, z - c[2]); },
     bot(b, I, A, L) {
-      const t = T(b); if (!t) return;
-      if (RG.gs.ph !== 'game') return;
-      const tgts = RG.players().filter(p => p !== b && !p.spectator && p.alive !== false && RG.area(p) === 'arena');
-      if (t === 1) { // cop: chase the nearest free thief (seen, or remembered for a while), cuffs ready
-        const th = tgts.filter(p => T(p) === 2 && !jailed(p)); let tg = null, bd = 1e9;
-        for (const p of th) { const d = Math.hypot(p.x - b.x, p.y - b.y, p.z - b.z); const seen = d < 48 && RBOT.los(b, p); if (seen) A.mem[p.id] = RG.tick; if ((seen || RG.tick - (A.mem[p.id] || -1e9) < 200 || d < 10) && d < bd) { bd = d; tg = p; } }
-        if (!tg) for (const p of th) { const d = Math.hypot(p.x - b.x, p.z - b.z); if (d < bd) { bd = d; tg = p; } } // nobody in sight: walk toward the nearest one anyway (it's a small map)
-        if (!tg || this.stuck(b, A, I)) return;
-        RBOT.fight(b, A, I, tg, bd); this.unstick(b, A, I);
-        const s = b.inv.findIndex(x => x && x.id === 'cnr_band'); if (s >= 0 && bd < 14 && Math.random() < .004 * L.turn) this.useItem(b, b.inv[s], RIT.cnr_band);
-        const lv = b.inv.findIndex(x => x && x.id === 'cnr_lev'); if (lv >= 0 && tg.y - b.y > 2.5 && Math.hypot(tg.x - b.x, tg.z - b.z) < 4 && b.onGround) this.useItem(b, b.inv[lv], RIT.cnr_lev);
+      const t = T(b); if (!t || RG.gs.ph !== 'game' || b.jam > 0) return; const el = RG.hostNow() - RG.gs.t; if (t === 1 && el < COPT + 300) return;
+      if (t === 1) this.cop(b, I, A, L, el); else this.thief(b, I, A, L, el);
+    },
+    // who does what (host, every second): the vault needs two at most, one or two free the jailed ones, the rest spread out and stay hidden
+    roles() {
+      if (this._rl && this._rl.t > RG.tick - 20 && this._rl.rnd === RG.gs.rnd) return this._rl; const old = this._rl && this._rl.rnd === RG.gs.rnd ? this._rl.m : {};
+      const th = RG.players().filter(p => T(p) === 2 && !p.spectator && p.alive !== false), inn = th.filter(p => this.inJail(p)), free = th.filter(p => !inn.includes(p)), F = free.filter(p => p.isBot && RG.bots.includes(p)), j = this.jinfo(), m = {};
+      const by = (pt, k) => { const P = RW.P(...pt); return (a, b) => Math.hypot(a.x - P.x, a.y - P.y, a.z - P.z) - (old[a.id] === k ? 12 : 0) - Math.hypot(b.x - P.x, b.y - P.y, b.z - P.z) + (old[b.id] === k ? 12 : 0); };
+      let n = inn.length && j.btn ? (inn.length >= 3 && F.length >= 3 ? 2 : 1) : 0, d = 2, L = F.slice();
+      if (n) { L.sort(by(j.btn, 'free')); for (const p of L.splice(0, n)) m[p.id] = 'free'; }
+      L.sort(by(goldAt(), 'gold')); for (const p of L) m[p.id] = d-- > 0 ? 'gold' : 'hide';
+      return this._rl = { t: RG.tick, rnd: RG.gs.rnd, m, inn, free };
+    },
+    use1(b, id) { const i = b.inv.findIndex(s => s && s.id === id); if (i < 0 || b.abT > RG.tick) return false; this.useItem(b, b.inv[i], RIT[id]); return true; },
+    has(b, id) { return b.inv.some(s => s && s.id === id); },
+    look4(b, A) { if (!(A.lookT > RG.tick)) { A.lookT = RG.tick + randi(14, 40); A.lookY = rand(-Math.PI, Math.PI); } b.yaw = lerpA(b.yaw, A.lookY, .15); b.pitch = lerp(b.pitch, 0, .2); }, // standing: glance around
+    // a random faraway spot to walk to
+    spot(b, avoid) { const c = RNAV.cell(b), n = randi(300, 2200); let i = 0, g = null; RNAV.find(c, (x, y, z) => { if (RNAV.k(x, y, z) !== 5) g = [x, y, z]; return ++i > n; }, { max: 2400, avoid }); return g; },
+    cop(b, I, A, L, el) {
+      const gs = RG.gs, si = b.inv.findIndex(s => s && /_sword$/.test(s.id)); if (si >= 0) RBOT.hold(b, si);
+      const th = RG.players().filter(p => T(p) === 2 && !p.spectator && p.alive !== false && RG.area(p) === 'arena' && !this.inJail(p)), now = RG.tick; // the ones in jail are done: ignored
+      let tg = null, bs = 1e9, see = false;
+      for (const p of th) {
+        const d = Math.hypot(p.x - b.x, p.y - b.y, p.z - b.z), v = d < 44 && RBOT.los(b, p); if (v || d < 4) A.mem[p.id] = { x: p.x, y: p.y, z: p.z, t: now }; const m = A.mem[p.id]; if (!m || now - m.t > 160 || (A.skip && A.skip[p.id] > now)) continue;
+        const mates = RG.bots.filter(q => q !== b && q.ai && T(q) === 1 && q.ai.tg === p.id).length, s = d + mates * 9 - (A.tg === p.id ? 6 : 0) + (v ? 0 : 8); if (s < bs) { bs = s; tg = p; see = v; }
+      }
+      for (const id in A.mem) if (!th.some(p => p.id === id)) delete A.mem[id];
+      if (tg) {
+        if (A.tg !== tg.id) { A.tg = tg.id; A.ch0 = now; } const m = A.mem[tg.id], hunt = now - m.t < 30 ? tg : m, d = Math.hypot(tg.x - b.x, tg.y - b.y, tg.z - b.z), hd = Math.hypot(hunt.x - b.x, hunt.z - b.z), dy = hunt.y - b.y;
+        if (d < 3.1 && see) { A.nav = null; RMODE.look(b, tg.x, tg.y + 1.1, tg.z, L.turn * 1.3); I.f = d > 1.5 ? 1 : 0; I.s = Math.sin((now + A.off * 7) / 14) * .5; I.sprint = d > 2; if (b.hx) I.jump = true; if (b.atkCd <= 0) { b.tryAttack(tg); b.atkCd = Math.round(randi(7, 12) * L.atk); } return; }
+        if (b.eff('levitation') || (A.levT > now && !b.onGround)) { A.nav = null; RNAV.walk(b, I, A, hunt.x - b.x, hunt.z - b.z, hd > .4 ? 1 : 0); A.nt = -1; return; }
+        const c = RNAV.cell(hunt), r = RNAV.to(b, I, A, 'c' + tg.id, (x, y, z) => Math.abs(x - c[0]) <= 1 && Math.abs(z - c[2]) <= 1 && Math.abs(y - c[1]) <= 1, { h: this.dist(c), every: 14, avoid: this.noJail });
+        if (r === 'there' && !see) { delete A.mem[tg.id]; return; } if (r === 'there') RNAV.walk(b, I, A, hunt.x - b.x, hunt.z - b.z, 1);
+        const part = A.nav && A.nav.part, long = A.nav && A.nav.path.length > 18;
+        // 공중부양: only when the thief is right above and walking there isn't possible (or a long way round), with open sky over the head
+        if (see && (part || long) && dy > 2 && dy < 8 && hd < 5 && b.onGround && !(A.levT > now) && this.has(b, 'cnr_lev')) { const q = RNAV.cell(b); let ok = true; for (let i = 2; i <= Math.ceil(dy) + 2; i++) if (!RNAV.open(q[0], q[1] + i, q[2])) ok = false; if (ok && this.use1(b, 'cnr_lev')) { A.levT = now + 70; A.nav = null; return; } }
+        // 전자발찌 (한 번뿐): a long chase that isn't closing in, with another thief still around or little gold left — never two cops at once
+        if (see && d > 4 && d < 13 && now - A.ch0 > 90 && el > COPT + 20000 && this.has(b, 'cnr_band') && !(this._bandT > now - 120) && (th.length >= 2 || gs.gold <= 4 || gs.end - RG.hostNow() < 60000) && Math.random() < .12 * L.every) this.use1(b, 'cnr_band');
+        if (part && now - A.ch0 > 200 && A.nav.path.length < 3) { (A.skip = A.skip || {})[tg.id] = now + 160; A.tg = null; }
         return;
       }
-      // thief
-      if (jailed(b)) { if (RG.tick % 50 === 0) b.wander = rand(-Math.PI, Math.PI); b.yaw = lerpA(b.yaw, b.wander || 0, .2); I.f = .4; if (b.hx) I.jump = true; return; }
-      const cops = tgts.filter(p => T(p) === 1); let near = null, nd = 1e9; for (const p of cops) { const d = Math.hypot(p.x - b.x, p.y - b.y, p.z - b.z); if (d < nd && (d < 6 || (d < 14 && RBOT.los(b, p)))) { nd = d; near = p; } }
-      if (this.stuck(b, A, I)) return;
-      if (near && nd < 9) { // run
-        if (nd < 4.5) { const j = b.inv.findIndex(x => x && x.id === 'cnr_jam'); if (j >= 0) this.useItem(b, b.inv[j], RIT.cnr_jam); else { const r = b.inv.findIndex(x => x && x.id === 'cnr_run'); if (r >= 0) this.useItem(b, b.inv[r], RIT.cnr_run); } }
-        const dx = b.x - near.x, dz = b.z - near.z, l = Math.hypot(dx, dz) || 1; RBOT.navTo(b, b.x + dx / l * 6 + rand(-1, 1), b.y, b.z + dz / l * 6 + rand(-1, 1), I); I.sprint = true; this.unstick(b, A, I); return;
-      }
-      // free a jailed friend: press the button next to the jail door
-      const mates = tgts.filter(p => T(p) === 2 && jailed(p));
-      if (mates.length && !A.btn) { const j = mapOf().jail; for (let dx = -8; dx <= 8 && !A.btn; dx++) for (let dy = -2; dy <= 6 && !A.btn; dy++) for (let dz = -8; dz <= 8; dz++) { const x = Math.floor(j[0]) + dx, y = Math.floor(j[1]) + dy, z = Math.floor(j[2]) + dz; if ((RB_KEYS[RW.getM(x, y, z)] || '').startsWith('button|stone')) { A.btn = [x, y, z]; break; } } }
-      if (mates.length && A.btn && (A.goBtn || Math.random() < .002)) { A.goBtn = true; const c = RW.P(A.btn[0] + .5, A.btn[1], A.btn[2] + .5); const d = Math.hypot(c.x - b.x, c.z - b.z); if (d < 2.6) { RMODE.look(b, c.x, c.y + .5, c.z); RG.useBlock(...A.btn, b); A.goBtn = false; return; } RBOT.navTo(b, c.x, c.y - 1, c.z, I); this.unstick(b, A, I); return; }
-      // the vault
-      const g = goldAt(), c = RW.P(g[0] + .5, g[1] + .5, g[2] + .5), d = Math.hypot(c.x - b.x, c.y - (b.y + b.eye), c.z - b.z);
-      if (d < 4.3) { RMODE.look(b, c.x, c.y, c.z); if (RB_KEYS[RW.getM(...g)] === 'gold_block') { const pk = b.inv.findIndex(x => x && x.id === 'stone_pickaxe'); if (pk >= 0) { RBOT.hold(b, pk); RBOT.dig(b, g); A.digging = true; } } return; }
-      RBOT.navTo(b, c.x, c.y - 1.5, c.z, I); this.unstick(b, A, I);
+      A.tg = null;
+      // nobody in sight: patrol between the vault, the jail button and random places (gold was just stolen -> everyone knows, look at the vault)
+      const j = this.jinfo(); if (A.gold !== gs.gold) { if (A.gold !== undefined && gs.gold < A.gold && Math.random() < .7) A.pat = null; A.gold = gs.gold; A.hot = true; }
+      if (!A.pat || (A.pat.until && now > A.pat.until)) { const r = Math.random(), k = !A.p0 ? (A.off % 2 ? 'jail' : 'gold') : A.hot && r < .6 ? 'gold' : r < .4 ? 'gold' : r < .68 && j.btn ? 'jail' : 'any'; A.p0 = true; A.hot = false; const p = k === 'gold' ? RW.ix(...goldAt()) : k === 'jail' && j.btn ? RW.ix(...j.btn) : this.spot(b, this.noJail); A.pat = p ? { p, k: k + now, r: k === 'any' ? 1.5 : 4 + (A.off % 3), t: now } : null; return; }
+      const P = A.pat; if (P.until) { A.nav = null; this.look4(b, A); return; }
+      const r = RNAV.to(b, I, A, P.k, (x, y, z) => Math.hypot(x - P.p[0], y - P.p[1], z - P.p[2]) <= P.r, { h: this.dist(P.p), every: 90, avoid: this.noJail }); if (r !== 'go' || now - P.t > 700) P.until = now + randi(25, 80);
+      if (A.nav && A.nav.part && A.nav.i >= A.nav.path.length - 1) P.until = now + randi(20, 50);
     },
-    // walked into a wall for 2 s: wander off in a random direction for a moment
-    unstick(b, A, I) { const k = Math.round(b.x * 2) + ',' + Math.round(b.z * 2); if (k !== A.pk) { A.pk = k; A.pkT = RG.tick; } else if (I.f && RG.tick - A.pkT > 40) { A.stuckT = RG.tick + 25; b.yaw += rand(1.5, 3); A.pkT = RG.tick; } },
-    stuck(b, A, I) { if (A.stuckT > RG.tick) { I.f = 1; I.jump = b.hx; return true; } return false; },
+    thief(b, I, A, L, el) {
+      const now = RG.tick, j = this.jinfo();
+      if (this.inJail(b)) { // wait quietly by the door; the moment somebody opens it, run
+        if (this.doorOpen()) { RNAV.bn = 0; const d = j.d; RNAV.to(b, I, A, 'out', (x, y, z) => !j.R.has(x + ',' + y + ',' + z) && Math.hypot(x - d[0], z - d[2]) > 2.5, { h: (x, y, z) => -Math.hypot(x - j.wait[4 % j.wait.length][0], z - j.wait[4 % j.wait.length][2]), every: 10 }); if (A.nav) A.nav.sprint = true; A.outT = now + 40; return; }
+        if (!j.wait.length) { this.look4(b, A); return; } const w = j.wait[A.off % Math.min(4, j.wait.length)];
+        if (RNAV.to(b, I, A, 'w', (x, y, z) => x === w[0] && y === w[1] && z === w[2], { h: this.dist(w), every: 100, sprint: false }) !== 'go') { A.nav = null; if (Math.random() < .7) { const D = RW.P(j.door[0] + .5, j.door[1], j.door[2] + .5); b.yaw = lerpA(b.yaw, Math.atan2(-(D.x - b.x), D.z - b.z), .15); } else this.look4(b, A); }
+        return;
+      }
+      if (A.outT > now && A.nav && A.nav.key === 'out' && !A.nav.lost && A.nav.i < A.nav.path.length - 1) { RNAV.steer(b, I, A); return; } // just got out: keep running through the door
+      const cops = RG.players().filter(p => T(p) === 1 && !p.spectator && p.alive !== false && RG.area(p) === 'arena'); let near = null, nd = 1e9; const seen = [];
+      for (const p of cops) { const d = Math.hypot(p.x - b.x, p.y - b.y, p.z - b.z), v = d < 16 && RBOT.los(b, p); if (v || d < 5) { seen.push(p); if (d < nd) { nd = d; near = p; } } }
+      if (near && (nd < 9 || (A.fleeT > now && nd < 14))) { // run: to a far place out of their sight
+        if (nd < 9) A.fleeT = now + 30; const see = RBOT.los(b, near), calm = near.jam > 0 || this._jamT > now - 34 || near.eff && near.eff('slowness') > 0;
+        // 도망쳐라! when the cop is really catching up; 전파마비 only as the last resort (low on hearts or about to be hit with nothing else left)
+        if (see && !calm && nd < 4.2 && !b.eff('speed') && this.has(b, 'cnr_run') && (b.hurtTime > 0 || A.fl0 && now - A.fl0 > 25)) this.use1(b, 'cnr_run');
+        else if (see && !calm && nd < 3.6 && !b.eff('speed') && this.has(b, 'cnr_jam') && !this.has(b, 'cnr_run') && (b.hp <= 10 || cops.length > 1 && nd < 2.5)) this.use1(b, 'cnr_jam');
+        if (!A.fl0) A.fl0 = now; if (!A.fl || now - A.fl.t > 30 || A.nav === null) { const p = RNAV.budget() ? RNAV.flee(b, seen) : null; if (p) A.fl = { p, t: now, k: 'f' + now }; }
+        if (A.fl) { const p = A.fl.p; RNAV.to(b, I, A, A.fl.k, (x, y, z) => x === p[0] && y === p[1] && z === p[2], { h: this.dist(p), every: 60 }); } return;
+      }
+      A.fl0 = 0; A.fl = null; const rl = this.roles(), role = rl.m[b.id] || 'hide'; if (A.role !== role) { A.role = role; A.sp = null; }
+      if (role === 'free' && j.btn) { // 탈옥 돕기: press the button next to the jail door until everybody is out
+        const r = RNAV.to(b, I, A, 'btn', (x, y, z) => !j.R.has(x + ',' + y + ',' + z) && this._rb(x, y, z), { h: this.dist(RW.ix(...j.btn)), every: 90 });
+        if (r === 'there') { const c = RW.P(j.btn[0] + .5, j.btn[1] + .5, j.btn[2] + .5); RMODE.look(b, c.x, c.y, c.z, 1.4); if (!(A.btT > now) && !this.doorOpen()) { A.btT = now + 26; b.swingAnim(); RG.useBlock(...j.btn, b); } } return;
+      }
+      const g = goldAt();
+      if (role === 'gold' && RG.gs.gold > 0) {
+        const r = RNAV.to(b, I, A, 'gold', this._rg, { h: this.dist(RW.ix(...g)), every: 90 }); if (r !== 'there') return;
+        const c = RW.P(g[0] + .5, g[1] + .5, g[2] + .5); RMODE.look(b, c.x, c.y, c.z, 1.2); const pk = b.inv.findIndex(x => x && x.id === 'stone_pickaxe'); if (pk >= 0) { RBOT.hold(b, pk); if (RB_KEYS[RW.getM(...g)] === 'gold_block') { RBOT.dig(b, g); A.digG = g; A.digging = true; } } return;
+      }
+      // hide: move between random places, stay a while
+      if (!A.sp || (A.sp.until && now > A.sp.until)) { const p = RNAV.budget() ? this.spot(b, (x, y, z) => cops.some(c => Math.hypot(x + .5 - c.x, y - c.y, z + .5 - c.z) < 12)) : null; A.sp = p ? { p, k: 's' + now, t: now } : null; return; }
+      const S = A.sp; if (S.until) { A.nav = null; this.look4(b, A); return; }
+      if (RNAV.to(b, I, A, S.k, (x, y, z) => x === S.p[0] && y === S.p[1] && z === S.p[2], { h: this.dist(S.p), every: 100 }) !== 'go' || now - S.t > 500) S.until = now + randi(60, 160);
+    },
   };
   return D ? M : null;
 })());

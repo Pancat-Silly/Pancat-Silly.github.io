@@ -80,8 +80,6 @@
   #zPreBar { height: 10px; border-radius: 999px; background: #ffffff22; overflow: hidden; }
   #zPreBar div { height: 100%; width: 0; background: linear-gradient(90deg, #ff6b6b, #6fa8ff); border-radius: 999px; transition: width .15s; }
   #zPreMsg { display: flex; justify-content: space-between; margin-top: 10px; font-size: 14px; opacity: .8; }
-  #landHint { position: absolute; inset: 0; z-index: 20; background: rgba(0,0,0,.45); display: grid; place-items: center; padding: 20px; }
-  #landHint .card { max-width: 320px; text-align: center; }
   #scr-menu .stage img { height: 440px; max-width: 420px; object-fit: contain; -webkit-user-drag: none; }
   #menuDancer { cursor: pointer; transition: transform .08s; }
   #menuDancer.pop { transform: scale(.96) rotate(-2deg); }
@@ -807,14 +805,6 @@
     </div>
   </div>
   <div id="zPre"><div class="in"><b><i>빡</i><u>따</u><i>빡</i></b><div id="zPreBar"><div></div></div><div id="zPreMsg"><span>에셋 받는 중…</span><span></span></div></div></div>
-  <div id="landHint" hidden>
-    <div class="card" role="dialog" aria-label="가로 모드 안내">
-      <div style="font-size:40px;line-height:1">📱↻</div>
-      <h2 style="margin:10px 0 6px">가로로 하는 게 더 좋아요</h2>
-      <p class="muted" style="margin:0 0 14px;font-size:14px;line-height:1.5">휴대폰을 가로로 돌리거나,<br>오른쪽 위 ⟳ 버튼을 눌러 가로 화면으로 바꿔 주세요.</p>
-      <button class="btn primary" id="landOk">확인</button>
-    </div>
-  </div>
   <div id="toast"></div>
 </div>
 
@@ -887,7 +877,7 @@
 const $ = id => document.getElementById(id);
 
 // 사이트 버전 (tools/bump_version.py가 커밋마다 채움): 채보·가사를 받을 때 ?v= 로 붙여 옛날 캐시를 안 씀
-const ZALZA_VER = '2026.12.12-1-3';
+const ZALZA_VER = '2026.12.12-2-1';
 const withVer = u => ZALZA_VER ? u + (u.includes("?") ? "&" : "?") + "v=" + ZALZA_VER : u;
 // ================= 저장 =================
 const store = {
@@ -1020,9 +1010,6 @@ function toast(msg) { const t = $("toast"); t.textContent = msg; t.classList.add
 
 const isTouch = matchMedia("(pointer: coarse)").matches || "ontouchstart" in window;
 if (isTouch) document.body.classList.add("touch");
-// 모바일 세로로 처음 들어오면 가로 모드 안내 (한 번만)
-if (isTouch && innerHeight > innerWidth && !store.get("zalza.landHint", false)) $("landHint").hidden = false;
-$("landOk").addEventListener("click", () => { $("landHint").hidden = true; store.set("zalza.landHint", true); });
 
 function setOffset(v) {
   v = Math.max(-500, Math.min(500, Math.round(Number(v) || 0)));
@@ -1090,34 +1077,41 @@ $("setVis").addEventListener("change", e => setVisOffset(e.target.value));
 $("setNote").addEventListener("change", e => { settings.noteSnd = e.target.checked; saveSettings(); });
 $("setGoCalib").addEventListener("click", () => { $("settings").hidden = true; go("calib"); });
 
-// ---- 가로 회전 (모바일) ----
-// 화면을 CSS로 90° 돌려서 가로처럼 보이게 함 (폰을 가로로 들고 사용)
-// 다른 게임(4중인격·랜덤블록)처럼 브라우저 전체화면 + 가로 고정. 사이트 데스크톱 창 안이면 부모에게 {t:'land'}를 보내서
-// 창도 꽉 찬 화면으로 바꾸고 부모가 전체화면·가로 고정을 함. 가로 고정이 안 되는 기기(iOS 등)는 잠시 뒤에도 세로면 CSS로 90° 돌림
-let landOn = false;
+// ---- 가로 전체화면 (모바일) ----
+// 4중인격과 같은 방식: 처음 터치하면 자동으로 가로 전체화면(사용자 요청, ⟳로 끈 사람은 site_land = "0"이라 그대로 둠), ⟳ 버튼으로 켜고 끔.
+// 사이트 데스크톱 창 안이면 상태는 부모(11e_desk.js SITE.setLand)가 갖고, 여기서는 {t:'land'}로 부탁하고 {t:'landst'}로 받음.
+// 가로 고정이 안 되는 기기(iOS 등)만 1.4초 뒤에도 세로면 CSS로 90° 돌림. 늦게 도는 일(끄기 타이머 …)은 landN이 바뀌면 안 함 → 가로 ↔ 세로 왔다 갔다 방지
+let landOn = false, landN = 0, landT = 0, landAutoT = -1e9;
 const inSite = window.parent !== window;
-function landCheck() { setTimeout(() => { if (landOn && innerHeight > innerWidth) document.body.classList.add("forceLand"); fitStages(); resizeCanvases(); }, 900); }
-$("btnRotate").addEventListener("click", () => {
-  landOn = !landOn;
-  if (!landOn) document.body.classList.remove("forceLand");
-  if (inSite) { try { parent.postMessage({ site: 1, t: "land", on: landOn }, "*"); } catch (e) { } }
-  else if (landOn) {
-    const el = document.documentElement, rq = el.requestFullscreen || el.webkitRequestFullscreen;
-    const lock = () => { try { const q = screen.orientation && screen.orientation.lock && screen.orientation.lock("landscape"); if (q && q.catch) q.catch(() => { }); } catch (e) { } };
-    try { const q = rq && rq.call(el, { navigationUI: "hide" }); if (q && q.then) q.then(lock).catch(lock); else lock(); } catch (e) { lock(); }
+const isFsNow = () => !!(document.fullscreenElement || document.webkitFullscreenElement);
+function landLock() { try { const q = screen_o() && screen_o().lock && screen_o().lock("landscape"); if (q && q.catch) q.catch(() => { }); } catch (e) { } }
+function screen_o() { return window.screen.orientation; } // (이 파일의 screen 변수 = 지금 화면 이름)
+function landShow() { $("btnRotate").classList.toggle("on", landOn); document.body.classList.toggle("forceLand", landOn && performance.now() - landT > 1400 && innerHeight > innerWidth); fitStages(); resizeCanvases(); }
+function setLand(on, from) {
+  if (from === "user" && !on && performance.now() - landAutoT < 800) return; // 첫 터치가 ⟳ 버튼이면 방금 자동으로 켜진 것
+  if (from === "user") try { localStorage.setItem("site_land", on ? "1" : "0"); } catch (e) { }
+  landOn = on; landT = performance.now(); const n = ++landN;
+  if (inSite) { if (from !== "site") try { parent.postMessage({ site: 1, t: "land", on }, "*"); } catch (e) { } }
+  else if (on) {
+    const el = document.documentElement, rq = el.requestFullscreen || el.webkitRequestFullscreen; let wait = false;
+    const step = () => { if (n !== landN || wait) return; if (isFsNow() || !rq) { landLock(); return; } wait = true; const end = () => { wait = false; };
+      try { const q = rq.call(el, { navigationUI: "hide" }); if (q && q.then) q.then(() => { end(); if (n === landN) landLock(); }, end); else end(); } catch (e) { end(); } };
+    step(); for (const t of [150, 400, 800, 1300]) setTimeout(step, t);
   } else {
-    const d = document; try { screen.orientation && screen.orientation.unlock && screen.orientation.unlock(); } catch (e) { }
-    if (d.fullscreenElement || d.webkitFullscreenElement) { try { const q = (d.exitFullscreen || d.webkitExitFullscreen).call(d); if (q && q.catch) q.catch(() => { }); } catch (e) { } }
+    const d = document; try { screen_o() && screen_o().unlock && screen_o().unlock(); } catch (e) { }
+    if (isFsNow()) { try { const q = (d.exitFullscreen || d.webkitExitFullscreen).call(d); if (q && q.catch) q.catch(() => { }); } catch (e) { } }
   }
-  $("btnRotate").classList.toggle("on", landOn);
-  landCheck();
-});
+  landShow(); setTimeout(landShow, 1500);
+}
+$("btnRotate").addEventListener("click", () => setLand(!landOn, "user"));
+if (inSite) { addEventListener("message", e => { const m = e.data; if (m && m.site && m.t === "landst" && e.source === parent && !!m.on !== landOn) setLand(!!m.on, "site"); }); try { parent.postMessage({ site: 1, t: "landq" }, "*"); } catch (e) { } }
+else document.addEventListener("fullscreenchange", () => { if (!landOn) return; if (isFsNow()) landLock(); else if (performance.now() - landT > 1500) { landOn = false; landN++; landShow(); } });
 // 사이트 데스크톱 창 안: 다른 게임처럼 "게임 끄고 바탕화면으로"(창 닫기, 전체화면도 풀림). 단독 실행에서는 안 보임
 if (inSite) document.body.classList.add("insite");
 $("btnDesk").addEventListener("click", () => { zStopMusic(); if (window.FC) FC.onGo("menu", "fanclub"); if (window.AL) AL.onGo("menu", "alien"); try { parent.postMessage({ site: 1, t: "close" }, "*"); } catch (e) { } });
-// 모바일 화면은 랜덤블록처럼: 창은 꽉 찬 화면으로 열리고(앱 game: true), 처음 터치하면 브라우저 전체화면({t:'fs'}),
-// 방향은 폰 회전을 그대로 따름(가로 고정 안 함). 가로로 하고 싶으면 ⟳ 버튼(가로 전체화면 + 가로 고정)
-if (inSite && isTouch) addEventListener("touchend", () => { try { parent.postMessage({ site: 1, t: "fs", lock: false }, "*"); } catch (e) { } }, { once: true, capture: true });
+// 모바일: 처음 터치하면 가로 전체화면. 가로를 꺼 둔 사람은 전체화면만({t:'fs'}), 방향은 폰 회전을 따름
+if (matchMedia("(pointer: coarse)").matches) addEventListener("touchend", () => { let off = false; try { off = localStorage.getItem("site_land") === "0"; } catch (e) { }
+  if (!off) { if (!landOn) { landAutoT = performance.now(); setLand(true, "auto"); } } else if (inSite) try { parent.postMessage({ site: 1, t: "fs", lock: false }, "*"); } catch (e) { } }, { once: true, capture: true });
 // 고정 무대(.stage, 960×540)를 들어 있는 칸에 맞게 비율 그대로 확대·축소
 function fitStages() {
   document.querySelectorAll(".stage").forEach(st => {
@@ -2662,7 +2656,7 @@ $("devAuto").addEventListener("change", e => { DEVF.auto = e.target.checked; toa
 $("devRate").addEventListener("change", e => { DEVF.rate = +e.target.value || 1; toast(DEVF.rate === 1 ? "보통 속도" : "×" + DEVF.rate + " 배속"); });
 $("devCalib").addEventListener("click", () => { $("devMenu").hidden = true; go("calib"); });
 $("devBest").addEventListener("click", async () => { if (!await askBox("최고 기록과 메달을 모두 지울까요?", { ok: "지우기", danger: 1 })) return; store.set("zalza.best", {}); store.set("zalza.grade", {}); store.set("zalza.fc", {}); store.set("zalza.cnt", {}); selRefresh(); devOpen(); toast("최고 기록을 지웠어요"); });
-$("devHints").addEventListener("click", () => { ["zalza.firstRun", "zalza.landHint"].forEach(k => localStorage.removeItem(k)); toast("새로고침하면 첫 안내가 다시 나와요"); });
+$("devHints").addEventListener("click", () => { ["zalza.firstRun"].forEach(k => localStorage.removeItem(k)); toast("새로고침하면 첫 안내가 다시 나와요"); });
 // 게임 바로 시작: 게임 선택 화면의 그 카드를 설명 창 없이 누름 (zEnter / 팬클럽·듀드 통역 enter)
 $("devPlay").addEventListener("click", () => {
   const id = $("devPlayGame").value; $("devMenu").hidden = true; unlock();
@@ -2963,11 +2957,11 @@ $("calFirstClose").addEventListener("click", () => ($("calFirst").hidden = true)
 requestAnimationFrame(frame);
 </script>
 <!-- 팬클럽 (베타): 개구리 모델(팔꿈치 관절) + 게임 -->
-<script src="fanclub/frog.js?v=2026.12.12-1-3"></script>
-<script src="fanclub/fanclub.js?v=2026.12.12-1-3"></script>
+<script src="fanclub/frog.js?v=2026.12.12-2-1"></script>
+<script src="fanclub/fanclub.js?v=2026.12.12-2-1"></script>
 <!-- 듀드 통역 (베타) -->
-<script src="alien/alien.js?v=2026.12.12-1-3"></script>
+<script src="alien/alien.js?v=2026.12.12-2-1"></script>
 <!-- 채보 제작기: 범용 게임 채보 (이벤트 1~9 · 텍스트) -->
-<script src="gen.js?v=2026.12.12-1-3"></script>
-<script src="scene.js?v=2026.12.12-1-3"></script>
-<script src="tut.js?v=2026.12.12-1-3"></script>
+<script src="gen.js?v=2026.12.12-2-1"></script>
+<script src="scene.js?v=2026.12.12-2-1"></script>
+<script src="tut.js?v=2026.12.12-2-1"></script>

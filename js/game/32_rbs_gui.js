@@ -75,7 +75,7 @@ Object.assign(RUI, {
           + out(() => r ? r.out : null, () => this.anvilTake()) + '</div><div class="rgnote">' + (r ? '<b style="color:' + (me.lvl >= r.cost ? '#2a2' : '#c33') + '">마법 부여 비용: ' + r.cost + ' 레벨</b>' : '같은 아이템 두 개(수리) 또는 아이템 + 마법이 부여된 책') + '</div>' + this.invSlots() + '</div>'; break;
       }
       case 'palette': h = this.palHTML(); break;
-      case 'book': { const P = g.ctx.pages || this.BOOK; const p = g.ctx.p || 0; h = '<div class="rbook"><div class="rbp">' + this.fmt(P[p]).replace('{{V21}}', '<a class="rblink" href="https://youtu.be/C_QVJYME30A" target="_blank" rel="noopener">랜덤블록 서바이벌 V2.1</a>') + '</div><div class="rbn"><button class="rbtn" data-bk="-1"' + (p ? '' : ' disabled') + '>◀</button><span>' + (p + 1) + ' / ' + P.length + '</span><button class="rbtn" data-bk="1"' + (p < P.length - 1 ? '' : ' disabled') + '>▶</button><button class="rbtn" data-bk="x">닫기</button></div></div>'; break; }
+      case 'book': h = this.bookHTML(g); break;
       case 'form': h = g.ctx.html; break;
     }
     $('rbGui').innerHTML = h; this.paint();
@@ -120,11 +120,28 @@ Object.assign(RUI, {
   // dungeon key furnace: taking the key starts a 30 s regeneration (original furnace names count down)
   keyTitle(d) { const st = RG.keyStage(d); if (st.v === 'ready') { if (d.regen) d.regen = 0; if (!d.inv[0]) d.inv[0] = { id: 'tripwire_hook', n: 1 }; return '자폭열쇠 재생성까지.. §a재생성됨!'; } d.inv[0] = null; return '자폭열쇠 재생성까지.. ' + (typeof st.v === 'number' ? st.v + '초' : ''); },
   keyTaken(d) { d.regen = RG.hostNow(); RG.emit({ k: 'be', key: '-15,88,-19', d }); },
+  // ---------- 펼친 책: 넓은 화면은 두 쪽, 좁은 화면은 한 쪽. 앞 공백으로 가운데를 맞춘 줄은 진짜 가운데로, 빈 줄로 둘러싸인 가운데 줄은 소제목으로 ----------
+  bookTurn(d) { const g = this.gui; if (!g || g.type !== 'book') return; const n = (g.ctx.pages || this.BOOK).length, w = this.bookWide() && n > 1 ? 2 : 1, p = Math.floor((g.ctx.p || 0) / w) * w + d * w; if (p < 0 || p >= n) return; g.ctx.p = p; RAU.play('click', 1, false, .4); this.render(); },
+  bookWide() { return innerWidth >= 660; },
+  bookPage(s) {
+    const L = String(s).replace(/\s+$/, '').split('\n'), bare = l => l.replace(/§./g, '').trim(), cen = l => /^(§.)*\s{4,}/.test(l) && bare(l), full = L.filter(bare), title = full.length && full.every(cen) || (full.length < 5 && /^\s*\n\s*\n/.test(s));
+    while (L.length && !bare(L[0])) L.shift(); let h = '', col = '';
+    L.forEach((l, i) => { const b = bare(l); if (!b) { h += '<p class="sp"></p>'; return; } const c = title || cen(l), hd = !title && (cen(l) && (!L[i - 1] || !bare(L[i - 1])) && (!L[i + 1] || !bare(L[i + 1]))), dt = /^\d{4}\/\d\d\/\d\d$/.test(b);
+      h += '<p class="' + (hd ? 'hd' : c ? 'ce' : dt ? 'dt' : '') + '">' + this.fmt(col + l.replace(/^((?:§.)*)\s+/, '$1').replace(/\s+$/, '')) + '</p>'; const m = l.match(/§[0-9a-fr]/g); if (m) col = m[m.length - 1] === '§r' ? '' : m[m.length - 1]; });
+    const DK = { '#5f5': '#1f8a1f', '#5ff': '#0b8391', '#f55': '#c22d2d', '#f5f': '#a52fa5', '#ff5': '#9a7400', '#fa0': '#b86a00', '#fff': '#2b2118', '#aaa': '#7a7365', '#55f': '#3b3bd0' }; // the bright § colours can't be read on paper
+    return '<div class="rbp' + (title ? ' ti' : '') + '">' + h.replace(/color:(#\w{3});/g, (m, c) => 'color:' + (DK[c] || c) + ';').replace('{{V21}}', '<a class="rblink" href="https://youtu.be/C_QVJYME30A" target="_blank" rel="noopener">랜덤블록 서바이벌 V2.1</a>') + '</div>';
+  },
+  bookHTML(g) {
+    const P = g.ctx.pages || this.BOOK, n = P.length, two = this.bookWide() && n > 1, w = two ? 2 : 1, p = Math.floor((g.ctx.p || 0) / w) * w;
+    const pg = i => '<div class="rbpg' + (two ? i % 2 ? ' r' : ' l' : ' one') + '">' + (i < n ? '<div class="rbno">' + (i + 1) + ' / ' + n + '쪽</div>' + this.bookPage(P[i]) : '') + '</div>';
+    const ar = (d, on) => '<button class="rbar' + (d > 0 ? ' nx' : '') + '" data-bk="' + d + '" title="' + (d > 0 ? '다음 쪽' : '이전 쪽') + '"' + (on ? '' : ' disabled') + '></button>';
+    return '<div class="rbookw"><div class="rbook' + (two ? ' two' : '') + '">' + pg(p) + (two ? pg(p + 1) : '') + ar(-1, p > 0) + ar(1, p + w < n) + '</div><button class="rbtn rbdone" data-bk="x">완료</button></div>';
+  },
   // ---------- clicks ----------
   guiDown(e) {
     const g = this.gui; if (!g) return; const t = e.target;
     if (t.dataset && t.dataset.en !== undefined) { this.doEnchant(+t.dataset.en); return; }
-    if (t.dataset && t.dataset.bk) { const b = t.dataset.bk; if (b === 'x') this.close(); else { g.ctx.p = clamp((g.ctx.p || 0) + +b, 0, (g.ctx.pages || this.BOOK).length - 1); this.render(); } return; }
+    if (t.dataset && t.dataset.bk) { const b = t.dataset.bk; if (b === 'x') this.close(); else this.bookTurn(+b); return; }
     const el = t.closest('.rs'); if (!el) { if (t === $('rbGui') && g.type !== 'form') { if (this.cursor) { const c = this.cursor; this.cursor = null; const me = RG.me; RG.dropStack(c, me.x, me.y + 1.3, me.z, -Math.sin(me.yaw) * .3, .2, Math.cos(me.yaw) * .3, true); this.paint(); } else this.close(); } return; }
     e.preventDefault(); this.click(+el.dataset.s, e.button, e.shiftKey);
   },

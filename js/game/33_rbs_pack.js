@@ -4,7 +4,7 @@
 // The original pack's own textures (lucky block "?", nether bedrock) always stay.
 const RPACK = {
   has: false, on: false, data: null, busy: false, msg: '',
-  KEEP: new Set(['sponge', 'nether_bedrock_rp', 'deny', 'barrier', 'bell', 'chest_front', 'chest_side', 'chest_top', 'chest_bottom']),
+  KEEP: new Set(['book_open', 'book_cover', 'sponge', 'nether_bedrock_rp', 'deny', 'barrier', 'bell', 'chest_front', 'chest_side', 'chest_top', 'chest_bottom']),
   REN: { banner: 'white_wool', 'item/music_disc': 'item/music_disc_cat', 'item/lever': 'block/lever', 'item/tripwire_hook': 'block/tripwire_hook', 'item/ender_eye': 'item/ender_eye' },
   TINT: { grass_block_top: '#91bd59', short_grass: '#91bd59', fern: '#91bd59', acacia_leaves: '#aea42a', vine: '#77ab2f', spruce_leaves: '#619961', jungle_leaves: '#30bb0b', dark_oak_leaves: '#77ab2f', tall_grass_bottom: '#91bd59', tall_grass_top: '#91bd59', sugar_cane: '#91bd59', oak_leaves: '#77ab2f', birch_leaves: '#80a755', water_still: '#3f76e4' },
   SND: { // our key -> vanilla sound events

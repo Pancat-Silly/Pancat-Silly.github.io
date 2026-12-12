@@ -27,8 +27,14 @@ const BP = {
     if (a & 6) return true; const g = this.f(W, x, y - 1, z); return !!(g & 8) && !(g & 16);
   },
   free(W, x, y, z) { const a = this.f(W, x, y, z); return (a & 3) && !(a & 16); }, // the body can pass through this cell
+  line(a, t) { // can one walk straight from a to t (no gap on the way)?
+    const W = G.world; this.init(W); const dx = t.x - a.x, dz = t.z - a.z, L = Math.hypot(dx, dz), Y = Math.floor(Math.min(a.y, t.y) + .01);
+    for (let s = .6; s < L - .4; s += .4) { const x = Math.floor(a.x + dx / L * s), z = Math.floor(a.z + dz / L * s); let ok = false; for (let v = -2; v <= 2 && !ok; v++) ok = this.stand(W, x, Y + v, z); if (!ok) return false; } return true;
+  },
+  hot(W, x, y, z) { for (let d = 0; d < 14 && y - d >= 0; d++) { const a = this.f(W, x, y - d, z); if (a & 16) return true; if (!(a & 1)) return false; } return false; }, // falling down here ends in lava / powder snow
   // path from bot b to near player t: array of [x,y,z] (start first) or null. Goes as close as it can if t can't be reached exactly.
-  find(b, t) {
+  // jump: also running jumps over a gap of 1-2 blocks (same height, one up or one down), e.g. from the middle of the central pit to its rim
+  find(b, t, jump) {
     const W = G.world; this.init(W); const sx = W.sx, sz = W.sz, K = (x, y, z) => (y * sz + z) * sx + x;
     const s0 = [Math.floor(b.x), Math.floor(b.y + .01), Math.floor(b.z)], tx = Math.floor(t.x), ty = Math.floor(t.y + .01), tz = Math.floor(t.z);
     if (!W.inB(...s0)) return null;
@@ -48,6 +54,10 @@ const BP = {
         if (this.stand(W, nx, y, nz)) { push(nx, y, nz, k); continue; }
         if (this.free(W, x, y + 2, z) && this.stand(W, nx, y + 1, nz)) { push(nx, y + 1, nz, k); continue; } // jump up
         if (!this.free(W, nx, y, nz) || !this.free(W, nx, y + 1, nz)) continue;
+        if (jump && this.free(W, x, y + 2, z) && this.free(W, nx, y + 2, nz) && this.f(W, x, y - 1, z) & 8 && !this.hot(W, nx, y, nz)) for (let D = 2; D <= 3; D++) {
+          const jx = x + dx * D, jz = z + dz * D; let dy = null; for (const v of [1, 0, -1]) if (this.stand(W, jx, y + v, jz)) { dy = v; break; } if (dy !== null) { if (dy > 0 || (this.free(W, jx, y + 1, jz) && this.free(W, jx, y + 2, jz))) push(jx, y + dy, jz, k); break; }
+          if (!this.free(W, jx, y, jz) || !this.free(W, jx, y + 1, jz) || !this.free(W, jx, y + 2, jz) || this.hot(W, jx, y, jz)) break;
+        }
         for (let d = 1; d <= 3; d++) { if (this.stand(W, nx, y - d, nz)) { push(nx, y - d, nz, k); break; } if (!this.free(W, nx, y - d, nz)) break; } // drop (no fall damage)
       }
     }
@@ -69,7 +79,7 @@ function botFollow(b, I, ai, t) {
   if (ai.waitUntil > ai.t && ta && ta.target === b) { ai.path = null; b.yaw = lerpA(b.yaw, yawTo(t.x - b.x, t.z - b.z), .3); I.f = 0; I.s = 0; I.sprint = false; return true; }
   const moved = ai.goal && Math.abs(Math.floor(t.x) - ai.goal[0]) + Math.abs(Math.floor(t.y + .01) - ai.goal[1]) + Math.abs(Math.floor(t.z) - ai.goal[2]) > 2 && ai.t >= (ai.pathT0 || 0) + 5;
   if (ai.pathT === undefined || ai.t >= ai.pathT || moved || (!ai.path && ai.t >= (ai.pathT0 || 0) + 10)) { // no path found: try again only every 0.5 s
-    ai.path = BP.find(b, t); ai.pi = 0; ai.pathT0 = ai.t; ai.pathT = ai.t + 20 + randi(0, 6); ai.off = 0; ai.goal = [Math.floor(t.x), Math.floor(t.y + .01), Math.floor(t.z)];
+    ai.path = BP.find(b, t, !(ai.noJump > ai.t)); ai.pi = 0; ai.gap = null; ai.pathT0 = ai.t; ai.pathT = ai.t + 20 + randi(0, 6); ai.off = 0; ai.goal = [Math.floor(t.x), Math.floor(t.y + .01), Math.floor(t.z)];
     if (!ai.path) { // can't get any closer: chase someone else for 5 s; nobody else -> stay, watch them and let them come (wandering off looked like being pushed away)
       if (otherPlayers(b, 60).some(q => q !== t && !(ai.bad[q.id] > ai.t))) { ai.bad[t.id] = ai.t + 100; ai.target = null; return false; }
     }
@@ -78,13 +88,25 @@ function botFollow(b, I, ai, t) {
   }
   const P = ai.path, cx = Math.floor(b.x), cy = Math.floor(b.y + .01), cz = Math.floor(b.z);
   for (let j = ai.pi; j < Math.min(P.length, ai.pi + 6); j++) if (P[j][0] === cx && P[j][1] === cy && P[j][2] === cz) { ai.pi = j; ai.off = 0; break; }
+  // a running jump over a gap: take off at the very edge, keep going until landed. Two misses in a row -> walk around (아래쪽으로 우회) for 15 s
+  if (ai.gap) {
+    const g = ai.gap; if (b.onGround && ai.t > g.t + 3) { const hit = Math.hypot(g.n[0] + .5 - b.x, g.n[2] + .5 - b.z) < 1.2 && b.y > g.n[1] - .4; ai.gap = null; if (hit) ai.miss = 0; else { ai.miss = (ai.miss || 0) + 1; if (ai.miss >= 2) { ai.noJump = ai.t + 300; ai.miss = 0; } ai.pathT = 0; I.f = 0; return true; } }
+    else if (ai.t > g.t + 40) ai.gap = null; else { b.yaw = lerpA(b.yaw, yawTo(g.n[0] + .5 - b.x, g.n[2] + .5 - b.z), .6); I.f = 1; I.s = 0; I.sprint = true; return true; }
+  }
   if (++ai.off > 40) { ai.pathT = 0; ai.off = 0; } // fell off the path / stuck: plan again
   const n = P[Math.min(ai.pi + 1, P.length - 1)];
   if (ai.pi >= P.length - 1) { ai.path = null; ai.pathT0 = -99; return false; } // arrived: close enough to fight normally
   const W = G.world, lad = LADDER_DIR[W.get(cx, cy, cz)] || LADDER_DIR[W.get(cx, cy + 1, cz)];
   if (n[0] === cx && n[2] === cz) { // straight up / down a ladder
-    if (n[1] > cy && lad) { b.yaw = lerpA(b.yaw, yawTo(lad[0], lad[1]), .6); I.f = 1; } else I.f = 0;
+    if (n[1] > cy && lad) { b.yaw = lerpA(b.yaw, yawTo(lad[0], lad[1]), .6); I.f = 1; } else { const ex = cx + .5 - b.x, ez = cz + .5 - b.z, o = Math.hypot(ex, ez); I.f = 0; if (o > .12) { b.yaw = lerpA(b.yaw, yawTo(ex, ez), .8); I.f = .4; } } // going down: to the middle of the shaft first (at its edge the body stood on the block next to it forever)
     I.sprint = false; return true;
+  }
+  const gd = Math.max(Math.abs(n[0] - P[ai.pi][0]), Math.abs(n[2] - P[ai.pi][2]));
+  if (gd > 1) { // the next node is across a gap
+    const p0 = P[ai.pi], ux = Math.sign(n[0] - p0[0]), uz = Math.sign(n[2] - p0[2]), al = (b.x - p0[0] - .5) * ux + (b.z - p0[2] - .5) * uz, side = Math.abs((b.x - p0[0] - .5) * uz) + Math.abs((b.z - p0[2] - .5) * ux), w = yawTo(n[0] + .5 - b.x, n[2] + .5 - b.z);
+    b.yaw = lerpA(b.yaw, w, .7); I.s = 0; ai.off = Math.max(0, ai.off - .5); const ok = Math.abs(wrapA(w - b.yaw)) < .25;
+    if (!ok && al > .1) { I.f = 0; I.sprint = false; return true; } // turn first, or it walks off the edge
+    I.f = 1; I.sprint = ok; if (b.onGround && al > .42) { I.jump = true; ai.gap = { n, t: ai.t }; } return true;
   }
   b.yaw = lerpA(b.yaw, yawTo(n[0] + .5 - b.x, n[2] + .5 - b.z), .5); I.f = 1; I.s = 0;
   const flat = P.slice(ai.pi, ai.pi + 4).every(p => p[1] === cy); I.sprint = flat && !lad && Math.hypot(t.x - b.x, t.z - b.z) > 5; // like the direct chase: no sprinting in close (a sprint hit knocked both bots far apart)
@@ -96,7 +118,7 @@ function botFollow(b, I, ai, t) {
 const BOT_LV = [{ every: 3, turn: .12, react: 3, atk: [6, .45], tgt: 45, skill: 3 }, { every: 2, turn: .2, react: 2, atk: [4, .6], tgt: 30, skill: 2 }, { every: 1, turn: .3, react: 1, atk: [2, .8], tgt: 15, skill: 1 }];
 function botThink(b) {
   const I = b.inp; const L = BOT_LV[UI.botLv === undefined ? 2 : UI.botLv] || BOT_LV[2];
-  const ai0 = b.ai; if (ai0 && ai0.last && b.alive && !b.spectator && UI.botAI !== false && (ai0.t + 1) % L.every !== 0) { ai0.t++; Object.assign(I, ai0.last); if (ai0.target) { const t = ai0.target; b.yaw = lerpA(b.yaw, yawTo(t.x - b.x, t.z - b.z), L.turn * .5); } return; } // between decisions: keep doing the same thing
+  const ai0 = b.ai; if (ai0 && ai0.last && b.alive && !b.spectator && UI.botAI !== false && (ai0.t + 1) % L.every !== 0) { ai0.t++; Object.assign(I, ai0.last); if (ai0.foll && ai0.target && ai0.target.alive) { I.jump = false; botFollow(b, I, ai0, ai0.target); ai0.last.f = I.f; ai0.last.s = I.s; ai0.last.sprint = I.sprint; } /* keep walking along the path (looking at the enemy instead walked into walls) */ else if (ai0.target) { const t = ai0.target; b.yaw = lerpA(b.yaw, yawTo(t.x - b.x, t.z - b.z), L.turn * .5); } return; } // between decisions: keep doing the same thing
   I.f = 0; I.s = 0; I.jump = false; I.sprint = false; I.use = false;
   if (!b.alive || b.spectator) return;
   if (UI.botAI === false) { I.sneak = false; return; } // 봇 AI 끄기: training dummies
@@ -115,9 +137,11 @@ function botDecide(b, I, ai, L) {
   b.pitch = lerp(b.pitch, clamp(-Math.atan2(t.y + t.h * .6 - (b.y + b.eye), dist), -1.4, 1.4), L.turn);
   const reach = b.reach;
   // far away, on another floor or behind a wall: follow a path (stairs · ladders · around walls) instead of running straight at them
-  const near = dist < 3.5 && Math.abs(dy) < 1.2 && SK.canSee(b, t);
+  // (a gap in between, like the middle of the central pit and its rim, isn't near: they used to jump on the spot there)
+  const near = dist < 3.5 && Math.abs(dy) < 1.2 && !ai.gap && SK.canSee(b, t) && BP.line(b, t); ai.foll = false;
   if (near) { ai.path = null; ai.pathT0 = -99; }
   if (!near && botFollow(b, I, ai, t)) {
+    ai.foll = true;
     if (dist < reach + .3 && Math.abs(dy) < 2.5 && b.charge() >= .95 && ai.t % L.atk[0] < L.every && Math.random() < L.atk[1] && SK.canSee(b, t)) { b.yaw = wantYaw; b.attack(); }
     if (ai.t < ai.react) return;
   } else {

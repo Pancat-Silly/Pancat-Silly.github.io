@@ -467,28 +467,14 @@ const UI = {
   },
   tapMark(x, y) { const m = $('tapmark'); m.style.left = x + 'px'; m.style.top = y + 'px'; m.classList.remove('go'); void m.offsetWidth; m.classList.add('go'); },
   // ---------- landscape / fullscreen ----------
-  toggleLand() {
-    if (SITE.inFrame) { this.land = !this.land; SITE.toParent({ t: 'land', on: this.land }); $('btnLand').classList.toggle('sel', !!this.land); $('tLand').classList.toggle('lock', !!this.land); this.layout(); setTimeout(() => this.layout(), 600); return; }
-    const d = document, el = d.documentElement; const fs = d.fullscreenElement || d.webkitFullscreenElement;
-    if (this.land) {
-      this.land = false;
-      SITE.landOff(); // back to portrait, out of fullscreen
-      this.layout(); setTimeout(() => this.layout(), 700); return;
-    }
-    this.land = true;
-    try {
-      const rq = el.requestFullscreen || el.webkitRequestFullscreen;
-      if (rq && !fs) { const p = rq.call(el, { navigationUI: 'hide' }); const lock = () => { try { const q = screen.orientation && screen.orientation.lock && screen.orientation.lock('landscape'); if (q && q.catch) q.catch(() => { }); } catch (e) { } setTimeout(() => this.layout(), 300); }; if (p && p.then) p.then(lock).catch(() => { }); else lock(); }
-    } catch (e) { }
-    this.layout(); setTimeout(() => this.layout(), 600);
-  },
+  toggleLand() { SITE.setLand(!SITE.land, true); }, // fullscreen + orientation lock: SITE (11e_desk.js)
   layout() {
     if (typeof DESK !== 'undefined' && DESK.active()) { DESK.sync(); return; }
-    const rot = !!this.land && G.phase === 'game' && innerHeight > innerWidth;
-    this.rot = rot; document.body.classList.toggle('rot', rot); document.body.classList.toggle('land', !!this.land);
+    const rot = G.phase === 'game' && SITE.landCss();
+    this.rot = rot; document.body.classList.toggle('rot', rot); document.body.classList.toggle('land', SITE.land);
     const a = $('app'); if (rot) { a.style.width = innerHeight + 'px'; a.style.height = innerWidth + 'px'; a.style.left = innerWidth + 'px'; } else { a.style.width = a.style.height = a.style.left = ''; }
-    $('btnLand').classList.toggle('sel', !!this.land);
-    $('tLand').classList.toggle('lock', !!this.land);
+    $('btnLand').classList.toggle('sel', SITE.land);
+    $('tLand').classList.toggle('lock', SITE.land);
   },
   pt(e) { return this.rot ? { x: e.clientY, y: innerWidth - e.clientX } : { x: e.clientX, y: e.clientY }; },
   // ---------- input ----------
@@ -540,7 +526,7 @@ const UI = {
     addEventListener('keydown', e => { if (G.phase === 'game' && (e.ctrlKey || e.metaKey) && ['Equal', 'Minus', 'Digit0', 'NumpadAdd', 'NumpadSubtract', 'Numpad0'].includes(e.code)) e.preventDefault(); }, { capture: true });
     $('pauseBtn').onclick = () => this.pause();
     $('btnLand').onclick = () => { AU.init(); this.toggleLand(); };
-    $('rotBtn').addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); AU.init(); if (!this.land) this.toggleLand(); else this.layout(); });
+    SITE.onLand.push(() => this.layout()); SITE.autoLand(); // 모바일: 처음 터치하면 가로 전체화면
     addEventListener('resize', () => this.layout()); addEventListener('orientationchange', () => setTimeout(() => this.layout(), 200));
     document.addEventListener('fullscreenchange', () => this.layout()); document.addEventListener('webkitfullscreenchange', () => this.layout());
     $('chatbar').addEventListener('submit', e => { e.preventDefault(); this.sendChat(); });

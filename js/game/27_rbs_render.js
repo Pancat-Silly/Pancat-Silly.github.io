@@ -127,7 +127,7 @@ const RR = {
     }
     this.cam = { eye, yaw, pitch }; this.camZ = this.zoneOf(eye.y);
     const area = RG.area({ x: eye.x, y: eye.y, z: eye.z }); const nether = area === 'dm' || area === 'dmspec';
-    g.sky = nether ? [.33, .08, .06] : area === 'arena' ? [.08, .08, .1] : area === 'winner' ? [.1, .1, .12] : [.53, .72, 1];
+    g.sky = RMODE.cur ? RMODE.cur.sky || [.53, .72, 1] : nether ? [.33, .08, .06] : area === 'arena' ? [.08, .08, .1] : area === 'winner' ? [.1, .1, .12] : [.53, .72, 1];
     let fov = RUI.fov; this.fovS = lerp(this.fovS || 1, me.sprinting ? 1.12 : 1, .2); fov *= this.fovS;
     const proj = M4.persp(fov * D2R, W / H, .05, 300); const d = lookVec(yaw, pitch);
     const up = { x: Math.sin(roll) * Math.cos(yaw), y: Math.cos(roll), z: Math.sin(roll) * Math.sin(yaw) };

@@ -136,6 +136,21 @@ const RMESH = {
       for (let a = 0; a < 6; a++) if (m >> a & 1) v[a] |= m; }
     return v;
   },
+  // MC block model elements: B.model = [{ f: from, t: to (1/16), r: [axis, degrees, ox, oy, oz]?, u: [S, N, W, E, U, D] = [tile, u0, v0, u1, v1, rotation?] | null }],
+  // B.mrot = [x, y] blockstate rotation. Corners per face in MC's FaceInfo order (u0v0, u0v1, u1v1, u1v0)
+  MC4: [[[0, 1, 1], [0, 0, 1], [1, 0, 1], [1, 1, 1]], [[1, 1, 0], [1, 0, 0], [0, 0, 0], [0, 1, 0]], [[0, 1, 0], [0, 0, 0], [0, 0, 1], [0, 1, 1]], [[1, 1, 1], [1, 0, 1], [1, 0, 0], [1, 1, 0]], [[0, 1, 0], [0, 1, 1], [1, 1, 1], [1, 1, 0]], [[0, 0, 1], [0, 0, 0], [1, 0, 0], [1, 0, 1]]],
+  model(B, x, y, z, push) {
+    const [rx, ry] = B.mrot || [0, 0];
+    for (const e of B.model) for (let f = 0; f < 6; f++) {
+      const u = e.u[f]; if (!u) continue; const [u0, v0, s] = tUV(u[0]), k = (u[5] || 0) / 90;
+      const pts = this.MC4[f].map(c => { let X = c[0] ? e.t[0] : e.f[0], Y = c[1] ? e.t[1] : e.f[1], Z = c[2] ? e.t[2] : e.f[2];
+        if (e.r) { const [ax, dg, ox, oy, oz] = e.r, a = dg * D2R, C = Math.cos(a), S = Math.sin(a); X -= ox; Y -= oy; Z -= oz; if (ax === 'x') [Y, Z] = [Y * C - Z * S, Y * S + Z * C]; else if (ax === 'y') [X, Z] = [X * C + Z * S, Z * C - X * S]; else [X, Y] = [X * C - Y * S, X * S + Y * C]; X += ox; Y += oy; Z += oz; }
+        X -= 8; Y -= 8; Z -= 8; for (let i = 0; i < rx; i += 90) [Y, Z] = [Z, -Y]; for (let i = 0; i < ry; i += 90) [X, Z] = [-Z, X]; return [x + .5 + X / 16, y + .5 + Y / 16, z + .5 + Z / 16]; });
+      const a = pts[0], b = pts[1], c = pts[2], p = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], q = [c[0] - b[0], c[1] - b[1], c[2] - b[2]], N = [p[1] * q[2] - p[2] * q[1], p[2] * q[0] - p[0] * q[2], p[0] * q[1] - p[1] * q[0]], l = Math.hypot(...N) || 1;
+      const sh = B.emis ? 1 : (N[0] / l) ** 2 * .6 + (N[2] / l) ** 2 * .8 + (N[1] / l) ** 2 * (N[1] > 0 ? 1 : .5);
+      push('o', pts, [0, 1, 2, 3].map(i => { const j = (i + k) % 4; return [u0 + (j < 2 ? u[1] : u[3]) / 16 * s, v0 + (j === 0 || j === 3 ? u[2] : u[4]) / 16 * s]; }), B.col, [sh, sh, sh, sh], 1);
+    }
+  },
   chunk(world, cx, cy, cz) {
     const out = { o: { v: [], i: [] }, t: { v: [], i: [] }, center: { x: cx * CH + 8, y: cy * CH + 8, z: cz * CH + 8 } };
     const occ = (x, y, z) => { const d = BL[world.get(x, y, z)]; return d.opaque && d.full ? 1 : 0; };
@@ -151,6 +166,7 @@ const RMESH = {
         quad2('o', [[X + q1, Y, Z + q0], [X + q0, Y, Z + q1], [X + q0, Y + h, Z + q1], [X + q1, Y + h, Z + q0]], uv, c, 1);
         continue;
       }
+      if (B.model) { this.model(B, x, y, z, push); continue; }
       if (B.liquid) {
         const up = BL[world.get(x, y + 1, z)]; const h = up.liquid === B.liquid ? 1 : B.h; const pass = B.trans ? 't' : 'o'; const a = B.trans ? .72 : 1;
         for (let f = 0; f < 6; f++) {

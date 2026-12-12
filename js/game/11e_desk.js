@@ -36,14 +36,43 @@ const SITE = {
     location.reload();
   },
   toParent(m) { if (this.inFrame) try { parent.postMessage(Object.assign({ site: 1 }, m), '*'); } catch (e) { } },
-  // 가로 전체화면 끄기 (phones): leave fullscreen right away, inside the tap (waiting for the rotation first left some phones
-  // turned portrait but still fullscreen). Ask for portrait at the same moment, retry the exit once, then release the lock.
-  landOff() {
-    const d = document, o = screen.orientation, isFs = () => d.fullscreenElement || d.webkitFullscreenElement;
-    const exit = () => { if (!isFs()) return; try { const ex = d.exitFullscreen || d.webkitExitFullscreen; const p = ex && ex.call(d); if (p && p.catch) p.catch(() => { }); } catch (e) { } };
-    try { const q = o && o.lock && isFs() && o.lock('portrait'); if (q && q.catch) q.catch(() => { }); } catch (e) { }
-    exit(); setTimeout(exit, 500);
-    setTimeout(() => { try { o && o.unlock && o.unlock(); } catch (e) { } }, 700);
+  // ---------- 가로 전체화면 (phones) ----------
+  // One owner: the top page holds the state (land), fullscreen and the orientation lock. Game windows ask with {t:'land', on} and get {t:'landst', on} back.
+  // Everything delayed checks landN, so an older 'off' can never turn the screen back to portrait after a newer 'on' (the old flip-back bug).
+  land: false, autoT: -1e9, landN: 0, landT: 0, onLand: [],
+  isFs() { return !!(document.fullscreenElement || document.webkitFullscreenElement); },
+  setLand(on, user) {
+    on = !!on; if (user && !on && performance.now() - this.autoT < 800) return; // the very first tap was on the 가로 button itself: autoLand just turned it on
+    if (user) try { localStorage.setItem('site_land', on ? '1' : '0'); } catch (e) { } // a person who turned it off isn't rotated again by autoLand
+    this.land = on; this.landT = performance.now(); const n = ++this.landN;
+    if (this.inFrame) this.toParent({ t: 'land', on }); else if (on) this.landOn(n); else this.landOff(n);
+    this.landSay(); if (on) setTimeout(() => { if (n === this.landN) this.landSay(); }, 1500); // landCss() may be true from now on
+  },
+  landSay() { for (const f of this.onLand) try { f(this.land); } catch (e) { } },
+  // the page itself is drawn turned only when the phone couldn't be turned (iOS …), decided 1.4 s after the tap: earlier both turns would show one after the other
+  landCss() { return this.land && performance.now() - this.landT > 1400 && innerHeight > innerWidth; },
+  lockLand(n) { try { const q = screen.orientation && screen.orientation.lock && screen.orientation.lock('landscape'); if (q && q.catch) q.catch(() => { }); } catch (e) { } },
+  landOn(n) { // fullscreen first, then the lock. The browser only allows it once the finger is lifted, so it is tried again for a moment
+    const el = document.documentElement, rq = el.requestFullscreen || el.webkitRequestFullscreen;
+    const go = () => { if (n !== this.landN) return; if (this.isFs() || !rq) { if (innerHeight > innerWidth || !this._lk) { this._lk = true; this.lockLand(); } return; } if (this._fsq) return; this._fsq = true; const end = () => { this._fsq = false; };
+      try { const p = rq.call(el, { navigationUI: 'hide' }); if (p && p.then) p.then(() => { end(); if (n === this.landN) this.lockLand(); }, end); else end(); } catch (e) { end(); } };
+    this._lk = false; go(); for (const t of [150, 400, 800, 1300, 2200]) setTimeout(go, t);
+  },
+  // off: leave fullscreen right away, inside the tap (waiting for the rotation first left some phones turned portrait but still fullscreen), retry the exit once, then release the lock
+  landOff(n) {
+    const d = document, o = screen.orientation; const exit = () => { if (n !== this.landN || !this.isFs()) return; try { const ex = d.exitFullscreen || d.webkitExitFullscreen; const p = ex && ex.call(d); if (p && p.catch) p.catch(() => { }); } catch (e) { } };
+    try { const q = o && o.lock && this.isFs() && o.lock('portrait'); if (q && q.catch) q.catch(() => { }); } catch (e) { }
+    exit(); setTimeout(exit, 500); setTimeout(() => { if (n === this.landN) try { o && o.unlock && o.unlock(); } catch (e) { } }, 700);
+  },
+  // 처음 터치할 때 한 번 가로 전체화면으로 (4중인격 · 빡따빡, 사용자 요청). 가로를 직접 끈 사람(site_land = '0')은 그대로 둠
+  autoLand() {
+    if (!this.isMobile()) return; try { if (localStorage.getItem('site_land') === '0') return; } catch (e) { } this.landAuto = true;
+    addEventListener('touchend', () => { setTimeout(() => { this.landAuto = false; }, 0); if (!this.land) { this.autoT = performance.now(); this.setLand(true); } }, { once: true, capture: true });
+  },
+  landInit() {
+    if (this.inFrame) { addEventListener('message', e => { const m = e.data; if (!m || !m.site || m.t !== 'landst' || e.source !== parent || this.land === !!m.on) return; this.land = !!m.on; this.landT = performance.now(); this.landN++; this.landSay(); }); this.toParent({ t: 'landq' }); return; }
+    const ch = () => { if (!this.land) return; if (this.isFs()) { this.lockLand(); return; } if (this._fsq || performance.now() - this.landT < 1500) return; this.land = false; this.landN++; this.landSay(); }; // left fullscreen with the back gesture: landscape is off too
+    document.addEventListener('fullscreenchange', ch); document.addEventListener('webkitfullscreenchange', ch);
   },
   isMobile() { return matchMedia('(pointer: coarse)').matches || /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent); },
   // ---------- site version ----------
@@ -93,7 +122,7 @@ const SITE = {
     let d = document.getElementById('sitePatch'); if (d) d.remove();
     d = document.createElement('div'); d.id = 'sitePatch';
     // 게임별로 나눔(게임 제목을 눌러서 펼침, 게임이 하나면 펼친 채): 항목 앞의 "4중인격: / 랜덤블록: / 빡따빡 …:"로 고르고 그 말은 떼서 보여 줌, 나머지는 그 외. 게임마다 버전을 눌러서 펼침(가장 새 버전만 펼친 채)
-    const G = [['4중인격 PvP', /^4중인격(?:\s*PvP)?\s*:\s*/], ['랜덤블록 서바이벌', /^랜덤블록(?:\s*서바이벌)?\s*:\s*/], ['빡따빡', /^빡따빡\s*(?::\s*)?/], ['그 외', null]];
+    const G = [['4중인격 PvP', /^4중인격(?:\s*PvP)?\s*:\s*/], ['랜덤블록 서바이벌', /^랜덤블록(?:\s*서바이벌)?\s*:\s*/], ['빡따빡', /^빡따빡\s*(?::\s*)?/], ['경찰과 도둑', /^경찰과 도둑\s*:\s*/], ['크리스마스 눈싸움', /^크리스마스 눈싸움\s*:\s*/], ['그 외', null]];
     const groups = G.map(([name]) => ({ name, vers: [] }));
     for (const e of news) { const per = G.map(() => []); for (const it of e.items) { const s = String(it); const gi = G.findIndex(([, re]) => !re || re.test(s)); per[gi].push(G[gi][1] ? s.replace(G[gi][1], '') : s); }
       per.forEach((L, i) => { if (L.length) groups[i].vers.push({ ver: e.ver, date: e.date, items: L }); }); }
@@ -116,7 +145,8 @@ const SITE = {
     d.querySelector('.svy').onclick = () => location.reload(); d.querySelector('.svn').onclick = () => d.remove();
   },
 };
-if (SITE.inFrame && SITE.isMobile()) { const fs = () => SITE.toParent({ t: 'fs', lock: false }); addEventListener('touchend', fs, { once: true, capture: true }); }
+SITE.landInit(); // 가로 전체화면 상태
+if (SITE.inFrame && SITE.isMobile()) { const fs = () => { if (!SITE.landAuto) SITE.toParent({ t: 'fs', lock: false }); }; addEventListener('touchend', fs, { once: true, capture: true }); }
 // 경찰과 도둑 · 크리스마스 눈싸움 (?app=cnr | snow): 랜덤블록 엔진 위의 다른 맵 -> APP은 'rbs', 맵은 RMODE_ID (35_rmode.js)
 const RMODE_ID = (() => { if (window.APVP_DEV) return ''; const a = window.SITE_APP || SITE.q.get('app'); return a === 'cnr' || a === 'snow' ? a : ''; })();
 const APP = (() => { if (window.APVP_DEV) return 'apvp'; const a = window.SITE_APP || SITE.q.get('app'); return a === 'apvp' || a === 'rbs' ? a : RMODE_ID ? 'rbs' : 'desk'; })();
@@ -139,6 +169,7 @@ const DESK = {
     $('dkWall').onmousedown = () => { for (const o of document.querySelectorAll('.dkIcon')) o.classList.remove('sel'); this.startMenu(false); this.folder(null); };
     $('dkExit').onclick = () => this.toggleFs();
     $('dkStart').onclick = e => { e.stopPropagation(); this.startMenu(); };
+    SITE.onLand.push(on => { for (const w of Object.values(this.wins)) if (w.frame && w.frame.contentWindow) try { w.frame.contentWindow.postMessage({ site: 1, t: 'landst', on }, '*'); } catch (e) { } });
     document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement) { try { navigator.keyboard && navigator.keyboard.unlock(); } catch (x) { } } this.sync(); });
     addEventListener('resize', () => this.sync());
     // clicking into a game iframe doesn't bubble to us: the top window blurs and activeElement becomes that iframe
@@ -160,7 +191,7 @@ const DESK = {
     return '<div class="dkIcon' + (a.folder ? ' dkfold' : '') + '" data-app="' + a.id + '" title="' + (a.folder || this.mobile ? '' : '더블클릭해서 열기') + '"><div class="dkimg" style="background:' + (a.folder ? '#000' : a.bg || '#3c6a24') + '">' + inner + '</div><div class="dklbl">' + a.label + '</div></div>';
   },
   bindIcon(el, inFolder) {
-    const go = () => { const A = this.APPS.find(a => a.id === el.dataset.app); if (!A) return; if (A.folder) return this.folder(A.id, el); this.folder(null); this.open(A.id); if (this.mobile && A.game) { this.setMode(A.id, 'full'); if (A.land) this.land(true); else this.goFs(false); } };
+    const go = () => { const A = this.APPS.find(a => a.id === el.dataset.app); if (!A) return; if (A.folder) return this.folder(A.id, el); this.folder(null); this.open(A.id); if (this.mobile && A.game) { this.setMode(A.id, 'full'); this.goFs(false); } };
     el.onclick = e => { e.stopPropagation(); const A = this.APPS.find(a => a.id === el.dataset.app); if (this.mobile || inFolder || (A && A.folder)) return go(); for (const o of document.querySelectorAll('.dkIcon')) o.classList.remove('sel'); el.classList.add('sel'); };
     el.ondblclick = () => { if (!this.mobile && !inFolder) { const A = this.APPS.find(a => a.id === el.dataset.app); if (A && !A.folder) go(); } };
   },
@@ -192,15 +223,11 @@ const DESK = {
       this.setMode(W.id, 'full'); if (!document.fullscreenElement) this.goFs(m.lock); else if (m.lock) this.kLock(); }
     else if (m.t === 'unfs') { if (W.mode === 'full') this.setMode(W.id, this.mobile ? 'max' : 'normal'); if (document.fullscreenElement) try { document.exitFullscreen(); } catch (x) { } }
     else if (m.t === 'win') { this.setMode(W.id, this.mobile ? 'max' : 'normal'); }
-    else if (m.t === 'land') { if (m.on) this.setMode(W.id, 'full'); this.land(!!m.on); }
+    else if (m.t === 'land') { if (m.on) this.setMode(W.id, 'full'); SITE.setLand(!!m.on); }
+    else if (m.t === 'landq') { try { e.source.postMessage({ site: 1, t: 'landst', on: SITE.land }, '*'); } catch (x) { } }
     else if (m.t === 'dev') { const D = this.wins.apvp_dev, fresh = !D || D.closed; if (fresh && !this.mobile && !this.saved.apvp_dev) { const r = this.defRect(this.APPS.find(a => a.id === 'apvp_dev')); const w = this.mkWin('apvp_dev'); Object.assign(w, r, { mode: 'normal', x: (W.mode === 'normal' ? W.x : r.x) + 48, y: (W.mode === 'normal' ? W.y : r.y) + 36 }); } this.open('apvp_dev'); } // a new window like any app (no side-by-side tiling)
     else if (m.t === 'title') { W.el.querySelector('.dktt').textContent = m.title; }
     else if (m.t === 'close') { this.close(W.id); if (document.fullscreenElement && !Object.values(this.wins).some(w => !w.closed && w.mode === 'full')) try { document.exitFullscreen(); } catch (x) { } }
-  },
-  land(on) {
-    const lock = () => { try { const q = screen.orientation && screen.orientation.lock && screen.orientation.lock('landscape'); if (q && q.catch) q.catch(() => { }); } catch (e) { } };
-    if (!on) { SITE.landOff(); return; }
-    if (document.fullscreenElement) { lock(); return; } const el = document.documentElement, rq = el.requestFullscreen || el.webkitRequestFullscreen; try { const p = rq && rq.call(el, { navigationUI: 'hide' }); if (p && p.then) p.then(lock).catch(lock); else lock(); } catch (e) { lock(); }
   },
   kLock() { if (!(navigator.keyboard && navigator.keyboard.lock)) return; try { const q = navigator.keyboard.lock(['KeyW', 'KeyA', 'KeyS', 'KeyD', 'KeyT', 'KeyN', 'KeyR', 'KeyQ', 'KeyE', 'KeyF', 'KeyV', 'Tab', 'Space', 'ControlLeft', 'ControlRight', 'Escape']); if (q && q.catch) q.catch(() => { }); } catch (x) { } },
   goFs(lock) { const el = document.documentElement; try { const p = el.requestFullscreen && el.requestFullscreen({ navigationUI: 'hide' }); if (p && p.then) p.then(() => { if (lock) this.kLock(); }).catch(() => { }); } catch (x) { } },
@@ -298,7 +325,7 @@ const DESK = {
     const fs = !!document.fullscreenElement;
     m.innerHTML = '<div class="smh">앱</div>' + this.APPS.filter(a => !a.hidden && !a.folder).map(a => '<div data-a="open" data-app="' + a.id + '">' + (a.img ? '<img src="' + a.img + '">' : a.icon) + ' ' + a.title + '</div>').join('')
       + '<div class="smh">화면</div><div data-a="fs">' + (fs ? '↩ 브라우저 전체화면 나가기' : '⛶ 브라우저 전체화면') + '</div>';
-    m.onclick = e => { const t = e.target.closest('[data-a]'); if (!t) return; e.stopPropagation(); if (t.dataset.a === 'open') { this.open(t.dataset.app); const A = this.APPS.find(a => a.id === t.dataset.app); if (this.mobile && A && A.game) { this.setMode(A.id, 'full'); if (A.land) this.land(true); else this.goFs(false); } } if (t.dataset.a === 'fs') { this.toggleFs(); this.startMenu(false); } };
+    m.onclick = e => { const t = e.target.closest('[data-a]'); if (!t) return; e.stopPropagation(); if (t.dataset.a === 'open') { this.open(t.dataset.app); const A = this.APPS.find(a => a.id === t.dataset.app); if (this.mobile && A && A.game) { this.setMode(A.id, 'full'); this.goFs(false); } } if (t.dataset.a === 'fs') { this.toggleFs(); this.startMenu(false); } };
     m.classList.remove('hide');
   },
   toggleFs() { if (document.fullscreenElement) { try { document.exitFullscreen(); } catch (e) { } return; } this.goFs(false); },
@@ -312,7 +339,7 @@ DESK.addApp({ id: 'rbs', in: 'games', icon: '🧱', img: (typeof RB_ICON !== 'un
 // LemonyMEF의 Bedrock 맵 두 개 (랜덤블록 엔진 위의 모드, 35_rmode.js): 경찰과 도둑 V1.1 · 크리스마스 눈싸움
 DESK.addApp({ id: 'cnr', in: 'games', icon: '🚓', label: '경찰과<br>도둑 <b class="dkbeta">베타</b>', title: '경찰과 도둑 · 베타', game: true, w: 1280, h: 800, bg: 'linear-gradient(#3a6fd8,#d8a33a)' });
 DESK.addApp({ id: 'snow', in: 'games', icon: '☃️', label: '크리스마스<br>눈싸움 <b class="dkbeta">베타</b>', title: '크리스마스 눈싸움 · 베타', game: true, w: 1280, h: 800, bg: 'linear-gradient(#c8302c,#2c8a3c)' });
-// 빡따빡 (베타): 리듬 게임 (zalza/game.html, 따로인 한 파일 페이지 + music·charts·lyrics·sfx·img). game: 창은 게임처럼(모바일 꽉 찬 화면, ⛶), frame: P2P 동의 없이 그 페이지를 띄움, land: 모바일에서 열면 바로 가로 전체화면
+// 빡따빡 (베타): 리듬 게임 (zalza/game.html, 따로인 한 파일 페이지 + music·charts·lyrics·sfx·img). game: 창은 게임처럼(모바일 꽉 찬 화면, ⛶), frame: P2P 동의 없이 그 페이지를 띄움
 DESK.addApp({ id: 'zalza', in: 'games', icon: '🌙', label: '빡따빡 <b class="dkbeta">베타</b>', title: '빡따빡 · 베타', frame: 'zalza/game.html', game: true, w: 1280, h: 800, bg: 'linear-gradient(#ff9a5c,#2563eb)' });
 // 개발 도구: the 4중인격 game with APVP_DEV, offline only. No icon; opened from the game's '개발 도구 창 열기' or 사이트주소/ability_pvp_dev
 DESK.addApp({ id: 'apvp_dev', app: 'apvp', dev: true, offline: true, hidden: true, icon: '🛠', title: '4중인격 개발 도구', game: true, w: 1280, h: 800 });
