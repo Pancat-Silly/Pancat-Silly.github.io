@@ -20,6 +20,7 @@ RMODE.add('cnr', (() => {
   const T = p => RMODE.team(p); // 1 경찰 · 2 도둑
   const OPT = () => RG.gs.opts, TM = () => (OPT().time || 3) * 60000; // host options (M.defs); one round lasts TM
   const REV = () => RG.gs.pick ? 7000 : 9950; // intro: the map is revealed (a map the host picked skips the roulette)
+  const TOUR = 2; // s per stop of the camera over the map (vault, jail)
   const COPT = 7400; // the cops drop 7.4 s after the thieves (경찰이온다)
   const mapOf = () => D.maps.find(m => m.n === RG.gs.map) || D.maps[0];
   const fl = a => a.map(Math.floor);
@@ -144,7 +145,7 @@ RMODE.add('cnr', (() => {
     hostTick(el) {
       const gs = RG.gs, now = Date.now();
       switch (gs.ph) {
-        case 'intro': if (!gs.ld && el >= REV() + 1500 && (RMODE.allReady() || el >= REV() + 10000)) gs.ld = el; /* everybody has the map (or 10 s like the original) */ if (gs.ld && el >= gs.ld + 700) RG.setPh('game', { end: now + COPT + TM() }); break; // TM from the cops' drop
+        case 'intro': if (!gs.ld && el >= REV() + TOUR * 2000 - 300 && (RMODE.allReady() || el >= REV() + 10000)) gs.ld = el; /* everybody has the map (or 10 s like the original) */ if (gs.ld && el >= gs.ld + 700) RG.setPh('game', { end: now + COPT + TM() }); break; // TM from the cops' drop
         case 'game': {
           // vault: the gold block is gone -> one less, back after 55 ticks (only while gold is left)
           const g = goldAt(), has = RB_KEYS[RW.getM(...g)] === 'gold_block';
@@ -198,25 +199,47 @@ RMODE.add('cnr', (() => {
     // ---------- who is a cop: police cap + blue vest on the player, blue name tag / player list, names on the scoreboard (사용자 요청) ----------
     shown() { const ph = RG.gs.ph; return ph === 'game' || ph === 'end'; },
     tag(p) { const t = T(p); return !t || !this.shown() ? null : t === 1 ? { c: '#8fd8ff', pre: '👮 ', badge: '👮 경찰', cls: 'cop' } : { c: '#ffbf6b', pre: '' }; },
+    // an opponent's name tag only close by and in sight: from afar it gave the cops away through the walls (사용자 요청)
+    tagOk(p, d) {
+      const m = RG.me; if (RG.gs.ph !== 'game' || m.spectator || !T(m) || T(m) === T(p)) return true; if (d > 14) return false;
+      const C = this._los || (this._los = {}), c = C[p.id]; if (c && RG.tick - c.t < 3 && RG.tick >= c.t) return c.v; return (C[p.id] = { t: RG.tick, v: RBOT.los(m, p) }).v;
+    },
     wear(e, box, hm, bm) {
       if (e.cop === undefined ? !(T(e) === 1 && this.shown()) : !e.cop) return; const N = [.07, .13, .36], K = [.03, .04, .09], G = [1, .82, .25], W = [.85, .9, .95];
       box(hm, -4.7, 6.3, -4.7, 4.7, 8.8, 4.7, N); box(hm, -5.3, 8.6, -5.3, 5.3, 10.2, 5.3, N); box(hm, -4.8, 6.2, -4.8, 4.8, 7, 4.8, K); box(hm, -4.2, 6.1, 4.7, 4.2, 6.7, 7.3, K); box(hm, -1.1, 7.3, 4.7, 1.1, 9.5, 5.6, G); // cap: band, crown, visor, badge
       box(bm, -4.7, .8, -2.75, 4.7, 12.3, 2.75, N); box(bm, -4.8, 4.6, -2.85, 4.8, 5.8, 2.85, W); box(bm, 1.2, 8, 2.7, 3.2, 10.2, 3.1, G); box(bm, -4.75, .6, -2.8, 4.75, 1.9, 2.8, K); // vest: reflective stripe, badge, belt
     },
     // ---------- intro cutscene: everybody in a police lineup (머그샷 벽) -> the cops step forward -> map pictures -> a flight over the picked map ----------
-    sceneOn: () => true,
+    tour() { // [vault, jail, middle of the map]: y = the ground above the spot (both are often underground), a = from the spot towards the middle
+      const key = RG.gs.rnd + ':' + RG.gs.map; if (this._tr && this._tr.key === key) return this._tr; const [ox, oy, oz, sx, sy, sz] = mapOf().box, C = RW.P(ox + sx / 2, oy + 9, oz + sz / 2), T0 = RW.P(0, oy + sy - 2, 0).y;
+      const P = [[goldAt(), '💰 금고', '#ffd84a', [1, .82, .2]], [jailPt(), '🔒 감옥', '#8fd3ff', [.45, .78, 1]]].map(([p, n, c, k]) => { const q = RW.P(p[0] + .5, p[1], p[2] + .5); let y = T0; while (y > q.y && !RW.w.solidAt(q.x, y, q.z)) y--; const a0 = Math.atan2(C.x - q.x, C.z - q.z), clear = a => { let k = 0; for (const w of [-.2, .05]) for (const h of [1.5, 5]) for (let i = 1; i < 40; i++) { const u = i / 40; if (RW.w.solidAt(q.x + Math.sin(a + w) * 12 * u, y + 1 + h + (15 - h) * u, q.z + Math.cos(a + w) * 12 * u)) { k++; break; } } return k; };
+        let a = a0, best = 9; for (const d of [0, .5, -.5, 1, -1, 1.6, -1.6, 2.4, -2.4, 3.1]) { const k = clear(a0 + d); if (k < best) { best = k; a = a0 + d; } } // a side nothing (hill, trees, wall) is in the way
+        return { x: q.x, y: y + 1, y0: q.y, z: q.z, n, c, k, a }; });
+      P.push(C); P.key = key; if (this._st === key) this._tr = P; return P;
+    },
+    sceneOn: el => el >= 350,
+    // lobby -> lineup -> map -> game, the cops' drop, the end -> lobby
+    fades(ph, el) { const gs = RG.gs; return ph === 'intro' ? [[350, 350], [REV() - 150, 350], ...(gs.ld ? [[gs.ld + 700, 450, 1]] : [])] : ph === 'game' ? [[0, 700], ...(T(RG.me) === 1 ? [[COPT, 450]] : [])] : ph === 'end' ? [[3050, 450]] : []; },
     scene(el, asp) {
       const gs = RG.gs, Y = RMODE.STAGE, R = REV();
-      if (el >= R - 150) { RMODE.card(''); const m = mapOf(), [ox, oy, oz, sx, , sz] = m.box, t = (el - R) / 1000, a = .8 + t * .16, C = RW.P(ox + sx / 2, oy + 9, oz + sz / 2), r = 27 - Math.min(4, t), h = 35 - Math.min(5, t); return RMODE.aim({ x: C.x + Math.sin(a) * r, y: C.y + h, z: C.z + Math.cos(a) * r }, C, { tags: [] }); }
+      if (el >= R - 150) { // over the picked map: the camera flies to the vault, then to the jail, one at a time, and keeps going between them while somebody is still loading (사용자 요청)
+        RMODE.card(''); const t = Math.max(0, (el - R) / 1000), P = this.tour(), n = Math.floor(t / TOUR), k = RMODE.ease((t - n * TOUR) / (n ? .9 : 1.1));
+        const cam = q => { const a = q.a - .35 + t * .12; return { x: q.x + Math.sin(a) * 12, y: q.y + 15, z: q.z + Math.cos(a) * 12 }; }, to = P[n % 2], fr = n ? P[(n + 1) % 2] : P[2], E1 = cam(to), E0 = n ? cam(fr) : { x: fr.x + Math.sin(to.a) * 24, y: fr.y + 40, z: fr.z + Math.cos(to.a) * 24 };
+        const mix = (p, q, up) => ({ x: lerp(p.x, q.x, k), y: lerp(p.y, q.y, k) + Math.sin(k * Math.PI) * up, z: lerp(p.z, q.z, k) }), g = RMODE.ease((k - .45) / .55) * 7; // g = the light pillar growing out of the spot
+        return RMODE.aim(mix(E0, E1, n ? 6 : 0), mix(fr, to, 0), { fov: asp < 1 ? 85 : 70, tags: g > .5 ? [{ x: to.x, y: to.y + g, z: to.z, t: to.n, c: to.c, cls: 'loc' }] : [], draw: b => { if (g > .1) { const s = .3 + Math.sin(el / 180) * .06; b.box(null, to.x - s, to.y0, to.z - s, to.x + s, to.y + g, to.z + s, to.k, 0, -1, 1, false); } } });
+      }
       const A = RMODE.actors(asp), w = A.length ? A[0].slot.w : 0, rows = A.length ? A[A.length - 1].slot.r : 0, open = RMODE.ease((el - 5250) / 500), spin = clamp(Math.floor((el - 2850) / 200), -1, 12), hot = spin < 0 || spin > 11 || !A.length ? null : A[(spin * 5 + gs.rnd) % A.length];
-      for (const e of A) { const cop = e.team === 1 && el >= 5250; e.cop = cop; e.x = e.slot.x; e.z = -e.slot.r * 1.2 + (e.team === 1 ? open * 1.1 : 0); e.y = Y + e.slot.r * .5 * (1 - (e.team === 1 ? open : 0)); e.yaw = e === hot ? Math.sin(el / 60) * .25 : 0; e.heldId = el < 5250 ? '' : cop ? OPT().sword || SWORD(gs.online) : 'stone_pickaxe'; e.pitch = !cop && el >= 5250 ? .35 * open : 0; }
+      const CL = A.filter(e => e.team === 1), per = asp < 1 ? 3 : 8; // the cops line up in front of everybody (from the back row too)
+      for (const e of A) { const cop = e.team === 1 && el >= 5250, k = e.team === 1 ? open : 0, ci = CL.indexOf(e), cr = Math.floor(ci / per), cn = Math.min(per, CL.length - cr * per); e.cop = cop; e.x = lerp(e.slot.x, rows ? (ci % per - (cn - 1) / 2) * 1.7 : e.slot.x, k); e.z = lerp(-e.slot.r * 1.2, rows ? 1.5 + cr * 1.1 : 1.1, k); e.y = Y + e.slot.r * .5 * (1 - k); e.yaw = e === hot ? Math.sin(el / 60) * .25 : 0; e.heldId = el < 5250 ? '' : cop ? OPT().sword || SWORD(gs.online) : 'stone_pickaxe'; e.pitch = !cop && el >= 5250 ? .35 * open : 0; }
       if (!gs.pick && el >= 7400) RMODE.card(this.preview(D.maps[clamp(Math.floor((el - 7550) / 200), 0, 11) % D.maps.length].n)); else RMODE.card('');
-      const full = RMODE.fit(w + 1.4, asp) + 1 + rows * .4, k = RMODE.ease((el - 4700) / 700), pan = RMODE.ease((el - 300) / 4300), eye = { x: lerp(lerp(-w / 2 - 1.2, w / 2, pan), 0, k), y: Y + lerp(1.5, 1.75, k), z: lerp(4.4, full, k) };
+      const full = RMODE.fit(w + 1.4, asp) + 1 + rows * .4 + (rows ? 1 : 0), k = RMODE.ease((el - 4700) / 700), pan = RMODE.ease((el - 300) / 4300), eye = { x: lerp(lerp(-w / 2 - 1.2, w / 2, pan), 0, k), y: Y + lerp(1.5, 1.75, k), z: lerp(4.4, full, k) };
       return RMODE.aim(eye, { x: lerp(eye.x + .5 * (1 - pan), 0, k), y: Y + 1.75, z: 0 }, { sky: [.02, .02, .04], tags: A.map(e => ({ x: e.x, y: e.y + (e.cop ? 2.35 : 2.1), z: e.z, t: (e.cop ? '👮 경찰 ' : '') + e.name, c: e.cop ? '#8fd8ff' : el >= 5250 ? '#ffbf6b' : '' })), draw: (b, al, actor) => {
-        const wall = RBLK.tiles6('quartz_block_side'), floor = RBLK.tiles6('smooth_stone'), hw = Math.ceil(w / 2 + 9), zb = -1.2 - rows * 1.2, s = el / 1000 * 5, cops = A.filter(e => e.cop);
+        const wall = RBLK.tiles6('quartz_block_side'), floor = RBLK.tiles6('smooth_stone'), hw = Math.ceil(w / 2 + 9), zb = -1.2 - rows * 1.2, zf = Math.ceil(full + 2), up = Math.ceil(asp < 1 ? 14 : 10), s = el / 1000 * 5, cops = A.filter(e => e.cop);
         const light = (x, y, z) => { let v = .16; const sp = (X, p) => Math.exp(-((x - X) ** 2) / p) * .75; if (hot) v += sp(hot.x, 1.1); else if (cops.length && el >= 5250) v += Math.max(...cops.map(e => sp(e.x, 1.6))) + .12; else v += Math.exp(-(x * x) / (w * w / 3 + 8)) * .5; const rd = Math.max(0, Math.sin(s)) * .5 * Math.exp(-((x + hw * .6) ** 2) / 22), bl = Math.max(0, -Math.sin(s)) * .6 * Math.exp(-((x - hw * .6) ** 2) / 22); return [v + rd, v + (rd + bl) * .12, v * 1.03 + bl]; }; // spotlight on one at a time (the roulette), then on the cops + siren lights
-        for (let x = -hw; x < hw; x++) { for (let y = 0; y < 6; y++) RR.boxT(b, null, x, Y + y, zb - 1, x + 1, Y + y + 1, zb, wall, light(x + .5, y)); for (let z = Math.floor(zb); z < 6; z++) RR.boxT(b, null, x, Y - 1, z, x + 1, Y, z + 1, floor, light(x + .5, 0).map(v => v * .8)); for (let q = 1; q <= 5; q++) { const c = light(x + .5, q).map(v => v * (q === 4 ? .25 : .5)); b.box(null, x, Y + q * .5 - .02, zb, x + 1, Y + q * .5 + (q === 4 ? .05 : .02), zb + .02, c); } } // height lines every half block
-        for (let r = 1; r <= rows; r++) b.box(null, -w / 2 - 1, Y, -r * 1.2 - .6, w / 2 + 1, Y + r * .5, -r * 1.2 + .6, [.16, .16, .2]);
+        const uw = tUV(wall[0]), uf = tUV(floor[0]), top = (x, z0, z1, y, c) => b.quad([x, y, z1], [x + 1, y, z1], [x + 1, y, z0], [x, y, z0], uf, c), front = (x, z, y0, y1, u, c) => b.quad([x, y0, z], [x + 1, y0, z], [x + 1, y1, z], [x, y1, z], u, c);
+        for (let x = -hw; x < hw; x++) { for (let y = 0; y < up; y++) front(x, zb, Y + y, Y + y + 1, uw, light(x + .5, y).map(v => v * .8)); for (let z = Math.floor(zb); z < zf; z++) top(x, z, z + 1, Y, light(x + .5, 0).map(v => v * .8));
+          for (let r = 1; r <= rows; r++) { const zs = -r * 1.2 + .6, c = light(x + .5, r * .5); top(x, r === rows ? zb : zs - 1.2, zs, Y + r * .5, c.map(v => v * .95)); front(x, zs, Y + (r - 1) * .5, Y + r * .5, uf, c.map(v => v * .55)); } // steps for the back rows: the same stone, all the way to the side walls and the back (사용자 제보: 뒤가 비쳐 보임)
+        }
         for (const e of A) actor(e);
       } });
     },
@@ -279,8 +302,13 @@ RMODE.add('cnr', (() => {
       if (this._rl && this._rl.t > RG.tick - 20 && this._rl.rnd === RG.gs.rnd) return this._rl; const old = this._rl && this._rl.rnd === RG.gs.rnd ? this._rl.m : {};
       const th = RG.players().filter(p => T(p) === 2 && !p.spectator && p.alive !== false), inn = th.filter(p => this.inJail(p)), free = th.filter(p => !inn.includes(p)), F = free.filter(p => p.isBot && RG.bots.includes(p)), j = this.jinfo(), m = {};
       const by = (pt, k) => { const P = RW.P(...pt); return (a, b) => Math.hypot(a.x - P.x, a.y - P.y, a.z - P.z) - (old[a.id] === k ? 12 : 0) - Math.hypot(b.x - P.x, b.y - P.y, b.z - P.z) + (old[b.id] === k ? 12 : 0); };
-      let n = inn.length && j.btn ? (inn.length >= 3 && F.length >= 3 ? 2 : 1) : 0, d = 2, L = F.slice();
-      if (n) { L.sort(by(j.btn, 'free')); for (const p of L.splice(0, n)) m[p.id] = 'free'; }
+      // 탈옥 (사용자 요청): many more in jail than out -> freeing them comes first (most of the free bots); few in jail -> only somebody who is close to the button anyway
+      let n = 0, d = 2, L = F.slice(); const I = inn.length, out = free.length, many = I >= 2 && I >= out * 1.5;
+      if (I && j.btn) {
+        if (many) n = I >= out * 3 ? F.length : Math.max(1, Math.ceil(F.length * .6));
+        else { const P = RW.P(...j.btn); L = L.filter(p => Math.hypot(p.x - P.x, p.y - P.y, p.z - P.z) < (old[p.id] === 'free' ? 22 : 13)); n = Math.min(L.length, I >= 3 ? 2 : 1); }
+      }
+      if (n) { L.sort(by(j.btn, 'free')); for (const p of L.splice(0, n)) m[p.id] = 'free'; } L = F.filter(p => !m[p.id]);
       L.sort(by(goldAt(), 'gold')); for (const p of L) m[p.id] = d-- > 0 ? 'gold' : 'hide';
       return this._rl = { t: RG.tick, rnd: RG.gs.rnd, m, inn, free };
     },

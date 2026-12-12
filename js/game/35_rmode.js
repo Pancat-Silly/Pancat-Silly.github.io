@@ -60,7 +60,7 @@ const RMODE = {
     const oSplash = RG.onSplash.bind(RG); RG.onSplash = function (kind, x, y, z) { if (kind === 'snow') { RAU.at('snowdig', { x, y, z }); this.particles('splash', x, y, z, 8, [1, 1, 1]); return; } oSplash(kind, x, y, z); };
     const oThrow = RG.throwProj.bind(RG); RG.throwProj = function (p, kind) {
       if (kind !== 'snow') return oThrow(p, kind);
-      const d = lookVec(p.yaw, p.pitch), sp = 1.5; const o = { i: p.id + ':' + (++this.seq), kind, g: .03, x: p.x + d.x * .3, y: p.y + p.eye - .1, z: p.z + d.z * .3, vx: d.x * sp, vy: d.y * sp, vz: d.z * sp, by: p.id, own: p === this.me || p.isBot, life: 200 };
+      const d = lookVec(p.yaw, p.pitch), sp = 1.5 * (this.gs.opts.rng || 1); for (const k of ['x', 'y', 'z']) d[k] += (Math.random() - Math.random()) * .0172275; /* MC Projectile.shoot: speed 1.5, inaccuracy 1 (gravity .03, drag .99: same in Java and Bedrock) */ const o = { i: p.id + ':' + (++this.seq), kind, g: .03, x: p.x + d.x * .3, y: p.y + p.eye - .1, z: p.z + d.z * .3, vx: d.x * sp, vy: d.y * sp, vz: d.z * sp, by: p.id, own: p === this.me || p.isBot, life: 200 };
       this.projs.push(o); this.emit({ k: 'proj', o: Object.assign({}, o, { own: false }) }); RAU.at('sb_throw', p);
     };
     const oUse = RG.useBlock.bind(RG); RG.useBlock = function (x, y, z, who) { const r = oUse(x, y, z, who); if (r && M.afterUse) M.afterUse(x, y, z, who); return r; };
@@ -136,7 +136,12 @@ const RMODE = {
   STAGE: 400,
   scene(asp) { const M = this.cur; return M && M.scene && this.inScene() ? M.scene(RG.hostNow() - RG.gs.t, asp) : null; },
   inScene() { const M = this.cur; return !!(M && M.scene && RG.gs.ph === 'intro' && M.sceneOn(RG.hostNow() - RG.gs.t)); },
-  sceneHud() { const on = this.inScene(); if (on !== this._sc) { this._sc = on; this.hud(); document.body.classList.toggle('rbscene', on); } if (!on) this.card(''); },
+  sceneHud() { this.fadeTick(); const on = this.inScene(); if (on !== this._sc) { this._sc = on; this.hud(); document.body.classList.toggle('rbscene', on); } if (!on) this.card(''); },
+  // scene changes go through black: M.fades(ph, el) = [[when, half length (ms), stay black until the phase changes?], ...]; the cut itself happens at `when`
+  fadeTick() {
+    const M = this.cur; if (!M || !M.fades) return; const el = RG.hostNow() - RG.gs.t; let v = 0; for (const [t, h, hold] of M.fades(RG.gs.ph, el)) v = Math.max(v, hold && el >= t ? 1 : this.ease(1 - Math.abs(el - t) / h));
+    v = Math.round(v * 50) / 50; if (v === (this._fv || 0)) return; this._fv = v; let f = $('rmFade'); if (!f) { f = document.createElement('div'); f.id = 'rmFade'; $('rbTags').after(f); } f.style.opacity = v; f.style.display = v ? 'block' : 'none'; const c = $('rmCard'); if (c) c.style.opacity = 1 - v;
+  },
   card(url) { if (url === (this._cd || '')) return; this._cd = url; let c = $('rmCard'); if (!c) { this.hud(); c = document.createElement('img'); c.id = 'rmCard'; c.alt = ''; $('rbHud').appendChild(c); } c.style.display = url ? 'block' : 'none'; if (url) c.src = url; },
   aim(eye, at, o) { const dx = at.x - eye.x, dy = at.y - eye.y, dz = at.z - eye.z; return Object.assign({ eye, yaw: Math.atan2(-dx, dz), pitch: -Math.atan2(dy, Math.hypot(dx, dz)), fov: 60 }, o); },
   ease(t) { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); },
@@ -184,6 +189,8 @@ const RMODE = {
 
 const RM_CSS = `body.rbscene #rbBottom,body.rbscene #rbCross,body.rbscene #rbTouch,body.rbscene #rbRing,body.rbscene #rbHeld,body.rbscene #rbSide,body.rbscene #rbEff,body.rbscene #rbAct,body.rbscene #rbSpec,body.rbscene #rbSpecBar{display:none!important}
 body.rbscene #rbHud:before,body.rbscene #rbHud:after{content:'';position:absolute;left:0;right:0;height:8vh;background:#000;animation:rmBar .6s}body.rbscene #rbHud:before{top:0}body.rbscene #rbHud:after{bottom:0}@keyframes rmBar{from{height:0}}body.rbscene #rbTitle{top:12%}body.rbscene #rbChat{bottom:10vh}
+body.rbscene #rbTags{position:absolute;inset:0;z-index:5}
+#rmFade{z-index:6;position:absolute;inset:0;background:#000;pointer-events:none;display:none}#rbTags .rtag.loc{font-size:17px;font-weight:bold;background:rgba(0,0,0,.6);padding:2px 10px;border-radius:4px;border:2px solid}
 #rmCard{position:absolute;left:50%;top:58%;transform:translate(-50%,-50%);height:min(50vh,62vw);aspect-ratio:1.12;object-fit:contain;background:rgba(10,14,24,.82);border:3px solid #fff;box-shadow:0 8px 40px rgba(0,0,0,.7);display:none}
 .rmmaps{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,1fr);gap:8px}@media(max-width:560px){.rmmaps{grid-template-columns:1fr 1fr}}.rmb.rmmap{flex-direction:column;padding:5px;font-size:13px;min-height:0}.rmmap img,.rmmap i{width:100%;aspect-ratio:1.25;object-fit:contain;background:#1a2233;display:flex;align-items:center;justify-content:center;font-size:44px;font-style:normal}.rmmap span{background:rgba(0,0,0,.6);width:100%;padding:2px 0}.rmb.rmmap.on{outline:3px solid #7efc20;box-shadow:none}
 #rbTags .rtag.cop{text-align:center;padding:0 0 1px;background:rgba(0,0,0,.45);border-radius:3px}#rbTags .rtag.cop .copb{display:table;margin:0 auto 1px;background:#1c4fc4;color:#fff;font-size:14px;padding:1px 7px;border-radius:3px}

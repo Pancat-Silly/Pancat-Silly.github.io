@@ -31,7 +31,7 @@ RMODE.add('snow', (() => {
     botTip: '레드팀과 블루팀으로 나뉘어 눈덩이를 던지며 구역을 점령해요. 최소 인원 2명.',
     friendly: true, noRegen: true, feedC: ['#fff', '#ff7a7a', '#6fd3ff'], feedI: '❄', dieT: '의 눈덩이에 맞아 쓰러졌어요',
     // host options (원작 값이 기본)
-    defs: { rain: 0, fist: 1, time: 3, goal: 1000, dmg: 4, sb0: 0, gath: 2 },
+    defs: { rain: 0, fist: 1, time: 3, goal: 1000, dmg: 4, rng: 1, sb0: 0, gath: 2 },
     setup() {
       rItem('snowball', { name: '눈덩이', tex: 'item/snowball', stack: 1e9, use: 'throw', proj: 'snow', holdThrow: true });
       if (!RIT.chainmail_chestplate) rItem('chainmail_chestplate', { name: '사슬 흉갑', stack: 1, armor: { slot: 1, pts: 5, tough: 0 }, dur: 240, tex: 'item/chainmail_chestplate', tier: 'chainmail' });
@@ -162,7 +162,8 @@ RMODE.add('snow', (() => {
     onEvent(ev) { if (ev.t === 'opt' && !RG.isHost()) RMODE.ti(ev.n === 'rain' ? '날씨' : '맨손 피격', ev.v ? '§a켜짐' : '§c꺼짐', [0, 20, 10]); },
     tag(p) { const t = T(p), ph = RG.gs.ph; return t && ph !== 'lobby' && ph !== 'intro' ? { c: this.feedC[t], pre: '' } : null; }, // name tags / player list in the team colour
     // ---------- intro cutscene: a flight over the arena with the title -> everybody in a row in a snowy field, then each team to its side ----------
-    sceneOn: el => el < 11650,
+    sceneOn: el => el >= 350 && el < 11650,
+    fades: ph => ph === 'intro' ? [[350, 350], [7050, 400], [11650, 450]] : ph === 'end' ? [[3050, 450]] : [],
     scene(el, asp) {
       if (el < 7050) { const t = el / 1000, a = .5 + t * .13, C = RW.P(0, 7, 0), r = 27 - t * .9; return RMODE.aim({ x: C.x + Math.sin(a) * r * 1.2, y: C.y + 15 - t * .7, z: C.z + Math.cos(a) * r }, C, { tags: [] }); }
       const Y = RMODE.STAGE, A = RMODE.actors(asp), w = A.length ? A[0].slot.w : 0, go = RMODE.ease((el - 10550) / 600), done = el >= 10550, cnt = [0, 0, 0], N = t => A.filter(e => e.team === t).length, per = asp < 1 ? 2 : 4;
@@ -205,6 +206,7 @@ RMODE.add('snow', (() => {
         const { B, O, host } = m, opt = (n, label, tip) => B(label + ': ' + (O[n] ? '§a켜짐' : '§c꺼짐'), () => { if (!host) return; if (RG.gs.ph !== 'lobby') { this.chat('§7게임 중에는 바꿀 수 없어요'); return; } M.setOpt(n); this.menuDraw(); }, (O[n] ? 'on' : '') + (host && RG.gs.ph === 'lobby' ? '' : ' dis'), tip);
         return RMODE.hostPage(this, m, opt('rain', '날씨', '켜면 눈이 내려요 (로비의 레버와 같아요)') + opt('fist', '맨손 피격', '켜면 맨손으로도 상대를 때릴 수 있어요 (로비의 레버와 같아요)')
           + RMODE.optRow(this, m, 'dmg', '눈덩이 위력', [[2, '약함 (2)'], [4, '보통 (4)'], [7, '강함 (7)'], [10, '아주 강함 (10)'], [20, '한 방 (20)']], '맞으면 받는 피해 (체력 20) · 원작은 4')
+          + RMODE.optRow(this, m, 'rng', '눈덩이 거리', [[.6, '아주 짧게'], [.8, '짧게'], [1, '보통 (마인크래프트)'], [1.25, '멀리']], '던지는 힘 · 보통은 마인크래프트와 똑같아요')
           + RMODE.optRow(this, m, 'sb0', '시작 눈덩이', [0, 8, 16, 32, 64].map(n => [n, n ? n + '개' : '없음']), '원작은 없음 (웅크려서 모으기)')
           + RMODE.optRow(this, m, 'gath', '한 번에 모으는 눈덩이', [1, 2, 4, 8].map(n => [n, n + '개']), '원작은 2개')
           + RMODE.optRow(this, m, 'time', '제한 시간', [1, 2, 3, 4, 5, 7, 10].map(n => [n, n + '분']), '원작은 3분')
@@ -230,7 +232,7 @@ RMODE.add('snow', (() => {
       let tg = null, bd = 1e9, bs = 1e9; for (const p of en) { const d = Math.hypot(p.x - b.x, p.y - b.y, p.z - b.z); if (d > 22) continue; const s = d - (inArea(p, zi) ? 7 : 0) - (A.tg === p.id ? 3 : 0); if (s < bs && RBOT.los(b, p)) { bs = s; bd = d; tg = p; } } A.tg = tg ? tg.id : null;
       // aim + throw (also while walking: A.face keeps the eyes on the enemy)
       if (tg && balls > 0 && (bd < 15 || inz)) {
-        const tt = bd / 1.4, lead = tt * (L.turn > .9 ? 1 : .6), px = tg.x + (tg.x - tg.px) * lead, pz = tg.z + (tg.z - tg.pz) * lead, drop = .5 * .03 * tt * tt, err = (1 - L.turn) * .25;
+        const tt = bd / (1.4 * (RG.gs.opts.rng || 1)), lead = tt * (L.turn > .9 ? 1 : .6), px = tg.x + (tg.x - tg.px) * lead, pz = tg.z + (tg.z - tg.pz) * lead, drop = .5 * .03 * tt * tt, err = (1 - L.turn) * .25;
         RMODE.look(b, px + rand(-err, err) * bd * .1, tg.y + 1.2 + drop, pz + rand(-err, err) * bd * .1, L.turn * 1.5); A.face = b.yaw;
         const off = Math.abs(wrapA(Math.atan2(-(px - b.x), pz - b.z) - b.yaw)); if (!(A.thT > now) && off < .25) { A.thT = now + Math.round(randi(5, 9) * L.atk); const s = b.inv[bi]; RG.throwProj(b, 'snow'); s.n--; if (!s.n) b.inv[bi] = null; b.swingAnim(); }
       } else if (tg && bd < 3 && RG.gs.opts.fist) { RMODE.look(b, tg.x, tg.y + 1, tg.z, 1); A.face = b.yaw; if (b.atkCd <= 0) { b.tryAttack(tg); b.atkCd = Math.round(randi(6, 11) * L.atk); } }

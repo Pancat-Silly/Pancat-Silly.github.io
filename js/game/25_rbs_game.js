@@ -196,6 +196,7 @@ falls: [], // falling block entities (sand, gravel, anvil) — animated on every
   // snowballs fly 1.5 blocks a tick: check the whole way in small steps (only checking the end point let them pass through people), against the
   // hitbox + 0.3 like Minecraft's ProjectileUtil, from the moment they are thrown
   snowStep(o) {
+    o.px = o.x; o.py = o.y; o.pz = o.z; // drawn between the ticks (27_rbs_render)
     o.life--; o.vy -= o.g; o.vx *= .99; o.vy *= .99; o.vz *= .99; const n = Math.max(1, Math.ceil(Math.hypot(o.vx, o.vy, o.vz) / .2)), L = this.players().filter(q => q.id !== o.by && !q.spectator && q.alive !== false);
     for (let i = 0; i < n; i++) {
       const x = o.x + o.vx / n, y = o.y + o.vy / n, z = o.z + o.vz / n, wall = RW.w.solidAt(x, y, z), hp = wall ? null : L.find(q => Math.abs(q.x - x) < .6 && Math.abs(q.z - z) < .6 && y > q.y - .3 && y < q.y + (q.sneaking ? 1.5 : 1.8) + .3) || null;
