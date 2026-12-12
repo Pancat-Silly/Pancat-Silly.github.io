@@ -37,7 +37,7 @@ RMODE.add('snow', (() => {
     },
     pvp: p => !!RG.gs.opts.fist, // 맨손 피격
     hotN() { const me = RG.me; return T(me) && RG.gs.ph !== 'lobby' && RG.area(me) === 'arena' ? 2 : 9; }, // 경기 중 핫바: 눈덩이 · 맨손
-    bookList() { const f = b => b.pages.filter(s => s.trim()).map(s => RBTX.page(s)); return [['게임 설명', RBTX.SNOW_RULE], ['패치노트', f(D.books[1])]]; },
+    bookList() { const f = b => b.pages.filter(s => s.trim()).map(s => RBTX.page(s)); return [['게임 설명', RBTX.SNOW_RULE], ['패치노트', f(D.books[1]).concat(RBTX.SNOW_WEB)]]; },
     teams(L) { const team = {}; L.forEach((p, i) => team[p.id] = i % 2 ? 2 : 1); return { team, sc: [0, 0, 0], cap: D.areas.map(() => ({ c: 0, o: 0, h: 0 })), end: 0, why: '' }; },
     onPhase(ph, prev, fresh) {
       const gs = RG.gs;

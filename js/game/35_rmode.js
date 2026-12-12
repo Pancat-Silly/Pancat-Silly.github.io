@@ -14,7 +14,7 @@ const RMODE = {
     Object.assign(RB_DIM, D.dim); RB_SIGNS.length = 0; for (const s of D.signs) RB_SIGNS.push(s); RB_MARK.floating_texts = [];
     RV.AREAS = M.areas; RV.spawn = RV.ret = RV.playground = M.lobby; RG.KIT = M.kit; RR.ZONES = [[-1e9, 1e9]];
     RG.gs.ph = 'lobby'; RG.gs.team = {}; this.hook(M); if (M.setup) M.setup();
-    if (MCPACK.on()) for (const ev in BESND.DEF) BESND.load(ev); // the maps' /playsound events from the Bedrock pack (cached, played by RMODE.snd)
+    if (MCPACK.on()) MCPACK.load().then(async () => { if (!MCPACK.asked() && !MCPACK.has()) return; await PKUP.plan(Object.values(BESND.DEF).flat().map(d => 'be/sounds/' + d[0] + '.fsb')); for (const ev in BESND.DEF) BESND.load(ev); }); // the maps' /playsound events from the Bedrock pack (cached, played by RMODE.snd)
     return M;
   },
   // ---------- engine hooks ----------
@@ -197,8 +197,9 @@ const BESND = {
   file(f) { return this.fl[f] || (this.fl[f] = (async () => {
     const path = 'be/sounds/' + f + '.fsb'; await MCPACK.load(); let d = MCPACK.files[path];
     if (d) d = d instanceof ArrayBuffer ? d.slice(0) : await d.arrayBuffer();
-    else { if (MCPACK.miss.has(path)) return null; try { const r = await fetch(this.SRC + f + '.fsb'); if (!r.ok) { if (r.status === 404) { MCPACK.miss.add(path); MCPACK.save(); } return null; } d = await r.arrayBuffer(); MCPACK.files[path] = d.slice(0); MCPACK.save(); } catch (e) { return null; } }
+    else { if (MCPACK.miss.has(path)) return null; try { const r = await fetch(this.SRC + f + '.fsb'); if (!r.ok) { if (r.status === 404) { MCPACK.miss.add(path); MCPACK.save(); } PKUP.done(path, false); return null; } d = await r.arrayBuffer(); MCPACK.files[path] = d.slice(0); MCPACK.save(); PKUP.done(path, true); } catch (e) { PKUP.done(path, false); return null; } }
     try { return this.decode(d); } catch (e) { return null; } })()); },
+  again(paths) { const F = paths.map(p => p.slice(10, -4)); for (const f of F) delete this.fl[f]; for (const ev in this.DEF) if (this.DEF[ev].some(d => F.includes(d[0]))) { delete this.ld[ev]; this.load(ev); } }, // PKUP '다시 받기'
   load(ev) { if (this.ld[ev] || !MCPACK.on() || !this.DEF[ev]) return; this.ld[ev] = 1; Promise.all(this.DEF[ev].map(async ([f, v = 1, p = 1]) => { const b = await this.file(f); return b && { b, v, p }; })).then(r => { this.buf[ev] = r.filter(Boolean); }); },
   // volume above 1 only widens how far it's heard in Bedrock, so loudness stops at 1
   play(ev, pitch = 1, vol = 1) { const L = this.buf[ev]; if (!L || !L.length || !RAU.ctx || !MCPACK.on()) { this.load(ev); return false; } const e = L[Math.floor(Math.random() * L.length)]; RAU.src(e.b, Math.min(1, e.v * vol), pitch * e.p); return true; },

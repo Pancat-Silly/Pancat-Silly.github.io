@@ -43,7 +43,7 @@ RMODE.add('cnr', (() => {
     pvp: p => true, feedC: ['#fff', '#7fd4ff', '#ffb04a'], feedI: '🔗', dieT: '에게 잡혔어요 · 감옥',
     canEdit(x, y, z, me) { const g = goldAt(); return RG.gs.ph === 'game' && T(me) === 2 && x === g[0] && y === g[1] && z === g[2] && RB_KEYS[RW.getM(x, y, z)] === 'gold_block' && !!me.held() && me.held().id === 'stone_pickaxe'; }, // can_destroy: gold_block
     bookList() { const B = D.books; const f = b => b.pages.filter(s => s.trim()).map(s => RBTX.page(s)); const cred = B.find(b => b.pages.join('').includes('Urbanattic')), pat = B.find(b => b.pages.join('').includes('2021')) || B.find(b => b.title === '패치 노트');
-      return [['게임 규칙', RBTX.CNR_RULE], ['만든 사람들', f(cred)], ['패치노트', f(pat)]].filter(b => b[1] && b[1].length); },
+      return [['게임 규칙', RBTX.CNR_RULE], ['만든 사람들', f(cred)], ['패치노트', f(pat).concat(RBTX.CNR_WEB)]].filter(b => b[1] && b[1].length); },
     teams(L) {
       const n = L.length, k = COPS(n), team = {}; L.forEach((p, i) => team[p.id] = i < k ? 1 : 2);
       const pool = D.pool && D.pool.length ? D.pool : [1, 2, 3, 4, 5]; return { team, map: pool[randi(0, pool.length - 1)], online: n, gold: 12, gr: 0, end: 0, why: '' };
