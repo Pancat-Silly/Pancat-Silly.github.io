@@ -117,7 +117,9 @@ const SITE = {
   },
 };
 if (SITE.inFrame && SITE.isMobile()) { const fs = () => SITE.toParent({ t: 'fs', lock: false }); addEventListener('touchend', fs, { once: true, capture: true }); }
-const APP = (() => { if (window.APVP_DEV) return 'apvp'; const a = window.SITE_APP || SITE.q.get('app'); return a === 'apvp' || a === 'rbs' ? a : 'desk'; })();
+// 경찰과 도둑 · 크리스마스 눈싸움 (?app=cnr | snow): 랜덤블록 엔진 위의 다른 맵 -> APP은 'rbs', 맵은 RMODE_ID (35_rmode.js)
+const RMODE_ID = (() => { if (window.APVP_DEV) return ''; const a = window.SITE_APP || SITE.q.get('app'); return a === 'cnr' || a === 'snow' ? a : ''; })();
+const APP = (() => { if (window.APVP_DEV) return 'apvp'; const a = window.SITE_APP || SITE.q.get('app'); return a === 'apvp' || a === 'rbs' ? a : RMODE_ID ? 'rbs' : 'desk'; })();
 
 const DESK = {
   TB: 42, TITLE: 32, z: 10, wins: {}, APPS: [], mobile: false,
@@ -307,6 +309,9 @@ const DESK = {
 DESK.addApp({ id: 'games', folder: true, icon: '📁', label: '게임', title: '게임' });
 DESK.addApp({ id: 'apvp', in: 'games', icon: '⚔️', label: '4중인격<br>PvP', title: '4중인격 PvP', game: true, w: 1280, h: 800, bg: 'linear-gradient(#5b8a3a,#3c6a24)' });
 DESK.addApp({ id: 'rbs', in: 'games', icon: '🧱', img: (typeof RB_ICON !== 'undefined' ? RB_ICON : ''), label: '랜덤블록<br>서바이벌', title: '랜덤블록 서바이벌', game: true, w: 1280, h: 800, bg: 'linear-gradient(#3a7bd5,#22427a)' });
+// LemonyMEF의 Bedrock 맵 두 개 (랜덤블록 엔진 위의 모드, 35_rmode.js): 경찰과 도둑 V1.1 · 크리스마스 눈싸움
+DESK.addApp({ id: 'cnr', in: 'games', icon: '🚓', label: '경찰과<br>도둑', title: '경찰과 도둑', game: true, w: 1280, h: 800, bg: 'linear-gradient(#3a6fd8,#d8a33a)' });
+DESK.addApp({ id: 'snow', in: 'games', icon: '☃️', label: '크리스마스<br>눈싸움', title: '크리스마스 눈싸움', game: true, w: 1280, h: 800, bg: 'linear-gradient(#c8302c,#2c8a3c)' });
 // 빡따빡 (베타): 리듬 게임 (zalza/game.html, 따로인 한 파일 페이지 + music·charts·lyrics·sfx·img). game: 창은 게임처럼(모바일 꽉 찬 화면, ⛶), frame: P2P 동의 없이 그 페이지를 띄움, land: 모바일에서 열면 바로 가로 전체화면
 DESK.addApp({ id: 'zalza', in: 'games', icon: '🌙', label: '빡따빡 <b class="dkbeta">베타</b>', title: '빡따빡 · 베타', frame: 'zalza/game.html', game: true, w: 1280, h: 800, bg: 'linear-gradient(#ff9a5c,#2563eb)' });
 // 개발 도구: the 4중인격 game with APVP_DEV, offline only. No icon; opened from the game's '개발 도구 창 열기' or 사이트주소/ability_pvp_dev
@@ -330,6 +335,7 @@ DESK.addApp({ id: 'settings', icon: '⚙️', label: '설정', title: '설정', 
       + '<label><input type="checkbox" id="setAsk"' + (!p || !p.remember ? ' checked' : '') + '> 게임을 열 때마다 허용할지 물어보기</label>'
       + '<h3>🖥️ 화면</h3>'
       + '<label><input type="checkbox" id="setFs"' + (SITE.autoFs() ? ' checked' : '') + '> 자동 전체화면 <small>바탕화면이나 게임 화면을 클릭하면 브라우저를 전체화면으로 바꿔요 (게임 창 크기는 그대로 · PC)</small></label>'
+      + '<h3>🧱 마인크래프트 리소스팩</h3><label><input type="checkbox" id="setPack"' + (MCPACK.on() ? ' checked' : '') + '> 리소스팩 쓰기 <small>모든 게임(4중인격 · 랜덤블록 · 경찰과 도둑 · 눈싸움)이 같이 써요 · 한 게임에서 받으면 다른 게임은 다시 안 받아요 · 게임 창을 새로 열 때부터 적용돼요</small></label><div class="row"><button class="dkbtn" id="setPackDel">받아 둔 리소스팩 지우기</button></div><small class="dkhint" id="setPackMsg" style="display:block;margin-top:6px">확인 중…</small>'
       + '<h3>🖼️ 바탕화면 그림</h3><div class="row"><label class="dkbtn">사진 고르기<input type="file" id="setWallF" accept="image/*" style="display:none"></label><button class="dkbtn" id="setWallR">기본 그림으로</button></div>'
       + '<h3>🪟 창 위치</h3><div class="row"><button class="dkbtn" id="setWinR">모든 창 위치 · 크기 초기화</button></div>'
       + '<h3>📜 패치노트</h3><div class="row"><button class="dkbtn" id="setPatch">모든 패치노트 보기</button></div>'
@@ -339,6 +345,10 @@ DESK.addApp({ id: 'settings', icon: '⚙️', label: '설정', title: '설정', 
     body.querySelector('#setFs').onchange = e => { SITE.setAutoFs(e.target.checked); if (!e.target.checked && document.fullscreenElement) try { document.exitFullscreen(); } catch (x) { } };
     body.querySelector('#setAsk').onchange = e => SITE.setP2P((SITE.getP2P() || {}).allow !== false, !e.target.checked);
     body.querySelector('#setWallF').onchange = e => { const f = e.target.files[0]; if (!f) return; const img = new Image(); img.onload = () => { const c = document.createElement('canvas'), k = Math.min(1, 1600 / img.width); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); DESK.setWall(c.toDataURL('image/jpeg', .6)); DESK.save(); }; img.src = URL.createObjectURL(f); };
+    const pkMsg = () => { const m = body.querySelector('#setPackMsg'); if (!m) return; m.textContent = MCPACK.has() ? '받아 둔 파일 ' + MCPACK.count() + '개 · ' + (MCPACK.bytes() / 1048576).toFixed(1) + 'MB (1.21.4 바닐라 텍스처 · 사운드)' : '아직 받지 않았어요 · 게임 안 설정(리소스팩)에서 받을 수 있어요'; };
+    MCPACK.load().then(pkMsg);
+    body.querySelector('#setPack').onchange = e => MCPACK.setOn(e.target.checked);
+    body.querySelector('#setPackDel').onclick = () => { askBox('받아 둔 마인크래프트 리소스팩을 지울까요?\n모든 게임에서 지워지고, 다시 쓰려면 게임 안 설정에서 다시 받아야 해요.', { ok: '지우기', danger: 1 }).then(async y => { if (!y) return; for (const id in DESK.wins) if (DESK.wins[id].A.game) DESK.close(id); await MCPACK.clear(); pkMsg(); }); };
     body.querySelector('#setPatch').onclick = () => SITE.allPatchNotes();
     body.querySelector('#setWallR').onclick = () => { DESK.setWall(null); DESK.save(); };
     body.querySelector('#setCache').onclick = () => { askBox('캐시를 전부 초기화할까요?\n받아 둔 리소스팩 · 배경음악, 사이트 파일, 모든 설정(빡따빡 채보 · 보정값 포함)을 지우고 사이트를 새로 불러와요. 되돌릴 수 없어요.', { ok: '초기화', danger: 1 }).then(y => { if (y) SITE.clearCache(body.querySelector('#setCacheMsg')); }); };

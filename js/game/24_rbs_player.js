@@ -72,6 +72,7 @@ class RPlayer {
   // MC hunger: exhaustion -> saturation -> food; regen at food >= 18 (fast while saturated), starving at 0 (hard difficulty)
   exhaust(v) { if (this.mode === 'survival') this.exh += v; }
   tickFood() {
+    if (RG.noRegen) { this.exh = 0; return; } // 크리스마스 눈싸움: naturalregeneration false
     if (this.exh >= 4) { this.exh -= 4; if (this.sat > 0) this.sat = Math.max(0, this.sat - 1); else this.food = Math.max(0, this.food - 1); }
     this.foodT++;
     if (this.food >= 20 && this.sat > 0 && this.hp < 20) { if (this.foodT >= 10) { const k = Math.min(this.sat, 6); this.heal(k / 6); this.exh += k; this.foodT = 0; } }
@@ -109,7 +110,7 @@ class RPlayer {
     const dy = this.y - prevY; if (this.onGround) this.fallDist = 0; else if (dy < 0) this.fallDist -= dy;  // fall damage is off (gamerule falldamage=false)
     if (r.hy && my > 0 && this.vy > 0) this.vy = 0; if (this.onGround && this.vy < 0) this.vy = 0;
     if (inWater || inLava) { const k = inLava ? .5 : .8; this.vx *= k; this.vz *= k; this.vy = this.vy * k - .02; this.fallDist = 0; }
-    else { this.vy = (this.vy - .08) * .98; const fr = g0 ? slip * .91 : .91; this.vx *= fr; this.vz *= fr; }
+    else { const lev = this.eff('levitation'); if (lev) this.vy += (.05 * lev - this.vy) * .2; else this.vy = (this.vy - .08) * .98; const fr = g0 ? slip * .91 : .91; this.vx *= fr; this.vz *= fr; } // levitation (MC LivingEntity.travel): vy += (0.05 × level - vy) × 0.2 instead of gravity
     if (Math.abs(this.vx) < .003) this.vx = 0; if (Math.abs(this.vz) < .003) this.vz = 0;
     if (this.sprinting) this.exhaust(.1 * Math.hypot(this.x - this.px, this.z - this.pz));
     // environment
@@ -159,7 +160,7 @@ class RPlayer {
   canPvp() { return RG.pvpAt(this); }
   tryAttack(t) {
     if (!t || !this.alive || this.spectator) return;
-    this.swingAnim(); if (!RG.pvpAt(this) || !RG.pvpAt(t)) return;
+    this.swingAnim(); if (!RG.pvpAt(this) || !RG.pvpAt(t) || (RG.sameTeam && RG.sameTeam(this, t))) return;
     let dmg = this.attackDamage(); const crit = this.fallDist > 0 && !this.onGround && this.vy < 0 && !this.inWater; if (crit) dmg *= 1.5;
     const s = this.held(); const kbE = s && s.en ? (s.en.knockback || 0) : 0; const fire = s && s.en ? (s.en.fire_aspect || 0) : 0; const kbx = (this.sprinting ? 1 : 0) + kbE;
     const dx = t.x - this.x, dz = t.z - this.z;

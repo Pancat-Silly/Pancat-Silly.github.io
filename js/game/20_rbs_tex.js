@@ -19,8 +19,28 @@ const RTEX = {
     const P = this.PAINT[name]; if (P) { P.call(this, t); return; }
     if (name.endsWith('_stained_glass')) { const C = { red: [180, 40, 40], white: [235, 235, 235], blue: [50, 70, 180], lime: [110, 190, 40], yellow: [220, 200, 50], black: [30, 30, 30] }[name.split('_')[0]] || [150, 150, 150]; this.img(t, (x, y) => (x === 0 || y === 0 || x === 15 || y === 15) ? [...C.map(v => v * .8 | 0), 230] : [...C, 110]); return; }
     if (name.startsWith('item/')) { this.item(name.slice(5), t); return; }
+    if (this.approx(name, t)) return;
     this.img(t, this.noisy([200, 0, 200], .3)); // missing: magenta
   },
+};
+// rough stand-ins for blocks of the other LemonyMEF maps (경찰과 도둑 · 크리스마스 눈싸움) when there's no resource pack
+RTEX.DYE = { white: [233, 236, 236], orange: [240, 118, 19], magenta: [189, 68, 179], light_blue: [58, 175, 217], yellow: [248, 197, 39], lime: [112, 185, 25], pink: [237, 141, 172], gray: [62, 68, 71], light_gray: [142, 142, 134], cyan: [21, 137, 145], purple: [121, 42, 172], blue: [53, 57, 157], brown: [114, 71, 40], green: [84, 109, 27], red: [160, 39, 34], black: [20, 21, 25] };
+RTEX.APPROX = { sandstone: [216, 203, 155], sandstone_top: [223, 214, 170], sandstone_bottom: [214, 200, 150], cut_sandstone: [218, 206, 160], chiseled_sandstone: [212, 198, 148], chiseled_quartz_block: [232, 227, 218], chiseled_quartz_block_top: [234, 229, 221], quartz_bricks: [234, 229, 221],
+  granite: [149, 103, 85], diorite: [188, 188, 188], andesite: [136, 136, 136], polished_blackstone: [53, 48, 56], hay_block_side: [166, 136, 38], hay_block_top: [172, 140, 30], snow: [249, 254, 254], packed_ice: [141, 180, 250], blue_ice: [116, 167, 253], farmland_moist: [82, 44, 15],
+  cactus_side: [85, 127, 43], cactus_top: [107, 145, 55], cactus_bottom: [150, 170, 90], lantern: [72, 66, 60], soul_lantern: [60, 80, 90], acacia_log: [103, 96, 86], acacia_log_top: [169, 91, 51], acacia_planks: [168, 90, 50], stripped_oak_log: [177, 144, 86], stripped_oak_log_top: [160, 130, 77],
+  brewing_stand: [120, 100, 80], brewing_stand_base: [110, 110, 110], grindstone_side: [140, 140, 140], grindstone_round: [120, 120, 120], lectern_sides: [165, 130, 80], lectern_top: [175, 140, 88], lectern_base: [150, 118, 72], lectern_front: [160, 126, 78], crying_obsidian: [32, 10, 60], chiseled_stone_bricks: [118, 118, 118], clay: [160, 166, 179], iron_door_top: [200, 200, 200], iron_door_bottom: [190, 190, 190], spruce_trapdoor: [104, 78, 47] };
+RTEX.approx = function (name, t) {
+  if (name === 'ice') { this.img(t, (x, y, r) => [...this.sh([145, 183, 253], .95 + r * .1), 170]); return true; }
+  if (name.endsWith('_stained_glass_pane_top')) { const c = this.DYE[name.replace('_stained_glass_pane_top', '')] || [150, 150, 150]; this.img(t, () => [...c, 200]); return true; }
+  if (name === 'vine' || name.endsWith('_leaves')) { const c = name === 'vine' ? [70, 112, 30] : [110, 130, 40]; this.img(t, (x, y, r) => this.hash(x, y, 11) > (name === 'vine' ? .55 : .2) ? this.sh(c, .8 + r * .4) : null); return true; }
+  if (name === 'chain') { this.img(t, (x, y) => (x === 7 || x === 8) ? (y % 4 === 0 ? [40, 44, 52] : [70, 76, 90]) : null); return true; }
+  if (/^(wheat|carrots|potatoes|beetroots)_stage/.test(name) || name === 'dead_bush') { const c = name.startsWith('wheat') ? [190, 170, 60] : name === 'dead_bush' ? [140, 100, 50] : [80, 150, 40]; this.img(t, (x, y, r) => x % 3 === 1 && y > 2 + this.hash(x, 0, 5) * 6 ? this.sh(c, .8 + r * .4) : null); return true; }
+  const fl = { oxeye_daisy: [240, 240, 240], cornflower: [70, 100, 220], azure_bluet: [220, 225, 235], rose_bush_top: [200, 30, 40], lilac_top: [200, 140, 210], peony_top: [235, 170, 210] }[name]; if (fl) { this.flower(t, fl); return true; }
+  if (/_bottom$/.test(name) && /rose_bush|lilac|peony/.test(name)) { this.img(t, (x, y, r) => this.hash(x, y, 9) > .5 ? this.sh([60, 120, 40], .8 + r * .4) : null); return true; }
+  const A = this.APPROX[name]; if (A) { this.img(t, this.noisy(A, .18)); return true; }
+  const m = name.match(/^(light_blue|light_gray|[a-z]+)_(wool|terracotta|concrete_powder|concrete|glazed_terracotta)$/); if (m && this.DYE[m[1]]) { const c = this.DYE[m[1]], k = m[2]; const base = k === 'terracotta' ? c.map(v => v * .6 + 50 | 0) : c;
+    this.img(t, k === 'glazed_terracotta' ? (x, y, r) => this.sh(base, (x + y) % 6 < 2 ? .7 : 1 + (r - .5) * .1) : this.noisy(base, k === 'concrete' ? .05 : k === 'concrete_powder' ? .2 : .12)); return true; }
+  return false;
 };
 const C3 = (h) => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
 RTEX.PAINT = {
@@ -204,6 +224,7 @@ Object.assign(RTEX, {
       shield: ['shield', [150, 110, 60], [190, 150, 90], [60, 40, 20], null, [180, 180, 180]], ender_eye: ['eye', [40, 120, 90], [120, 220, 180], [10, 40, 30], null, [70, 200, 120]],
       name_tag: ['nametag', [220, 210, 180], [250, 245, 225], [90, 80, 60]], music_disc: ['disc', [40, 40, 40], [90, 90, 90], [10, 10, 10], null, [230, 60, 60]],
       note: ['note', [60, 60, 70], [120, 120, 140], [20, 20, 25]], head: ['head', [200, 150, 115], [255, 255, 255], [40, 30, 20], null, [70, 45, 25]],
+      snowball: ['lump', [240, 248, 255], [255, 255, 255], [170, 190, 210]], feather: ['stick', [235, 235, 235], [255, 255, 255], [150, 150, 150], [255, 255, 255]], chain: ['nugget', [70, 75, 90], [120, 125, 140], [30, 32, 40]], sugar: ['dust', [245, 245, 245], [255, 255, 255]],
       lever: ['lever', [110, 80, 40], [150, 115, 65], [50, 50, 50], null, [130, 130, 130]], oak_door: ['door_out', [162, 130, 78], [200, 170, 110], [80, 60, 30], null, [170, 200, 210]],
     }[n];
     if (I) { this.tpl(t, I[0], I[1], I[2], I[3], I[4] || undefined, I[5] || undefined); if (n === 'stick') this.tpl(t, 'stick', [140, 104, 60], [160, 125, 75], [70, 50, 25], [140, 104, 60]); return; }

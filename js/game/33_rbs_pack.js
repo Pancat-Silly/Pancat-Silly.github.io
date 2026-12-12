@@ -6,7 +6,7 @@ const RPACK = {
   has: false, on: false, data: null, busy: false, msg: '',
   KEEP: new Set(['sponge', 'nether_bedrock_rp', 'deny', 'barrier', 'bell', 'chest_front', 'chest_side', 'chest_top', 'chest_bottom']),
   REN: { banner: 'white_wool', 'item/music_disc': 'item/music_disc_cat', 'item/lever': 'block/lever', 'item/tripwire_hook': 'block/tripwire_hook', 'item/ender_eye': 'item/ender_eye' },
-  TINT: { grass_block_top: '#91bd59', short_grass: '#91bd59', fern: '#91bd59', tall_grass_bottom: '#91bd59', tall_grass_top: '#91bd59', sugar_cane: '#91bd59', oak_leaves: '#77ab2f', birch_leaves: '#80a755', water_still: '#3f76e4' },
+  TINT: { grass_block_top: '#91bd59', short_grass: '#91bd59', fern: '#91bd59', acacia_leaves: '#aea42a', vine: '#77ab2f', spruce_leaves: '#619961', jungle_leaves: '#30bb0b', dark_oak_leaves: '#77ab2f', tall_grass_bottom: '#91bd59', tall_grass_top: '#91bd59', sugar_cane: '#91bd59', oak_leaves: '#77ab2f', birch_leaves: '#80a755', water_still: '#3f76e4' },
   SND: { // our key -> vanilla sound events
     note: 'block.note_block.harp', toast: 'ui.toast.in', levelup: 'entity.player.levelup', anvil_use: 'block.anvil.use', anvil_land: 'block.anvil.land', bell: 'block.bell.use', fw_launch: 'entity.firework_rocket.launch', fw_blast: 'entity.firework_rocket.large_blast',
     explode: 'entity.generic.explode', chest_open: 'block.chest.open', chest_close: 'block.chest.close', gate_open: 'block.ender_chest.open', gate_close: 'block.ender_chest.close', door_open: 'block.wooden_door.open', door_close: 'block.wooden_door.close', trap_open: 'block.wooden_trapdoor.open', trap_close: 'block.wooden_trapdoor.close', fgate_open: 'block.fence_gate.open', fgate_close: 'block.fence_gate.close', lever: 'block.lever.click', button_on: 'block.wooden_button.click_on', button_off: 'block.wooden_button.click_off', sbutton_on: 'block.stone_button.click_on', sbutton_off: 'block.stone_button.click_off', plate_on: 'block.wooden_pressure_plate.click_on', plate_off: 'block.wooden_pressure_plate.click_off', gas: 'entity.zombie_villager.cure', lava: 'item.bucket.fill_lava',
@@ -15,9 +15,10 @@ const RPACK = {
   },
   MATS: { stone: 'stone', wood: 'wood', gravel: 'gravel', grass: 'grass', sand: 'sand', glass: 'glass', metal: 'metal', cloth: 'wool', nether: 'netherrack', ladder: 'ladder' },
   label() { return this.busy ? (this.msg || '받는 중…') : !this.has ? '받지 않음' : this.on ? '§a켜짐 (1.21.4 바닐라)' : '§7꺼짐'; },
-  async boot() { try { const d = await IDB.get('rbs_pack'); if (d && d.tex) { this.data = d; this.has = true; this.on = localStorage.getItem('rbs_pack_on') !== '0'; if (this.on) await this.apply(); } } catch (e) { }
+  async boot() { try { const d = await IDB.get('rbs_pack'); if (d && d.tex) { this.data = d; this.has = true; this.on = MCPACK.on(); MCPACK.seed(Object.entries(d.tex).filter(([n]) => n !== '__chest').map(([n, b]) => [this.path(n), b])); if (this.on) await this.apply(); } } catch (e) { }
+    if (!this.has && MCPACK.on()) { await MCPACK.load(); if (MCPACK.has()) this.download(true); } // 다른 게임에서 받아 둔 리소스팩 -> 통합 캐시에서 만듦
     setTimeout(() => { try { const n = this.missing().length; if (n) RUI.chat('§e리소스팩에 새 텍스처 ' + n + '개가 생겼어요 · 설정 → 외부 다운로드 콘텐츠 → 리소스팩 업데이트'); } catch (e) { } }, 4000); },
-  click(b) { if (this.busy) return; if (!this.has || b === 2) { this.download(); return; } this.on = !this.on; try { localStorage.setItem('rbs_pack_on', this.on ? '1' : '0'); } catch (e) { } if (this.on) this.apply(); else this.off(); RUI.refresh(); },
+  click(b) { if (this.busy) return; if (!this.has || b === 2) { this.download(); return; } this.on = !this.on; MCPACK.setOn(this.on); if (this.on) this.apply(); else this.off(); RUI.refresh(); },
   status(m) { this.msg = m; if (RUI.paused && RUI.pg === 'ext') RUI.menuDraw(); },
   // textures this version of the game uses that the saved pack doesn't have yet (added after the player downloaded it):
   // shown as the '리소스팩 업데이트' button. data.miss = names the asset server didn't have (not offered again)
@@ -29,7 +30,7 @@ const RPACK = {
   async update() {
     const miss = this.missing(); if (this.busy || !miss.length) return; this.busy = true; RAU.init(); this.status('새 텍스처 받는 중… 0/' + miss.length);
     const T = this.data.tex; let n = 0, done = 0;
-    await Promise.all(miss.map(async k => { try { const d = await PACK.get(k === '__chest' ? 'textures/entity/chest/normal.png' : this.path(k)); if (d) { T[k] = new Blob([d], { type: 'image/png' }); n++; } } catch (e) { } this.status('새 텍스처 받는 중… ' + (++done) + '/' + miss.length); }));
+    await Promise.all(miss.map(async k => { try { const d = await MCPACK.get(k === '__chest' ? 'textures/entity/chest/normal.png' : this.path(k)); if (d) { T[k] = new Blob([d], { type: 'image/png' }); n++; } } catch (e) { } this.status('새 텍스처 받는 중… ' + (++done) + '/' + miss.length); }));
     if (n) {
       this.data.miss = (this.data.miss || []).concat(miss.filter(k => !T[k])); this.data.ver = typeof SITE_VER !== 'undefined' ? SITE_VER : this.data.ver;
       try { await IDB.set('rbs_pack', this.data); } catch (e) { } if (this.on) await this.apply(); RUI.chat('§a리소스팩을 업데이트했어요 (새 텍스처 ' + n + '개)');
@@ -37,33 +38,33 @@ const RPACK = {
     this.busy = false; this.status('');
   },
   path(name) { if (this.REN[name]) { const r = this.REN[name]; return 'textures/' + (r.includes('/') ? r : 'block/' + r) + '.png'; } if (name.startsWith('item/')) return 'textures/' + name + '.png'; return 'textures/block/' + name + '.png'; },
-  async download() {
-    this.busy = true; RAU.init(); this.status('연결하는 중…');
+  async download(quiet) {
+    this.busy = true; RAU.init(); this.status('리소스팩 준비 중…');
     try {
       for (const k in RIT) { const I = RIT[k]; if (I.tex) RTEX.T(I.tex); } for (let i = 0; i < 10; i++) RTEX.T('destroy_stage_' + i);
       const names = [...RTEX.map.keys()].filter(n => !this.KEEP.has(n)); const tex = {}, snd = {}; let nt = 0, ns = 0; const jobs = [];
-      for (const n of names) jobs.push(async () => { const d = await PACK.get(this.path(n)); if (d) { tex[n] = new Blob([d], { type: 'image/png' }); nt++; } });
-      jobs.push(async () => { const d = await PACK.get('textures/entity/chest/normal.png'); if (d) tex.__chest = new Blob([d], { type: 'image/png' }); });
-      jobs.push(async () => { const d = await PACK.get(this.path('item/potion_overlay')); if (d) tex['item/potion_overlay'] = new Blob([d], { type: 'image/png' }); });
-      let sj = null; const sjb = await PACK.get('sounds.json'); if (sjb) try { sj = JSON.parse(new TextDecoder().decode(sjb)); } catch (e) { }
+      for (const n of names) jobs.push(async () => { const d = await MCPACK.get(this.path(n)); if (d) { tex[n] = new Blob([d], { type: 'image/png' }); nt++; } });
+      jobs.push(async () => { const d = await MCPACK.get('textures/entity/chest/normal.png'); if (d) tex.__chest = new Blob([d], { type: 'image/png' }); });
+      jobs.push(async () => { const d = await MCPACK.get(this.path('item/potion_overlay')); if (d) tex['item/potion_overlay'] = new Blob([d], { type: 'image/png' }); });
+      let sj = null; const sjb = await MCPACK.get('sounds.json'); if (sjb) try { sj = JSON.parse(new TextDecoder().decode(sjb)); } catch (e) { }
       const ev = Object.assign({}, this.SND); for (const m in this.MATS) for (const a of ['break', 'place', 'step', 'hit']) ev[a + '_' + m] = 'block.' + this.MATS[m] + '.' + a;
-      for (const k in ev) { const e = sj && sj[ev[k]]; if (!e || !e.sounds) continue; const files = e.sounds.map(s => typeof s === 'string' ? s : s.type === 'event' ? null : s.name).filter(Boolean).slice(0, 3); for (const f of files) jobs.push(async () => { const d = await PACK.get('sounds/' + f.replace(/^minecraft:/, '') + '.ogg'); if (d) { (snd[k] || (snd[k] = [])).push(d); ns++; } }); }
+      for (const k in ev) { const e = sj && sj[ev[k]]; if (!e || !e.sounds) continue; const files = e.sounds.map(s => typeof s === 'string' ? s : s.type === 'event' ? null : s.name).filter(Boolean).slice(0, 3); for (const f of files) jobs.push(async () => { const d = await MCPACK.get('sounds/' + f.replace(/^minecraft:/, '') + '.ogg'); if (d) { (snd[k] || (snd[k] = [])).push(d); ns++; } }); }
       let done = 0, q = 0; const total = jobs.length;
       await Promise.all(Array.from({ length: 6 }, async () => { while (q < jobs.length) { const j = jobs[q++]; try { await j(); } catch (e) { } this.status('받는 중… ' + (++done) + '/' + total); } }));
       if (!nt && !ns) throw new Error('에셋 서버에 연결하지 못했어요');
       const miss = nt ? names.filter(n => !tex[n]).concat(['__chest', 'item/potion_overlay'].filter(n => !tex[n])) : []; // not on the asset server: not offered as an update
-      this.data = { tex, snd, miss, ver: typeof SITE_VER !== 'undefined' ? SITE_VER : '', at: Date.now() }; this.has = true; this.on = true; try { localStorage.setItem('rbs_pack_on', '1'); } catch (e) { } try { await IDB.set('rbs_pack', this.data); } catch (e) { }
-      await this.apply(); RUI.chat('§a마인크래프트 바닐라 리소스팩을 적용했어요 (텍스처 ' + nt + '개 · 사운드 ' + ns + '개)');
-    } catch (e) { RUI.chat('§c리소스팩 받기 실패: ' + (e.message || e)); }
+      this.data = { tex, snd, miss, ver: typeof SITE_VER !== 'undefined' ? SITE_VER : '', at: Date.now() }; this.has = true; this.on = true; MCPACK.setOn(true); MCPACK.setAsked(); try { await IDB.set('rbs_pack', this.data); } catch (e) { }
+      await this.apply(); if (!quiet) RUI.chat('§a마인크래프트 바닐라 리소스팩을 적용했어요 (텍스처 ' + nt + '개 · 사운드 ' + ns + '개)');
+    } catch (e) { if (!quiet) RUI.chat('§c리소스팩 받기 실패: ' + (e.message || e)); }
     this.busy = false; this.status('');
   },
   async apply() {
     const T = this.data && this.data.tex; if (!T) return; const g = RTEX.g; g.imageSmoothingEnabled = false;
     // textures added to the game after this pack was saved (campfire_fire, campfire_log_lit …): fetch once, keep with the pack
     if (!this._ens) { this._ens = true; const miss = [...RTEX.map.keys()].filter(n => !T[n] && !this.KEEP.has(n) && !/^destroy_stage_|_rp$/.test(n) && !(this.data.miss || []).includes(n)).concat(T.fire_0 ? [] : ['fire_0']);
-      if (miss.length) { let got = 0; await Promise.all(miss.map(async n => { try { const d = await PACK.get(this.path(n)); if (d) { T[n] = new Blob([d], { type: 'image/png' }); got++; } } catch (e) { } }));
+      if (miss.length) { let got = 0; await Promise.all(miss.map(async n => { try { const d = await MCPACK.get(this.path(n)); if (d) { T[n] = new Blob([d], { type: 'image/png' }); got++; } } catch (e) { } }));
         this.data.miss = (this.data.miss || []).concat(miss.filter(n => !T[n])); IDB.set('rbs_pack', this.data).catch(() => { }); } }
-    if (!T['item/potion_overlay']) try { const d = await PACK.get(this.path('item/potion_overlay')); if (d) { T['item/potion_overlay'] = new Blob([d], { type: 'image/png' }); IDB.set('rbs_pack', this.data).catch(() => { }); } } catch (e) { } // packs saved before the overlay was fetched
+    if (!T['item/potion_overlay']) try { const d = await MCPACK.get(this.path('item/potion_overlay')); if (d) { T['item/potion_overlay'] = new Blob([d], { type: 'image/png' }); IDB.set('rbs_pack', this.data).catch(() => { }); } } catch (e) { } // packs saved before the overlay was fetched
     const tmp = document.createElement('canvas'); tmp.width = tmp.height = 16; const tg = tmp.getContext('2d'); tg.imageSmoothingEnabled = false;
     for (const [name, t] of RTEX.map) {
       const b = T[name]; if (!b || this.KEEP.has(name)) continue; let img; try { img = await createImageBitmap(b); } catch (e) { continue; }
@@ -148,20 +149,20 @@ const RBGM = {
 // Asked once (localStorage rbs_dl_asked): background music + Minecraft resource pack, each opt-in. Both can be changed later in 설정.
 // After 받기 the screen stays and shows each track's download progress (and the resource pack's); the player can start meanwhile.
 const RDL = {
-  need() { try { if (localStorage.getItem('rbs_dl_asked')) return false; } catch (e) { } return !(RBGM.has && RPACK.has); },
+  need() { try { if (localStorage.getItem('rbs_dl_asked')) return false; } catch (e) { } const pk = !RPACK.has && !MCPACK.asked(); return RMODE.cur ? pk : !RBGM.has || pk; }, // 리소스팩은 사이트 전체에서 한 번만 물음 (mc_pack_asked) // 경찰과 도둑 · 눈싸움: 음악 없음 (리소스팩만)
   show() {
     if (!this.need()) return; RUI.splash = true; RIN.lmb = RIN.rmb = false; if (document.pointerLockElement) document.exitPointerLock();
     const opt = (id, title, sub, extra) => '<label class="rdlo"><input type="checkbox" id="' + id + '" checked><div><b>' + title + '</b><small>' + sub + '</small></div></label>' + (extra || '');
     const el = document.createElement('div'); el.className = 'rdl'; el.id = 'rbDl';
     el.innerHTML = '<div class="rgw"><h3>📦 외부 다운로드</h3><p>게임에 들어 있지 않은 파일을 이 기기의 브라우저가 외부에서 직접 받아 저장해요.<br>받을 것을 골라 주세요 · 나중에 설정에서도 바꿀 수 있어요.</p>'
-      + (RBGM.has ? '' : opt('rdlBgm', '🎵 배경음악 · ' + Object.keys(RBGM.T).length + '곡 · 약 ' + RBGM.totalMb() + 'MB', '무료 음악 (YouTube 오디오 보관함 · NCS) · 인게임 곡은 설정에서 골라요', RBGM.listHTML(false)))
-      + (RPACK.has ? '' : opt('rdlPack', '🧱 마인크래프트 리소스팩', '1.21.4 바닐라 텍스처 · 사운드 (공식 미러) · 없으면 직접 만든 텍스처와 합성음을 써요'))
+      + (RBGM.has || RMODE.cur ? '' : opt('rdlBgm', '🎵 배경음악 · ' + Object.keys(RBGM.T).length + '곡 · 약 ' + RBGM.totalMb() + 'MB', '무료 음악 (YouTube 오디오 보관함 · NCS) · 인게임 곡은 설정에서 골라요', RBGM.listHTML(false)))
+      + (RPACK.has || MCPACK.asked() ? '' : opt('rdlPack', '🧱 마인크래프트 리소스팩', '1.21.4 바닐라 텍스처 · 사운드 (공식 미러) · 없으면 직접 만든 텍스처와 합성음을 써요'))
       + '<div class="rdlb"><button class="rbtn" data-dl="0">받지 않기</button><button class="rbtn on" data-dl="1">선택한 것 받기</button></div></div>';
     document.body.appendChild(el);
     for (const b of el.querySelectorAll('[data-dl]')) b.onclick = () => { const go = b.dataset.dl === '1', m = $('rdlBgm'), p = $('rdlPack'); this.start(go && !!m && m.checked, go && !!p && p.checked); };
   },
   start(bgm, pack) {
-    try { localStorage.setItem('rbs_dl_asked', '1'); } catch (e) { } RAU.init();
+    try { localStorage.setItem('rbs_dl_asked', '1'); } catch (e) { } if ($('rdlPack')) { MCPACK.setAsked(); if (!pack) MCPACK.setOn(false); } RAU.init();
     if (!bgm && !pack) { RUI.chat('§7외부 파일 없이 시작해요 · 설정에서 배경음악 · 리소스팩을 받을 수 있어요'); this.close(); return; }
     const w = $('rbDl').querySelector('.rgw');
     w.innerHTML = '<h3>📦 외부 다운로드 중…</h3><p>받는 동안에도 게임을 시작할 수 있어요 (다운로드는 계속돼요).</p>'

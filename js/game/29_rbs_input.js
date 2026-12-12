@@ -103,6 +103,7 @@ const RIN = {
       return;
     }
     if (!click && !(I && I.food)) return;
+    if (I && I.mode) { if (RMODE.cur && RMODE.cur.useItem) RMODE.cur.useItem(me, s, I); this.placeCd = 6; return; } // 경찰과 도둑 능력 아이템
     if (I && I.use === 'throw') { RG.throwProj(me, I.proj); s.n--; if (!s.n) me.inv[me.sel] = null; me.swingAnim(); this.placeCd = 5; return; }
     if (I && I.food && !me.useT) { me.useT = 1; return; }
     if (I && I.menu) { RUI.menuAct(I.menu); this.placeCd = 6; return; }

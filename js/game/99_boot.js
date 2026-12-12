@@ -18,7 +18,7 @@ function SITE_ASK_P2P(go) {
 SITE.watchVer();
 SITE.patchNotes();
 // the site's own title is 팬캣실리의 프로젝트 (the desktop); a game page opened on its own gets the game's name
-if (APP !== 'desk' && !SITE.inFrame && !window.SITE_OPEN && /팬캣실리/.test(document.title)) document.title = APP === 'rbs' ? '랜덤블록 서바이벌' : window.APVP_DEV ? '4중인격 개발 도구' : '4중인격 PvP';
+if (APP !== 'desk' && !SITE.inFrame && !window.SITE_OPEN && /팬캣실리/.test(document.title)) document.title = RMODE_ID === 'cnr' ? '경찰과 도둑' : RMODE_ID === 'snow' ? '크리스마스 눈싸움' : APP === 'rbs' ? '랜덤블록 서바이벌' : window.APVP_DEV ? '4중인격 개발 도구' : '4중인격 PvP';
 if (APP === 'desk') { const bo = $('boot'); if (bo) bo.remove(); DESK.init(); }
 else if (APP === 'rbs') SITE_ASK_P2P(RBS_BOOT);
 else SITE_ASK_P2P(APVP_BOOT);

@@ -45,7 +45,8 @@ const RW = {
   getM(x, y, z) { return this.w.get(x + RB_DIM.ox, y + RB_DIM.oy, z + RB_DIM.oz); },
   setM(x, y, z, id) { this.w.set(x + RB_DIM.ox, y + RB_DIM.oy, z + RB_DIM.oz, id); },
   init() {
-    const D = RB_DIM; const w = this.w = new RWorld(D.sx, D.sy, D.sz); w.loadRLE16(RB_WORLD); w.dirty.clear(); RREACH.init();
+    const D = RB_DIM, M = RMODE.cur; const w = this.w = new RWorld(D.sx, D.sy, D.sz); w.loadRLE16(M ? M.D.world : RB_WORLD); w.dirty.clear(); RREACH.init();
+    if (M) { RREACH.on = false; RREACH.m = null; return; } // 경찰과 도둑 · 크리스마스 눈싸움: another map (no arena / deathmatch / playground)
     // deathmatch snapshot (restored after every round, players may build there)
     this.dmSnap = this.snap(-3, 71, -6, 10, 82, 7); this.dmSnap25 = this.snap(-4, 59, -7, 13, 70, 10);
     this.miniClear(); // the saved world still holds the last mini round

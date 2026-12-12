@@ -1,0 +1,128 @@
+// ===================== 랜덤블록 엔진 위의 다른 맵 (경찰과 도둑 · 크리스마스 눈싸움) =====================
+// LemonyMEF의 Bedrock 맵 두 개 (tools/bedrockconv.py -> js/data/cnr_data.js · snow_data.js). 게임 창은 ?app=cnr | ?app=snow
+// (APP은 'rbs', RMODE_ID가 모드). 엔진(블록·물리·전투·네트워크·렌더·메뉴)은 랜덤블록 것을 그대로 쓰고, 맵 데이터와
+// 진행(RG.phaseTick / onPhase / hostTick / areaRules …)만 모드가 바꿔 끼운다. 진행은 랜덤블록처럼 호스트가 gs를 presence에
+// 싣고 모든 클라이언트가 같은 타임라인을 재생한다(단계: lobby -> intro -> game -> end; 'win'은 랜덤블록 승리 컷씬이 쓰므로 안 씀).
+const RMODE = {
+  cur: null, list: {},
+  add(id, m) { this.list[id] = m; },
+  // before RTEX / RBLK build (34_rbs_main.js): swap the map data and hook the engine
+  pre() {
+    const M = this.cur = this.list[typeof RMODE_ID !== 'undefined' ? RMODE_ID : ''] || null; if (!M) return null;
+    const D = M.D;
+    RB_KEYS.length = 0; for (const k of D.keys) RB_KEYS.push(k); for (const k of M.keys || []) if (!RB_KEYS.includes(k)) RB_KEYS.push(k);
+    Object.assign(RB_DIM, D.dim); RB_SIGNS.length = 0; for (const s of D.signs) RB_SIGNS.push(s); RB_MARK.floating_texts = [];
+    RV.AREAS = M.areas; RV.spawn = RV.ret = RV.playground = M.lobby; RG.KIT = M.kit; RR.ZONES = [[-1e9, 1e9]];
+    RG.gs.ph = 'lobby'; RG.gs.team = {}; this.hook(M); if (M.setup) M.setup();
+    return M;
+  },
+  // ---------- engine hooks ----------
+  hook(M) {
+    const self = this;
+    // music: these maps have no BGM (the 랜덤블록 songs stay with 랜덤블록)
+    RAU.gameBgm = RAU.dmBgm = () => { }; RAU.lobbyMusic = function () { if (this.bgm) this.stopBgm(); };
+    // extra sounds (vanilla pack events; synth stand-ins without the pack)
+    Object.assign(RPACK.SND, { hat: 'block.note_block.hat', pling: 'block.note_block.pling', harp: 'block.note_block.harp', portal: 'block.portal.trigger', blaze: 'entity.blaze.shoot', flap: 'entity.ender_dragon.flap', snowdig: 'block.snow.break', sb_throw: 'entity.snowball.throw', shot: 'ui.cartography_table.take_result', chain: 'block.chain.break', bellhit: 'block.bell.use' });
+    const syn = RAU.synth.bind(RAU);
+    RAU.synth = (k, p = 1, v = 1) => { switch (k) {
+      case 'hat': RAU.nz(.04, .35 * v, 'highpass', 6000 * p, 1); return; case 'pling': RAU.tone('sine', 740 * p, 0, .5, .3 * v); RAU.tone('triangle', 1480 * p, 0, .25, .12 * v); return;
+      case 'harp': return syn('note', p, v); case 'portal': RAU.tone('sawtooth', 120, 380, 1.4, .08 * v); return; case 'blaze': RAU.nz(.25, .4 * v, 'bandpass', 900, 1); return;
+      case 'flap': RAU.nz(.3, .45 * v, 'lowpass', 500, 1); return; case 'snowdig': RAU.nz(.07, .3 * v, 'bandpass', 2500 * p, 1); return; case 'sb_throw': RAU.nz(.12, .25 * v, 'bandpass', 1400 * p, 2); return;
+      case 'shot': RAU.nz(.08, .4 * v, 'highpass', 3000, 1); return; case 'chain': RAU.nz(.08, .3 * v, 'bandpass', 3500, 3); return; case 'bellhit': return syn('bell', p, v);
+    } return syn(k, p, v); };
+    // the round flow
+    RG.phaseTick = function () { const gs = this.gs; const key = gs.ph + ':' + gs.t + ':' + gs.rnd; if (this.lp.key !== key) { const prev = this.lp.ph; this.lp = { ph: gs.ph, key, done: new Set(), prev }; self.onPhase(gs.ph, prev); } M.phaseTick(this.hostNow() - gs.t); };
+    RG.hostTick = function () { self.manageBots(); M.hostTick(Date.now() - this.gs.t); };
+    RG.areaRules = function (p) { if (!p.alive) return; if (p.spectator) return; M.areaRules(p, this.area(p)); };
+    RG.miniTick = RG.miniHost = RG.miniBotTick = RG.keyTick = RG.achTick = RG.wantWorld = () => { }; RG.saveStats = () => { };
+    RG.toSpawn = function (p) { this.tp(p, M.lobby, M.lobbyYaw || 0); p.pitch = 0; };
+    RG.canEdit = function (x, y, z) { return this.me.mode === 'survival' && !!(M.canEdit && M.canEdit(x, y, z, this.me)); };
+    RG.canEditBot = (x, y, z) => false;
+    RG.safeAt = function (p) { return this.area(p) === 'lobby'; };
+    RG.pvpAt = function (p) { return this.area(p) === 'arena' && this.gs.ph === 'game' && M.pvp(p); };
+    RG.sameTeam = M.friendly ? (a, b) => { const T = RG.gs.team || {}; return !!T[a.id] && T[a.id] === T[b.id]; } : null;
+    RG.noRegen = !!M.noRegen;
+    // keepinventory + doimmediaterespawn (both maps): nothing drops, back at the spawn point right away
+    RG.die = function (p, src) {
+      if (!p.alive) return; const killer = src.by ? this.byId(src.by) : (p.lastBy && this.tick - p.lastByT < 200 ? this.byId(p.lastBy) : null);
+      const msg = this.deathMsg(p, src, killer); this.emit({ k: 'death', m: msg }); this.chat(msg);
+      p.clearEff(); p.fire = 0; p.hp = 20; p.food = 20; p.sat = 5; p.hurtTime = 0; p.dig = null; p.useT = 0; p.vx = p.vy = p.vz = 0;
+      M.respawn(p);
+    };
+    RG.kitTick = function () {
+      const me = this.me; const want = me.alive && !me.spectator && this.area(me) === 'lobby' && this.gs.ph !== 'game';
+      for (let i = 0; i < me.inv.length; i++) { const s = me.inv[i]; if (s && RIT[s.id] && RIT[s.id].menu && (!want || this.KIT[i] !== s.id)) me.inv[i] = null; }
+      if (!want) return; this.KIT.forEach((id, i) => { if (!id) return; const s = me.inv[i]; if (s && s.id === id) return; me.inv[i] = { id, n: 1 }; });
+    };
+    const oEv = RG.onEvent.bind(RG); RG.onEvent = function (ev, nid) { if (ev.k === 'mode') { self.onEvent(ev, nid); return; } oEv(ev, nid); };
+    const oSplash = RG.onSplash.bind(RG); RG.onSplash = function (kind, x, y, z) { if (kind === 'snow') { RAU.at('snowdig', { x, y, z }); this.particles('splash', x, y, z, 8, [1, 1, 1]); return; } oSplash(kind, x, y, z); };
+    const oThrow = RG.throwProj.bind(RG); RG.throwProj = function (p, kind) {
+      if (kind !== 'snow') return oThrow(p, kind);
+      const d = lookVec(p.yaw, p.pitch), sp = 1.5; const o = { i: p.id + ':' + (++this.seq), kind, g: .03, x: p.x + d.x * .3, y: p.y + p.eye - .1, z: p.z + d.z * .3, vx: d.x * sp, vy: d.y * sp, vz: d.z * sp, by: p.id, own: p === this.me || p.isBot, life: 200 };
+      this.projs.push(o); this.emit({ k: 'proj', o: Object.assign({}, o, { own: false }) }); RAU.at('sb_throw', p);
+    };
+    const oUse = RG.useBlock.bind(RG); RG.useBlock = function (x, y, z, who) { const r = oUse(x, y, z, who); if (r && M.afterUse) M.afterUse(x, y, z, who); return r; };
+    // bots
+    RBOT.think = function (b) {
+      const I = b.inp, L = this.lv(); const A = b.ai || (b.ai = { off: randi(0, 99), mem: {} }); this.L = L;
+      if (A.last && b.alive && RUI.botAI !== false && (RG.tick + A.off) % L.every !== 0) { Object.assign(I, A.last); return; }
+      I.f = 0; I.s = 0; I.jump = false; I.sneak = false; I.sprint = false; b.blocking = false; b.dig = b.dig && A.digging ? b.dig : null; A.digging = false;
+      if (!b.alive || RUI.botAI === false) return;
+      if (RG.area(b) !== 'arena' || RG.gs.ph !== 'game') { if (RG.tick % 60 === 0) b.wander = Math.random() < .5 ? rand(-Math.PI, Math.PI) : null; if (b.wander != null) { b.yaw = lerpA(b.yaw, b.wander, .1); I.f = .5; if (b.hx) I.jump = true; } }
+      else M.bot(b, I, A, L);
+      A.last = { f: I.f, s: I.s, jump: I.jump, sneak: I.sneak, sprint: I.sprint };
+    };
+    // menu: the main page of the Esc menu and the lobby hotbar items
+    const oAct = RUI.menuAct.bind(RUI); RUI.menuAct = function (k) { if (k === 'start') { self.askStart(); return; } if (k === 'rbook') { self.books(); return; } oAct(k); };
+    RUI.ready = () => self.askStart();
+  },
+  // ---------- shared helpers ----------
+  team(p) { return (RG.gs.team || {})[p.id] | 0; },
+  mine() { return [RG.me, ...RG.bots]; },
+  inGame() { return RG.players().filter(p => !p.spectator && p.alive !== false && this.team(p)); },
+  shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; },
+  mmss(ms) { const s = Math.max(0, Math.ceil(ms / 1000)); return Math.floor(s / 60) + ' : ' + String(s % 60).padStart(2, '0'); },
+  standOn(p) { const [x, y, z] = RG.mcOf(p); return RB_KEYS[RW.getM(Math.floor(x), Math.floor(y - .5), Math.floor(z))] || 'air'; }, // detect ~~-0.5~
+  emit(ev) { ev.k = 'mode'; RG.emit(ev); this.onEvent(ev, RG.nid); },
+  onEvent(ev, nid) { if (ev.t === 'start') { if (RG.isHost()) this.begin(); return; } if (this.cur.onEvent) this.cur.onEvent(ev, nid); },
+  // spinning title (선택된 맵은... / 당신의 직업은...): subtitle cycles through the list with a hat tick, then lands
+  spin(el, t0, dur, title, list, final, pitchEnd) {
+    if (el < t0) return; const k = Math.floor((el - t0) / 200), last = Math.floor(dur / 200);
+    for (let i = 0; i <= Math.min(k, last); i++) RG.once('sp' + t0 + ':' + i, () => { if (el - (t0 + i * 200) > 1500) return; if (i < last) { RG.title(title, list[i % list.length], { stay: 30 }); RAU.play('hat', 1, false, .7); } else { RG.title(title, final, { stay: 50 }); RAU.play('pling', pitchEnd || 1.5); } });
+  },
+  // the host starts a round (the lobby button / hotbar item / menu): at least 2 players; alone -> pick bots first
+  askStart() {
+    const ph = RG.gs.ph; if (ph !== 'lobby') { RUI.chat('§7게임이 끝나면 다시 시작해 주세요'); return; }
+    if (RG.me.spectator) { RUI.chat('§c관전 중에는 시작할 수 없어요'); return; }
+    if (RUI.humans() < 2 && RG.isHost() && !this._asked) { if (RUI.paused) RUI.menuTo(() => this.botForm()); else this.botForm(); return; } this._asked = false;
+    if (RG.players().filter(p => !p.spectator).length < 2) { RUI.title('', '§c최소인원 : 2명 이상'); RAU.play('anvil_land', 1, true); return; }
+    if (RG.isHost()) this.begin(); else this.emit({ t: 'start' });
+  },
+  botForm() {
+    const cur = RG.gs.opts.bots | 0, lv = RG.gs.opts.botLv === undefined ? 1 : RG.gs.opts.botLv | 0; const LVT = v => '봇 난이도: ' + RUI.fmt(['§a쉬움', '§e보통', '§c어려움'][v]);
+    let b = ''; for (const n of [1, 2, 3, 4, 5, 6, 7, 9, 11, 15]) b += '<button class="rbtn rbn' + (n === (cur || 3) ? ' on' : '') + '" data-bn="' + n + '">' + n + '</button>';
+    RUI.open('form', { html: '<div class="rgw rform rbotp"><b>혼자예요 · 봇 몇 명과 할까요?</b><small>' + esc(this.cur.botTip || '') + '</small><div class="rbnrow">' + b + '</div><div class="rgflex"><button class="rbtn rblv" data-lv>' + LVT(lv) + '</button><button class="rbtn" data-bn="x">취소</button></div></div>',
+      bind: el => { const e = el.querySelector('[data-lv]'); e.onclick = () => { const v = ((RG.gs.opts.botLv === undefined ? 1 : RG.gs.opts.botLv | 0) + 1) % 3; RG.gs.opts.botLv = v; this.saveOpts(); e.innerHTML = LVT(v); RAU.play('click', 1, true); };
+        for (const e of el.querySelectorAll('[data-bn]')) e.onclick = () => { const v = e.dataset.bn; RUI.close(); if (v === 'x') return; RG.gs.opts.bots = +v; this.manageBots(); this._asked = true; this.askStart(); }; } });
+  },
+  saveOpts() { try { localStorage.setItem(this.cur.id + '_host', JSON.stringify(RG.gs.opts)); } catch (e) { } },
+  books() { const B = this.cur.bookList(); if (B.length === 1) { RUI.open('book', { p: 0, pages: B[0][1] }); return; } RUI.open('form', { html: '<div class="rgw rform"><b>📖 책</b>' + B.map((b, i) => '<button class="rbtn" data-bk="' + i + '">' + esc(b[0]) + '</button>').join('') + '<button class="rbtn" data-bk="x">닫기</button></div>', bind: el => { for (const e of el.querySelectorAll('[data-bk]')) e.onclick = () => { const v = e.dataset.bk; RUI.close(); if (v !== 'x') setTimeout(() => RUI.open('book', { p: 0, pages: B[+v][1] }), 0); }; } }); },
+  begin() { if (RG.gs.ph !== 'lobby') return; const L = this.shuffle(RG.players().filter(p => !p.spectator)); if (L.length < 2) return; RG.setPh('intro', Object.assign({ rnd: RG.gs.rnd + 1, win: null }, this.cur.teams(L))); },
+  // bots: single play only (another person joins -> they leave), standing in the lobby
+  manageBots() {
+    if (RG.gs.ph === 'lobby' && RG.gs.opts.bots && RUI.humans() > 1) { RG.gs.opts.bots = 0; RUI.chat('§7다른 플레이어가 들어와서 봇이 빠졌어요 (봇은 혼자 할 때만)'); }
+    const want = clamp(RG.gs.opts.bots | 0, 0, 15);
+    while (RG.bots.length < want) { const n = RG.bots.length; const b = new RPlayer('bot' + RG.nid.slice(0, 4) + n + uid(3), this.cur.botNames[n % this.cur.botNames.length] + (n >= this.cur.botNames.length ? (n / this.cur.botNames.length | 0) + 1 : ''), true); RG.tp(b, this.cur.lobby); b.x += rand(-1.5, 1.5); b.z += rand(-1.5, 1.5); b.yaw = rand(-3, 3); b.mode = 'adventure'; RG.bots.push(b); }
+    while (RG.bots.length > want && RG.gs.ph === 'lobby') RG.bots.pop();
+  },
+  onPhase(ph, prev) {
+    const M = this.cur; if (ph !== 'game') RUI.actionbar('');
+    if (ph === 'lobby') { RUI.spec(false, true); for (const p of this.mine()) { if (prev && prev !== 'lobby' && !p.spectator) RG.toSpawn(p); p.clearInv(); p.clearEff(); p.hp = 20; p.mode = 'adventure'; p.fire = 0; } RG.items.clear(); RG.projs.length = 0; }
+    M.onPhase(ph, prev, RG.hostNow() - RG.gs.t < 3000);
+  },
+  // aim a thrown / chased point: yaw + pitch toward (x, y, z) from the bot's eye
+  look(b, x, y, z, k = 1) { const dx = x - b.x, dz = z - b.z, dy = y - (b.y + b.eye), hd = Math.hypot(dx, dz); b.yaw = lerpA(b.yaw, Math.atan2(-dx, dz), clamp(.5 * k, 0, 1)); b.pitch = clamp(-Math.atan2(dy, hd), -1.4, 1.4); return hd; },
+  // a sidebar like the original scoreboards (#rbSide)
+  side(title, rows) { return '<div class="rsh">' + RUI.fmt(title) + '</div>' + rows.map(r => '<div><span>' + RUI.fmt(r[0]) + '</span><b>' + RUI.fmt(String(r[1])) + '</b></div>').join(''); },
+  // lectern / menu books: the map's books ([title, pages])
+};

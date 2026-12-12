@@ -39,10 +39,39 @@ const IDB = {
   get(k) { return this.op('readonly', s => s.get(k)); }, set(k, v) { return this.op('readwrite', s => s.put(v, k)); }, del(k) { return this.op('readwrite', s => s.delete(k)); },
 };
 
+// ===== 마인크래프트 리소스팩 통합 관리 (MCPACK, 사용자 요청): 게임별로 따로 받지 않고 사이트 전체가 한 캐시를 같이 씀 =====
+// · 파일 캐시: IndexedDB apvp4 'mcpack' = { files: {에셋 경로: Blob | ArrayBuffer}, miss: [서버에 없는 경로] }. 4중인격(PACK) · 랜덤블록 · 경찰과 도둑 · 눈싸움(RPACK)이
+//   PACK.get 대신 MCPACK.get으로 받으니 한 게임에서 받은 텍스처 · 사운드는 다른 게임에서 다시 안 받음 (없는 것만 서버에서)
+// · 켜기/끄기 localStorage mc_pack_on, 첫 실행에 묻기 mc_pack_asked: 모든 게임 + 데스크톱 설정 → 🧱 리소스팩이 같이 씀
+// · 한 게임에서 받아 두면 다른 게임은 처음 열 때 캐시에서 알아서 만듦 (PACK.boot / RPACK.boot의 auto)
+const MCPACK = {
+  files: null, miss: null, _ld: null, _sv: 0,
+  on() { try { const v = localStorage.getItem('mc_pack_on'); if (v !== null) return v !== '0'; return localStorage.getItem('apvp_pack_on') !== '0' && localStorage.getItem('rbs_pack_on') !== '0'; } catch (e) { return true; } },
+  setOn(v) { try { localStorage.setItem('mc_pack_on', v ? '1' : '0'); } catch (e) { } },
+  asked() { try { return !!localStorage.getItem('mc_pack_asked'); } catch (e) { return false; } },
+  setAsked() { try { localStorage.setItem('mc_pack_asked', '1'); } catch (e) { } },
+  load() { return this._ld || (this._ld = (async () => { let d = null; try { d = await IDB.get('mcpack'); } catch (e) { } this.files = (d && d.files) || {}; this.miss = new Set((d && d.miss) || []); return this.files; })()); },
+  count() { return this.files ? Object.keys(this.files).length : 0; },
+  bytes() { let n = 0; for (const k in this.files || {}) { const v = this.files[k]; n += v.byteLength || v.size || 0; } return n; },
+  has() { return this.count() > 0; },
+  save() { clearTimeout(this._sv); this._sv = setTimeout(() => IDB.set('mcpack', { files: this.files, miss: [...this.miss] }).catch(() => { }), 1500); },
+  // one asset by path ('textures/block/stone.png', 'sounds/random/click.ogg', 'sounds.json'): the cache first, then the mirrors (PACK.get)
+  async get(path) {
+    await this.load(); const c = this.files[path]; if (c) return c instanceof ArrayBuffer ? c.slice(0) : await c.arrayBuffer(); // decodeAudioData detaches its buffer -> always a copy
+    if (this.miss.has(path)) return null;
+    const d = await PACK.get(path); if (d && d.byteLength) { this.files[path] = path.endsWith('.png') ? new Blob([d], { type: 'image/png' }) : d.slice(0); this.save(); return d; }
+    if (this._net !== false) { this._net = !!(await PACK.fetchBuf(PACK_SRC[0] + 'sounds.json')) || this.count() > 0; if (this._net) { this.miss.add(path); this.save(); } } // only remember 'not on the server' when the server answers at all
+    return null;
+  },
+  // files a game already saved before this cache existed (old 'pack' / 'rbs_pack'): copied in once so nothing is downloaded again
+  async seed(list) { await this.load(); let n = 0; for (const [p, b] of list) if (b && !this.files[p]) { this.files[p] = b; n++; } if (n) this.save(); },
+  async clear() { await this.load(); this.files = {}; this.miss = new Set(); clearTimeout(this._sv); try { await IDB.del('mcpack'); await IDB.del('pack'); await IDB.del('rbs_pack'); } catch (e) { } },
+};
+
 // 첫 실행 '외부 다운로드' 화면 (랜덤블록 RDL과 같은 방식, 사용자 요청): 바닐라 리소스팩이 없으면 한 번만 묻고(apvp_dl_asked) 고르면 받음.
 // 받는 동안에도 게임을 시작할 수 있고 나중에 설정 → 리소스팩에서 바꿀 수 있음
 const APDL = {
-  need() { if (typeof APVP_DEV !== 'undefined' && APVP_DEV) return false; try { if (localStorage.getItem('apvp_dl_asked')) return false; } catch (e) { } return !PACK.has; },
+  need() { if (typeof APVP_DEV !== 'undefined' && APVP_DEV) return false; try { if (localStorage.getItem('apvp_dl_asked')) return false; } catch (e) { } return !PACK.has && !MCPACK.asked(); }, // 리소스팩은 사이트 전체에서 한 번만 물음 (mc_pack_asked)
   show() {
     if (!this.need() || $('apDl')) return; if (document.pointerLockElement) document.exitPointerLock();
     const el = document.createElement('div'); el.className = 'apdl'; el.id = 'apDl';
@@ -53,7 +82,7 @@ const APDL = {
     for (const b of el.querySelectorAll('[data-dl]')) b.onclick = () => this.start(b.dataset.dl === '1' && $('apdlPack').checked);
   },
   start(pack) {
-    try { localStorage.setItem('apvp_dl_asked', '1'); } catch (e) { } AU.init();
+    try { localStorage.setItem('apvp_dl_asked', '1'); } catch (e) { } MCPACK.setAsked(); if (!pack) MCPACK.setOn(false); AU.init();
     if (!pack) { this.close(); return; }
     const w = $('apDl').querySelector('.apw');
     w.innerHTML = '<h3>📦 외부 다운로드 중…</h3><p>받는 동안에도 게임을 시작할 수 있어요 (다운로드는 계속돼요).</p><b class="apdh">🧱 마인크래프트 리소스팩</b><div class="apdp"><i style="width:0"></i><em>대기 중</em></div>'
@@ -75,7 +104,8 @@ const APDL = {
 const PACK = {
   art: {}, on: false, has: false, data: null, bufs: {}, orig: null, busy: false,
   async boot() {
-    try { const d = await IDB.get('pack'); if (d && d.tex) { this.data = d; this.has = true; this.on = localStorage.getItem('apvp_pack_on') !== '0'; if (this.on) await this.apply(); } } catch (e) { }
+    try { const d = await IDB.get('pack'); if (d && d.tex) { this.data = d; this.has = true; this.on = MCPACK.on(); MCPACK.seed(Object.entries(d.tex).map(([n, b]) => ['textures/block/' + n + '.png', b]).concat(Object.entries(d.itex || {}).map(([p, b]) => ['textures/' + p + '.png', b]))); if (this.on) await this.apply(); } } catch (e) { }
+    if (!this.has && MCPACK.on()) { await MCPACK.load(); if (MCPACK.has()) this.download(); } // 다른 게임에서 받아 둔 리소스팩 -> 캐시에서 만듦
     UI.packStatus();
   },
   async fetchBuf(url) { try { const r = await fetch(url, { mode: 'cors', cache: 'force-cache' }); if (!r.ok) return null; return await r.arrayBuffer(); } catch (e) { return null; } },
@@ -93,19 +123,19 @@ const PACK = {
     return null;
   },
   async download() {
-    if (this.busy) return; this.busy = true; AU.init(); UI.packStatus('마인크래프트 에셋 서버에 연결하는 중…');
+    if (this.busy) return; this.busy = true; AU.init(); UI.packStatus('리소스팩 준비 중…'); const get = p => MCPACK.get(p);
     try {
       const tex = {}, snd = {}; let nt = 0, ns = 0;
       const names = [...new Set(Object.values(PACK_BLOCKS).flatMap(v => [].concat(v)))];
-      let sj = null; const sjb = await this.get('sounds.json'); if (sjb) try { sj = JSON.parse(new TextDecoder().decode(sjb)); } catch (e) { }
+      let sj = null; const sjb = await get('sounds.json'); if (sjb) try { sj = JSON.parse(new TextDecoder().decode(sjb)); } catch (e) { }
       const jobs = [];
-      for (const n of names) jobs.push(async () => { const d = await this.get('textures/block/' + n + '.png'); if (d) { tex[n] = new Blob([d], { type: 'image/png' }); nt++; } });
-      const itex = {}; for (const pth of ITEM_TEX_PATHS()) jobs.push(async () => { const d = await this.get('textures/' + pth + '.png'); if (d) { itex[pth] = new Blob([d], { type: 'image/png' }); nt++; } });
+      for (const n of names) jobs.push(async () => { const d = await get('textures/block/' + n + '.png'); if (d) { tex[n] = new Blob([d], { type: 'image/png' }); nt++; } });
+      const itex = {}; for (const pth of ITEM_TEX_PATHS()) jobs.push(async () => { const d = await get('textures/' + pth + '.png'); if (d) { itex[pth] = new Blob([d], { type: 'image/png' }); nt++; } });
       for (const k in PACK_SFX) {
         const [ev, stems] = PACK_SFX[k]; let L = [];
         const e = sj && sj[ev]; if (e && e.sounds) for (const s of e.sounds) { const nm = typeof s === 'string' ? s : (s.type === 'event' ? null : s.name); if (nm) L.push('sounds/' + nm.replace(/^minecraft:/, '') + '.ogg'); }
         if (!L.length) for (const st of stems) { L.push('sounds/' + st + '.ogg'); for (let i = 1; i <= 4; i++) L.push('sounds/' + st + i + '.ogg'); }
-        for (const f of L.slice(0, 6)) jobs.push(async () => { const d = await this.get(f); if (d) { (snd[k] || (snd[k] = [])).push(d); ns++; } });
+        for (const f of L.slice(0, 6)) jobs.push(async () => { const d = await get(f); if (d) { (snd[k] || (snd[k] = [])).push(d); ns++; } });
       }
       let done = 0; const total = jobs.length; let q = 0;
       await Promise.all(Array.from({ length: 6 }, async () => { while (q < jobs.length) { const j = jobs[q++]; await j(); UI.packStatus('받는 중… ' + (++done) + '/' + total); } }));
@@ -113,7 +143,7 @@ const PACK = {
       const miss = names.filter(n => !tex[n]).map(n => 'block/' + n).concat(ITEM_TEX_PATHS().filter(p => !itex[p])); // not on the asset server: don't offer them as an update
       this.data = { tex, itex, snd, name: '1.21.4 바닐라', nt, ns, miss: nt ? miss : [], ver: typeof SITE_VER !== 'undefined' ? SITE_VER : '', at: Date.now() }; this.has = true;
       try { await IDB.set('pack', this.data); } catch (e) { }
-      this.on = true; try { localStorage.setItem('apvp_pack_on', '1'); } catch (e) { }
+      this.on = true; MCPACK.setOn(true); MCPACK.setAsked();
       this.bufs = {}; this.slots = null; await this.apply(); UI.packStatus();
     } catch (e) { UI.packStatus('적용 실패: ' + (e.message || e)); }
     this.busy = false;
@@ -129,7 +159,7 @@ const PACK = {
     const miss = this.missing(); if (this.busy || !miss.length) return; this.busy = true; UI.packStatus('새 텍스처 받는 중… 0/' + miss.length);
     const D = this.data, T = D.tex || (D.tex = {}), I = D.itex || (D.itex = {}), blk = new Set(Object.values(PACK_BLOCKS).flatMap(v => [].concat(v))), itm = new Set(ITEM_TEX_PATHS());
     let n = 0, done = 0; const got = new Set();
-    await Promise.all(miss.map(async p => { const d = await this.get('textures/' + p + '.png'); if (d) { const b = new Blob([d], { type: 'image/png' }); const nm = p.slice(6); if (p.startsWith('block/') && blk.has(nm)) T[nm] = b; if (itm.has(p)) I[p] = b; got.add(p); n++; } UI.packStatus('새 텍스처 받는 중… ' + (++done) + '/' + miss.length); }));
+    await Promise.all(miss.map(async p => { const d = await MCPACK.get('textures/' + p + '.png'); if (d) { const b = new Blob([d], { type: 'image/png' }); const nm = p.slice(6); if (p.startsWith('block/') && blk.has(nm)) T[nm] = b; if (itm.has(p)) I[p] = b; got.add(p); n++; } UI.packStatus('새 텍스처 받는 중… ' + (++done) + '/' + miss.length); }));
     if (n) { D.miss = (D.miss || []).concat(miss.filter(p => !got.has(p))); D.nt = (D.nt || 0) + n; D.ver = typeof SITE_VER !== 'undefined' ? SITE_VER : D.ver; try { await IDB.set('pack', D); } catch (e) { } if (this.on) await this.apply(); }
     this.busy = false; UI.packStatus(n ? '리소스팩 업데이트 완료 · 새 텍스처 ' + n + '개' : '업데이트 실패: 에셋 서버에 연결하지 못했어요. 인터넷 연결을 확인하고 다시 눌러 주세요');
   },
@@ -141,7 +171,7 @@ const PACK = {
     const texOf = A => A.cube ? A.cube : A.l.map(l => l[0]); const stale = () => Object.keys(ITEM_ART).some(id => !this.art[id] && texOf(ITEM_ART[id]).every(p => T[p]));
     if (!miss.length) { if (stale()) await this.apply(); UI.packStatus(); return; }
     this._ens = true; let n = 0;
-    try { await Promise.all(miss.map(async p => { this.tried.add(p); try { const d = await this.get('textures/' + p + '.png'); if (d) { T[p] = new Blob([d], { type: 'image/png' }); n++; } } catch (e) { } }));
+    try { await Promise.all(miss.map(async p => { this.tried.add(p); try { const d = await MCPACK.get('textures/' + p + '.png'); if (d) { T[p] = new Blob([d], { type: 'image/png' }); n++; } } catch (e) { } }));
       if (n) { try { await IDB.set('pack', this.data); } catch (e) { } } if (n || stale()) await this.apply();
       if (DEV.on) DEV.log(n === miss.length ? 'ok' : 'warn', '리소스팩: 새 아이템 텍스처 ' + n + '/' + miss.length + '개 받음' + (n < miss.length ? ' (없는 이름: ' + miss.filter(p => !T[p]).join(', ') + ')' : ''));
     } finally { this._ens = false; UI.packStatus(); }
@@ -189,8 +219,8 @@ const PACK = {
     if (!AU.ctx || !this.data || !this.on) return;
     for (const k in this.data.snd) { if (this.bufs[k]) continue; this.bufs[k] = []; for (const ab of this.data.snd[k]) { try { this.bufs[k].push(await AU.ctx.decodeAudioData(ab.slice(0))); } catch (e) { } } }
   },
-  async setOn(v) { this.on = !!v && this.has; try { localStorage.setItem('apvp_pack_on', this.on ? '1' : '0'); } catch (e) { } if (this.on) await this.apply(); else this.unapply(); UI.packStatus(); },
-  async clear() { this.unapply(); this.on = false; this.has = false; this.data = null; this.bufs = {}; try { await IDB.del('pack'); } catch (e) { } UI.packStatus(); },
+  async setOn(v) { this.on = !!v && this.has; MCPACK.setOn(this.on); if (this.on) await this.apply(); else this.unapply(); UI.packStatus(); },
+  async clear() { this.unapply(); this.on = false; this.has = false; this.data = null; this.bufs = {}; await MCPACK.clear(); UI.packStatus(); }, // 통합 캐시까지 지움 (모든 게임)
   // returns true when a vanilla sound played (then the synthesized one is skipped)
   play(kind, pos, vol, pitch) {
     if (!this.on || !AU.ctx) return false; const L = this.bufs[kind]; if (!L || !L.length) return false;

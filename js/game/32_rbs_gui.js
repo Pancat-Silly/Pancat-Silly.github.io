@@ -75,7 +75,7 @@ Object.assign(RUI, {
           + out(() => r ? r.out : null, () => this.anvilTake()) + '</div><div class="rgnote">' + (r ? '<b style="color:' + (me.lvl >= r.cost ? '#2a2' : '#c33') + '">마법 부여 비용: ' + r.cost + ' 레벨</b>' : '같은 아이템 두 개(수리) 또는 아이템 + 마법이 부여된 책') + '</div>' + this.invSlots() + '</div>'; break;
       }
       case 'palette': h = this.palHTML(); break;
-      case 'book': { const P = this.BOOK; const p = g.ctx.p || 0; h = '<div class="rbook"><div class="rbp">' + this.fmt(P[p]).replace('{{V21}}', '<a class="rblink" href="https://youtu.be/C_QVJYME30A" target="_blank" rel="noopener">랜덤블록 서바이벌 V2.1</a>') + '</div><div class="rbn"><button class="rbtn" data-bk="-1"' + (p ? '' : ' disabled') + '>◀</button><span>' + (p + 1) + ' / ' + P.length + '</span><button class="rbtn" data-bk="1"' + (p < P.length - 1 ? '' : ' disabled') + '>▶</button><button class="rbtn" data-bk="x">닫기</button></div></div>'; break; }
+      case 'book': { const P = g.ctx.pages || this.BOOK; const p = g.ctx.p || 0; h = '<div class="rbook"><div class="rbp">' + this.fmt(P[p]).replace('{{V21}}', '<a class="rblink" href="https://youtu.be/C_QVJYME30A" target="_blank" rel="noopener">랜덤블록 서바이벌 V2.1</a>') + '</div><div class="rbn"><button class="rbtn" data-bk="-1"' + (p ? '' : ' disabled') + '>◀</button><span>' + (p + 1) + ' / ' + P.length + '</span><button class="rbtn" data-bk="1"' + (p < P.length - 1 ? '' : ' disabled') + '>▶</button><button class="rbtn" data-bk="x">닫기</button></div></div>'; break; }
       case 'form': h = g.ctx.html; break;
     }
     $('rbGui').innerHTML = h; this.paint();
@@ -124,7 +124,7 @@ Object.assign(RUI, {
   guiDown(e) {
     const g = this.gui; if (!g) return; const t = e.target;
     if (t.dataset && t.dataset.en !== undefined) { this.doEnchant(+t.dataset.en); return; }
-    if (t.dataset && t.dataset.bk) { const b = t.dataset.bk; if (b === 'x') this.close(); else { g.ctx.p = clamp((g.ctx.p || 0) + +b, 0, this.BOOK.length - 1); this.render(); } return; }
+    if (t.dataset && t.dataset.bk) { const b = t.dataset.bk; if (b === 'x') this.close(); else { g.ctx.p = clamp((g.ctx.p || 0) + +b, 0, (g.ctx.pages || this.BOOK).length - 1); this.render(); } return; }
     const el = t.closest('.rs'); if (!el) { if (t === $('rbGui') && g.type !== 'form') { if (this.cursor) { const c = this.cursor; this.cursor = null; const me = RG.me; RG.dropStack(c, me.x, me.y + 1.3, me.z, -Math.sin(me.yaw) * .3, .2, Math.cos(me.yaw) * .3, true); this.paint(); } else this.close(); } return; }
     e.preventDefault(); this.click(+el.dataset.s, e.button, e.shiftKey);
   },

@@ -15,8 +15,8 @@ const NET = {
     if (gen !== this.gen) return;
     if (this.isArtifact()) return this.connectRoom(gen);
     // standalone (hosted elsewhere / opened as file): P2P via PeerJS, else same-browser tabs
-    if (await this.loadPeer()) { if (gen !== this.gen) return; this.mode = 'p2p'; this.peerKey = uid(10); this.hostId = (APP === 'rbs' ? 'rbs2p2-' : 'apvp4-') + this.rc.replace(/[^a-z0-9]/g, '') + '-host'; this.tryHost(gen); this.watchArtifact(gen); return true; }
-    let bc = null; try { if (window.BroadcastChannel) bc = new BroadcastChannel((APP === 'rbs' ? 'rbs2p2-' : 'apvp-') + this.rc); } catch (e) { bc = null; }
+    if (await this.loadPeer()) { if (gen !== this.gen) return; this.mode = 'p2p'; this.peerKey = uid(10); this.hostId = (APP === 'rbs' ? 'rbs2p2-' + (RMODE_ID ? RMODE_ID + '-' : '') : 'apvp4-') + this.rc.replace(/[^a-z0-9]/g, '') + '-host'; this.tryHost(gen); this.watchArtifact(gen); return true; }
+    let bc = null; try { if (window.BroadcastChannel) bc = new BroadcastChannel((APP === 'rbs' ? 'rbs2p2-' + (RMODE_ID ? RMODE_ID + '-' : '') : 'apvp-') + this.rc); } catch (e) { bc = null; }
     if (bc) {
       this.mode = 'bc'; this.peerKey = uid(10); this.bc = bc;
       bc.onmessage = e => { const d = e.data; if (!d || d.peer === this.peerKey) return; if (d.blob) { NB(d.blob); return; } if (d.bye) this.leave(d.peer); else this.recv(d.peer, d.pres); };
@@ -31,7 +31,7 @@ const NET = {
     if (gen !== this.gen) return;
     if (!room) { this.mode = 'off'; this.busy = false; this.set('⚠ 실시간 연결을 쓸 수 없어요. 공개 링크로 열었거나 로그인하지 않은 경우예요. 공유받은 Claude 계정으로 로그인해서 열어 주세요. (연습 모드는 가능)', false); return false; }
     let nr = null; this.filter = false;
-    try { nr = await room.join((APP === 'rbs' ? 'rbs2p2-' : 'apvp-') + this.rc); } catch (e) { nr = room; this.filter = true; }
+    try { nr = await room.join((APP === 'rbs' ? 'rbs2p2-' + (RMODE_ID ? RMODE_ID + '-' : '') : 'apvp-') + this.rc); } catch (e) { nr = room; this.filter = true; }
     if (gen !== this.gen) { if (nr && nr.leave && !this.filter) nr.leave().catch(() => { }); return; }
     this.room = nr;
     const err = e => { const c = e && e.code; if (gen !== this.gen) return; this.busy = false; this.set(c === 'not_granted' || c === 'revoked' ? '⚠ 이 계정/링크는 실시간 방에 들어갈 수 없어요 (' + c + '). 공개 링크가 아니라, 공유받은 사람으로 로그인해서 열어야 해요.' : '⚠ 연결 오류 (' + c + ') · 잠시 후 다시 시도해 주세요', false); };

@@ -126,7 +126,7 @@ const RR = {
     const vp = M4.mul(proj, M4.lookAt(eye, { x: eye.x + d.x, y: eye.y + d.y, z: eye.z + d.z }, up)); this.vp = vp; this.W = W; this.H = H; this.proj = proj; this.rayF = { d, up, t: Math.tan(fov * D2R / 2), asp: W / H };
     gl.clearColor(g.sky[0], g.sky[1], g.sky[2], 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     let fogA = nether ? 40 : 90, fogB = nether ? 110 : 220; this.rdA = null;
-    if (this.camZ === 0 && !cut) { // arena: chunks outside the render distance are not drawn, so the fog must be solid (sky color) before the nearest edge of that area
+    if (this.camZ === 0 && !cut && !RMODE.cur) { // arena: chunks outside the render distance are not drawn, so the fog must be solid (sky color) before the nearest edge of that area
       const pl = fol && me.spectator && fol.alive !== false ? fol : me, A = this.rdA = this.rdReg({ x: pl.local ? lerp(pl.px, pl.x, alpha) : pl.x, z: pl.local ? lerp(pl.pz, pl.z, alpha) : pl.z });
       fogB = Math.min(fogB, Math.max(3, Math.min(eye.x - A.x0, A.x1 - eye.x, eye.z - A.z0, A.z1 - eye.z))); fogA = Math.min(fogA, fogB * .5); } g.setU(vp, eye, fogA, fogB); g.bind();
     this.fr = this.planes(vp); this.fogB = fogB; const vis = new Set(), ov = this.occVis(k => this.chunkVis(k)); for (const k of g.chunks.keys()) if ((!ov || ov.has(k)) && this.chunkVis(k)) vis.add(k); const visF = k => vis.has(k); this.visN = vis.size;
@@ -149,7 +149,7 @@ const RR = {
     }
     // falling blocks (sand / gravel / anvil)
     for (const f of RG.falls) { const B = BL[f.id]; if (!B) continue; const P = RW.P(f.x, lerp(f.py, f.y, alpha), f.z); const bx = B.full ? [[0, 0, 0, 1, 1, 1]] : (B.boxes || [[0, 0, 0, 1, 1, 1]]); for (const q of bx) this.boxT(b, null, P.x + q[0], P.y + q[1], P.z + q[2], P.x + q[3], P.y + q[4], P.z + q[5], B.tiles); }
-    for (const o of RG.projs) { let m = M4.T(M4.id(), o.x, o.y, o.z); const cy = this.cam.yaw; m = M4.RY(m, -cy); this.sprite(b, M4.S(m, .35, .35, .35), RTEX.T(o.kind === 'xp' ? 'item/experience_bottle' : 'item/splash_potion')); }
+    for (const o of RG.projs) { let m = M4.T(M4.id(), o.x, o.y, o.z); const cy = this.cam.yaw; m = M4.RY(m, -cy); this.sprite(b, M4.S(m, .35, .35, .35), RTEX.T(o.kind === 'xp' ? 'item/experience_bottle' : o.kind === 'snow' ? 'item/snowball' : 'item/splash_potion')); }
     for (const p of RG.parts) { if (b.full()) break; if (p.tex) { const u = p.tex[0] / RTEX.cv.width, v = p.tex[1] / RTEX.cv.width, s = 4 / RTEX.cv.width; const cy = this.cam.yaw; const r = p.s; const ax = Math.cos(cy) * r, az = Math.sin(cy) * r; b.quadUV([p.x - ax, p.y - r, p.z - az], [p.x + ax, p.y - r, p.z + az], [p.x + ax, p.y + r, p.z + az], [p.x - ax, p.y + r, p.z - az], u, v, u + s, v + s, [1, 1, 1]); b.quadUV([p.x + ax, p.y - r, p.z + az], [p.x - ax, p.y - r, p.z - az], [p.x - ax, p.y + r, p.z - az], [p.x + ax, p.y + r, p.z + az], u, v, u + s, v + s, [.8, .8, .8]); } else b.cube(p.x, p.y, p.z, p.s * (p.life < 5 ? p.life / 5 : 1), p.col, 0); }
     // selection outline
     const sel = RIN.target; if (sel && sel.block && !me.spectator) { const [x, y, z] = [sel.x, sel.y, sel.z]; const B = BL[RW.w.get(x, y, z)]; const bx = B.full ? [[0, 0, 0, 1, 1, 1]] : (RW.w.shape(x, y, z, B) || [[0, 0, 0, 1, 1, 1]]); const e = .002, t = .012, c = [.05, .05, .05];

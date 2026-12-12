@@ -6,7 +6,7 @@ const RBLK = {
   MAT: { // material -> [side, top, bottom] textures
     oak_planks: ['oak_planks'], spruce_planks: ['spruce_planks'], birch_planks: ['birch_planks'], dark_oak_planks: ['dark_oak_planks'],
     cobblestone: ['cobblestone'], mossy_cobblestone: ['mossy_cobblestone'], stone: ['stone'], stone_bricks: ['stone_bricks'], mossy_stone_bricks: ['mossy_stone_bricks'],
-    bricks: ['bricks'], nether_bricks: ['nether_bricks'], red_nether_bricks: ['red_nether_bricks'], sandstone: ['sand'],
+    bricks: ['bricks'], nether_bricks: ['nether_bricks'], red_nether_bricks: ['red_nether_bricks'], sandstone: ['sand'], acacia_planks: ['acacia_planks'], cut_sandstone: ['cut_sandstone', 'sandstone_top', 'sandstone_top'],
     smooth_stone: ['smooth_stone_slab_side', 'smooth_stone', 'smooth_stone'], quartz_block: ['quartz_block_side', 'quartz_block_top', 'quartz_block_top'], smooth_quartz: ['quartz_block_bottom'],
   },
   NAME: {
@@ -43,7 +43,7 @@ const RBLK = {
       case 'dirt_path': box([[0, 0, 0, 1, 15 / 16, 1]], 'dirt_path_side', 'dirt_path_top', 'dirt'); B.solid = true; mine(.65, 'shovel', 0, 'gravel'); B.drop = 'dirt'; break;
       case 'gravel': full('gravel'); mine(.6, 'shovel', 0, 'gravel'); B.fall = true; B.drop = (r) => r < .1 ? 'flint' : 'gravel'; break;
       case 'sand': full('sand'); mine(.5, 'shovel', 0, 'sand'); B.fall = true; break;
-      case 'oak_planks': case 'spruce_planks': case 'birch_planks': case 'dark_oak_planks': full(k0); mine(2, 'axe', 0, 'wood'); B.fuel = 300; break;
+      case 'oak_planks': case 'spruce_planks': case 'birch_planks': case 'dark_oak_planks': case 'acacia_planks': full(k0); mine(2, 'axe', 0, 'wood'); B.fuel = 300; break;
       case 'log': { const w = p[1], ax = p[2]; const s = w + '_log', t = w + '_log_top'; if (ax === 'y') full(s, t, t); else if (ax === 'x') B.tiles = [T(s), T(s), T(t), T(t), T(s), T(s)]; else B.tiles = [T(t), T(t), T(s), T(s), T(s), T(s)]; mine(2, 'axe', 0, 'wood'); B.item = w + '_log'; B.name = this.NAME[w + '_log'] || '원목'; B.fuel = 300; break; }
       case 'oak_leaves': case 'birch_leaves': full(k0); B.opaque = false; B.cut = true; mine(.2, 'hoe', 0, 'grass'); B.drop = (r, fort) => r < .005 * (1 + (fort || 0)) ? 'apple' : r < .025 ? 'stick' : null; break;
       case 'coal_ore': full(k0); mine(3, 'pickaxe', 1); B.drop = 'coal'; B.xp = [0, 2]; B.fort = true; break;
@@ -88,13 +88,13 @@ const RBLK = {
       case 'stairs': { const m = this.MAT[p[1]] || [p[1]]; box(RBLK.stairBoxes(p[2], p[3] === '1', 'straight'), m[0], m[1], m[2]); B.solid = true; B.stair = p[2]; B.upside = p[3] === '1';
         const cache = {}; B.dyn = (w, x, y, z) => { const sh = RBLK.stairShape(w, x, y, z, B); return cache[sh] || (cache[sh] = RBLK.stairBoxes(B.stair, B.upside, sh)); }; mine(2, p[1].includes('planks') ? 'axe' : 'pickaxe', p[1].includes('planks') ? 0 : 1, p[1].includes('planks') ? 'wood' : 'stone'); B.name = (this.NAME[p[1]] || p[1]) + ' 계단'; break; }
       case 'fence': case 'pane': case 'wall': {
-        const m = this.MAT[p[1]] || [p[1]]; const tile = k0 === 'pane' ? (p[1] === 'glass' ? 'glass' : 'iron_bars') : m[0];
+        const m = this.MAT[p[1]] || [p[1]]; const sg = k0 === 'pane' && p[1].endsWith('_stained_glass'), tile = k0 === 'pane' ? (p[1] === 'glass' || sg ? p[1] : 'iron_bars') : m[0];
         B.full = false; B.opaque = false; B.tiles = this.tiles6(tile, k0 === 'pane' ? tile : (m[1] || m[0])); B.conn = k0; B.cut = k0 === 'pane'; B.snd = k0 === 'pane' ? (p[1] === 'glass' ? 'glass' : 'metal') : p[1].includes('planks') ? 'wood' : 'stone';
         const W = k0 === 'fence' ? [6, 10, 1.5] : k0 === 'wall' ? [4, 12, 1] : [7, 9, 1]; const lo = W[0] / 16, hi = W[1] / 16, hh = k0 === 'fence' ? 1.5 : 1;
         const post = k0 === 'pane' ? [] : [[lo, 0, lo, hi, 1, hi]]; const arm = { n: [lo, 0, 0, hi, 1, lo], s: [lo, 0, hi, hi, 1, 1], w: [0, 0, lo, lo, 1, hi], e: [hi, 0, lo, 1, 1, hi] };
         if (k0 === 'pane') { // Minecraft's pane model: a 2/16 sheet through the middle, one strip per connected axis (no gap at the centre);
           // the wide faces use the glass / bars texture, the thin edges (top, bottom, ends) the *_pane_top strip
-          const G = this.T(tile), E = this.T(p[1] === 'glass' ? 'glass_pane_top' : 'iron_bars'), TZ = [E, E, G, G, E, E], TX = [G, G, E, E, E, E];
+          if (sg) { B.trans = true; B.cut = false; } const G = this.T(tile), E = this.T(p[1] === 'glass' || sg ? p[1] + '_pane_top' : 'iron_bars'), TZ = [E, E, G, G, E, E], TX = [G, G, E, E, E, E];
           const pc = {}; B.dyn = (w, x, y, z) => { const c = (dx, dz) => { const N = BL[w.get(x + dx, y, z + dz)]; return N.conn === 'pane' || (N.full && N.opaque && N.solid); };
             const n = c(0, -1), s = c(0, 1), we = c(-1, 0), e = c(1, 0), k = (n ? 1 : 0) | (s ? 2 : 0) | (we ? 4 : 0) | (e ? 8 : 0);
             return pc[k] || (pc[k] = (() => { const r = []; if (n || s) r.push([lo, 0, n ? 0 : lo, hi, 1, s ? 1 : hi, TZ]); if (we || e) r.push([we ? 0 : lo, 0, lo, e ? 1 : hi, 1, hi, TX]); if (!r.length) r.push([lo, 0, lo, hi, 1, hi, TZ]); return r; })()); };
@@ -127,7 +127,7 @@ const RBLK = {
       case 'ladder': { const LT = 3 / 16; const bx = { n: [[0, 0, 1 - LT, 1, 1, 1]], s: [[0, 0, 0, 1, 1, LT]], w: [[1 - LT, 0, 0, 1, 1, 1]], e: [[0, 0, 0, LT, 1, 1]] }[p[1]]; box(bx, 'ladder'); B.solid = false; B.ladder = true; B.cut = true; B.tiles = this.tiles6('ladder'); mine(.4, 'axe', 0, 'ladder'); B.item = 'ladder'; B.dir = p[1]; break; }
       case 'wsign': { const t1 = 2 / 16; const bx = { n: [[0, .3, 1 - t1, 1, .85, 1]], s: [[0, .3, 0, 1, .85, t1]], w: [[1 - t1, .3, 0, 1, .85, 1]], e: [[0, .3, 0, t1, .85, 1]] }[p[2]]; box(bx, p[1] + '_planks'); B.solid = false; B.sign = p[2]; mine(1, 'axe', 0, 'wood'); B.name = '표지판'; break; }
       case 'wbanner': { const t1 = 1 / 16; const bx = { n: [[.1, -.9, 1 - t1, .9, 1, 1]], s: [[.1, -.9, 0, .9, 1, t1]], w: [[1 - t1, -.9, .1, 1, 1, .9]], e: [[0, -.9, .1, t1, 1, .9]] }[p[1]]; box(bx, 'banner'); B.solid = false; B.col = [.95, .95, .95]; break; }
-      case 'button': { const f = +p[2]; const pr = p[3] === '1'; const s = p[1] === 'stone' ? 'stone' : p[1] + '_planks'; let bx = [[[.35, .875, .3, .65, 1, .7]], [[.35, 0, .3, .65, .125, .7]], [[.3, .35, .875, .7, .65, 1]], [[.3, .35, 0, .7, .65, .125]], [[.875, .35, .3, 1, .65, .7]], [[0, .35, .3, .125, .65, .7]]][f] || [[.35, 0, .3, .65, .125, .7]]; if (pr) bx = bx.map(b => { const e = [b[3] - b[0], b[4] - b[1], b[5] - b[2]]; const ax = e.indexOf(Math.min(...e)); const c = b.slice(); if (b[ax] <= 0) c[ax + 3] = 1 / 16; else c[ax] = 1 - 1 / 16; return c; });
+      case 'button': { const f = +p[2]; const pr = p[3] === '1'; const s = p[1] === 'stone' || p[1] === 'polished_blackstone' ? p[1] : p[1] + '_planks'; let bx = [[[.35, .875, .3, .65, 1, .7]], [[.35, 0, .3, .65, .125, .7]], [[.3, .35, .875, .7, .65, 1]], [[.3, .35, 0, .7, .65, .125]], [[.875, .35, .3, 1, .65, .7]], [[0, .35, .3, .125, .65, .7]]][f] || [[.35, 0, .3, .65, .125, .7]]; if (pr) bx = bx.map(b => { const e = [b[3] - b[0], b[4] - b[1], b[5] - b[2]]; const ax = e.indexOf(Math.min(...e)); const c = b.slice(); if (b[ax] <= 0) c[ax + 3] = 1 / 16; else c[ax] = 1 - 1 / 16; return c; });
         box(bx, s); B.solid = false; mine(.5, null, 0, 'stone'); B.use = 'button'; B.on = pr; B.item = null; B.unbreak = true; B.name = '버튼'; break; }
       case 'plate': box([[1 / 16, 0, 1 / 16, 15 / 16, p[2] === '1' ? .5 / 16 : 1 / 16, 15 / 16]], p[1] === 'stone' ? 'stone' : p[1] + '_planks'); B.solid = false; B.plate = true; B.on = p[2] === '1'; B.unbreak = true; B.item = null; B.name = '감압판'; break;
       case 'ssign': { const x = p[2] === 'x'; box([x ? [7 / 16, .5, 0, 9 / 16, 1, 1] : [0, .5, 7 / 16, 1, 1, 9 / 16], [7.5 / 16, 0, 7.5 / 16, 8.5 / 16, .5, 8.5 / 16]], (p[1] === 'oak' ? 'oak' : p[1]) + '_planks'); B.solid = false; B.unbreak = true; B.item = null; B.name = '표지판'; break; }
@@ -154,6 +154,29 @@ const RBLK = {
       case 'quartz_pillar': full('quartz_pillar', 'quartz_pillar_top'); mine(.8, 'pickaxe', 1); break;
       case 'black_concrete': full('black_concrete'); mine(1.8, 'pickaxe', 1); break;
       case 'bricks': full('bricks'); mine(2, 'pickaxe', 1); break;
+      // ---- blocks of LemonyMEF's other maps (경찰과 도둑 · 크리스마스 눈싸움, tools/bedrockconv.py) ----
+      case 'sandstone': full('sandstone', 'sandstone_top', 'sandstone_bottom'); mine(.8, 'pickaxe', 1); break;
+      case 'cut_sandstone': case 'chiseled_sandstone': full(k0, 'sandstone_top'); mine(.8, 'pickaxe', 1); break;
+      case 'chiseled_quartz_block': full(k0, k0 + '_top'); mine(.8, 'pickaxe', 1); break;
+      case 'hay_block': full('hay_block_side', 'hay_block_top'); mine(.5, 'hoe', 0, 'grass'); break;
+      case 'snow_block': full('snow'); mine(.2, 'shovel', 0, 'cloth'); B.snow = true; B.name = '눈 블록'; break;
+      case 'snowl': { const L = +p[1] || 0; box([[0, 0, 0, 1, (L + 1) * 2 / 16, 1]], 'snow'); B.solid = L > 0; B.repl = L === 0; B.snow = true; mine(.1, 'shovel', 0, 'cloth'); B.item = null; B.name = '눈'; break; } // Bedrock height 0..7 = 1..8 layers; one layer has no collision (MC)
+      case 'ice': full('ice'); B.opaque = false; B.trans = true; mine(.5, 'pickaxe', 0, 'glass'); B.noDrop = true; B.name = '얼음'; break;
+      case 'packed_ice': case 'blue_ice': full(k0); mine(.5, 'pickaxe', 0, 'glass'); B.noDrop = true; break;
+      case 'farmland': box([[0, 0, 0, 1, 15 / 16, 1]], 'dirt', 'farmland_moist', 'dirt'); B.solid = true; mine(.6, 'shovel', 0, 'gravel'); B.drop = 'dirt'; break;
+      case 'cactus': box([[1 / 16, 0, 1 / 16, 15 / 16, 1, 15 / 16]], 'cactus_side', 'cactus_top', 'cactus_bottom'); B.solid = true; mine(.4, null, 0, 'cloth'); B.name = '선인장'; break;
+      case 'lantern': case 'soul_lantern': { const n = v => v / 16, y0 = p[1] === '1' ? n(1) : 0; box([[n(5), y0, n(5), n(11), y0 + n(7), n(11)], [n(6), y0 + n(7), n(6), n(10), y0 + n(9), n(10)]], k0); B.solid = true; B.emis = true; mine(3.5, 'pickaxe', 0, 'metal'); B.name = '랜턴'; break; }
+      case 'chain': B.full = false; B.opaque = false; B.solid = false; B.cross = true; B.tiles = [T('chain'), 0, 0, 0, 0, 0]; B.boxes = [[.4, 0, .4, .6, 1, .6]]; mine(5, 'pickaxe', 0, 'metal'); B.name = '사슬'; break;
+      case 'vine': { const b = +p[1] || 4, t = 1 / 16, bx = []; if (b & 1) bx.push(RBLK.panel('s', t)); if (b & 2) bx.push(RBLK.panel('w', t)); if (b & 4) bx.push(RBLK.panel('n', t)); if (b & 8) bx.push(RBLK.panel('e', t)); // Bedrock vine_direction_bits: 1 S · 2 W · 4 N · 8 E
+        box(bx.length ? bx : [RBLK.panel('n', t)], 'vine'); B.solid = false; B.ladder = true; B.cut = true; mine(.2, null, 0, 'grass'); B.noDrop = true; B.name = '덩굴'; break; }
+      case 'acacia_leaves': case 'jungle_leaves': case 'spruce_leaves': case 'dark_oak_leaves': full(k0); B.opaque = false; B.cut = true; mine(.2, 'hoe', 0, 'grass'); B.drop = null; B.noDrop = true; break;
+      case 'wood': full(p[1] + '_log'); mine(2, 'axe', 0, 'wood'); B.item = p[1] + '_log'; break;
+      case 'brewing_stand': { const n = v => v / 16; box([[n(7), 0, n(7), n(9), n(14), n(9)], [n(1), 0, n(1), n(15), n(2), n(15), this.tiles6('brewing_stand_base')]], 'brewing_stand', 'brewing_stand', 'brewing_stand_base'); B.solid = true; mine(.5, 'pickaxe', 0, 'metal'); B.name = '양조기'; B.unbreak = true; break; }
+      case 'grindstone': { const n = v => v / 16; box([[n(4), n(4), n(2), n(12), n(16), n(14)]], 'grindstone_side', 'grindstone_round', 'grindstone_round'); B.solid = true; mine(2, 'pickaxe', 0); B.name = '숫돌'; B.unbreak = true; break; }
+      case 'lectern': { const n = v => v / 16; box([[0, 0, 0, 1, n(2), 1, this.tiles6('lectern_base')], [n(4), n(2), n(4), n(12), n(13), n(12)], [0, n(12), 0, 1, n(16), 1, this.tiles6('lectern_sides', 'lectern_top', 'lectern_base')]], 'lectern_front', 'lectern_base', 'lectern_base'); B.solid = true; B.use = 'lectern'; mine(2.5, 'axe', 0, 'wood'); B.name = '독서대'; B.unbreak = true; break; }
+      case 'sbanner': { // standing banner (sbanner|Bedrock base colour): oak pole + crossbar + a wool-coloured flag, 2 blocks tall like MC
+        const n = v => v / 16, W = RBLK.WOOL[+p[1]] || 'white'; const pole = this.tiles6('oak_planks'), flag = this.tiles6(W + '_wool');
+        box([[n(7), 0, n(7), n(9), n(30), n(9), pole], [n(-2), n(28), n(7), n(18), n(30), n(9), pole], [n(-2), n(4), n(9), n(18), n(28), n(10), flag]], 'oak_planks'); B.solid = false; B.unbreak = true; B.item = null; B.name = '현수막'; break; }
       default: if (k0.endsWith('_stained_glass')) { full(k0); B.opaque = false; B.trans = true; B.cut = true; B.glass = true; mine(.3, null, 0, 'glass'); B.noDrop = true; break; }
         full(k0); mine(1.5, 'pickaxe', 0);
     }
@@ -163,6 +186,7 @@ const RBLK = {
     return B;
   },
   K(key) { return this.id[key] || 0; },
+  WOOL: ['black', 'red', 'green', 'brown', 'blue', 'purple', 'cyan', 'light_gray', 'gray', 'pink', 'lime', 'yellow', 'light_blue', 'magenta', 'orange', 'white'], // Bedrock banner Base colour -> wool
   // thin panel on one side of the cell (n = z 0 side, s = z 1 side, w = x 0 side, e = x 1 side)
   panel(side, t) { return { n: [0, 0, 0, 1, 1, t], s: [0, 0, 1 - t, 1, 1, 1], w: [0, 0, 0, t, 1, 1], e: [1 - t, 0, 0, 1, 1, 1] }[side]; },
   DV: { e: [1, 0], w: [-1, 0], s: [0, 1], n: [0, -1] }, CCW: { n: 'w', w: 's', s: 'e', e: 'n' }, CW: { n: 'e', e: 's', s: 'w', w: 'n' }, OPP: { n: 's', s: 'n', e: 'w', w: 'e' },

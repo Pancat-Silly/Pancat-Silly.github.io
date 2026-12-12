@@ -4,6 +4,7 @@
 
 - **4중인격 PvP (apvp):** 사용자가 만든 Java 1.21.4 서버 맵이다.
 - **랜덤블록 서바이벌 V2 P2 + V2.1 (rbs):** LemonyMEF의 Bedrock 맵이다.
+- **경찰과 도둑 V1.1 (cnr) · 크리스마스 눈싸움 (snow):** 역시 LemonyMEF의 Bedrock 맵. 랜덤블록 엔진 위의 "모드"로 돈다(아래 "경찰과 도둑 · 크리스마스 눈싸움").
 
 사이트 첫 화면은 "가상 데스크톱"이다(페이지 제목: 팬캣실리의 프로젝트). 기본 주소로 열면 게임 창 없이 바탕화면만 뜬다(아이콘으로 연다).
 
@@ -33,6 +34,8 @@ js/data/              생성된 데이터 (손으로 고치지 말고 tools/ 스
   rbs_data.js         랜덤블록 월드: RB_KEYS, RB_DIM, RB_WORLD(16비트 RLE), RB_SIGNS, RB_BE, RB_ARENA, RB_MINI, RB_FURN, RB_MARK (rbsconv.py)
   rbs_assets.js       랜덤블록 원작 팩 효과음 RB_SFX(파일 경로), 아이콘 RB_IMG(base64 PNG) (rbsassets.py → split_sounds.py)
   rbs_icon.js         바탕화면 아이콘 RB_ICON (SVG)
+  cnr_data.js         경찰과 도둑 V1.1 월드 MAP_CNR: keys, dim, 로비+공용 RLE, 맵 6개(maps[i]: 이름·색·감옥·금고·RLE 조각), 표지판, 책, pts (tools/bedrockconv.py, 원본 = 사용자 로컬 마크be minecraftWorlds\gZcxYW6YAAA=)
+  snow_data.js        크리스마스 눈싸움 월드 MAP_SNOW: keys, dim, RLE, 점령 구역 areas, 현수막 banners, 표지판, 책, pts (tools/bedrockconv.py)
   frog.js             dude New 댄스 개구리 FROG (Frog Marauder FBX → mkfrog.py, 6부위에 정점마다 2부위 가중치 스키닝 + 텍스처 PNG)
   dances.js           공용 춤 DANCE_DATA (마카레나·강남스타일, Mixamo FBX → mkdance.py). 두 게임이 같이 쓴다
 js/jobs/<직업>.js     4중인격 직업 전부 (직업당 한 파일, dude는 dude.js + dude_new.js). 06_skills.js 바로 뒤에 로드
@@ -72,6 +75,7 @@ tools/                [로컬 전용 · .gitignore로 저장소에 안 올림] p
 | 11h_demo.js | 능력 시범 `DEMO`: 능력 정보의 "영상" 칸에서 실제 엔진으로 능력을 차례로 보여 줌 (아이템별 장면 `DEMO.SCENE`) |
 | 12_main.js | `APVP_BOOT()` |
 | 20~34_rbs_*.js | 랜덤블록 서바이벌 (아래 참고) |
+| 35_rmode.js / 36_cnr.js / 37_snow.js | 랜덤블록 엔진 위의 모드 틀 `RMODE` / 경찰과 도둑 / 크리스마스 눈싸움 (아래 참고) |
 | 99_boot.js | `APP`가 'desk'면 `DESK.init()`, 'rbs'면 `RBS_BOOT()`, 아니면 `APVP_BOOT()` |
 
 ## 사이트 셸 (가상 데스크톱)
@@ -86,6 +90,7 @@ tools/                [로컬 전용 · .gitignore로 저장소에 안 올림] p
 - **바로 들어가기:** `사이트주소/ability_pvp`, `사이트주소/randomblock` → 가상 데스크톱 위에 그 게임 창만 연다(`SITE_OPEN`). 뒤에 `/nodesktop`을 붙이면 바탕화면 없이 단독 실행한다(`SITE_APP`). 단독 실행(창 밖, `p2p=` 없음)이면 `SITE_ASK_P2P`(99_boot.js)가 같은 동의 화면을 먼저 띄운다.
 - **사이트 버전·새 버전 알림:** 커밋할 때마다 pre-commit 훅(`tools/hooks/pre-commit`, `git config core.hooksPath tools/hooks`)이 `tools/bump_version.py`로 버전(`YYYY.MM.DD-P-C`, 화면에는 앞에 v)을 올린다. **P = 푸시 버전, C = 커밋 버전(사용자 규칙):** 푸시 전까지는 C만 올라간다. P = origin/main의 version.json이 오늘 날짜면 그 P+1, 아니면 1. C = `origin/main..HEAD` 커밋 수 + 1. 그래서 푸시된 버전은 그 푸시의 마지막 커밋 버전(예: 2026.12.04-1-8)이고, 푸시 뒤 첫 커밋은 -2-1. (`SITE.verCmp`는 숫자 5칸 비교) 바뀌는 파일은 `version.json`, `js/data/version.js`(`SITE_VER`), index.html의 css·js `?v=`(Pages 10분 캐시 회피)이다. 열려 있는 최상위 페이지는 `SITE.watchVer()`가 3분마다 `version.json`을 확인하고, 바뀌면 "새 버전이 나왔어요 · 새로고침" 알림을 띄운다. 버전명은 4중인격 메뉴 부제와 랜덤블록 오른쪽 위에 표시된다. GitHub 웹에서 직접 커밋하면 버전이 안 올라가니 주의한다.
 - **4중인격 외부 다운로드 화면 (`APDL`, 03b_pack.js):** 랜덤블록 `RDL`처럼 첫 실행에 리소스팩이 없으면 한 번만 묻는다(`apvp_dl_asked`, 개발 도구 창은 안 물음). 받는 중 진행도는 `UI.packStatus`를 잠깐 감싸서 보여 줌.
+- **마인크래프트 리소스팩 통합 관리 (`MCPACK`, 03b_pack.js, 사용자 요청):** 게임별로 따로 받지 않는다. 경로 단위 공용 캐시 IndexedDB `mcpack`(`{files: {에셋 경로: Blob|ArrayBuffer}, miss}`)를 `PACK.download/update/ensure`·`RPACK.download/update/apply`가 `MCPACK.get(경로)`로 씀(캐시 → 없으면 `PACK.get` 미러, 서버에 없는 경로는 miss). 켜기/끄기 localStorage `mc_pack_on`, 첫 실행 질문 `mc_pack_asked`(APDL·RDL 둘 다 이걸 봄, 예전 `apvp_pack_on`/`rbs_pack_on`은 기본값으로만 읽음). 게임별 적용 데이터(`pack`, `rbs_pack`)는 그대로지만, 그게 없고 캐시가 있으면 boot에서 캐시로 자동으로 만듦(네트워크 거의 없이). 예전 `pack`/`rbs_pack` 텍스처는 처음 켤 때 `MCPACK.seed`로 캐시에 복사. 데스크톱 설정 → 🧱 마인크래프트 리소스팩: 쓰기 체크(`mc_pack_on`, 새로 여는 게임부터) · 받아 둔 리소스팩 지우기(`MCPACK.clear`, 게임 창 닫음) · 파일 수·크기.
 - **리소스팩 업데이트:** 받아 둔 바닐라 팩에 없는, 지금 버전이 쓰는 텍스처가 있으면 '리소스팩 업데이트 (새 텍스처 N개)' 버튼이 뜬다(4중인격 `PACK.missing()`/`update()` → `#packUpd`, 랜덤블록 `RPACK.missing()`/`update()` → 설정 'ext' 페이지 + 접속 때 채팅 안내). 원래 있던 자동 받기(4중인격 `PACK.ensure()`, 랜덤블록 `RPACK.apply()` 첫 실행)는 그대로 두고(사용자 요청), 버튼은 그게 못 받은 것(팩 꺼짐·연결 실패 …)을 위한 것. 서버에 없는 이름은 `data.miss`에 넣어 다시 묻지 않는다. **새 바닐라 텍스처를 쓰게 되는 변경(새 아이템·블록·직업 아이템 `ITEM_ART`, 랜덤블록 `RTEX` 새 타일 …)을 커밋할 때는** 패치노트에 `"🧱 리소스팩 업데이트: <게임> 새 텍스처 <무엇> (리소스팩 업데이트 버튼으로 받기)"` 항목을 꼭 넣는다(사용자 요청).
 - **패치노트:** 루트 `patchnotes.json`(`[{ver, date, items:[...]}]`, 최신이 위). 최상위 페이지는 localStorage `site_lastver`(마지막으로 접속한 버전)를 기록하고, 사이트 버전이 그보다 앞서 있으면 그 사이 항목을 팝업으로 띄운다(`SITE.patchNotes`/`showPatchNotes`, 처음 온 사람은 기록만). **사용자 눈에 보이는 변경을 커밋할 때마다** 맨 위에 `{"ver": "next", "items": ["한국어 한 줄 …"]}`를 넣는다 — pre-commit의 bump_version.py가 `next`를 그 커밋 버전·날짜로 바꾼다(항목 없는 버전은 팝업에 안 나옴). 팝업은 게임별 묶음(4중인격 PvP · 랜덤블록 서바이벌 · 빡따빡 · 그 외, 게임 제목도 `<details>`라 눌러서 펼침, 처음엔 접힘·묶음이 하나면 펼침) 안에 버전마다 `<details>`(가장 새 버전만 펼침): 항목 앞머리 `4중인격:` / `랜덤블록:` / `빡따빡 …:`로 나누고 그 말은 떼서 보여 줌, 앞머리가 없으면 그 외. **항목은 꼭 게임 이름으로 시작하게 쓴다**(사이트 전체·여러 게임 공통이면 앞머리 없이). **패치노트는 푸시 단위로 하나(사용자 요청):** 맨 위 항목의 버전이 아직 origin/main에 없으면(`git log origin/main..HEAD`에 커밋이 있으면) 새 항목을 만들지 말고 그 항목의 `ver`를 다시 `"next"`로 바꾸고 `date`를 지운 뒤 items를 고치거나 더한다(같은 기능을 여러 번 고쳤으면 최종 상태로 한 줄). 그래서 푸시하면 그 사이 커밋이 한 버전 항목으로 보인다.
 - **게임 폴더 (`games`, `folder: true`):** 안드로이드식 폴더. `in: 'games'`인 앱(4중인격, 랜덤블록)은 바탕화면 대신 폴더 안에 있고(시작 메뉴에는 그대로), 폴더 아이콘은 안에 든 앱 2×2 미리보기. 누르면(PC도 한 번 클릭) `DESK.folder()`가 아이콘에서 커져 나오는 둥근 패널을 띄우고, 패널 안 앱은 한 번 클릭으로 열린다. 바깥을 누르면 닫힘.
@@ -207,17 +212,25 @@ tools/                [로컬 전용 · .gitignore로 저장소에 안 올림] p
   - 로비에는 나약함 255가 걸린다.
   - 승리 효과음은 `sfx_win_yay` 고정이다. 사망 효과음과 인트로 효과음은 없다.
 
+## 경찰과 도둑 · 크리스마스 눈싸움 (RMODE)
+- **앱:** `?app=cnr` / `?app=snow`(또는 `SITE_APP`/`SITE_OPEN`) → `RMODE_ID`(11e_desk.js), `APP`은 'rbs'라서 랜덤블록 엔진이 그대로 뜬다. 바로 들어가기 `사이트주소/copsandrobbers`, `/snowball` (+ `/nodesktop`). 게임 폴더 아이콘 🚓 ☃️(이모지, 맵 아이콘·커스텀 텍스처는 쓰지 않음 — 사용자 요청, 바닐라 텍스처만). 네트워크 방 이름은 `rbs2p2-<모드>-`로 랜덤블록과 따로.
+- **35_rmode.js `RMODE`:** `RMODE.add(id, M)`로 모드 등록, `RBS_BOOT` 맨 앞 `RMODE.pre()`가 RB_KEYS(맵 keys + `M.keys`)·RB_DIM·RB_SIGNS·`RV.AREAS`(lobby/arena)·`RG.KIT`·`RR.ZONES`를 바꿔 끼우고 `hook(M)`이 RG/RBOT/RUI를 감싼다: 단계 lobby → intro → game → end(`RG.setPh`, `M.hostTick`/`M.phaseTick`/`M.onPhase`, 랜덤블록 'win' 컷씬은 안 씀), 팀 `gs.team[id]`(`RMODE.team`), 모드 이벤트 `RMODE.emit({t,…})`(k:'mode' → 모든 클라이언트 `M.onEvent`, 각자 자기 플레이어·봇에 적용), 사망 = keepinventory → `M.respawn`, `M.areaRules`, `M.canEdit`, `M.pvp`, `M.friendly`(같은 팀 안 맞음, `RG.sameTeam`), `M.noRegen`(자연 회복 없음, `RG.noRegen`), 능력 아이템 `rItem(..., {mode})` → `M.useItem`(29_rbs_input), 투사체 맞음 `M.projHit`(25 splash), 사이드바 `M.side()`, Esc 메뉴 `M.menu.main`, 봇 `M.bot(b, I, A, L)`(혼자면 게임 시작 때 봇 수·난이도 `RMODE.botForm`), 음악 없음(외부 다운로드 화면은 리소스팩만), 호스트 옵션 localStorage `<id>_host`.
+- **경찰과 도둑 (36_cnr.js, V1.1):** 원작 커맨드 체인 그대로: 로딩 → 맵 이름 룰렛(1~6, 사용자 요청으로 6번 포함) → 직업 룰렛 → 도둑 먼저 투하, 5초 뒤 경찰(인원별 수 `COPS`, 검 `SWORD`) → 3분(185초). 금고 금 블록 12개를 돌 곡괭이로 캐면 도둑 승리(캔 자리는 2.75초 뒤 다시 생김, 호스트가 확인), 도둑이 모두 감옥(석재 벽돌 바닥 `JAILB`)이면 / 시간이 다 되면 경찰 승리. 감옥 밖 버튼 → 철문 1초 열림(`afterUse`). 능력: 경찰 공중부양(1초) · 전자발찌(도둑 느림 3초, 경찰 신속 5초) / 도둑 전파마비(경찰 1.5초 마비) · 도망쳐라!(신속 2초). 맵을 고르면 그 맵 RLE를 모든 클라이언트가 찍음(`stamp`). 원작 버그 유지: 1번 맵 금고 금 블록 하나 없음(시작하자마자 11개 → 다시 생김), 시간 초과 = 경찰 승리.
+- **크리스마스 눈싸움 (37_snow.js):** 레드(사슬 흉갑) vs 블루(금 흉갑), 팀 유리 상자 → 3·2·1 Start, 눈덩이 16개(피해 4 + 넉백, `throwProj` 속도 1.5·중력 .03), 웅크리면 10틱에 눈덩이 2개, 점령 구역 3곳(현수막 색 = 주인, 점령도 규칙은 파일 맨 위 주석), 구역마다 매초 +5, 1000점 먼저 · 180초(Time Over! / Tie!). 로비 레버 = 호스트 옵션 날씨(눈 파티클) · 맨손 피격(`M.pvp`).
+
 ## 데이터 다시 만들기 (원본 패키지는 저장소에 없음)
 ```
 python3 tools/rbsconv.py <V2P2 맵 폴더(markers.json, voxels/)> js/data/rbs_data.js <V2.1 변경점 패키지 폴더>
 python3 tools/rbsassets.py <원작 리소스팩 폴더> <sfx 폴더> js/data/rbs_assets.js
+python3 tools/bedrockconv.py cnr <월드 폴더|.mcworld> js/data/cnr_data.js    # Bedrock LevelDB 직접 읽기 (bedrock_ldb.py), 맵 1~6은 구조물 map1..6
+python3 tools/bedrockconv.py snow <월드 폴더|.mcworld> js/data/snow_data.js
 python3 tools/mkmodjobs.py          # tools/modjobs/<직업>/ -> js/jobs/<직업>.js + index.html <script> (손으로 쓴 정식 직업 파일은 안 건드림) (새·바뀐 효과음만 ffmpeg, .snd_cache.json)
 python3 tools/mkfrog.py            # tools/frog/FrogMarauder.fbx + png -> js/data/frog.js (dude New 댄스 개구리)
 python3 tools/mkdance.py           # tools/dance/*.fbx (Mixamo) -> js/data/dances.js (목록은 LIST)
 python3 tools/mkextrasnd.py         # tools/sounds/*.wav|mp3 -> js/data/apvp_extra_snd.js (ffmpeg 필요, G.sound('<파일 이름>'))
 python3 tools/split_sounds.py       # 위 스크립트들이 넣은 base64 효과음 -> sounds/*.mp3 (생성 스크립트 다음에 항상 실행)
 python3 tools/normalize_sounds.py   # 4중인격 효과음(sounds/apvp, sounds/jobs) 음량을 -16 LUFS·피크 -1dB로. 새 파일만 처리(tools/sound_norm.json 해시), --all은 tools/sounds_orig 원본에서 전부 다시. split_sounds.py 끝과 pre-commit(--staged)이 자동 실행
-python3 tools/mkentry.py            # 바로 들어가기 페이지 6개
+python3 tools/mkentry.py            # 바로 들어가기 페이지들
 python3 tools/build_single.py       # 저장소 -> dist/index.html (한 파일 배포용, sounds/는 다시 base64로 넣음)
 ```
 사용자에게 원본 zip(맵 패키지, 리소스팩)을 받아야 다시 만들 수 있다.

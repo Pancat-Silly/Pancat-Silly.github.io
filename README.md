@@ -28,3 +28,13 @@
   Song: Raven & Kreyn - Bubble [NCS Release]  
   Music provided by NoCopyrightSounds  
   Free Download/Stream: https://ncs.io/bubble
+
+
+
+[경찰과 도둑](https://pancat-silly.github.io/copsandrobbers) [(전체화면)](https://pancat-silly.github.io/copsandrobbers/nodesktop) · [크리스마스 눈싸움](https://pancat-silly.github.io/snowball) [(전체화면)](https://pancat-silly.github.io/snowball/nodesktop)
+
+원작 : 마인크래프트 베드락에디션에서 만들어진 경찰과 도둑 V1.1 · 크리스마스 눈싸움 맵을 기반으로 함 (게임 진행은 랜덤블록 서바이벌 엔진 위에서 다시 만듦).
+
+원작자 : 본인 (LemonyMEF)
+
+마인크래프트 텍스처 · 사운드는 사이트에 들어 있지 않고, 원하면 브라우저가 공식 미러에서 한 번 받아 모든 게임이 같이 써요.

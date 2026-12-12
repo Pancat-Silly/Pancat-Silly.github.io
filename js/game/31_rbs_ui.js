@@ -97,7 +97,7 @@ const RUI = {
     this.fireOv(me); if (bs2 !== this._bs) { this._bs = bs2; this.drawBars(); }
     // sidebar (the original scoreboard)
     if ((RG.tick & 7) === 0) { const all = RG.players().filter(p => !p.isBot || true); const rows = [['준비한 플레이어', RG.readyCount()], ['서버 인원', all.length], ['게임중인 플레이어', all.filter(p => !p.spectator && p.alive !== false && RG.area(p) === 'arena').length]].sort((a, b) => b[1] - a[1]);
-      const h = '<div class="rsh">랜덤블록 서바이벌</div>' + rows.map(r => '<div><span>' + r[0] + '</span><b>' + r[1] + '</b></div>').join(''); if (h !== this._sb) { this._sb = h; $('rbSide').innerHTML = h; }
+      const h = RMODE.cur ? RMODE.cur.side() : '<div class="rsh">랜덤블록 서바이벌</div>' + rows.map(r => '<div><span>' + r[0] + '</span><b>' + r[1] + '</b></div>').join(''); if (h !== this._sb) { this._sb = h; $('rbSide').innerHTML = h; }
       const ef = Object.entries(me.effects).filter(([n]) => n !== 'saturation').map(([n, e]) => (this.EFN[n] || n) + ' ' + RITEM.ROMAN[e.amp + 1 > 5 ? 5 : e.amp + 1] + ' <small>' + Math.ceil(e.t / 20) + 's</small>').join('<br>'); if (ef !== this._ef) { this._ef = ef; $('rbEff').innerHTML = ef; }
       if (this.gui) this.guiTick();
       if (me.spectator) { const f = this.follow ? RG.byId(this.follow) : null; this.specBar(); $('rbSpecT').innerHTML = '👁 관전 중' + (f ? ' · <b>' + esc(f.name) + '</b> 시점' + (this.followThird ? ' (3인칭)' : '') : ' · 자유 시점') + '<br><small>' + (this.mobile ? '아래 핫바: 플레이어 선택 · 탭: 다음 플레이어 · 웅크리기: 자유 시점 · 메뉴(☰)에서 관전 끝내기' : '숫자 · 휠: 핫바에서 플레이어 선택 · 클릭: 다음 / 우클릭: 이전 · Shift: 자유 시점 · V: 1/3인칭 · M: 메뉴 (관전 끝내기)') + '</small>'; }
@@ -166,8 +166,9 @@ const RUI = {
     const X = (name, v, max, set, hint) => '<label class="rmb rmt"><span>' + esc(name) + '</span><input type="text" maxlength="' + max + '" value="' + esc(v || '') + '" placeholder="' + esc(hint || '') + '" data-mt="' + reg({ set }) + '" autocapitalize="off" autocorrect="off" spellcheck="false"></label>';
     const H = (k, v, title) => { if (!host) { this.chat('§c호스트 외 설정 불가능'); RAU.play('anvil_land', 1, true); return; } this.hostSet(k, v, title); };
     const lock = host ? '' : ' dis';
-    let h = '';
-    if (pg === 'main') {
+    let h = ''; const MM = RMODE.cur && RMODE.cur.menu && RMODE.cur.menu[pg];
+    if (MM) h += MM.call(this, { B, T, R, X, H, reg, host, lock, O, me });
+    else if (pg === 'main') {
       const a = RG.area(me), inGame = (a === 'arena' || a === 'dm') && !me.spectator;
       h += B('게임으로 돌아가기', () => this.pause(false), 'full');
       h += B(me.spectator ? '관전 끝내기' : '관전하기', () => { this.pause(false); this.spec(!me.spectator); }, me.spectator ? 'on' : '', '날아다니며 경기를 보거나 플레이어 시점으로 따라가요 (관전 중에는 다음 게임에 참가하지 않아요)');
@@ -263,7 +264,7 @@ const RUI = {
   // ---------- spectator (관전) ----------
   spec(on, quiet) {
     const me = RG.me;
-    if (on) { const ar = RG.area(me); if ((ar === 'arena' || ar === 'dm') && me.mode === 'survival') { this.chat('§c경기 중에는 관전할 수 없어요'); return; } me.mode = 'spectator'; RG.rd = 0; this.follow = null; const ph = RG.gs.ph; if (ph === 'dm') RG.tp(me, [3.5, 80, .5]); else if (ph !== 'lobby' && ph !== 'prep') RG.tp(me, [.5, 213, .5]); this.chat('§b👁 관전 모드 · 클릭하면 플레이어를 따라가요. 메뉴 상자(M)에서 끝낼 수 있어요'); this.specNext(1); }
+    if (on) { const ar = RG.area(me); if ((ar === 'arena' || ar === 'dm') && me.mode === 'survival') { this.chat('§c경기 중에는 관전할 수 없어요'); return; } me.mode = 'spectator'; RG.rd = 0; this.follow = null; const ph = RG.gs.ph; if (RMODE.cur) { if (ph !== 'lobby') RG.tp(me, RMODE.cur.specPt || (RMODE.cur.D.pts.drop || RMODE.cur.D.pts.red || RMODE.cur.lobby)); } else if (ph === 'dm') RG.tp(me, [3.5, 80, .5]); else if (ph !== 'lobby' && ph !== 'prep') RG.tp(me, [.5, 213, .5]); this.chat('§b👁 관전 모드 · 클릭하면 플레이어를 따라가요. 메뉴 상자(M)에서 끝낼 수 있어요'); this.specNext(1); }
     else { if (me.mode === 'spectator') { me.mode = 'adventure'; this.follow = null; RG.toSpawn(me); if (!quiet) this.chat('§7관전을 끝냈어요'); } }
   },
   specOk(p) { if (!p || p === RG.me || p.spectator || p.alive === false) return false; const a = RG.area(p); return a === 'arena' || a === 'dm'; }, // spectating picks only players in the match (arena / deathmatch)
@@ -296,6 +297,7 @@ const RUI = {
   interact(x, y, z) {
     const id = RW.getM(x, y, z), B = BL[id];
     if (RG.miniPalIdx(x, y, z) >= 0) { if (!RG.isHost()) { this.actionbar('§c호스트만 바꿀 수 있어요'); return true; } if (B.use !== 'chest') { this.miniPalPick(x, y, z); return true; } this.open('chest', { x, y, z, pal: 1 }); RAU.play('chest_open', 1, false, .6); return true; } // 미니 블록 팔레트 (호스트): chests open with the 블록 바꾸기 · 아이템 넣기 panel
+    if (RMODE.cur && RMODE.cur.interact && RMODE.cur.interact(x, y, z, B)) return true;
     if (B.use === 'chest') { if (RG.chestBlocked(x, y, z)) return true; this.open('chest', { x, y, z }); RAU.play('chest_open', 1, false, .6); return true; }
     if (B.use === 'furnace') { this.open('furnace', { x, y, z }); return true; }
     if (B.use === 'craft') { this.open('craft'); return true; }
