@@ -306,6 +306,7 @@ falls: [], // falling block entities (sand, gravel, anvil) — animated on every
     if (this.gs.ph === 'dm' && a === 'dm' && this.tick % 20 === 0) { const t = this.hostNow() - (this.gs.t + 7500); const lava = this.gs.opts.lava; if (t >= 60000) p.addEff('fatal_poison', lava ? 0 : 1, 3); else if (t >= 45000 && !lava) p.addEff('fatal_poison', 0, 3); }
   },
   // ---------- client timeline (same on every client, driven by the host's gs) ----------
+  hotN() { const M = RMODE.cur; return M && M.hotN ? M.hotN() : 9; }, // hotbar slots shown / selectable (눈싸움 경기 중: 2)
   once(k, f) { if (this.lp.done.has(k)) return; this.lp.done.add(k); f(); },
   phaseTick() {
     const gs = this.gs, me = this.me; const key = gs.ph + ':' + gs.t + ':' + gs.rnd;

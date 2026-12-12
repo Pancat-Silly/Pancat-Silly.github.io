@@ -18,6 +18,7 @@ RMODE.add('cnr', (() => {
   const COPS = n => n <= 5 ? 1 : n <= 9 ? 2 : n <= 15 ? 3 : n <= 20 ? 4 : 5;
   const SWORD = n => n <= 5 ? 'diamond_sword' : n <= 15 ? 'iron_sword' : 'stone_sword';
   const T = p => RMODE.team(p); // 1 경찰 · 2 도둑
+  const COPT = 7400; // the cops drop 7.4 s after the thieves (경찰이온다)
   const mapOf = () => D.maps.find(m => m.n === RG.gs.map) || D.maps[0];
   const fl = a => a.map(Math.floor);
   const goldAt = () => { const v = fl(mapOf().vault); return [v[0], v[1] + 3, v[2]]; };
@@ -55,67 +56,77 @@ RMODE.add('cnr', (() => {
       RG.be.clear();
     },
     onPhase(ph, prev, fresh) {
-      const gs = RG.gs;
-      if (ph === 'intro') { this.stamp(); for (const p of RMODE.mine()) { if (!T(p)) continue; p.clearInv(); p.clearEff(); p.hp = 20; p.mode = 'adventure'; } if (fresh) RAU.play('hat'); }
-      if (ph === 'game') { this.stamp(); if (fresh) { RUI.chat(ABTXT); } }
-      if (ph === 'end') {
-        const time = gs.why === 'time'; if (fresh) { RG.title(time ? '§cTime Over!' : '§cGame Over!', '', { stay: 40 }); RAU.play('bellhit'); }
-        RUI.actionbar(time ? '§a남은시간 §c§lTIME OVER!' : '§a남은시간 §c§lGAME OVER!');
-      }
+      if (ph === 'intro') { this.stamp(); for (const p of RMODE.mine()) { if (!T(p)) continue; p.clearInv(); p.clearEff(); p.hp = 20; p.mode = 'adventure'; } }
+      if (ph === 'game') this.stamp();
+      if (ph === 'end') RUI.actionbar(RG.gs.why === 'time' ? '§a남은시간 §c§lTIME OVER!' : '§a남은시간 §c§lGAME OVER!');
       if (ph === 'lobby' && prev && prev !== 'lobby') RG.title('', '');
     },
+    // timelines = the original command chains (repeater delays traced block by block; ms from the start button / from the thieves' drop)
     phaseTick(el) {
-      const gs = RG.gs, me = RG.me, mt = T(me);
+      const gs = RG.gs, me = RG.me, mt = T(me), S = RMODE.snd.bind(RMODE), ti = RMODE.ti.bind(RMODE), T1 = [20, 40, 0], T0 = [0, 40, 0];
       if (gs.ph === 'intro') {
-        if (el < 3000) for (let i = 0; i < 3; i++) if (el >= i * 1000) RG.once('ld' + i, () => { if (el - i * 1000 < 1500) { RG.title('맵 로딩중', LOAD[(gs.rnd * 3 + i) % LOAD.length], { stay: 30 }); RAU.play('hat', .9 + i * .05); } });
-        if (el >= 3000) RG.once('done', () => { if (el < 4500) { RG.title('맵 로딩중', '§aDone!', { stay: 20 }); RAU.play('hat'); } });
+        const L = [[150, () => RUI.chat(ABTXT)], [1350, () => ti('당신의 직업은...', '', T1)]];
+        // 당신의 직업은... : 12 hat ticks 0.2 s apart (도둑 / 경찰), then your job with a pling
+        for (let i = 0; i < 12; i++) L.push([2850 + i * 200, () => { S('note.hat'); ti('당신의 직업은...', i % 2 ? '§b경찰' : '§6도둑', T0); }]);
+        L.push([5250, () => { S('note.pling', 1.5); ti('당신의 직업은...', mt === 1 ? '§b경찰' : mt === 2 ? '§6도둑' : '', T0); }]);
+        // 선택된 맵은... (원작 1.1은 1~5만 뽑지만 6번도 나오게: 사용자 요청)
         const names = D.maps.map(m => '§' + (m.c || 'e') + m.name), m = mapOf();
-        RMODE.spin(el, 4200, 2000, '선택된 맵은...', names, '§' + (m.c || 'e') + m.name, 1.5); if (el >= 6200) RG.once('shot', () => { if (el < 7700) RAU.play('shot'); });
-        if (mt) RMODE.spin(el, 7400, 2000, '당신의 직업은...', ['§b경찰', '§6도둑'], mt === 1 ? '§b경찰' : '§6도둑', 1.5);
+        L.push([6350, () => ti('선택된 맵은...', '', T1)]);
+        for (let i = 0; i < 12; i++) L.push([7550 + i * 200, () => { S('note.hat'); ti('선택된 맵은...', names[i % names.length], T1); }]);
+        L.push([9950, () => { S('note.pling', 1.5); ti('선택된 맵은...', '§' + (m.c || 'e') + m.name, T1); }]);
+        // 맵 로딩중: a random line every second while the map loads, then Done!
+        for (let i = 0; i < 9; i++) L.push([11800 + i * 1000, () => ti('맵 로딩중', LOAD[(gs.rnd * 7 + i * 3) % LOAD.length], T1)]);
+        L.push([21750, () => { ti('맵 로딩중', '§aDone!', T1); S('note.pling', 1.5); }]);
+        RMODE.seq(el, L, 'i');
         return;
       }
       if (gs.ph === 'game') {
-        // thieves drop first (portal sound), "경찰이온다", then the cops drop and everyone gets the items
-        RG.once('drop2', () => { for (const p of RMODE.mine()) if (T(p) === 2) { RG.tp(p, D.pts.drop); p.mode = 'adventure'; p.clearEff(); p.hp = 20; } if (mt === 2) RAU.play('portal', 1, false, .6); if (mt === 1) RG.title('당신은 경찰 입니다.', '§a행운을 빌죠', { stay: 40 }); });
-        const TY = ['경', '경찰', '경찰이', '경찰이온', '경찰이온다'];
-        if (mt !== 1) for (let i = 0; i < TY.length; i++) if (el >= 600 + i * 450) RG.once('ty' + i, () => { if (el - (600 + i * 450) < 1500) { RG.title(TY[i], '', { stay: 30 }); RAU.play('hat'); } });
-        const SB = [[3200, '§c2 §75 10', .9], [3700, '§c2 §65 §710', .7], [4200, '§c2 §65 §a10', .85]];
-        if (mt !== 1) for (const [t, s, pi] of SB) if (el >= t) RG.once('sb' + t, () => { if (el - t < 1500) { RG.title('경찰이온다', s, { stay: 20 }); RAU.play('hat', pi); } });
-        if (el >= 5000) RG.once('drop1', () => {
-          for (const p of RMODE.mine()) { const t = T(p); if (!t) continue; if (t === 1) RG.tp(p, D.pts.drop); p.clearInv(); p.mode = 'adventure';
-            if (t === 1) { p.give({ id: SWORD(gs.online), n: 1 }); p.give({ id: 'cnr_band', n: 1 }); p.give({ id: 'cnr_lev', n: 16 }); } else { p.give({ id: 'cnr_run', n: 1 }); p.give({ id: 'cnr_jam', n: 1 }); p.give({ id: 'stone_pickaxe', n: 1 }); } }
-          const cops = RG.players().filter(p => T(p) === 1).map(p => p.name).join(', '); RUI.chat('§7[System] §r' + cops + '님이 경찰입니다!');
-        });
-        // HUD: time left; the vault subtitle when gold changes, the blaze sound when it comes back
+        // thieves drop first (portal sound), "경찰이온다" for everyone, then the cops drop and everyone gets the items
+        const TY = [[4400, '경', '', 1], [4900, '경찰', '', 1], [5150, '경찰이', '', 1], [5400, '경찰이온', '', 1], [5900, '경찰이온다', '', .9], [6400, '경찰이온다', '§c2 §75 10', 1], [6900, '경찰이온다', '§c2 §65 §710', .7], [7400, '경찰이온다', '§c2 §65 §a10', .85]];
+        RMODE.seq(el, [
+          [0, () => { for (const p of RMODE.mine()) if (T(p) === 2) { RG.tp(p, D.pts.drop); p.mode = 'adventure'; p.clearEff(); p.hp = 20; } }, 1],
+          [0, () => { if (mt === 2) S('portal.trigger'); if (mt === 1) ti('당신은 경찰 입니다.', '§a행운을 빌죠', T1); }],
+          ...TY.map(([t, a, b, pi]) => [t, () => { ti(a, b, T1); S('note.hat', pi); }]),
+          [COPT, () => {
+            for (const p of RMODE.mine()) { const t = T(p); if (!t) continue; if (t === 1) RG.tp(p, D.pts.drop); p.clearInv(); p.mode = 'adventure';
+              if (t === 1) { p.give({ id: SWORD(gs.online), n: 1 }); p.give({ id: 'cnr_band', n: 1 }); p.give({ id: 'cnr_lev', n: 16 }); } else { p.give({ id: 'cnr_run', n: 1 }); p.give({ id: 'cnr_jam', n: 1 }); p.give({ id: 'stone_pickaxe', n: 1 }); } }
+          }, 1],
+          [COPT, () => RUI.chat('[@] ' + RG.players().filter(p => T(p) === 1).map(p => p.name).join(', ') + '님이 경찰입니다!')],
+        ], 'g');
+        // HUD: time left; the vault subtitle (+ camera shutter, a Bedrock-only sound) when gold goes, the blaze shot when it comes back
         const left = gs.end - RG.hostNow(); RUI.actionbar('§a남은시간 §r' + RMODE.mmss(Math.min(left, 180000)));
         if (this._gold === undefined || this._rnd !== gs.rnd) { this._gold = gs.gold; this._gr = gs.gr; this._rnd = gs.rnd; }
-        if (gs.gold < this._gold) { RG.title('§r', '금고가 털렸습니다. §c금고가 ' + gs.gold + '개 남았습니다.', { stay: 100 }); RAU.play('shot'); }
-        if (gs.gr !== this._gr) RAU.play('blaze', 1, false, .8); this._gold = gs.gold; this._gr = gs.gr;
+        if (gs.gold < this._gold) { ti('§r', '금고가 털렸습니다. §c금고가 ' + gs.gold + '개 남았습니다.', T1); S('random.screenshot'); }
+        if (gs.gr !== this._gr) S('mob.blaze.shoot'); this._gold = gs.gold; this._gr = gs.gr;
         return;
       }
       if (gs.ph === 'end') {
-        if (el >= 1000) RG.once('wt', () => RG.title(gs.why === 'time' ? '§cTime Over!' : '§cGame Over!', gs.win === 'thief' ? '§6도둑이 승리했습니다!' : '§b경찰이 승리했습니다!', { stay: 60 }));
-        if (el >= 3000) RG.once('back', () => { for (const p of RMODE.mine()) { if (p.spectator) continue; RG.toSpawn(p); p.clearInv(); p.clearEff(); p.mode = 'adventure'; } });
+        const TE = [20, 100, 20];
+        RMODE.seq(el, [
+          [50, () => { ti(gs.why === 'time' ? '§cTime Over!' : '§cGame Over!', '', TE); S('block.bell.hit'); }],
+          [3050, () => { for (const p of RMODE.mine()) { if (p.spectator) continue; RG.toSpawn(p); p.clearInv(); p.clearEff(); p.mode = 'adventure'; } }, 1],
+          [3050, () => ti(gs.win === 'thief' ? '§6도둑이 승리했습니다!' : '§b경찰이 승리했습니다!', '', TE)],
+        ], 'e');
       }
     },
     hostTick(el) {
       const gs = RG.gs, now = Date.now();
       switch (gs.ph) {
-        case 'intro': if (el >= 10500) RG.setPh('game', { end: now + 185000 }); break;
+        case 'intro': if (el >= 22850) RG.setPh('game', { end: now + COPT + 180000 }); break; // 3 minutes from the cops' drop
         case 'game': {
           // vault: the gold block is gone -> one less, back after 55 ticks (only while gold is left)
           const g = goldAt(), has = RB_KEYS[RW.getM(...g)] === 'gold_block';
           if (!has && !this.regen && gs.gold > 0) { gs.gold--; this.regen = now + 2750; }
           if (this.regen && now >= this.regen) { this.regen = 0; if (gs.gold > 0) { RG.setBlock(g[0], g[1], g[2], RBLK.K('gold_block')); gs.gr++; } }
           if (gs.gold <= 0) { this.end('thief', 'gold'); break; }
-          if (el < 6000) break;
+          if (el < COPT + 1000) break;
           const L = RG.players().filter(p => !p.spectator && T(p)), th = L.filter(p => T(p) === 2), cp = L.filter(p => T(p) === 1);
           if (!th.length || th.every(jailed)) { this.end('cop', 'jail'); break; }
           if (!cp.length) { this.end('thief', 'left'); break; }
           if (now >= gs.end) this.end('cop', 'time'); // Time Over -> the chain says the cops win
           break;
         }
-        case 'end': if (el >= 4500) RG.setPh('lobby', { team: {}, win: null }); break;
+        case 'end': if (el >= 7050) RG.setPh('lobby', { team: {}, win: null }); break; // the start button comes back 7 s later
       }
     },
     end(win, why) { this.regen = 0; RG.setPh('end', { win, why }); },
@@ -129,7 +140,7 @@ RMODE.add('cnr', (() => {
       // cops can't go into the jail
       if (gs.ph === 'game' && t === 1 && a === 'arena' && jailed(p) && !(p.jailT > RG.tick)) { p.jailT = RG.tick + 5; RG.tp(p, D.pts.drop); if (p === RG.me) RUI.chat('§c경찰은 감옥안에 들어갈 수 없습니다.'); }
       // 전파마비: frozen in place (tp ~~~ every tick)
-      if (p.jam > 0) { p.jam--; if (!p.jamAt) p.jamAt = [p.x, p.z]; p.x = p.jamAt[0]; p.z = p.jamAt[1]; p.vx = p.vz = 0; if (p.vy > 0) p.vy = 0; if (p === RG.me && p.jam >= 20) RG.title('§r', '§c마비되셧습니다.', { stay: 2 }); if (!p.jam) p.jamAt = null; }
+      if (p.jam > 0) { p.jam--; if (!p.jamAt) p.jamAt = [p.x, p.z]; p.x = p.jamAt[0]; p.z = p.jamAt[1]; p.vx = p.vz = 0; if (p.vy > 0) p.vy = 0; if (p === RG.me && p.jam >= 20) RMODE.ti('§r', '§c마비되셧습니다.', [0, 2, 0]); if (!p.jam) p.jamAt = null; }
       if (gs.ph === 'lobby' && a === 'arena') RG.toSpawn(p); // left in the map after a round
     },
     respawn(p) { if ((RG.gs.ph === 'game' || RG.gs.ph === 'end') && T(p)) RG.tp(p, jailPt()); else RG.toSpawn(p); },

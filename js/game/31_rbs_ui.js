@@ -45,7 +45,8 @@ const RUI = {
   sendChat(v) { const m = '<' + this.name + '> ' + v; this.chat(m); RG.emit({ k: 'chat', m }); },
   openChat(pre = '') { this.chatOpen = true; $('rbChatF').classList.remove('hide'); $('rbChat').classList.add('open'); const i = $('rbChatIn'); i.value = pre; setTimeout(() => i.focus(), 10); if (document.pointerLockElement) document.exitPointerLock(); },
   closeChat() { this.chatOpen = false; $('rbChatF').classList.add('hide'); $('rbChat').classList.remove('open'); $('rbChatIn').blur(); if (!this.mobile && !this.gui && !this.paused) RIN.lock(); },
-  title(t, s, o = {}) { const el = $('rbTitle'); $('rbTt').innerHTML = this.fmt(t || ''); $('rbTs').innerHTML = this.fmt(s || ''); this.titleUntil = performance.now() + ((o.stay || 50) + 10) * 50; el.style.opacity = 1; },
+  // o = { stay, fi, fo } in ticks like /title times (fade in · stay · fade out; default 10 · 50 · 10). Already on screen: the text just changes (no new fade-in)
+  title(t, s, o = {}) { const el = $('rbTitle'); $('rbTt').innerHTML = this.fmt(t || ''); $('rbTs').innerHTML = this.fmt(s || ''); const fi = o.fi ?? 10, vis = !!this.titleUntil; this.titleFo = o.fo ?? 10; this.titleUntil = performance.now() + ((o.stay ?? 50) + fi) * 50; el.style.transition = 'opacity ' + (vis ? 0 : fi * 50) + 'ms'; el.style.opacity = 1; },
   actionbar(t) { if (t === this._ab) return; this._ab = t; $('rbAct').innerHTML = t ? this.fmt(t) : ''; },
   mmss(ms) { const s = Math.max(0, Math.ceil(ms / 1000)); return Math.floor(s / 60) + ' : ' + String(s % 60).padStart(2, '0'); },
   // ---------- icons ----------
@@ -82,13 +83,13 @@ const RUI = {
   hud(dt) {
     if (this.mobile) RTCTL.ringTick();
     const me = RG.me; const now = performance.now();
-    if (this.titleUntil && now > this.titleUntil) { $('rbTitle').style.opacity = 0; this.titleUntil = 0; }
+    if (this.titleUntil && now > this.titleUntil) { const el = $('rbTitle'); el.style.transition = 'opacity ' + ((this.titleFo ?? 10) * 50) + 'ms'; el.style.opacity = 0; this.titleUntil = 0; }
     for (const l of $('rbChat').children) { const age = now - +l.dataset.t; l.style.opacity = this.chatOpen ? 1 : age > 10000 ? 0 : age > 9000 ? 1 - (age - 9000) / 1000 : 1; }
     this.netTick(now);
     document.body.classList.toggle('rbhide', this.hideHud); document.body.classList.toggle('rbcut', RG.gs.ph === 'win'); document.body.classList.toggle('rbspec', me.spectator); document.body.classList.toggle('rbguiopen', !!this.gui);
     // hotbar (rebuilt only on change)
-    const sig = me.inv.slice(0, 9).map(s => s ? s.id + s.n + (s.d || 0) + (s.en ? 'e' : '') + (s.glow ? 'g' : '') : '').join('|') + me.sel + (me.off ? me.off.id + (me.off.d || 0) : '');
-    if (sig !== this._hs) { this._hs = sig; const H = $('rbHot').children; for (let i = 0; i < 9; i++) { H[i].innerHTML = this.slotHTML(me.inv[i]); H[i].classList.toggle('sel', i === me.sel); } $('rbOff').innerHTML = this.slotHTML(me.off); $('rbOff').style.display = me.off ? '' : 'none';
+    const hn = RG.hotN(); if (me.sel >= hn) me.sel = 0; const sig = hn + ':' + me.inv.slice(0, 9).map(s => s ? s.id + s.n + (s.d || 0) + (s.en ? 'e' : '') + (s.glow ? 'g' : '') : '').join('|') + me.sel + (me.off ? me.off.id + (me.off.d || 0) : '');
+    if (sig !== this._hs) { this._hs = sig; const H = $('rbHot').children; for (let i = 0; i < 9; i++) { H[i].innerHTML = this.slotHTML(me.inv[i]); H[i].classList.toggle('sel', i === me.sel); H[i].style.display = i < hn ? '' : 'none'; } $('rbOff').innerHTML = this.slotHTML(me.off); $('rbOff').style.display = me.off ? '' : 'none';
       const s = me.held(); const nm = s ? RITEM.name(s) : ''; if (nm !== this._hn) { this._hn = nm; $('rbHeld').innerHTML = this.fmt(nm); $('rbHeld').style.opacity = nm ? 1 : 0; this.heldT = now; } }
     if (this.heldT && now - this.heldT > 2000) { $('rbHeld').style.opacity = 0; this.heldT = 0; }
     // bars

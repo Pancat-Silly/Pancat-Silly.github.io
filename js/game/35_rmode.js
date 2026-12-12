@@ -14,6 +14,7 @@ const RMODE = {
     Object.assign(RB_DIM, D.dim); RB_SIGNS.length = 0; for (const s of D.signs) RB_SIGNS.push(s); RB_MARK.floating_texts = [];
     RV.AREAS = M.areas; RV.spawn = RV.ret = RV.playground = M.lobby; RG.KIT = M.kit; RR.ZONES = [[-1e9, 1e9]];
     RG.gs.ph = 'lobby'; RG.gs.team = {}; this.hook(M); if (M.setup) M.setup();
+    if (MCPACK.on()) for (const ev in BESND.DEF) BESND.load(ev); // the maps' /playsound events from the Bedrock pack (cached, played by RMODE.snd)
     return M;
   },
   // ---------- engine hooks ----------
@@ -77,6 +78,12 @@ const RMODE = {
     RUI.ready = () => self.askStart();
   },
   // ---------- shared helpers ----------
+  // /playsound <Bedrock event> with the original volume / pitch: Bedrock pack sample (BESND), else the Java pack sample / synth stand-in
+  snd(ev, pitch = 1, vol = 1) { if (!BESND.play(ev, pitch, vol)) RAU.play(BESND.FB[ev] || ev, pitch, false, Math.min(1, vol)); },
+  // /title with the /title times of that moment ([fade in, stay, fade out] ticks)
+  ti(t, s, tm = [10, 50, 10]) { RG.title(t, s, { fi: tm[0], stay: tm[1], fo: tm[2] }); },
+  // a command chain's timeline: [ms, fn, always?] each once per phase; a late joiner skips what's more than 1.5 s old unless always
+  seq(el, L, tag) { for (let i = 0; i < L.length; i++) { const [t, f, all] = L[i]; if (el >= t) RG.once(tag + i, () => { if (all || el - t < 1500) f(); }); } },
   team(p) { return (RG.gs.team || {})[p.id] | 0; },
   mine() { return [RG.me, ...RG.bots]; },
   inGame() { return RG.players().filter(p => !p.spectator && p.alive !== false && this.team(p)); },
@@ -125,4 +132,48 @@ const RMODE = {
   // a sidebar like the original scoreboards (#rbSide)
   side(title, rows) { return '<div class="rsh">' + RUI.fmt(title) + '</div>' + rows.map(r => '<div><span>' + RUI.fmt(r[0]) + '</span><b>' + RUI.fmt(String(r[1])) + '</b></div>').join(''); },
   // lectern / menu books: the map's books ([title, pages])
+};
+
+// 베드락 리소스팩 소리 (사용자 요청: 베드락에만 있는 소리는 베드락 리소스팩에서): 두 맵의 /playsound 이벤트를 Mojang bedrock-samples의
+// resource_pack/sounds/*.fsb에서 받아(번들 안 함, 마인크래프트 리소스팩 '쓰기'일 때만) 통합 캐시 MCPACK('be/sounds/…')에 두고 직접 풀어서 틈.
+// FSB5: PCM16(mode 2) · FMOD FADPCM(mode 16)만 (이 이벤트들은 다 이 둘). 못 받으면 자바 팩 소리 / 합성음(FB)
+const BESND = {
+  SRC: 'https://raw.githubusercontent.com/Mojang/bedrock-samples/main/resource_pack/sounds/',
+  // sound_definitions.json: event -> [[file, volume?, pitch?], ...] (one picked at random, like the game)
+  DEF: { 'note.hat': [['note/hat']], 'note.pling': [['note/pling']], 'note.harp': [['note/harp']], 'portal.trigger': [['portal/trigger']], 'mob.blaze.shoot': [['mob/ghast/fireball4']],
+    'mob.enderdragon.flap': [1, 2, 3, 4, 5, 6].map(i => ['mob/enderdragon/wings' + i, 5]), 'dig.snow': [1, 2, 3, 4].map(i => ['dig/snow' + i]), 'dig.chain': [1, 2, 3, 4].map(i => ['dig/chain' + i]),
+    'random.click': [['random/click', .2]], 'random.levelup': [['random/levelup']], 'random.explode': [1, 2, 3, 4].map(i => ['random/explode' + i]), 'tile.piston.in': [['tile/piston/in']], 'tile.piston.out': [['tile/piston/out']],
+    'block.bell.hit': [['block/bell/bell_use01', 1, .95], ['block/bell/bell_use02', 1, .95], ['block/bell/bell_use01', 1, .93], ['block/bell/bell_use02', 1, .93], ['block/bell/bell_use01', 1, .97], ['block/bell/bell_use02', 1, .97]],
+    'random.screenshot': [['random/happy_cam3']] },
+  FB: { 'note.hat': 'hat', 'note.pling': 'pling', 'note.harp': 'harp', 'portal.trigger': 'portal', 'mob.blaze.shoot': 'blaze', 'mob.enderdragon.flap': 'flap', 'dig.snow': 'snowdig', 'dig.chain': 'chain', 'random.click': 'click', 'random.levelup': 'levelup', 'random.explode': 'explode', 'tile.piston.in': 'piston_in', 'tile.piston.out': 'piston_out', 'block.bell.hit': 'bellhit', 'random.screenshot': 'shot' },
+  buf: {}, ld: {}, fl: {},
+  FREQ: [0, 8000, 11000, 11025, 16000, 22050, 24000, 32000, 44100, 48000, 96000],
+  CO: [[0, 0], [60, 0], [122, 60], [115, 52], [98, 55], [0, 0], [0, 0]],
+  decode(ab) {
+    const v = new DataView(ab); if (ab.byteLength < 0x48 || v.getUint32(0, true) !== 0x35425346) return null; // 'FSB5'
+    const ver = v.getUint32(4, true), shs = v.getUint32(12, true), nts = v.getUint32(16, true), ds = v.getUint32(20, true), mode = v.getUint32(24, true), H = ver === 1 ? 0x3C : 0x40;
+    let o = H; const lo = v.getUint32(o, true), hi = v.getUint32(o + 4, true); o += 8; // sample header: next flag · frequency · stereo · data offset /32 · samples
+    let nx = lo & 1, fr = this.FREQ[(lo >>> 1) & 15] || 44100, ch = (lo >>> 5) & 1 ? 2 : 1; const doff = ((lo >>> 6) + (hi & 3) * 2 ** 26) * 32, ns = hi >>> 2;
+    while (nx) { const c = v.getUint32(o, true); o += 4; nx = c & 1; const sz = (c >>> 1) & 0xFFFFFF, ty = c >>> 25; if (ty === 1) ch = v.getUint8(o); if (ty === 2) fr = v.getUint32(o, true); o += sz; }
+    const d0 = H + shs + nts + doff, d1 = Math.min(ab.byteLength, H + shs + nts + ds); let out;
+    if (mode === 2) { const n = Math.floor((d1 - d0) / 2 / ch); out = [...Array(ch)].map(() => new Float32Array(n)); for (let i = 0; i < n; i++) for (let c = 0; c < ch; c++) out[c][i] = v.getInt16(d0 + (i * ch + c) * 2, true) / 32768; }
+    else if (mode === 16) { // FMOD FADPCM: 0x8C-byte frames (channels take turns), 8 groups of 32 samples, each with its own predictor + shift
+      const FS = 0x8C, nf = Math.floor((d1 - d0) / FS), per = Math.floor(nf / ch); out = [...Array(ch)].map(() => new Float32Array(per * 256));
+      for (let f = 0; f < per * ch; f++) { const c = f % ch, q = d0 + f * FS, O = out[c]; let w = Math.floor(f / ch) * 256;
+        const co = v.getUint32(q, true), sh = v.getUint32(q + 4, true); let h1 = v.getInt16(q + 8, true), h2 = v.getInt16(q + 10, true);
+        for (let i = 0; i < 8; i++) { const [c1, c2] = this.CO[((co >>> i * 4) & 15) % 7], s = 22 - ((sh >>> i * 4) & 15);
+          for (let j = 0; j < 4; j++) { const nb = v.getUint32(q + 12 + i * 16 + j * 4, true);
+            for (let k = 0; k < 8; k++) { let x = (((nb >>> k * 4) & 15) << 28) >> s; x = (x - h2 * c2 + h1 * c1) >> 6; x = x < -32768 ? -32768 : x > 32767 ? 32767 : x; O[w++] = x / 32768; h2 = h1; h1 = x; } } } }
+    } else return null;
+    const n = Math.min(out[0].length, ns || 1e9); if (!n) return null;
+    const b = new AudioBuffer({ length: n, numberOfChannels: ch, sampleRate: fr }); out.forEach((a, c) => b.copyToChannel(a.subarray(0, n), c)); return b;
+  },
+  file(f) { return this.fl[f] || (this.fl[f] = (async () => {
+    const path = 'be/sounds/' + f + '.fsb'; await MCPACK.load(); let d = MCPACK.files[path];
+    if (d) d = d instanceof ArrayBuffer ? d.slice(0) : await d.arrayBuffer();
+    else { if (MCPACK.miss.has(path)) return null; try { const r = await fetch(this.SRC + f + '.fsb'); if (!r.ok) { if (r.status === 404) { MCPACK.miss.add(path); MCPACK.save(); } return null; } d = await r.arrayBuffer(); MCPACK.files[path] = d.slice(0); MCPACK.save(); } catch (e) { return null; } }
+    try { return this.decode(d); } catch (e) { return null; } })()); },
+  load(ev) { if (this.ld[ev] || !MCPACK.on() || !this.DEF[ev]) return; this.ld[ev] = 1; Promise.all(this.DEF[ev].map(async ([f, v = 1, p = 1]) => { const b = await this.file(f); return b && { b, v, p }; })).then(r => { this.buf[ev] = r.filter(Boolean); }); },
+  // volume above 1 only widens how far it's heard in Bedrock, so loudness stops at 1
+  play(ev, pitch = 1, vol = 1) { const L = this.buf[ev]; if (!L || !L.length || !RAU.ctx || !MCPACK.on()) { this.load(ev); return false; } const e = L[Math.floor(Math.random() * L.length)]; RAU.src(e.b, Math.min(1, e.v * vol), pitch * e.p); return true; },
 };

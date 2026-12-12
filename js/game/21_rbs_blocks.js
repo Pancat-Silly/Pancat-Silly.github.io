@@ -165,8 +165,16 @@ const RBLK = {
       case 'packed_ice': case 'blue_ice': full(k0); mine(.5, 'pickaxe', 0, 'glass'); B.noDrop = true; break;
       case 'farmland': box([[0, 0, 0, 1, 15 / 16, 1]], 'dirt', 'farmland_moist', 'dirt'); B.solid = true; mine(.6, 'shovel', 0, 'gravel'); B.drop = 'dirt'; break;
       case 'cactus': box([[1 / 16, 0, 1 / 16, 15 / 16, 1, 15 / 16]], 'cactus_side', 'cactus_top', 'cactus_bottom'); B.solid = true; mine(.4, null, 0, 'cloth'); B.name = '선인장'; break;
-      case 'lantern': case 'soul_lantern': { const n = v => v / 16, y0 = p[1] === '1' ? n(1) : 0; box([[n(5), y0, n(5), n(11), y0 + n(7), n(11)], [n(6), y0 + n(7), n(6), n(10), y0 + n(9), n(10)]], k0); B.solid = true; B.emis = true; mine(3.5, 'pickaxe', 0, 'metal'); B.name = '랜턴'; break; }
-      case 'chain': B.full = false; B.opaque = false; B.solid = false; B.cross = true; B.tiles = [T('chain'), 0, 0, 0, 0, 0]; B.boxes = [[.4, 0, .4, .6, 1, .6]]; mine(5, 'pickaxe', 0, 'metal'); B.name = '사슬'; break;
+      case 'lantern': case 'soul_lantern': { // MC template_lantern / template_hanging_lantern: body + lid + the handle (two crossed planes; unrotated here) with the model's own UVs
+        const n = v => v / 16, hg = p[1] === '1', y0 = hg ? n(1) : 0, L = T(k0), L6 = [L, L, L, L, L, L], S = [0, 2, 6, 9], TB = [0, 9, 6, 15], CS = [1, 0, 5, 2], CT = [1, 10, 5, 14];
+        const hz = hg ? [n(6.5), n(11), n(8), n(9.5), n(15), n(8), L6, [[11, 1, 14, 5], [14, 1, 11, 5], 0, 0, 0, 0]] : [n(6.5), n(9), n(8), n(9.5), n(11), n(8), L6, [[11, 1, 14, 3], [14, 1, 11, 3], 0, 0, 0, 0]];
+        const hx = hg ? [n(8), n(10), n(6.5), n(8), n(16), n(9.5), L6, [0, 0, [14, 6, 11, 12], [11, 6, 14, 12], 0, 0]] : [n(8), n(9), n(6.5), n(8), n(11), n(9.5), L6, [0, 0, [14, 10, 11, 12], [11, 10, 14, 12], 0, 0]];
+        box([[n(5), y0, n(5), n(11), y0 + n(7), n(11), L6, [S, S, S, S, TB, TB]], [n(6), y0 + n(7), n(6), n(10), y0 + n(9), n(10), L6, [CS, CS, CS, CS, CT, CT]], hz, hx], k0); B.cut = true; B.solid = true; B.emis = true; mine(3.5, 'pickaxe', 0, 'metal'); B.name = '랜턴'; break; }
+      case 'chain': { // MC chain model: two 3-px strips crossed in the middle (uv 0-3 / 3-6 of chain.png; unrotated here), along its axis
+        const n = v => v / 16, C = T('chain'), C6 = [C, C, C, C, C, C], a = p[1] || 'y', A = [0, 0, 3, 16], Bv = [3, 0, 6, 16], Ar = [0, 0, 3, 16, 1], Br = [3, 0, 6, 16, 1];
+        box(a === 'x' ? [[0, n(6.5), n(8), 1, n(9.5), n(8), C6, [Ar, Ar, 0, 0, 0, 0]], [0, n(8), n(6.5), 1, n(8), n(9.5), C6, [0, 0, 0, 0, Br, Br]]]
+          : a === 'z' ? [[n(6.5), n(8), 0, n(9.5), n(8), 1, C6, [0, 0, 0, 0, A, A]], [n(8), n(6.5), 0, n(8), n(9.5), 1, C6, [0, 0, Br, Br, 0, 0]]]
+          : [[n(6.5), 0, n(8), n(9.5), 1, n(8), C6, [A, A, 0, 0, 0, 0]], [n(8), 0, n(6.5), n(8), 1, n(9.5), C6, [0, 0, Bv, Bv, 0, 0]]], 'chain'); B.solid = false; B.cut = true; mine(5, 'pickaxe', 0, 'metal'); B.name = '사슬'; break; }
       case 'vine': { const b = +p[1] || 4, t = 1 / 16, bx = []; if (b & 1) bx.push(RBLK.panel('s', t)); if (b & 2) bx.push(RBLK.panel('w', t)); if (b & 4) bx.push(RBLK.panel('n', t)); if (b & 8) bx.push(RBLK.panel('e', t)); // Bedrock vine_direction_bits: 1 S · 2 W · 4 N · 8 E
         box(bx.length ? bx : [RBLK.panel('n', t)], 'vine'); B.solid = false; B.ladder = true; B.cut = true; mine(.2, null, 0, 'grass'); B.noDrop = true; B.name = '덩굴'; break; }
       case 'acacia_leaves': case 'jungle_leaves': case 'spruce_leaves': case 'dark_oak_leaves': full(k0); B.opaque = false; B.cut = true; mine(.2, 'hoe', 0, 'grass'); B.drop = null; B.noDrop = true; break;

@@ -9,7 +9,7 @@ const RIN = {
     addEventListener('contextmenu', e => { const t = e.target; if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA')) return; e.preventDefault(); }); // right click that opens a menu (핫바 멀티플레이 설정) lands on the menu, not the canvas
     addEventListener('mousemove', e => { if (document.pointerLockElement !== cv || RUI.gui || RG.gs.ph === 'win') return; const k = .0022 * RUI.sens; const me = RG.me; me.yaw += e.movementX * k; me.pitch = clamp(me.pitch + e.movementY * k, -1.55, 1.55); });
     addEventListener('wheel', e => { if (e.ctrlKey) e.preventDefault(); // Ctrl+wheel must not zoom the page, but still scrolls the hotbar (Ctrl = sprint, like 4중인격)
-      if (RUI.gui || !document.pointerLockElement) return; const me = RG.me; if (me.spectator) { RUI.specNext(e.deltaY > 0 ? 1 : -1); return; } me.sel = (me.sel + (e.deltaY > 0 ? 1 : 8)) % 9; }, { passive: false });
+      if (RUI.gui || !document.pointerLockElement) return; const me = RG.me; if (me.spectator) { RUI.specNext(e.deltaY > 0 ? 1 : -1); return; } const n = RG.hotN(); me.sel = (me.sel + (e.deltaY > 0 ? 1 : n - 1)) % n; }, { passive: false });
     document.addEventListener('pointerlockchange', () => { if (document.pointerLockElement && (RUI.gui || RUI.paused || RUI.chatOpen)) { document.exitPointerLock(); return; } // a late lock must never hide the cursor over a screen
       if (!document.pointerLockElement && !RUI.gui && !RUI.chatOpen && !RUI.paused && !RUI.mobile && RUI.started) RUI.pause(true); }); // already in the menu (e.g. 핫바 멀티플레이 설정 opened page 'multi'): don't reset it to the main page
     addEventListener('blur', () => { this.keys = {}; this.lmb = this.rmb = false; });
@@ -27,7 +27,7 @@ const RIN = {
     this.keys[c] = down; const me = RG.me;
     if (!down) { if (c === 'Tab') RUI.tab(false); return; }
     if (c === 'KeyW' && !e.repeat) { const n = performance.now(); if (n - this.wTap < 280) this.sprintT = true; this.wTap = n; }
-    if (/^Digit[1-9]$/.test(c)) { if (me.spectator) RUI.specJump(+c.slice(5) - 1); else me.sel = +c.slice(5) - 1; }
+    if (/^Digit[1-9]$/.test(c)) { if (me.spectator) RUI.specJump(+c.slice(5) - 1); else if (+c.slice(5) <= RG.hotN()) me.sel = +c.slice(5) - 1; }
     if (c === 'KeyE' && !me.spectator) RUI.open('inv');
     if (c === 'KeyQ') this.drop(e.ctrlKey);
     if (c === 'KeyF') this.swapOff();
@@ -67,7 +67,7 @@ const RIN = {
     } else me.dig = null;
     // use / place
     if (this.placeCd > 0) this.placeCd--;
-    const useHeld = this.rmb || T.use;
+    const hI = me.held() && RIT[me.held().id], useHeld = this.rmb || T.use || (T.hold && RUI.mobile && hI && hI.holdThrow); // holdThrow (눈싸움 눈덩이): pressing and holding the screen throws too
     if (this.useQ) { this.useQ = 0; this.use(me, true); } else if (useHeld && !this.placeCd && !me.useT) this.use(me, false);
     if (RUI.mobile) RTCTL.tapDone();
     // eating
@@ -102,9 +102,9 @@ const RIN = {
       if (RG.placeBlock(me, px, py, pz, key)) { me.swingAnim(); s.n--; if (!s.n) me.inv[me.sel] = null; this.placeCd = 4; }
       return;
     }
-    if (!click && !(I && I.food)) return;
+    if (!click && !(I && (I.food || I.holdThrow))) return; // held use: eating, or throwing again and again (holdThrow, every 4 ticks like MC)
     if (I && I.mode) { if (RMODE.cur && RMODE.cur.useItem) RMODE.cur.useItem(me, s, I); this.placeCd = 6; return; } // 경찰과 도둑 능력 아이템
-    if (I && I.use === 'throw') { RG.throwProj(me, I.proj); s.n--; if (!s.n) me.inv[me.sel] = null; me.swingAnim(); this.placeCd = 5; return; }
+    if (I && I.use === 'throw') { RG.throwProj(me, I.proj); s.n--; if (!s.n) me.inv[me.sel] = null; me.swingAnim(); this.placeCd = I.holdThrow ? 4 : 5; return; }
     if (I && I.food && !me.useT) { me.useT = 1; return; }
     if (I && I.menu) { RUI.menuAct(I.menu); this.placeCd = 6; return; }
     if (I && I.use === 'book') RUI.open('book');

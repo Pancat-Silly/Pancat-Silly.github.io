@@ -54,7 +54,7 @@ const RTCTL = {
       sneak: () => { if (this.sneakHold) T.sneak = true; else { this.sneakOn = !this.sneakOn; T.sneak = this.sneakOn; this.lockSync(); } }, sprint: () => { this.sprintOn = !this.sprintOn; this.lockSync(); },
       inv: () => { if (!me().spectator) RUI.open('inv'); }, drop: () => RIN.drop(false), pause: () => RUI.pause(true), chat: () => setTimeout(() => RUI.openChat(), 50), tab: () => RUI.tab(true),
       view: () => { if (me().spectator && RUI.follow) RUI.followThird = !RUI.followThird; else RR.third = (RR.third + 1) % 3; }, swap: () => RIN.swapOff(), land: () => RUI.toggleLand(),
-      slotL: () => { me().sel = (me().sel + 8) % 9; }, slotR: () => { me().sel = (me().sel + 1) % 9; },
+      slotL: () => { const n = RG.hotN(); me().sel = (me().sel + n - 1) % n; }, slotR: () => { me().sel = (me().sel + 1) % RG.hotN(); },
     }[b], up = { atk: () => { T.hold = false; }, use: () => { T.use = false; }, jump: () => { T.jump = false; }, sneak: () => { if (this.sneakHold) T.sneak = false; }, tab: () => RUI.tab(false) }[b];
     if (k === 'dpad') return this.bindDpad(el);
     el.addEventListener('pointerdown', e => {
