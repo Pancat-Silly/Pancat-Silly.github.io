@@ -210,10 +210,10 @@ const R = {
     for (const g of G.pigs.slice().sort((a, b) => dist3(b, eye) - dist3(a, eye))) {
       const a = G.tick + alpha - g.t0; if (a < 0 || a >= SK.SJ_END) continue; const k = Math.min(A.n - 1, Math.floor(a) + A.land - SK.SJ_LAND);
       let dx = g.x - eye.x, dz = g.z - eye.z; const l = Math.hypot(dx, dz); if (l < .3) { const v = lookVec(this.cam.yaw, 0); dx = v.x; dz = v.z; } else { dx /= l; dz /= l; }
-      const f = Math.min(.5, l * .3), P = (u, y) => [g.x - dx * f - dz * u, g.y + y, g.z - dz * f + dx * u], x0 = -A.cx * W, u = (k % A.cols) * A.du, v = Math.floor(k / A.cols) * A.dv; sb.am = Math.min(1, (SK.SJ_END - a) / 8);
+      const f = Math.min(.5, l * .3), P = (u, y) => [g.x - dx * f - dz * u, g.y + y, g.z - dz * f + dx * u], x0 = -A.cx * W, u = (k % A.cols) * A.du, v = Math.floor(k / A.cols) * A.dv;
       sb.quadUV(P(x0, 0), P(x0 + W, 0), P(x0 + W, H), P(x0, H), u + m, v + m, u + A.uw - m, v + A.vh - m, [1, 1, 1]);
     }
-    sb.am = 1; this.gfx.bind(this.sjTex); this.gfx.drawBatch(sb); this.gfx.bind(); sb.reset();
+    this.gfx.bind(this.sjTex); this.gfx.drawBatch(sb); this.gfx.bind(); sb.reset();
   },
   // 젬웬티's allays: the MC AllayModel. Texture = vanilla entity/allay/allay (resource pack), else a drawn one
   allayTex() {
