@@ -1,7 +1,7 @@
 // ===================== Random Block Survival: boot + loop =====================
 async function RBS_BOOT() {
   const MD = RMODE.pre(); // 경찰과 도둑 · 크리스마스 눈싸움: the map data + round flow are swapped in before anything is built
-  const bt = document.querySelector('#boot .boott'); if (bt) bt.innerHTML = MD ? '<div style="font-size:96px;line-height:1.1">' + (MD.id === 'cnr' ? '🚓' : '☃️') + '</div>' + MD.name : '<img src="' + (typeof RB_ICON !== 'undefined' ? RB_ICON : RB_IMG.logo) + '" style="width:120px;height:120px;display:block;margin:0 auto 8px;image-rendering:auto">랜덤블록 서바이벌';
+  const bt = document.querySelector('#boot .boott'); if (bt) bt.innerHTML = MD ? '<div style="font-size:96px;line-height:1.1">' + (MD.id === 'cnr' ? '🚓' : '☃️') + '</div>' + MD.name + ' <small style="font-size:.5em;opacity:.8">베타</small>' : '<img src="' + (typeof RB_ICON !== 'undefined' ? RB_ICON : RB_IMG.logo) + '" style="width:120px;height:120px;display:block;margin:0 auto 8px;image-rendering:auto">랜덤블록 서바이벌';
   const tip = document.querySelector('#boot .boottip'); if (tip) tip.textContent = (MD ? '맵 제작: LemonyMEF · ' : '') + '창이 열리면 바로 로비예요. Esc(모바일은 ☰)를 누르면 메뉴가 열려요!';
   try {
     await BOOT(10, '블록 준비 중…'); RTEX.init(); RBLK.build(); for (const k in RIT) { const I = RIT[k]; if (I.tex) RTEX.T(I.tex); }

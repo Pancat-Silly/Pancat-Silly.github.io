@@ -310,8 +310,8 @@ DESK.addApp({ id: 'games', folder: true, icon: '📁', label: '게임', title: '
 DESK.addApp({ id: 'apvp', in: 'games', icon: '⚔️', label: '4중인격<br>PvP', title: '4중인격 PvP', game: true, w: 1280, h: 800, bg: 'linear-gradient(#5b8a3a,#3c6a24)' });
 DESK.addApp({ id: 'rbs', in: 'games', icon: '🧱', img: (typeof RB_ICON !== 'undefined' ? RB_ICON : ''), label: '랜덤블록<br>서바이벌', title: '랜덤블록 서바이벌', game: true, w: 1280, h: 800, bg: 'linear-gradient(#3a7bd5,#22427a)' });
 // LemonyMEF의 Bedrock 맵 두 개 (랜덤블록 엔진 위의 모드, 35_rmode.js): 경찰과 도둑 V1.1 · 크리스마스 눈싸움
-DESK.addApp({ id: 'cnr', in: 'games', icon: '🚓', label: '경찰과<br>도둑', title: '경찰과 도둑', game: true, w: 1280, h: 800, bg: 'linear-gradient(#3a6fd8,#d8a33a)' });
-DESK.addApp({ id: 'snow', in: 'games', icon: '☃️', label: '크리스마스<br>눈싸움', title: '크리스마스 눈싸움', game: true, w: 1280, h: 800, bg: 'linear-gradient(#c8302c,#2c8a3c)' });
+DESK.addApp({ id: 'cnr', in: 'games', icon: '🚓', label: '경찰과<br>도둑 <b class="dkbeta">베타</b>', title: '경찰과 도둑 · 베타', game: true, w: 1280, h: 800, bg: 'linear-gradient(#3a6fd8,#d8a33a)' });
+DESK.addApp({ id: 'snow', in: 'games', icon: '☃️', label: '크리스마스<br>눈싸움 <b class="dkbeta">베타</b>', title: '크리스마스 눈싸움 · 베타', game: true, w: 1280, h: 800, bg: 'linear-gradient(#c8302c,#2c8a3c)' });
 // 빡따빡 (베타): 리듬 게임 (zalza/game.html, 따로인 한 파일 페이지 + music·charts·lyrics·sfx·img). game: 창은 게임처럼(모바일 꽉 찬 화면, ⛶), frame: P2P 동의 없이 그 페이지를 띄움, land: 모바일에서 열면 바로 가로 전체화면
 DESK.addApp({ id: 'zalza', in: 'games', icon: '🌙', label: '빡따빡 <b class="dkbeta">베타</b>', title: '빡따빡 · 베타', frame: 'zalza/game.html', game: true, w: 1280, h: 800, bg: 'linear-gradient(#ff9a5c,#2563eb)' });
 // 개발 도구: the 4중인격 game with APVP_DEV, offline only. No icon; opened from the game's '개발 도구 창 열기' or 사이트주소/ability_pvp_dev
