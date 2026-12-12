@@ -73,12 +73,13 @@ const RR = {
       else { const x = (j + k - 2) / 16 - .5, z = k === 3 ? w : -w, u = u0 + (j + .5) * q; b.quadUV(p(x, -B, z), p(x, -B, -z), p(x, -A, -z), p(x, -A, z), u, v0 + a * q, u, v0 + e * q, [.7, .7, .7]); } }
   },
   // held items placed exactly like 4중인격 (10_render.js drawItem / drawArt): the item picture stands in the local y-z plane, 16 px = 16·s;
+  // handheld ones have the picture's left side forward like MC (axe blade away from the holder), only the fishing rod the other way;
   // handheld ones (tools, weapons, sticks: MC 'handheld' models) are lifted .3 and tipped 45°, the rest stand .26 up; block items = a .28 cube
   handheld(id) { const I = RIT[id]; return !!(I && (I.sword || I.tool || /\/(stick|blaze_rod|breeze_rod|bone|fishing_rod|bow|crossbow|trident|mace)$/.test(I.tex || ''))); },
   item4(b, m, id) {
     const T = this.itemTiles(id); if (!T) { if (RIT[id] && RIT[id].img) this.sprite(b, M4.S(M4.RY(M4.T(m, 0, .26, 0), -Math.PI / 2), .512, .512, .512), RTEX.T('item/book')); return; }
     if (T.block) { const B = T.block, s = .14, mm = M4.T(m, 0, s, 0); if (B.full || B.use === 'chest') this.boxT(b, mm, -s, -s, -s, s, s, s, B.tiles); else this.boxT(b, mm, -s, -s, -s, s, 0, s, B.tiles); return; }
-    const h = this.handheld(id), s = (h ? .045 : .032) * 16; let mm = h ? M4.RX(M4.T(m, 0, .3, 0), -Math.PI / 4) : M4.T(m, 0, .26, 0); mm = M4.RY(mm, -Math.PI / 2); this.thick(b, M4.S(mm, s, s, s), T.sprite);
+    const h = this.handheld(id), s = (h ? .045 : .032) * 16; const f = h && !/fishing_rod$/.test(RIT[id].tex || '') ? 1 : -1; let mm = h ? M4.RX(M4.T(m, 0, .3, 0), f * Math.PI / 4) : M4.T(m, 0, .26, 0); mm = M4.RY(mm, f * Math.PI / 2); this.thick(b, M4.S(mm, s, s, s), T.sprite);
   },
   drawItem(b, m, id, scale = 1, flat = false) { // flat: far away dropped items stay a plain picture
     const T = this.itemTiles(id); if (!T) { if (RIT[id] && RIT[id].img) { const mm = M4.S(m, scale, scale, scale); this.sprite(b, mm, RTEX.T('item/book')); } return; }

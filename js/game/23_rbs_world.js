@@ -105,8 +105,8 @@ const RW = {
   cage(on) { const g = RBLK.K('red_stained_glass'); for (let y = 92; y <= 95; y++) for (let z = 5; z <= 8; z++) for (let x = 10; x <= 12; x++) { const wall = x === 10 || x === 12 || z === 5 || z === 8 || y === 95; if (!wall) continue; const cur = this.getM(x, y, z); if (on && !cur) this.setM(x, y, z, g); else if (!on && cur === g) this.setM(x, y, z, 0); } },
 };
 
-// ---------------- 경기장 '도달한 곳' (사용자 요청): 경기장 안(MC x,z -26..26, y201..215)은 플레이어가 있던 칸에서 지나갈 수 있는 칸(공기·풀·횃불·물 …,
-// 상자·유리는 아님)을 따라 이어진 곳만 '도달'로 치고, 도달한 칸과 맞닿은 면·도달한 칸의 블록만 그림. 그래서 관전자가 봐도 아직 아무도 파서 닿지
+// ---------------- 경기장 '도달한 곳' (사용자 요청): 경기장 안(MC x,z -26..26, y201..215)은 플레이어가 있던 칸에서 너머가 보이는 칸(불투명한 꽉 찬 블록이
+// 아닌 모든 칸: 공기·물·유리·잎·상자·모루 …)을 따라 이어진 곳만 '도달'로 치고, 도달한 칸과 맞닿은 면·도달한 칸의 블록만 그림. 그래서 관전자가 봐도 아직 아무도 파서 닿지
 // 않은 블록은 비어 보임. 플레이어(관전자 빼고) 위치가 씨앗(RR.frame → seedPlayers), 블록이 바뀌면 이어 넓힘(RWorld.set → onSet). 판이 새로 지어지면 초기화
 const RREACH = {
   X0: 34, X1: 86, Y0: 201, Y1: 215, Z0: 34, Z1: 86, on: true, m: null,
@@ -114,7 +114,7 @@ const RREACH = {
   init() { this.m = new Uint8Array((this.X1 - this.X0 + 1) * (this.Y1 - this.Y0 + 1) * (this.Z1 - this.Z0 + 1)); },
   inR(x, y, z) { if (RSURF.m) return RSURF.has(x, y, z); return this.on && !!this.m && this.idx(x, y, z) >= 0; },
   reset() { if (!this.m) return; this.m.fill(0); const W = RW.w; if (!W) return; for (let y = this.Y0 / CH | 0; y <= (this.Y1 / CH | 0); y++) for (let z = this.Z0 / CH | 0; z <= (this.Z1 / CH | 0); z++) for (let x = this.X0 / CH | 0; x <= (this.X1 / CH | 0); x++) W.dirty.add((y * W.cz + z) * W.cx + x); },
-  open(x, y, z) { const id = RW.w.get(x, y, z); return !id || !BL[id].solid; }, // 공기·풀·횃불·물처럼 지나갈 수 있는 칸만 (상자·유리 너머로는 안 퍼짐)
+  open(x, y, z) { const B = BL[RW.w.get(x, y, z)]; return !(B.opaque && B.full); }, // 유리·상자 같은 칸에서 멈추면 그 옆 블록의 면이 안 그려져 벽 너머가 비쳐 보임(엑스레이)
   near(x, y, z) { if (RSURF.m) return RSURF.seen(x, y, z); for (const [a, b, c] of [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]]) { const j = this.idx(x + a, y + b, z + c); if (j >= 0 && this.m[j]) return true; } return false; },
   // mesher: may the face toward (x,y,z) / the block in (x,y,z) be drawn?
   seen(x, y, z) { if (RSURF.m) return RSURF.seen(x, y, z); if (!this.on || !this.m) return true; const i = this.idx(x, y, z); return i < 0 || this.m[i] === 1; },

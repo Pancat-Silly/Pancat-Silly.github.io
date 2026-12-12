@@ -17,17 +17,18 @@ const R = {
     if (pull > 0) { b.box(mm, -.008, ys, -.34, .008, ys + .012, .34, str); b.box(mm, -.012, ys, -.012, .012, ys + .62, .012, [.6, .45, .3]); b.box(mm, -.03, ys + .58, -.03, .03, ys + .66, .03, [.75, .75, .78]); }
     else b.box(mm, -.008, -.02, -.34, .008, -.008, .34, str);
   },
-  drawArt(b, m, A, aim) {
+  // handheld pictures stand with their left side forward like MC (axe blade away from the holder); back = the other way (fishing rod)
+  drawArt(b, m, A, aim, back) {
     if (A.banner) { const s = .02, top = .95, w = 20 * s / 2; const pole = [.55, .4, .25]; b.box(m, -.02, -.25, -.02, .02, top + .06, .02, pole); b.box(m, -.02, top, -w - .03, .02, top + .03, w + .03, pole);
       for (const [x0, x1, y, c] of A.runs) b.box(m, -.012, top - (y + 1) * s, -w + x0 * s, .012, top - y * s, -w + x1 * s, c); return; }
     if (A.cube) { b.box(m, -.14, 0, -.14, .14, .28, .14, [1, 1, 1], A.cube[0]); b.box(m, -.141, .28, -.141, .141, .282, .141, [1, 1, 1], A.cube[1]); return; }
-    const s = A.h ? .045 : .032; let mm = aim ? M4.RX(M4.T(m, 0, .1, 0), Math.PI / 4) : A.h ? M4.RX(M4.T(m, 0, .3, 0), -Math.PI / 4) : M4.T(m, 0, .26, 0);
-    for (const [x0, x1, y, c] of A.runs) b.box(mm, -s / 2, (7 - y) * s, (x0 - 8) * s, s / 2, (8 - y) * s, (x1 - 8) * s, c);
+    const s = A.h ? .045 : .032, f = A.h && !aim && !back; let mm = aim ? M4.RX(M4.T(m, 0, .1, 0), Math.PI / 4) : A.h ? M4.RX(M4.T(m, 0, .3, 0), (f ? 1 : -1) * Math.PI / 4) : M4.T(m, 0, .26, 0);
+    for (const [x0, x1, y, c] of A.runs) b.box(mm, -s / 2, (7 - y) * s, (f ? 8 - x1 : x0 - 8) * s, s / 2, (8 - y) * s, (f ? 8 - x0 : x1 - 8) * s, c);
   },
   drawItem(b, m, id, big, dt = 0) {
     const D = ITEMS[id]; if (!D) return; const c = this.itemCol(id);
     if (D.use === 'bow') return this.drawBow(b, m, dt);
-    const A = ART.get(id); if (A) { this.drawArt(b, m, A); return; } // original item model (banner / vanilla pack sprite)
+    const A = ART.get(id); if (A) { this.drawArt(b, m, A, false, id === 'rodwood'); return; } // original item model (banner / vanilla pack sprite)
     if (D.sword) { b.box(m, -.03, -.05, -.05, .03, .65, .05, c); b.box(m, -.04, .02, -.14, .04, .07, .14, [.4, .3, .2]); }
     else if (D.axe) { b.box(m, -.025, -.1, -.025, .025, .6, .025, [.45, .32, .2]); b.box(m, -.03, .4, 0, .03, .62, .2, c); }
     else if (D.hammer) { b.box(m, -.03, -.1, -.03, .03, .55, .03, [.45, .32, .2]); b.box(m, -.07, .45, -.16, .07, .62, .16, c); }
