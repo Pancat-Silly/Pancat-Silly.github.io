@@ -38,6 +38,7 @@ const RMODE = {
     RG.miniTick = RG.miniHost = RG.miniBotTick = RG.keyTick = RG.achTick = RG.wantWorld = () => { }; RG.saveStats = () => { };
     RG.toSpawn = function (p) { this.tp(p, M.lobby, M.lobbyYaw || 0); p.pitch = 0; };
     RG.canEdit = function (x, y, z) { return !this.me.spectator && !!(M.canEdit && M.canEdit(x, y, z, this.me)); }; // adventure mode + can_destroy: the mode decides (경찰과 도둑: 도둑의 돌 곡괭이 -> 금고 금 블록)
+    RG.hostReset = function () { M.regen = 0; this.setPh('lobby', { team: {}, win: null }); self.emit({ t: 'reset' }); };
     RG.canEditBot = (x, y, z) => false;
     RG.safeAt = function (p) { return this.area(p) === 'lobby'; };
     RG.pvpAt = function (p) { return this.area(p) === 'arena' && this.gs.ph === 'game' && M.pvp(p); };
@@ -92,7 +93,7 @@ const RMODE = {
   mmss(ms) { const s = Math.max(0, Math.ceil(ms / 1000)); return Math.floor(s / 60) + ' : ' + String(s % 60).padStart(2, '0'); },
   standOn(p) { const [x, y, z] = RG.mcOf(p); return RB_KEYS[RW.getM(Math.floor(x), Math.floor(y - .5), Math.floor(z))] || 'air'; }, // detect ~~-0.5~
   emit(ev) { ev.k = 'mode'; RG.emit(ev); this.onEvent(ev, RG.nid); },
-  onEvent(ev, nid) { if (ev.t === 'kill') { this.feed(ev); return; } if (ev.t === 'start') { if (RG.isHost()) this.begin(); return; } if (this.cur.onEvent) this.cur.onEvent(ev, nid); },
+  onEvent(ev, nid) { if (ev.t === 'kill') { this.feed(ev); return; } if (ev.t === 'start') { if (RG.isHost()) this.begin(); return; } if (ev.t === 'reset') { RUI.chat('§e호스트가 게임을 초기화했어요'); return; } if (this.cur.onEvent) this.cur.onEvent(ev, nid); },
   // spinning title (선택된 맵은... / 당신의 직업은...): subtitle cycles through the list with a hat tick, then lands
   spin(el, t0, dur, title, list, final, pitchEnd) {
     if (el < t0) return; const k = Math.floor((el - t0) / 200), last = Math.floor(dur / 200);
@@ -113,6 +114,17 @@ const RMODE = {
       bind: el => { const e = el.querySelector('[data-lv]'); e.onclick = () => { const v = ((RG.gs.opts.botLv === undefined ? 1 : RG.gs.opts.botLv | 0) + 1) % 3; RG.gs.opts.botLv = v; this.saveOpts(); e.innerHTML = LVT(v); RAU.play('click', 1, true); };
         for (const e of el.querySelectorAll('[data-bn]')) e.onclick = () => { const v = e.dataset.bn; RUI.close(); if (v === 'x') return; RG.gs.opts.bots = +v; this.manageBots(); this._asked = true; this.askStart(); }; } });
   },
+  // Esc menu -> 호스트 설정 (like 랜덤블록's): the mode's own options (rows) + the shared ones + reset. Called from M.menu.host with RUI as `ui`
+  hostPage(ui, { B, T, host, O }, rows = '') {
+    const no = host ? '' : ' dis', set = (k, v) => { if (!host) return; O[k] = v; this.saveOpts(); ui.menuDraw(); }, lv = O.botLv === undefined ? 1 : O.botLv | 0, lobby = RG.gs.ph === 'lobby';
+    let h = host ? lobby ? '' : '<div class="rmnote">게임 중에는 일부 설정을 바꿀 수 없어요</div>' : '<div class="rmnote">호스트(가장 먼저 들어온 사람)만 바꿀 수 있어요 · 보기만 가능</div>';
+    h += rows;
+    h += B('봇 난이도: ' + ['§a쉬움', '§e보통', '§c어려움'][lv], () => set('botLv', (lv + 1) % 3), no, '혼자 할 때 함께하는 봇');
+    h += B('상대 이름표 보이기: ' + (O.tags ? '§a허용' : '§c비허용'), () => set('tags', O.tags ? 0 : 1), (O.tags ? 'on' : '') + no, '경기 중 다른 플레이어 머리 위 이름표 (로비에서는 항상 보여요)');
+    if (RG.bots.length) h += T('봇 AI', ui.botAI, () => { if (!host) return; ui.botAI = !ui.botAI; ui.menuDraw(); }, no, '끄면 봇이 가만히 서 있어요 (테스트용)');
+    return h + B('§c게임 초기화', () => { if (!host) return; RG.hostReset(); ui.pause(false); }, 'full' + (lobby ? ' dis' : no), '진행 중인 게임을 끝내고 모두 로비로 보내요');
+  },
+  hostBtn(ui, B, tip) { return B('호스트 설정...', () => ui.menuGo('host'), '', RG.isHost() ? tip : '호스트 외 설정 불가능 (보기만 가능)'); },
   saveOpts() { try { localStorage.setItem(this.cur.id + '_host', JSON.stringify(RG.gs.opts)); } catch (e) { } },
   books() { const B = this.cur.bookList(); if (B.length === 1) { RUI.open('book', { p: 0, pages: B[0][1] }); return; } RUI.open('form', { html: '<div class="rgw rform"><b>📖 책</b>' + B.map((b, i) => '<button class="rbtn" data-book="' + i + '">' + esc(b[0]) + '</button>').join('') + '<button class="rbtn" data-book="x">닫기</button></div>', bind: el => { for (const e of el.querySelectorAll('[data-book]')) e.onclick = () => { const v = e.dataset.book; RUI.close(v !== 'x'); if (v !== 'x') setTimeout(() => RUI.open('book', { p: 0, pages: B[+v][1] }), 0); }; } }); },
   begin() { if (RG.gs.ph !== 'lobby') return; const L = this.shuffle(RG.players().filter(p => !p.spectator)); if (L.length < 2) return; RG.setPh('intro', Object.assign({ rnd: RG.gs.rnd + 1, win: null }, this.cur.teams(L))); },
@@ -125,7 +137,7 @@ const RMODE = {
   },
   onPhase(ph, prev) {
     const M = this.cur; if (ph !== 'game') RUI.actionbar('');
-    if (ph === 'lobby') { RUI.spec(false, true); for (const p of this.mine()) { if (prev && prev !== 'lobby' && !p.spectator) RG.toSpawn(p); p.clearInv(); p.clearEff(); p.hp = 20; p.mode = 'adventure'; p.fire = 0; } RG.items.clear(); RG.projs.length = 0; }
+    if (ph === 'lobby') { RUI.spec(false, true); for (const p of this.mine()) { p.jam = 0; p.jamAt = null; p.sh = 0; if (prev && prev !== 'lobby' && !p.spectator) RG.toSpawn(p); p.clearInv(); p.clearEff(); p.hp = 20; p.mode = 'adventure'; p.fire = 0; } RG.items.clear(); RG.projs.length = 0; }
     M.onPhase(ph, prev, RG.hostNow() - RG.gs.t < 3000);
   },
   // aim a thrown / chased point: yaw + pitch toward (x, y, z) from the bot's eye

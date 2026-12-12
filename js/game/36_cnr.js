@@ -38,7 +38,7 @@ RMODE.add('cnr', (() => {
       rItem('cnr_lev', { name: '§b공중부양', tex: 'item/feather', mode: 'lev' }); rItem('cnr_band', { name: '§b전자발찌', tex: 'item/chain', mode: 'band' });
       rItem('cnr_jam', { name: '§6전파마비', tex: 'item/redstone', mode: 'jam' }); rItem('cnr_run', { name: '§6도망쳐라!', tex: 'item/sugar', mode: 'run' });
       rItem('menu_start', { name: '§a§l게임 시작', stack: 1, tex: 'item/emerald', menu: 'start' }); rItem('menu_rbook', { name: '§e게임 규칙 & 정보', stack: 1, tex: 'item/written_book', glint: true, menu: 'rbook' });
-      RG.gs.opts = { bots: 0, botLv: 1, tags: 1 }; try { const o = JSON.parse(localStorage.getItem('cnr_host') || 'null'); if (o && o.botLv !== undefined) RG.gs.opts.botLv = o.botLv; } catch (e) { }
+      RG.gs.opts = { bots: 0, botLv: 1, tags: 1 }; try { const o = JSON.parse(localStorage.getItem('cnr_host') || 'null'); if (o) for (const k of ['botLv', 'tags']) if (o[k] !== undefined) RG.gs.opts[k] = o[k]; } catch (e) { }
     },
     pvp: p => true, feedC: ['#fff', '#7fd4ff', '#ffb04a'], feedI: '🔗', dieT: '에게 잡혔어요 · 감옥',
     canEdit(x, y, z, me) { const g = goldAt(); return RG.gs.ph === 'game' && T(me) === 2 && x === g[0] && y === g[1] && z === g[2] && RB_KEYS[RW.getM(x, y, z)] === 'gold_block' && !!me.held() && me.held().id === 'stone_pickaxe'; }, // can_destroy: gold_block
@@ -180,10 +180,11 @@ RMODE.add('cnr', (() => {
         h += B('게임 규칙 & 정보', () => this.menuTo(() => RMODE.books()));
         h += B('시점: ' + ['1인칭', '3인칭 (뒤)', '3인칭 (앞)'][RR.third | 0], () => { RR.third = (RR.third + 1) % 3; this.menuDraw(); });
         h += B('설정...', () => this.menuGo('set'));
-        h += B('봇 난이도: ' + ['§a쉬움', '§e보통', '§c어려움'][RG.gs.opts.botLv | 0], () => { if (!RG.isHost()) { this.chat('§c호스트 외 설정 불가능'); return; } RG.gs.opts.botLv = ((RG.gs.opts.botLv | 0) + 1) % 3; RMODE.saveOpts(); this.menuDraw(); }, '', '혼자 할 때 함께하는 봇');
+        h += RMODE.hostBtn(this, B, '봇 난이도 · 이름표 · 게임 초기화');
         if (SITE.inFrame) h += B('§c게임 끄고 바탕화면으로', () => { RAU.stopBgm(); SITE.toParent({ t: 'close' }); }, 'full');
         return h;
       },
+      host(m) { return RMODE.hostPage(this, m); },
     },
     // ---------- bots (길찾기 = RNAV, 26b_rbs_nav.js) ----------
     // per map: the jail's cells (inside, doors shut), its iron door, the button that opens it, the places to wait for the door

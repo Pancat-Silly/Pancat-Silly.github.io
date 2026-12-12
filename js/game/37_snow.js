@@ -33,7 +33,7 @@ RMODE.add('snow', (() => {
       rItem('snowball', { name: '눈덩이', tex: 'item/snowball', stack: 1e9, use: 'throw', proj: 'snow', holdThrow: true });
       if (!RIT.chainmail_chestplate) rItem('chainmail_chestplate', { name: '사슬 흉갑', stack: 1, armor: { slot: 1, pts: 5, tough: 0 }, dur: 240, tex: 'item/chainmail_chestplate', tier: 'chainmail' });
       rItem('menu_start', { name: '§a§l게임 시작', stack: 1, tex: 'item/emerald', menu: 'start' }); rItem('menu_rbook', { name: '§e게임 설명 & 패치노트', stack: 1, tex: 'item/written_book', glint: true, menu: 'rbook' });
-      RG.gs.opts = { bots: 0, botLv: 1, tags: 1, rain: 0, fist: 1 }; try { const o = JSON.parse(localStorage.getItem('snow_host') || 'null'); if (o) for (const k of ['botLv', 'rain', 'fist']) if (o[k] !== undefined) RG.gs.opts[k] = o[k]; } catch (e) { }
+      RG.gs.opts = { bots: 0, botLv: 1, tags: 1, rain: 0, fist: 1 }; try { const o = JSON.parse(localStorage.getItem('snow_host') || 'null'); if (o) for (const k of ['botLv', 'tags', 'rain', 'fist']) if (o[k] !== undefined) RG.gs.opts[k] = o[k]; } catch (e) { }
     },
     pvp: p => !!RG.gs.opts.fist, // 맨손 피격 여부
     hotN() { const me = RG.me; return T(me) && RG.gs.ph !== 'lobby' && RG.area(me) === 'arena' ? 2 : 9; }, // 경기 중 핫바: 눈덩이 · 맨손
@@ -148,9 +148,13 @@ RMODE.add('snow', (() => {
       for (const n in LEV) { const [lx, ly, lz] = LEV[n]; if (x !== lx || y !== ly || z !== lz) continue;
         if (RG.gs.ph !== 'lobby') { RUI.chat('§7게임 중에는 바꿀 수 없어요'); return true; }
         if (!RG.isHost()) { RUI.chat('§c호스트 외 설정 불가능'); RAU.play('anvil_land', 1, true); return true; }
-        RG.gs.opts[n] = RG.gs.opts[n] ? 0 : 1; RMODE.saveOpts(); RG.useBlock(x, y, z, RG.me); RMODE.ti(n === 'rain' ? '날씨' : '맨손 피격 여부', RG.gs.opts[n] ? '§a활성화' : '§c비활성화', [0, 20, 10]); RMODE.snd(RG.gs.opts[n] ? 'tile.piston.in' : 'tile.piston.out');
-        RMODE.emit({ t: 'opt', n, v: RG.gs.opts[n] }); return true; }
+        this.setOpt(n); return true; }
       return false;
+    },
+    // a server setting changed (lobby lever or Esc menu -> 호스트 설정): the lever follows, everyone gets the title
+    setOpt(n) {
+        RG.gs.opts[n] = RG.gs.opts[n] ? 0 : 1; RMODE.saveOpts(); RG.useBlock(...LEV[n], RG.me); RMODE.ti(n === 'rain' ? '날씨' : '맨손 피격 여부', RG.gs.opts[n] ? '§a활성화' : '§c비활성화', [0, 20, 10]); RMODE.snd(RG.gs.opts[n] ? 'tile.piston.in' : 'tile.piston.out');
+        RMODE.emit({ t: 'opt', n, v: RG.gs.opts[n] });
     },
     onEvent(ev) { if (ev.t === 'opt' && !RG.isHost()) RMODE.ti(ev.n === 'rain' ? '날씨' : '맨손 피격 여부', ev.v ? '§a활성화' : '§c비활성화', [0, 20, 10]); },
     side() {
@@ -165,18 +169,20 @@ RMODE.add('snow', (() => {
     },
     menu: {
       main({ B }) {
-        const me = RG.me, O = RG.gs.opts, host = RG.isHost(); let h = '';
+        const me = RG.me; let h = '';
         h += B('게임으로 돌아가기', () => this.pause(false), 'full');
         h += B('게임 시작', () => { this.pause(false); RMODE.askStart(); }, RG.gs.ph === 'lobby' ? '' : 'dis', '최소인원 2명 · 혼자면 봇 수를 골라요');
         h += B(me.spectator ? '관전 끝내기' : '관전하기', () => { this.pause(false); this.spec(!me.spectator); }, me.spectator ? 'on' : '', '날아다니며 경기를 봐요');
         h += B('게임 설명 & 패치노트', () => this.menuTo(() => RMODE.books()));
         h += B('시점: ' + ['1인칭', '3인칭 (뒤)', '3인칭 (앞)'][RR.third | 0], () => { RR.third = (RR.third + 1) % 3; this.menuDraw(); });
         h += B('설정...', () => this.menuGo('set'));
-        const opt = (n, label) => B(label + ': ' + (O[n] ? '§a활성화' : '§c비활성화'), () => { if (!host) { this.chat('§c호스트 외 설정 불가능'); return; } if (RG.gs.ph !== 'lobby') { this.chat('§7게임 중에는 바꿀 수 없어요'); return; } O[n] = O[n] ? 0 : 1; RMODE.saveOpts(); RAU.play(O[n] ? 'piston_in' : 'piston_out', 1, true); this.menuDraw(); }, (O[n] ? 'on' : '') + (host ? '' : ' dis'), '서버 설정 (로비의 레버와 같아요 · 호스트만)');
-        h += opt('rain', '날씨') + opt('fist', '맨손 피격 여부');
-        h += B('봇 난이도: ' + ['§a쉬움', '§e보통', '§c어려움'][O.botLv | 0], () => { if (!host) { this.chat('§c호스트 외 설정 불가능'); return; } O.botLv = ((O.botLv | 0) + 1) % 3; RMODE.saveOpts(); this.menuDraw(); }, host ? '' : 'dis', '혼자 할 때 함께하는 봇');
+        h += RMODE.hostBtn(this, B, '날씨 · 맨손 피격 · 봇 난이도 · 이름표 · 게임 초기화');
         if (SITE.inFrame) h += B('§c게임 끄고 바탕화면으로', () => { RAU.stopBgm(); SITE.toParent({ t: 'close' }); }, 'full');
         return h;
+      },
+      host(m) {
+        const { B, O, host } = m, opt = (n, label, tip) => B(label + ': ' + (O[n] ? '§a활성화' : '§c비활성화'), () => { if (!host) return; if (RG.gs.ph !== 'lobby') { this.chat('§7게임 중에는 바꿀 수 없어요'); return; } M.setOpt(n); this.menuDraw(); }, (O[n] ? 'on' : '') + (host && RG.gs.ph === 'lobby' ? '' : ' dis'), tip);
+        return RMODE.hostPage(this, m, opt('rain', '날씨', '눈이 내려요 (로비의 레버와 같아요)') + opt('fist', '맨손 피격 여부', '맨손으로도 때릴 수 있어요 (로비의 레버와 같아요)'));
       },
     },
     // ---------- bots: every team spreads over the three areas (zones()), walks there by RNAV, throws while moving, gathers when out of snowballs ----------

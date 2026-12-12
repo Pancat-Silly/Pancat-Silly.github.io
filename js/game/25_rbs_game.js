@@ -185,12 +185,24 @@ falls: [], // falling block entities (sand, gravel, anvil) — animated on every
   projTick() {
     const W = RW.w;
     for (const o of this.projs) {
+      if (o.kind === 'snow') { this.snowStep(o); continue; }
       o.life--; o.vy -= o.g || .05; o.vx *= .99; o.vy *= .99; o.vz *= .99; const nx = o.x + o.vx, ny = o.y + o.vy, nz = o.z + o.vz;
       let hit = W.solidAt(nx, ny, nz), hp = null; if (!hit && o.life < 196) for (const q of this.players()) { if (q.id === o.by || q.spectator || q.alive === false) continue; if (Math.abs(q.x - nx) < .4 && Math.abs(q.z - nz) < .4 && ny > q.y && ny < q.y + 1.8) { hit = true; hp = q; break; } }
       if (hit || o.life <= 0) { o.dead = true; if (o.own) this.splash(o, nx, ny, nz, hp); continue; }
       o.x = nx; o.y = ny; o.z = nz;
     }
     this.projs = this.projs.filter(o => !o.dead);
+  },
+  // snowballs fly 1.5 blocks a tick: check the whole way in small steps (only checking the end point let them pass through people), against the
+  // hitbox + 0.3 like Minecraft's ProjectileUtil, from the moment they are thrown
+  snowStep(o) {
+    o.life--; o.vy -= o.g; o.vx *= .99; o.vy *= .99; o.vz *= .99; const n = Math.max(1, Math.ceil(Math.hypot(o.vx, o.vy, o.vz) / .2)), L = this.players().filter(q => q.id !== o.by && !q.spectator && q.alive !== false);
+    for (let i = 0; i < n; i++) {
+      const x = o.x + o.vx / n, y = o.y + o.vy / n, z = o.z + o.vz / n, wall = RW.w.solidAt(x, y, z), hp = wall ? null : L.find(q => Math.abs(q.x - x) < .6 && Math.abs(q.z - z) < .6 && y > q.y - .3 && y < q.y + (q.sneaking ? 1.5 : 1.8) + .3) || null;
+      if (wall || hp) { o.dead = true; if (o.own) this.splash(o, x, y, z, hp); return; }
+      o.x = x; o.y = y; o.z = z;
+    }
+    if (o.life <= 0) o.dead = true;
   },
   splash(o, x, y, z, hp) { if (hp && RMODE.cur && RMODE.cur.projHit) RMODE.cur.projHit(o, hp); this.emit({ k: 'splash', kind: o.kind, x, y, z, by: o.by }); this.onSplash(o.kind, x, y, z); if (o.kind === 'xp') this.dropXp(randi(3, 11), x, y, z); },
   onSplash(kind, x, y, z) {
