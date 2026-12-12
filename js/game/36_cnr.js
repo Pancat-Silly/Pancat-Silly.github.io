@@ -13,7 +13,7 @@
 RMODE.add('cnr', (() => {
   const D = typeof MAP_CNR !== 'undefined' ? MAP_CNR : null; if (D) for (const m of D.maps) m.name = RBTX.MAP[m.name] || m.name;
   const JAILB = new Set(['stone_bricks', 'mossy_stone_bricks', 'cracked_stone_bricks', 'chiseled_stone_bricks']); // detect stonebrick -1 (any data)
-  const LOAD = ['§6도둑들이 탈옥하는 중...', '§6경찰들이 출동하는 중...', '§6경찰들이 직무 태만인 중...', '§6금고를 닦는 중...', '§6LemonyMEF가 커맨드를 짜는 중...', '§6도둑이 곡괭이를 챙기는 중...', '§6경찰들이 장비를 챙기는 중...', '§6경찰들이 수갑을 챙기는 중...', '§6도둑들이 계획을 세우는 중...', '§6맵을 불러오는 중...'];
+  const LOAD = ['§6도둑들이 탈옥하는 중...', '§6경찰들이 출동하는 중...', '§6경찰들이 근무 중에 딴짓하는 중...', '§6금고를 닦는 중...', '§6LemonyMEF가 커맨드를 짜는 중...', '§6도둑이 곡괭이를 챙기는 중...', '§6경찰들이 장비를 챙기는 중...', '§6경찰들이 수갑을 챙기는 중...', '§6도둑들이 계획을 세우는 중...', '§6맵을 불러오는 중...'];
   const ABTXT = '§l특수 능력 설명§r\n§b경찰§r\n[1] 전자발찌: 모든 도둑이 느려지고(3초) 모든 경찰이 신속(5초)을 얻어요\n[2] 공중부양: 1초 동안 공중으로 떠올라요\n§6도둑§r\n[1] 도망쳐라!: 신속(2초)을 얻어요\n[2] 전파마비: 모든 경찰을 1.5초 동안 마비시켜요';
   const COPS = n => n <= 5 ? 1 : n <= 9 ? 2 : n <= 15 ? 3 : n <= 20 ? 4 : 5;
   const SWORD = n => n <= 5 ? 'diamond_sword' : n <= 15 ? 'iron_sword' : 'stone_sword';

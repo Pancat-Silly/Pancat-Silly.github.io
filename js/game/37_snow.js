@@ -153,10 +153,10 @@ RMODE.add('snow', (() => {
     },
     // a server setting changed (lobby lever or Esc menu -> 호스트 설정): the lever follows, everyone gets the title
     setOpt(n) {
-        RG.gs.opts[n] = RG.gs.opts[n] ? 0 : 1; RMODE.saveOpts(); RG.useBlock(...LEV[n], RG.me); RMODE.ti(n === 'rain' ? '날씨' : '맨손 피격', RG.gs.opts[n] ? '§a활성화' : '§c비활성화', [0, 20, 10]); RMODE.snd(RG.gs.opts[n] ? 'tile.piston.in' : 'tile.piston.out');
+        RG.gs.opts[n] = RG.gs.opts[n] ? 0 : 1; RMODE.saveOpts(); RG.useBlock(...LEV[n], RG.me); RMODE.ti(n === 'rain' ? '날씨' : '맨손 피격', RG.gs.opts[n] ? '§a켜짐' : '§c꺼짐', [0, 20, 10]); RMODE.snd(RG.gs.opts[n] ? 'tile.piston.in' : 'tile.piston.out');
         RMODE.emit({ t: 'opt', n, v: RG.gs.opts[n] });
     },
-    onEvent(ev) { if (ev.t === 'opt' && !RG.isHost()) RMODE.ti(ev.n === 'rain' ? '날씨' : '맨손 피격', ev.v ? '§a활성화' : '§c비활성화', [0, 20, 10]); },
+    onEvent(ev) { if (ev.t === 'opt' && !RG.isHost()) RMODE.ti(ev.n === 'rain' ? '날씨' : '맨손 피격', ev.v ? '§a켜짐' : '§c꺼짐', [0, 20, 10]); },
     side() {
       const gs = RG.gs, L = RG.players(), O = gs.opts;
       if (gs.ph !== 'game' && gs.ph !== 'end') return RMODE.side(NAME, [['서버 인원', L.length], ['날씨', O.rain ? '§a켜짐' : '§c꺼짐'], ['맨손 피격', O.fist ? '§a켜짐' : '§c꺼짐']]);
