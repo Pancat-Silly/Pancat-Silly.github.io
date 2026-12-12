@@ -7,7 +7,7 @@ const RIN = {
     cv.addEventListener('mousedown', e => { RAU.init(); if (RUI.gui || RUI.paused) return; if (!document.pointerLockElement && !RUI.mobile) { this.lock(); return; } if (e.button === 0) { this.lmb = true; this.atkQ++; } if (e.button === 2) { this.rmb = true; this.useQ++; } if (e.button === 1) this.pick(); });
     addEventListener('mouseup', e => { if (e.button === 0) this.lmb = false; if (e.button === 2) this.rmb = false; });
     addEventListener('contextmenu', e => { const t = e.target; if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA')) return; e.preventDefault(); }); // right click that opens a menu (핫바 멀티플레이 설정) lands on the menu, not the canvas
-    addEventListener('mousemove', e => { if (document.pointerLockElement !== cv || RUI.gui || RG.gs.ph === 'win') return; const k = .0022 * RUI.sens; const me = RG.me; me.yaw += e.movementX * k; me.pitch = clamp(me.pitch + e.movementY * k, -1.55, 1.55); });
+    addEventListener('mousemove', e => { if (document.pointerLockElement !== cv || RUI.gui || RG.gs.ph === 'win' || RMODE.inScene()) return; const k = .0022 * RUI.sens; const me = RG.me; me.yaw += e.movementX * k; me.pitch = clamp(me.pitch + e.movementY * k, -1.55, 1.55); });
     addEventListener('wheel', e => { if (e.ctrlKey) e.preventDefault(); // Ctrl+wheel must not zoom the page, but still scrolls the hotbar (Ctrl = sprint, like 4중인격)
       if (RUI.gui || !document.pointerLockElement) return; const me = RG.me; if (me.spectator) { RUI.specNext(e.deltaY > 0 ? 1 : -1); return; } const n = RG.hotN(); me.sel = (me.sel + (e.deltaY > 0 ? 1 : n - 1)) % n; }, { passive: false });
     document.addEventListener('pointerlockchange', () => { if (document.pointerLockElement && (RUI.gui || RUI.paused || RUI.chatOpen)) { document.exitPointerLock(); return; } // a late lock must never hide the cursor over a screen
@@ -49,7 +49,7 @@ const RIN = {
       inp.sprint = !!(K.ControlLeft || K.ControlRight) || this.sprintT || T.sprint; if (inp.f <= 0) this.sprintT = false;
     }
     if (me.spectator) { if (inp.sneak && RUI.follow && !this._sn) { RUI.follow = null; } this._sn = inp.sneak; if (this.atkQ) { this.atkQ = 0; RUI.specNext(1); } if (this.useQ) { this.useQ = 0; RUI.specNext(-1); } return; }
-    if (RG.gs.ph === 'win') { inp.f = inp.s = 0; inp.jump = inp.sneak = inp.sprint = false; this.target = null; this.atkQ = this.useQ = 0; return; } // victory cutscene: no input
+    if (RG.gs.ph === 'win' || RMODE.inScene()) { inp.f = inp.s = 0; inp.jump = inp.sneak = inp.sprint = false; this.target = null; this.atkQ = this.useQ = 0; return; } // victory cutscene: no input
     const aim = RUI.mobile ? RTCTL.aimDir() : null; // 마크 PE has no crosshair: nothing is selected until a finger touches the screen
     this.target = RUI.mobile && RTCTL.scheme === 'pe' && !aim ? null : this.pickTarget(me, aim);
     // attack (one hit per click / tap; Bedrock has no attack cooldown)

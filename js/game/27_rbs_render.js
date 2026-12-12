@@ -2,7 +2,7 @@
 const RR = {
   gfx: null, third: 0, cam: null,
   init(cv) {
-    this.cv = cv; this.gfx = new Gfx(cv); const g = this.gfx; g.atlasCv = RTEX.cv; for (let i = 0; i < 10; i++) RTEX.T('destroy_stage_' + i); g.refreshAtlas(); RTEX.dirty = false; R.gfx = g; // skins (02b_skin) upload through R.gfx
+    this.cv = cv; this.gfx = new Gfx(cv); const g = this.gfx; g.atlasCv = RTEX.cv; const ra = g.refreshAtlas; g.refreshAtlas = () => { this.edgeC.clear(); ra.call(g); }; for (let i = 0; i < 10; i++) RTEX.T('destroy_stage_' + i); g.refreshAtlas(); RTEX.dirty = false; R.gfx = g; // skins (02b_skin) upload through R.gfx
     this.bo = new Batch(); this.bt = new Batch(20000); this.bs = new Batch(6000); this.bh = new Batch(6000);
     // first mesh: every chunk that has blocks
     const W = RW.w; const seen = new Set(); const b = W.b; const sx = W.sx, sz = W.sz;
@@ -33,7 +33,7 @@ const RR = {
   // particles are only made where this player can see them (same area, close, roughly on screen): a round start breaks the
   // blocks around every spawn at once, which used to build thousands of particles nobody could see
   fxOk(x, y, z) { const pm = RUI.pmax === undefined ? 3000 : RUI.pmax; if (RG.parts.length >= pm) return false; if (!this.cam) return true; if (!this.sameZone(y)) return false; /* 설정 '파티클' = max count */ const e = this.cam.eye; if ((x - e.x) ** 2 + (y - e.y) ** 2 + (z - e.z) ** 2 > 32 * 32) return false; const m = 1.5; return this.boxVis(x - m, y - m, z - m, x + m, y + m, z + m); },
-  rebuild(max = 99) { const W = RW.w; let n = 0; for (const k of [...W.dirty]) { if (n++ >= max) break; W.dirty.delete(k); const cx = k % W.cx, cz = Math.floor(k / W.cx) % W.cz, cy = Math.floor(k / (W.cx * W.cz)); this.gfx.upload(k, RMESH.chunk(W, cx, cy, cz)); this.cvis.set(k, RMESH.cvis(W, cx, cy, cz)); } },
+  rebuild(max = 99, ms = 1e9) { const W = RW.w, t0 = performance.now(); let n = 0; for (const k of [...W.dirty]) { if (n++ >= max || (n > 1 && performance.now() - t0 > ms)) break; W.dirty.delete(k); const cx = k % W.cx, cz = Math.floor(k / W.cx) % W.cz, cy = Math.floor(k / (W.cx * W.cz)); this.gfx.upload(k, RMESH.chunk(W, cx, cy, cz)); this.cvis.set(k, RMESH.cvis(W, cx, cy, cz)); } },
   // 동굴 컬링 (MC식): 카메라가 있는 청크에서 시작해 청크 사이의 트인 면(cvis)을 따라 화면 안 청크만 넓혀 감. 한 번 간 방향의 반대로는
   // 다시 안 감(MC처럼 돌아 들어가지 않음). 그래서 블록 속에 묻힌, 파서 뚫린 길로 이어지지 않은 청크는 안 그림. 카메라가 월드 밖이면 null(= 다 그림)
   cvis: new Map(), occ: true,
@@ -56,18 +56,34 @@ const RR = {
   // flat sprite (front + back) in local xy plane, size 1, centered
   sprite(b, m, tile, col = [1, 1, 1]) { const [u0, v0, s] = tUV(tile); const p = (x, y) => M4.tp(m, x, y, 0); const P = [p(-.5, -.5), p(.5, -.5), p(.5, .5), p(-.5, .5)];
     b.quadUV(P[0], P[1], P[2], P[3], u0, v0, u0 + s, v0 + s, col); b.quadUV(P[1], P[0], P[3], P[2], u0 + s, v0, u0, v0 + s, col.map(c => c * .8)); },
+  // item picture with thickness (like 4중인격's drawArt / MC's generated item models): the picture on the front and back, 1/16 apart, and a
+  // strip along every edge of its opaque pixels. The edge list is kept per tile until the atlas changes (edgeC, cleared in refreshAtlas)
+  edgeC: new Map(),
+  edges(tile) {
+    let E = this.edgeC.get(tile); if (E) return E; E = []; const [ox, oy] = RTEX.xy(tile), d = RTEX.g.getImageData(ox, oy, 16, 16).data, on = (x, y) => x >= 0 && y >= 0 && x < 16 && y < 16 && d[(y * 16 + x) * 4 + 3] > 100;
+    const run = (k, f) => { for (let j = 0; j < 16; j++) for (let i = 0, a = -1; i <= 16; i++) { const h = i < 16 && f(i, j); if (h && a < 0) a = i; if (!h && a >= 0) { E.push([k, j, a, i]); a = -1; } } }; // [side, row / column, from, to)
+    run(0, (x, y) => on(x, y) && !on(x, y - 1)); run(1, (x, y) => on(x, y) && !on(x, y + 1)); run(2, (y, x) => on(x, y) && !on(x - 1, y)); run(3, (y, x) => on(x, y) && !on(x + 1, y));
+    this.edgeC.set(tile, E); return E;
+  },
+  thick(b, m, tile) {
+    const [u0, v0, s] = tUV(tile), w = 1 / 32, p = (x, y, z) => M4.tp(m, x, y, z), q = s / 16;
+    b.quadUV(p(-.5, -.5, w), p(.5, -.5, w), p(.5, .5, w), p(-.5, .5, w), u0, v0, u0 + s, v0 + s, [1, 1, 1]); b.quadUV(p(.5, -.5, -w), p(-.5, -.5, -w), p(-.5, .5, -w), p(.5, .5, -w), u0 + s, v0, u0, v0 + s, [.88, .88, .88]);
+    for (const [k, j, a, e] of this.edges(tile)) { const A = a / 16 - .5, B = e / 16 - .5;
+      if (k < 2) { const y = .5 - (j + k) / 16, z = k ? -w : w, v = v0 + (j + .5) * q, c = k ? .55 : .95; b.quadUV(p(A, y, z), p(B, y, z), p(B, y, -z), p(A, y, -z), u0 + a * q, v, u0 + e * q, v, [c, c, c]); }
+      else { const x = (j + k - 2) / 16 - .5, z = k === 3 ? w : -w, u = u0 + (j + .5) * q; b.quadUV(p(x, -B, z), p(x, -B, -z), p(x, -A, -z), p(x, -A, z), u, v0 + a * q, u, v0 + e * q, [.7, .7, .7]); } }
+  },
   // held items placed exactly like 4중인격 (10_render.js drawItem / drawArt): the item picture stands in the local y-z plane, 16 px = 16·s;
   // handheld ones (tools, weapons, sticks: MC 'handheld' models) are lifted .3 and tipped 45°, the rest stand .26 up; block items = a .28 cube
   handheld(id) { const I = RIT[id]; return !!(I && (I.sword || I.tool || /\/(stick|blaze_rod|breeze_rod|bone|fishing_rod|bow|crossbow|trident|mace)$/.test(I.tex || ''))); },
   item4(b, m, id) {
     const T = this.itemTiles(id); if (!T) { if (RIT[id] && RIT[id].img) this.sprite(b, M4.S(M4.RY(M4.T(m, 0, .26, 0), -Math.PI / 2), .512, .512, .512), RTEX.T('item/book')); return; }
     if (T.block) { const B = T.block, s = .14, mm = M4.T(m, 0, s, 0); if (B.full || B.use === 'chest') this.boxT(b, mm, -s, -s, -s, s, s, s, B.tiles); else this.boxT(b, mm, -s, -s, -s, s, 0, s, B.tiles); return; }
-    const h = this.handheld(id), s = (h ? .045 : .032) * 16; let mm = h ? M4.RX(M4.T(m, 0, .3, 0), -Math.PI / 4) : M4.T(m, 0, .26, 0); mm = M4.RY(mm, -Math.PI / 2); this.sprite(b, M4.S(mm, s, s, s), T.sprite);
+    const h = this.handheld(id), s = (h ? .045 : .032) * 16; let mm = h ? M4.RX(M4.T(m, 0, .3, 0), -Math.PI / 4) : M4.T(m, 0, .26, 0); mm = M4.RY(mm, -Math.PI / 2); this.thick(b, M4.S(mm, s, s, s), T.sprite);
   },
-  drawItem(b, m, id, scale = 1) {
+  drawItem(b, m, id, scale = 1, flat = false) { // flat: far away dropped items stay a plain picture
     const T = this.itemTiles(id); if (!T) { if (RIT[id] && RIT[id].img) { const mm = M4.S(m, scale, scale, scale); this.sprite(b, mm, RTEX.T('item/book')); } return; }
     if (T.block) { const B = T.block; const s = .25 * scale; if (B.full || B.use === 'chest') this.boxT(b, m, -s, -s, -s, s, s, s, B.tiles); else this.boxT(b, m, -s, -s, -s, s, 0, s, B.tiles); }
-    else this.sprite(b, M4.S(m, .5 * scale, .5 * scale, .5 * scale), T.sprite);
+    else this[flat ? 'sprite' : 'thick'](b, M4.S(m, .5 * scale, .5 * scale, .5 * scale), T.sprite);
   },
   // victory cutscene: winners dance one of the shared clips; the phase start time picks it, so every client shows the same dance in sync
   danceOf(e) { const gs = RG.gs; if (gs.ph !== 'win' || !gs.win || !gs.win.ids.includes(e.id)) return null; const nm = DANCE.pick(Math.floor(gs.t / 1000)); return nm ? DANCE.pose(nm, Math.max(0, RG.hostNow() - gs.t - 600) / 1000) : null; },
@@ -95,7 +111,7 @@ const RR = {
     }
     let hm = M4.T(bm, 0, 12, 0); if (sneak) hm = M4.RX(hm, -.5); hm = D ? DANCE.rot(hm, D.head) : M4.RX(hm, e.pitch);
     if (S) part(hm, -4, 0, -4, 4, 8, 4, [0, 0], [32, 0, .5]); else { b.box(hm, -4, 0, -4, 4, 8, 4, tint([.8, .6, .45])); b.box(hm, -4.2, 6, -4.2, 4.2, 8.3, 4.2, tint([.25, .17, .08])); b.box(hm, -2.5, 3.5, 4.01, -1, 4.5, 4.05, [.3, .3, .8]); b.box(hm, 1, 3.5, 4.01, 2.5, 4.5, 4.05, [.3, .3, .8]); }
-    armor(hm, -4.7, 4.2, -4.7, 4.7, 8.8, 4.7, ac(0));
+    armor(hm, -4.7, 4.2, -4.7, 4.7, 8.8, 4.7, ac(0)); if (RMODE.cur && RMODE.cur.wear) RMODE.cur.wear(e, (m, ...a) => b.box(m, ...a.slice(0, 6), tint(a[6])), hm, bm); // mode outfit (경찰 모자 · 조끼)
   },
   // ---------- frame ----------
   // victory cutscene (win phase): the camera stays straight in front of the winner on the podium and slowly moves in from far and high.
@@ -111,11 +127,11 @@ const RR = {
     if (RTEX.dirty) { RTEX.dirty = false; this.gfx.refreshAtlas(); } // tiles first used after start-up (crack stages, new items)
     this.dt = dtMs; this.frameN = (this.frameN || 0) + 1; const g = this.gfx, gl = g.gl, cv = this.cv; const me = RG.me;
     const dpr = Math.min(window.devicePixelRatio || 1, RUI.mobile ? 1.5 : 2) * (RUI.res || 1); const W = Math.floor(cv.clientWidth * dpr), H = Math.floor(cv.clientHeight * dpr); if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
-    gl.viewport(0, 0, W, H); RREACH.seedPlayers(); this.rebuild(RG.gs.ph === 'prep' ? 40 : 8);
+    gl.viewport(0, 0, W, H); if (RSURF.m) RSURF.players(); else RREACH.seedPlayers(); if (RMODE.cur && RG.gs.ph === 'intro') this.rebuild(60, 5); /* map loading: many (mostly empty) chunks, but at most ~5 ms a frame */ else this.rebuild(RG.gs.ph === 'prep' ? 40 : 8);
     for (const r of RG.remotes.values()) { r.interp(); if (r.bots) for (const b of r.bots) b.interp(); }
     // camera: me / third person / spectator following someone
     if (RUI.follow && me.spectator && !RUI.specOk(RG.byId(RUI.follow))) RUI.specNext(1); // the followed player left the match (died, back to the lobby): next one, or free camera
-    let eye, yaw, pitch, roll = 0; const fol = RUI.follow ? RG.byId(RUI.follow) : null; const cut = this.cutCam();
+    let eye, yaw, pitch, roll = 0; const fol = RUI.follow ? RG.byId(RUI.follow) : null; const cut = this.cutCam() || RMODE.scene(W / H);
     if (cut) { eye = cut.eye; yaw = cut.yaw; pitch = cut.pitch; } // victory cutscene: everyone's camera flies to the winner on the podium
     else if (fol && me.spectator && fol.alive !== false) { const fx = fol.local ? lerp(fol.px, fol.x, alpha) : fol.x, fy = fol.local ? lerp(fol.py, fol.y, alpha) : fol.y, fz = fol.local ? lerp(fol.pz, fol.z, alpha) : fol.z; eye = { x: fx, y: fy + (fol.sneaking ? 1.27 : 1.62), z: fz }; yaw = fol.yaw || 0; pitch = fol.pitch || 0; if (RUI.followThird) { const d = lookVec(yaw, pitch); const h = RW.w.ray(eye, { x: -d.x, y: -d.y, z: -d.z }, 4); const dd = h ? Math.max(.3, h.t - .2) : 4; eye = { x: eye.x - d.x * dd, y: eye.y - d.y * dd, z: eye.z - d.z * dd }; } }
     else {
@@ -127,8 +143,8 @@ const RR = {
     }
     this.cam = { eye, yaw, pitch }; this.camZ = this.zoneOf(eye.y);
     const area = RG.area({ x: eye.x, y: eye.y, z: eye.z }); const nether = area === 'dm' || area === 'dmspec';
-    g.sky = RMODE.cur ? RMODE.cur.sky || [.53, .72, 1] : nether ? [.33, .08, .06] : area === 'arena' ? [.08, .08, .1] : area === 'winner' ? [.1, .1, .12] : [.53, .72, 1];
-    let fov = RUI.fov; this.fovS = lerp(this.fovS || 1, me.sprinting ? 1.12 : 1, .2); fov *= this.fovS;
+    g.sky = cut && cut.sky ? cut.sky : RMODE.cur ? RMODE.cur.sky || [.53, .72, 1] : nether ? [.33, .08, .06] : area === 'arena' ? [.08, .08, .1] : area === 'winner' ? [.1, .1, .12] : [.53, .72, 1];
+    let fov = cut && cut.fov || RUI.fov; this.fovS = lerp(this.fovS || 1, me.sprinting ? 1.12 : 1, .2); fov *= this.fovS;
     const proj = M4.persp(fov * D2R, W / H, .05, 300); const d = lookVec(yaw, pitch);
     const up = { x: Math.sin(roll) * Math.cos(yaw), y: Math.cos(roll), z: Math.sin(roll) * Math.sin(yaw) };
     const vp = M4.mul(proj, M4.lookAt(eye, { x: eye.x + d.x, y: eye.y + d.y, z: eye.z + d.z }, up)); this.vp = vp; this.W = W; this.H = H; this.proj = proj; this.rayF = { d, up, t: Math.tan(fov * D2R / 2), asp: W / H };
@@ -146,6 +162,7 @@ const RR = {
       const sk = SKIN.get(p.skin);
       if (sk) { this.bs.reset(); this.drawPlayer(b, p, alpha, this.bs, sk); g.bind(sk.tex); g.drawBatch(this.bs); g.bind(); } else this.drawPlayer(b, p, alpha);
     }
+    if (cut && cut.draw) cut.draw(b, alpha, (e) => { const sk = SKIN.get(e.skin); if (sk) { this.bs.reset(); this.drawPlayer(b, e, alpha, this.bs, sk); g.bind(sk.tex); g.drawBatch(this.bs); g.bind(); } else this.drawPlayer(b, e, alpha); }); // intro cutscene set + its actors (RMODE.scene)
     // dropped items / xp orbs
     const tt = (RG.tick + alpha);
     for (const e of RG.items.values()) {
@@ -153,7 +170,7 @@ const RR = {
       if (e.st.id === 'xp') { const s = .08 + Math.min(.08, e.st.n * .006); b.cube(e.x, e.y + .15, e.z, s, [.5 + .4 * Math.sin(tt * .3), 1, .3]); continue; }
       // Minecraft ItemEntityRenderer: spin = (age + partialTick) / 20 rad + a random start angle per item, bob = sin(t / 10 + start) * .1 + .1 (smooth, ticks not frames)
       const hs = e.hs !== undefined ? e.hs : (e.hs = Math.random() * Math.PI * 2), ta = e.age + alpha;
-      let m = M4.T(M4.id(), e.x, e.y + .1 + Math.sin(ta / 10 + hs) * .1 + .1, e.z); m = M4.RY(m, ta / 20 + hs); this.drawItem(b, m, e.st.id, .7);
+      let m = M4.T(M4.id(), e.x, e.y + .1 + Math.sin(ta / 10 + hs) * .1 + .1, e.z); m = M4.RY(m, ta / 20 + hs); this.drawItem(b, m, e.st.id, .7, b.nv > b.cap * .5 || (e.x - eye.x) ** 2 + (e.y - eye.y) ** 2 + (e.z - eye.z) ** 2 > 400);
     }
     // falling blocks (sand / gravel / anvil)
     for (const f of RG.falls) { const B = BL[f.id]; if (!B) continue; const P = RW.P(f.x, lerp(f.py, f.y, alpha), f.z); const bx = B.full ? [[0, 0, 0, 1, 1, 1]] : (B.boxes || [[0, 0, 0, 1, 1, 1]]); for (const q of bx) this.boxT(b, null, P.x + q[0], P.y + q[1], P.z + q[2], P.x + q[3], P.y + q[4], P.z + q[5], B.tiles); }
@@ -180,7 +197,7 @@ const RR = {
     if (me.spectator && !cut) { this.drawGlow(alpha, fol); g.setU(vp, eye, fogA, fogB); g.bind(); }
     // first person hand / held item
     if (!this.third && !cut && !me.spectator && me.alive) this.drawHand(alpha);
-    RUI.tags(vp, W / dpr, H / dpr);
+    RUI.tags(vp, W / dpr, H / dpr, cut);
   },
   // spectators: players in the match that are far away (12+ blocks) or behind blocks get a white outline drawn through walls
   // (like Minecraft's glowing effect). Stencil: mark the player's silhouette, then draw a slightly grown copy (about 2 px on
@@ -215,7 +232,7 @@ const RR = {
     else { let am = M4.T(m, -.05, -.08, .1); am = M4.RX(am, -1.25 - sw * .8); am = M4.RY(am, -.35); const sk = SKIN.get(me.skin);
       if (sk) { let a2 = M4.RX(am, Math.PI / 2); a2 = M4.S(a2, .03, .03, .03); const aw = sk.slim ? 3 : 4; this.bs.reset(); this.bs.skinBox(a2, -aw / 2, -12, -2, aw / 2, 2, 2, 40, 16, aw, 14, 4, [1, 1, 1]); g.drawBatch(b); b.reset(); g.bind(sk.tex); g.drawBatch(this.bs); g.bind(); return; }
       let a2 = M4.RX(am, Math.PI / 2); a2 = M4.S(a2, .03, .03, .03); b.box(a2, -2, -12, -2, 2, 2, 2, [.8, .6, .45]); }
-    if (me.off && RIT[me.off.id] && RIT[me.off.id].shield) { let o = M4.T(M4.id(), -.62, -.45 + (me.blocking ? .2 : 0), -.85); o = M4.RY(o, me.blocking ? .9 : 1.3); this.sprite(b, M4.S(o, .7, .7, .7), RTEX.T('item/shield')); }
+    if (me.off && RIT[me.off.id] && RIT[me.off.id].shield) { let o = M4.T(M4.id(), -.62, -.45 + (me.blocking ? .2 : 0), -.85); o = M4.RY(o, me.blocking ? .9 : 1.3); this.thick(b, M4.S(o, .7, .7, .7), RTEX.T('item/shield')); }
     g.drawBatch(b);
   },
   // sign texts: drawn into a small canvas texture per sign, a quad just in front of the board.

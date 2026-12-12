@@ -4,7 +4,15 @@ class RWorld extends World {
   constructor(sx, sy, sz) { super(sx, sy, sz); this.b = new Uint16Array(sx * sy * sz); } // 16-bit block ids (more than 255 block states)
   loadRLE16(b64) { const bin = atob(b64); let p = 0, i = 0; const N = this.b.length; const vi = () => { let v = 0, sh = 0, c; do { c = bin.charCodeAt(p++); v += (c & 127) * Math.pow(2, sh); sh += 7; } while (c & 128); return v; }; while (p < bin.length && i < N) { const v = vi(), run = vi(); this.b.fill(v, i, i + run); i += run; } }
   shape(x, y, z, B) { return B.dyn ? B.dyn(this, x, y, z) : B.boxes; }
-  set(x, y, z, v) { super.set(x, y, z, v); if (RREACH.m && this === RW.w) RREACH.onSet(x, y, z); } // 경기장: 파서 이어진 칸이면 '도달한 곳'을 넓힘
+  set(x, y, z, v) { super.set(x, y, z, v); if (this === RW.w) { if (RREACH.m) RREACH.onSet(x, y, z); else if (RSURF.m) RSURF.onSet(x, y, z); } } // 경기장: 파서 이어진 칸이면 '도달한 곳'을 넓힘
+  // a whole structure at once (A = ids, x fastest, then z, then y): each chunk is marked once instead of 27 look-ups per block
+  paste(x0, y0, z0, sx, sz, A) {
+    const b = this.b, D = this.dirty; for (let i = 0; i < A.length; i++) {
+      const x = x0 + i % sx, y = y0 + Math.floor(i / (sx * sz)), z = z0 + Math.floor(i / sx) % sz; if (!this.inB(x, y, z)) continue; const j = (y * this.sz + z) * this.sx + x; if (b[j] === A[i]) continue; b[j] = A[i];
+      const a = x % CH, c = y % CH, d = z % CH, k = ((y / CH | 0) * this.cz + (z / CH | 0)) * this.cx + (x / CH | 0); if (a && c && d && a < CH - 1 && c < CH - 1 && d < CH - 1) { if (k !== this._pk) { this._pk = k; D.add(k); } continue; }
+      for (let X = Math.max(0, x - 1) / CH | 0; X <= (Math.min(this.sx - 1, x + 1) / CH | 0); X++) for (let Y = Math.max(0, y - 1) / CH | 0; Y <= (Math.min(this.sy - 1, y + 1) / CH | 0); Y++) for (let Z = Math.max(0, z - 1) / CH | 0; Z <= (Math.min(this.sz - 1, z + 1) / CH | 0); Z++) D.add((Y * this.cz + Z) * this.cx + X);
+    } this._pk = -1;
+  }
   boxes(x0, y0, z0, x1, y1, z1, out) {
     out.length = 0;
     for (let y = Math.floor(y0) - 1; y <= Math.floor(y1); y++) for (let z = Math.floor(z0); z <= Math.floor(z1); z++) for (let x = Math.floor(x0); x <= Math.floor(x1); x++) {
@@ -46,7 +54,7 @@ const RW = {
   setM(x, y, z, id) { this.w.set(x + RB_DIM.ox, y + RB_DIM.oy, z + RB_DIM.oz, id); },
   init() {
     const D = RB_DIM, M = RMODE.cur; const w = this.w = new RWorld(D.sx, D.sy, D.sz); w.loadRLE16(M ? M.D.world : RB_WORLD); w.dirty.clear(); RREACH.init();
-    if (M) { RREACH.on = false; RREACH.m = null; return; } // 경찰과 도둑 · 크리스마스 눈싸움: another map (no arena / deathmatch / playground)
+    if (M) { RREACH.on = false; RREACH.m = null; if (M.surf) RSURF.build(M.surf()); return; } // 경찰과 도둑 · 크리스마스 눈싸움: another map (no arena / deathmatch / playground)
     // deathmatch snapshot (restored after every round, players may build there)
     this.dmSnap = this.snap(-3, 71, -6, 10, 82, 7); this.dmSnap25 = this.snap(-4, 59, -7, 13, 70, 10);
     this.miniClear(); // the saved world still holds the last mini round
@@ -104,18 +112,40 @@ const RREACH = {
   X0: 34, X1: 86, Y0: 201, Y1: 215, Z0: 34, Z1: 86, on: true, m: null,
   idx(x, y, z) { if (x < this.X0 || x > this.X1 || y < this.Y0 || y > this.Y1 || z < this.Z0 || z > this.Z1) return -1; return ((y - this.Y0) * (this.Z1 - this.Z0 + 1) + (z - this.Z0)) * (this.X1 - this.X0 + 1) + (x - this.X0); },
   init() { this.m = new Uint8Array((this.X1 - this.X0 + 1) * (this.Y1 - this.Y0 + 1) * (this.Z1 - this.Z0 + 1)); },
-  inR(x, y, z) { return this.on && !!this.m && this.idx(x, y, z) >= 0; },
+  inR(x, y, z) { if (RSURF.m) return RSURF.has(x, y, z); return this.on && !!this.m && this.idx(x, y, z) >= 0; },
   reset() { if (!this.m) return; this.m.fill(0); const W = RW.w; if (!W) return; for (let y = this.Y0 / CH | 0; y <= (this.Y1 / CH | 0); y++) for (let z = this.Z0 / CH | 0; z <= (this.Z1 / CH | 0); z++) for (let x = this.X0 / CH | 0; x <= (this.X1 / CH | 0); x++) W.dirty.add((y * W.cz + z) * W.cx + x); },
   open(x, y, z) { const id = RW.w.get(x, y, z); return !id || !BL[id].solid; }, // 공기·풀·횃불·물처럼 지나갈 수 있는 칸만 (상자·유리 너머로는 안 퍼짐)
-  near(x, y, z) { for (const [a, b, c] of [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]]) { const j = this.idx(x + a, y + b, z + c); if (j >= 0 && this.m[j]) return true; } return false; },
+  near(x, y, z) { if (RSURF.m) return RSURF.seen(x, y, z); for (const [a, b, c] of [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]]) { const j = this.idx(x + a, y + b, z + c); if (j >= 0 && this.m[j]) return true; } return false; },
   // mesher: may the face toward (x,y,z) / the block in (x,y,z) be drawn?
-  seen(x, y, z) { if (!this.on || !this.m) return true; const i = this.idx(x, y, z); return i < 0 || this.m[i] === 1; },
+  seen(x, y, z) { if (RSURF.m) return RSURF.seen(x, y, z); if (!this.on || !this.m) return true; const i = this.idx(x, y, z); return i < 0 || this.m[i] === 1; },
   flood(x, y, z) { const i0 = this.idx(x, y, z); if (i0 < 0 || this.m[i0] || !this.open(x, y, z)) return; const W = RW.w, q = [[x, y, z]]; this.m[i0] = 1;
     const mark = (X, Y, Z) => { for (const [a, b, c] of [[0, 0, 0], [1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]]) { const A = X + a, B = Y + b, C = Z + c; if (W.inB(A, B, C)) W.dirty.add(((B / CH | 0) * W.cz + (C / CH | 0)) * W.cx + (A / CH | 0)); } };
     while (q.length) { const [X, Y, Z] = q.pop(); if (X % CH === 0 || X % CH === CH - 1 || Y % CH === 0 || Y % CH === CH - 1 || Z % CH === 0 || Z % CH === CH - 1) mark(X, Y, Z); else W.dirty.add(((Y / CH | 0) * W.cz + (Z / CH | 0)) * W.cx + (X / CH | 0));
       for (const [a, b, c] of [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]]) { const A = X + a, B = Y + b, C = Z + c, j = this.idx(A, B, C); if (j < 0 || this.m[j] || !this.open(A, B, C)) continue; this.m[j] = 1; q.push([A, B, C]); } } },
   onSet(x, y, z) { const i = this.idx(x, y, z); if (i < 0 || this.m[i] || !this.open(x, y, z)) return; for (const [a, b, c] of [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]]) { const j = this.idx(x + a, y + b, z + c); if (j >= 0 && this.m[j]) { this.flood(x, y, z); return; } } },
   seedPlayers() { if (!this.m) return; for (const p of RG.players()) { if (!p || p.spectator || p.mode === 'spectator' || p.alive === false || p.dead) continue; const X = Math.floor(p.x), Y = Math.floor(p.y), Z = Math.floor(p.z); if (this.idx(X, Y, Z) < 0) continue; this.flood(X, Y, Z); this.flood(X, Y + 1, Z); } },
+};
+
+// ---------------- 표면만 그리기 (경찰과 도둑, 사용자 요청): 경기장(RV.AREAS.arena) 안에서 플레이어가 있을 수 있는 빈 칸(M.surf()의 점과 플레이어 자리)부터
+// 불투명한 꽉 찬 블록이 아닌 칸을 따라 이어진 곳만 m = 1. 메셔는 그 칸을 향한 면만 만듦 → 막힌 땅속 빈 곳, 맵을 둘러싼 벽의 바깥면은 안 만듦.
+// 로비는 전부 1, 두 구역 밖은 전부 0. 맵을 찍은 뒤 build, 블록이 열리면 onSet이 이어 넓힘
+const RSURF = {
+  m: null, b: null,
+  box(a) { const p = RW.ix(a[0], a[1], a[2]), q = RW.ix(a[3], a[4], a[5]), W = RW.w; return [0, 1, 2].map(i => Math.max(0, Math.floor(p[i]))).concat([W.sx, W.sy, W.sz].map((n, i) => Math.min(n - 1, Math.ceil(q[i])))); },
+  has(x, y, z) { const b = this.b; return x >= b[0] && y >= b[1] && z >= b[2] && x <= b[3] && y <= b[4] && z <= b[5]; },
+  open(i) { const B = BL[RW.w.b[i]]; return !(B.opaque && B.full); },
+  seen(x, y, z) { const W = RW.w; return W.inB(x, y, z) && this.m[(y * W.sz + z) * W.sx + x] === 1; },
+  build(pts) { // pts = MC points of open places
+    const W = RW.w, m = this.m = new Uint8Array(W.b.length), l = this.box(RV.AREAS.lobby), b = this.b = this.box(RV.AREAS.arena);
+    for (let y = l[1]; y <= l[4]; y++) for (let z = l[2]; z <= l[5]; z++) m.fill(1, (y * W.sz + z) * W.sx + l[0], (y * W.sz + z) * W.sx + l[3] + 1);
+    for (const p of pts) this.flood(...RW.ix(...p).map(Math.floor)); this.players();
+    for (let y = b[1] / CH | 0; y <= (b[4] / CH | 0); y++) for (let z = b[2] / CH | 0; z <= (b[5] / CH | 0); z++) for (let x = b[0] / CH | 0; x <= (b[3] / CH | 0); x++) W.dirty.add((y * W.cz + z) * W.cx + x); },
+  flood(x, y, z, mark) { const W = RW.w, m = this.m, b = this.b, X = W.sx, L = W.sx * W.sz; if (!this.has(x, y, z)) return; const i0 = y * L + z * X + x; if (m[i0] || !this.open(i0)) return; const q = [i0]; m[i0] = 1;
+    while (q.length) { const i = q.pop(), cx = i % X, cz = Math.floor(i / X) % W.sz, cy = Math.floor(i / L); if (mark) for (const [a, c, d] of [[0, 0, 0], [1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]]) if (W.inB(cx + a, cy + c, cz + d)) W.dirty.add((((cy + c) / CH | 0) * W.cz + ((cz + d) / CH | 0)) * W.cx + ((cx + a) / CH | 0));
+      const go = j => { if (!m[j] && this.open(j)) { m[j] = 1; q.push(j); } };
+      if (cx > b[0]) go(i - 1); if (cx < b[3]) go(i + 1); if (cz > b[2]) go(i - X); if (cz < b[5]) go(i + X); if (cy > b[1]) go(i - L); if (cy < b[4]) go(i + L); } },
+  onSet(x, y, z) { if (!this.has(x, y, z) || this.seen(x, y, z)) return; if ([[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]].some(d => this.has(x + d[0], y + d[1], z + d[2]) && this.seen(x + d[0], y + d[1], z + d[2]))) this.flood(x, y, z, true); },
+  players() { if (!this.m || !RG.me) return; for (const p of RG.players()) { if (!p || p.spectator || p.mode === 'spectator') continue; this.flood(Math.floor(p.x), Math.floor(p.y + 1), Math.floor(p.z), true); } }, // somebody in a closed place: show it
 };
 
 // ---------------- chunk mesher (per-face tiles, connected shapes, cross plants, liquids) ----------------
@@ -126,7 +156,7 @@ const RMESH = {
   cvis(world, cx, cy, cz) {
     const x0 = cx * CH, y0 = cy * CH, z0 = cz * CH, nx = Math.min(CH, world.sx - x0), ny = Math.min(CH, world.sy - y0), nz = Math.min(CH, world.sz - z0), N = nx * ny * nz;
     const wall = new Uint8Array(N), seen = new Uint8Array(N), q = new Int32Array(N), v = new Uint8Array(6); let open = 0;
-    for (let y = 0; y < ny; y++) for (let z = 0; z < nz; z++) for (let x = 0; x < nx; x++) { const d = BL[world.get(x0 + x, y0 + y, z0 + z)]; if (d.opaque && d.full && !(world === RW.w && RREACH.inR(x0 + x, y0 + y, z0 + z))) wall[(y * nz + z) * nx + x] = 1; else open++; }
+    for (let y = 0; y < ny; y++) for (let z = 0; z < nz; z++) for (let x = 0; x < nx; x++) { const d = BL[world.get(x0 + x, y0 + y, z0 + z)]; if (d.opaque && d.full && !(world === RW.w && !RSURF.m && RREACH.inR(x0 + x, y0 + y, z0 + z))) wall[(y * nz + z) * nx + x] = 1; else open++; }
     if (!open) return v; if (open === N) { v.fill(63); return v; }
     for (let i0 = 0; i0 < N; i0++) { if (wall[i0] || seen[i0]) continue; let h = 0, t = 0, m = 0; q[t++] = i0; seen[i0] = 1;
       while (h < t) { const i = q[h++], x = i % nx, z = Math.floor(i / nx) % nz, y = Math.floor(i / (nx * nz));

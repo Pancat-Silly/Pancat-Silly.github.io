@@ -21,6 +21,7 @@ RMODE.add('snow', (() => {
   const banner = i => { const a = D.areas[i]; return D.banners.find(b => b[0] === Math.floor(a[0]) && b[2] === Math.floor(a[2])) || [Math.floor(a[0]), Math.floor(a[1]) + 3, Math.floor(a[2])]; };
   const inArea = (p, i) => { const a = D.areas[i], [x, y, z] = RG.mcOf(p); return Math.hypot(x - a[0], y - (a[1] + 3.5), z - a[2]) <= 3; };
   const box = (t, id) => { const [x0, y0, z0, x1, y1, z1] = BOX[t]; for (let y = y0; y <= y1; y++) for (let z = z0; z <= z1; z++) for (let x = x0; x <= x1; x++) if (!id || x === x0 || x === x1 || y === y0 || y === y1 || z === z0 || z === z1) RW.setM(x, y, z, id); };
+  const OPT = () => RG.gs.opts, GO = 17050; // GO: the round starts (원작 19.05초 — '준비하세요' 뒤에 그냥 서 있던 2초를 뺌, 사용자 요청)
   const M = {
     id: 'snow', D, name: '크리스마스 눈싸움', lobby: D ? D.pts.lobby : [0, 4, 0], lobbyYaw: 0,
     areas: { lobby: [-50, 0, -111, 49, 35, -50], arena: [-50, 0, -49, 49, 35, 37] },
@@ -29,11 +30,13 @@ RMODE.add('snow', (() => {
     botNames: ['눈사람봇', '루돌프봇', '산타봇', '트리봇', '썰매봇', '양말봇', '선물봇', '레모니봇'],
     botTip: '레드팀과 블루팀으로 나뉘어 눈덩이를 던지며 구역을 점령해요. 최소 인원 2명.',
     friendly: true, noRegen: true, feedC: ['#fff', '#ff7a7a', '#6fd3ff'], feedI: '❄', dieT: '의 눈덩이에 맞아 쓰러졌어요',
+    // host options (원작 값이 기본)
+    defs: { rain: 0, fist: 1, time: 3, goal: 1000, dmg: 4, sb0: 0, gath: 2 },
     setup() {
       rItem('snowball', { name: '눈덩이', tex: 'item/snowball', stack: 1e9, use: 'throw', proj: 'snow', holdThrow: true });
       if (!RIT.chainmail_chestplate) rItem('chainmail_chestplate', { name: '사슬 흉갑', stack: 1, armor: { slot: 1, pts: 5, tough: 0 }, dur: 240, tex: 'item/chainmail_chestplate', tier: 'chainmail' });
       rItem('menu_start', { name: '§a§l게임 시작', stack: 1, tex: 'item/emerald', menu: 'start' }); rItem('menu_rbook', { name: '§e게임 설명 & 패치노트', stack: 1, tex: 'item/written_book', glint: true, menu: 'rbook' });
-      RG.gs.opts = { bots: 0, botLv: 1, tags: 1, rain: 0, fist: 1 }; try { const o = JSON.parse(localStorage.getItem('snow_host') || 'null'); if (o) for (const k of ['botLv', 'tags', 'rain', 'fist']) if (o[k] !== undefined) RG.gs.opts[k] = o[k]; } catch (e) { }
+      RMODE.loadOpts();
     },
     pvp: p => !!RG.gs.opts.fist, // 맨손 피격
     hotN() { const me = RG.me; return T(me) && RG.gs.ph !== 'lobby' && RG.area(me) === 'arena' ? 2 : 9; }, // 경기 중 핫바: 눈덩이 · 맨손
@@ -67,18 +70,18 @@ RMODE.add('snow', (() => {
       if (gs.ph === 'intro') {
         // the start chain (ms from the button), title times as the commands set them
         const L = [
-          [50, () => RUI.chat('[@] 웅크리고 있으면 눈덩이가 모입니다!')],
+          [50, () => RUI.chat('§a웅크리고 있으면 눈덩이가 모입니다!')],
           [2150, () => { S('dig.chain'); ti('§2§l크§c리§2스§c마§2스      §r', '', [0, 40, 20]); }],
           [2650, () => { S('dig.chain'); ti(NAME, '', [0, 40, 20]); }],
           [4150, () => { S('random.levelup'); ti(NAME, 'By. LemonyMEF', [0, 30, 30]); }],
           [7150, () => ti('당신의 팀은...', '', [30, 60, 0])],
         ];
         for (let i = 0; i < 12; i++) L.push([8150 + i * 200, () => { S('note.hat'); ti('당신의 팀은...', TN[i % 2 ? 2 : 1], [0, 60, 20]); }]);
-        L.push([10550, () => { S('note.pling', 1.5, 2); ti('당신의 팀은...', TN[mt] || '', [0, 60, 20]); for (const t of [1, 2]) RUI.chat('[@] ' + RG.players().filter(p => T(p) === t).map(p => p.name).join(', ')); }]);
-        L.push([11650, () => { for (const p of RMODE.mine()) { const t = T(p); if (!t) continue; RG.tp(p, D.pts[t === 1 ? 'red' : 'blue'], t === 1 ? 90 : -90); p.armor[1] = { id: t === 1 ? 'chainmail_chestplate' : 'golden_chestplate', n: 1 }; } }, 1]);
+        L.push([10550, () => { S('note.pling', 1.5, 2); ti('당신의 팀은...', TN[mt] || '', [0, 60, 20]); for (const t of [1, 2]) RUI.chat(TN[t] + '§r: ' + RG.players().filter(p => T(p) === t).map(p => p.name).join(', ')); }]);
+        L.push([11650, () => { for (const p of RMODE.mine()) { const t = T(p); if (!t) continue; RG.tp(p, D.pts[t === 1 ? 'red' : 'blue'], t === 1 ? 90 : -90); p.armor[1] = { id: t === 1 ? 'chainmail_chestplate' : 'golden_chestplate', n: 1 }; if (O.sb0) p.give({ id: 'snowball', n: O.sb0 }); } }, 1]);
         L.push([11750, () => { if (mt) S('portal.trigger'); }]);
         L.push([12750, () => { ti('준비하세요', '곧 시작합니다!', [0, 60, 20]); S('random.click'); }]);
-        for (const [t, tt, pi] of [[16050, '§a>   3   <', 2], [17050, '§6>  2  <', 1.5], [18050, '§c> 1 <', 1]]) L.push([t, () => { ti(tt, '', [0, 60, 20]); S('note.harp', pi, 2); }]);
+        for (const [t, tt, pi] of [[GO - 3000, '§a>   3   <', 2], [GO - 2000, '§6>  2  <', 1.5], [GO - 1000, '§c> 1 <', 1]]) L.push([t, () => { ti(tt, '', [0, 60, 20]); S('note.harp', pi, 2); }]);
         RMODE.seq(el, L, 'i');
         return;
       }
@@ -103,7 +106,7 @@ RMODE.add('snow', (() => {
     hostTick(el) {
       const gs = RG.gs, now = Date.now();
       switch (gs.ph) {
-        case 'intro': if (el >= 19050) RG.setPh('game', { end: now + 180000 }); break; // §bStart
+        case 'intro': if (el >= GO) RG.setPh('game', { end: now + (OPT().time || 3) * 60000 }); break; // §bStart
         case 'game': {
           const L = RG.players().filter(p => !p.spectator && p.alive !== false && T(p) && RG.area(p) === 'arena');
           gs.cap.forEach((C, i) => {
@@ -112,7 +115,7 @@ RMODE.add('snow', (() => {
             if (C.c >= 100) { const t = here.has(2) && C.o !== 2 ? 2 : here.has(1) && C.o !== 1 ? 1 : C.o; C.o = t; C.c = 0; }
           });
           const sec = Math.floor((el - 50) / 1000); if (sec > 0 && sec !== this._sec) { this._sec = sec; for (const C of gs.cap) if (C.o) gs.sc[C.o] += 5; } // +5 a second from 1 s after Start
-          const r = gs.sc[1] >= 1000, b = gs.sc[2] >= 1000;
+          const r = gs.sc[1] >= (OPT().goal || 1000), b = gs.sc[2] >= (OPT().goal || 1000);
           if (r && b) RG.setPh('end', { win: 0, why: 'tie' }); else if (r) RG.setPh('end', { win: 1, why: 'score' }); else if (b) RG.setPh('end', { win: 2, why: 'score' });
           else if (now >= gs.end) RG.setPh('end', { win: 0, why: 'time' }); // Time Over = no winner (the chain's order: time first, scores override)
           if (gs.ph === 'game') { const A = RG.players(); if (!A.some(p => T(p) === 1)) RG.setPh('end', { win: 2, why: 'left' }); else if (!A.some(p => T(p) === 2)) RG.setPh('end', { win: 1, why: 'left' }); }
@@ -127,8 +130,8 @@ RMODE.add('snow', (() => {
       if (gs.ph === 'lobby' && a === 'arena') RG.toSpawn(p);
       if (gs.ph === 'game' && t && a === 'arena') {
         // gather snow: sneak (on the ground) -> +1 a tick, 2 snowballs at 10
-        if (p.sneaking && p.onGround) { p.sh = (p.sh || 0) + 1; if (p.sh % 2 === 0 && p.sh >= 2) { if (p === RG.me) { RUI.actionbar('§a눈 모으는 중 ' + '■'.repeat(p.sh / 2) + '§7' + '■'.repeat(5 - p.sh / 2) + (p.sh >= 10 ? ' §e눈덩이 +2' : '')); RMODE.snd('dig.snow'); } } // the dig sound plays to the sneaking player only
-          if (p.sh >= 10) { p.sh = 0; p.give({ id: 'snowball', n: 2 }); } }
+        if (p.sneaking && p.onGround) { p.sh = (p.sh || 0) + 1; if (p.sh % 2 === 0 && p.sh >= 2) { if (p === RG.me) { RUI.actionbar('§a눈 모으는 중 ' + '■'.repeat(p.sh / 2) + '§7' + '■'.repeat(5 - p.sh / 2) + (p.sh >= 10 ? ' §e눈덩이 +' + (OPT().gath || 2) : '')); RMODE.snd('dig.snow'); } } // the dig sound plays to the sneaking player only
+          if (p.sh >= 10) { p.sh = 0; p.give({ id: 'snowball', n: OPT().gath || 2 }); } }
         else p.sh = 0;
         // 눈덩이는 핫바 첫 칸 하나에 다 모음 (핫바 2칸 · 무한 스택)
         let sb = 0; for (let i = 0; i < p.inv.length; i++) { const q = p.inv[i]; if (q && q.id === 'snowball' && i) { sb += q.n; p.inv[i] = null; } } if (sb) { const q = p.inv[0]; if (q && q.id === 'snowball') q.n += sb; else { const old = q; p.inv[0] = { id: 'snowball', n: sb }; if (old) p.give(old); } }
@@ -139,7 +142,7 @@ RMODE.add('snow', (() => {
     // a snowball hit somebody (the thrower's client decides): 4 damage + knockback, not on your own team
     projHit(o, q) {
       if (o.kind !== 'snow' || RG.gs.ph !== 'game') return; const by = RG.byId(o.by); if (!by || RG.area(q) !== 'arena') return;
-      if (T(by) && T(by) === T(q)) return; RG.hit(q, 4, { type: 'snow', by: o.by, kx: o.vx, kz: o.vz, from: { x: o.x - o.vx * 3, z: o.z - o.vz * 3 } });
+      if (T(by) && T(by) === T(q)) return; RG.hit(q, OPT().dmg || 4, { type: 'snow', by: o.by, kx: o.vx, kz: o.vz, from: { x: o.x - o.vx * 3, z: o.z - o.vz * 3 } });
     },
     interact(x, y, z, B) {
       const k = RB_KEYS[RW.getM(x, y, z)] || '';
@@ -157,6 +160,24 @@ RMODE.add('snow', (() => {
         RMODE.emit({ t: 'opt', n, v: RG.gs.opts[n] });
     },
     onEvent(ev) { if (ev.t === 'opt' && !RG.isHost()) RMODE.ti(ev.n === 'rain' ? '날씨' : '맨손 피격', ev.v ? '§a켜짐' : '§c꺼짐', [0, 20, 10]); },
+    tag(p) { const t = T(p), ph = RG.gs.ph; return t && ph !== 'lobby' && ph !== 'intro' ? { c: this.feedC[t], pre: '' } : null; }, // name tags / player list in the team colour
+    // ---------- intro cutscene: a flight over the arena with the title -> everybody in a row in a snowy field, then each team to its side ----------
+    sceneOn: el => el < 11650,
+    scene(el, asp) {
+      if (el < 7050) { const t = el / 1000, a = .5 + t * .13, C = RW.P(0, 7, 0), r = 27 - t * .9; return RMODE.aim({ x: C.x + Math.sin(a) * r * 1.2, y: C.y + 15 - t * .7, z: C.z + Math.cos(a) * r }, C, { tags: [] }); }
+      const Y = RMODE.STAGE, A = RMODE.actors(asp), w = A.length ? A[0].slot.w : 0, go = RMODE.ease((el - 10550) / 600), done = el >= 10550, cnt = [0, 0, 0], N = t => A.filter(e => e.team === t).length, per = asp < 1 ? 2 : 4;
+      for (const e of A) { const t = e.team, i = cnt[t]++, r = Math.floor(i / per), c = i % per, sx = (t === 1 ? -1 : 1) * (1.3 + c * 1.25); e.x = lerp(e.slot.x, sx, go); e.z = lerp(-e.slot.r * 1.2, -r * 1.3, go); e.y = Y; e.yaw = go > .02 && go < .9 ? (t === 1 ? Math.PI / 2 : -Math.PI / 2) * (e.slot.x < sx ? -1 : 1) * (t === 1 ? 1 : -1) : 0; e.heldId = done ? 'snowball' : ''; e.armorIds = done ? ['', t === 1 ? 'chainmail_chestplate' : 'golden_chestplate', '', ''] : []; }
+      const side = Math.min(per, Math.max(N(1), N(2), 1)), w2 = (1.3 + (side - 1) * 1.25) * 2, t0 = RMODE.ease((el - 7050) / 3400), dz = lerp(RMODE.fit(w + .6, asp) + lerp(3, .6, t0), RMODE.fit(w2 + .8, asp) + 1, go), spin = clamp(Math.floor((el - 8150) / 200), -1, 11);
+      return RMODE.aim({ x: lerp(-2.5, .4, t0) * (1 - go), y: Y + lerp(2.6, 1.9, t0), z: dz }, { x: 0, y: Y + 1.7, z: 0 }, { sky: [.06, .09, .2], tags: A.map(e => ({ x: e.x, y: e.y + 2.1, z: e.z, t: e.name, c: done ? this.feedC[e.team] : '' })), draw: (b, al, actor) => {
+        const T6 = n => RBLK.tiles6(n), snow = T6('snow'), log = T6('oak_log'), leaf = T6('oak_leaves'), lamp = T6('shroomlight'), wool = [null, T6('red_wool'), T6('light_blue_wool')], hw = Math.ceil(Math.max(w, w2) / 2 + 10), R = done ? 3 : spin < 0 ? 0 : spin % 2 ? 2 : 1; // which side is lit: red / blue in turn with the roulette, both at the end
+        for (let x = -hw; x < hw; x++) for (let z = -9; z < 8; z++) { const t = x < 0 ? 1 : 2, on = R & t, g = .62 + .12 * Math.cos(x * .5) * Math.cos(z * .6), c = !on ? [g * .8, g * .88, g] : t === 1 ? [g * 1.25, g * .62, g * .62] : [g * .5, g * .88, g * 1.3]; RR.boxT(b, null, x, Y - 1, z, x + 1, Y, z + 1, snow, c); }
+        for (const [tx, tz, h] of [[-8.5, -6, 5], [-4.5, -7.5, 6], [4, -7.5, 5], [8.2, -5.8, 6], [0, -8.4, 4], [-12, -4, 6], [12, -4.4, 5]]) { RR.boxT(b, null, tx - .25, Y, tz - .25, tx + .25, Y + 1, tz + .25, log); for (let i = 0; i < h; i++) { const s = (h - i) / h * 1.7 + .2, y = Y + .9 + i * .75; RR.boxT(b, null, tx - s, y, tz - s, tx + s, y + .6, tz + s, leaf, [.45, .75, .5]); RR.boxT(b, null, tx - s * .9, y + .6, tz - s * .9, tx + s * .9, y + .72, tz + s * .9, snow); } const top = Y + .9 + h * .75; b.box(null, tx - .2, top, tz - .2, tx + .2, top + .4, tz + .2, [1, .85, .3]); }
+        for (const t of [1, 2]) { const x = t === 1 ? -5.5 : 5.5, q = R & t ? 1 : .45; RR.boxT(b, null, x - .12, Y, -3.4, x + .12, Y + 4, -3.2, T6('oak_planks')); for (let i = 0; i < 3; i++) RR.boxT(b, null, x - .75, Y + 1.9 + i * .65, -3.2, x + .75, Y + 2.55 + i * .65, -3.1, wool[t], [q, q, q]); } // team banners
+        for (const x of [-2.5, 2.5]) { RR.boxT(b, null, x - .1, Y, -4.6, x + .1, Y + 1.6, -4.4, T6('oak_planks')); RR.boxT(b, null, x - .25, Y + 1.6, -4.75, x + .25, Y + 2.1, -4.25, lamp, [1.1, 1.05, .9]); }
+        for (let i = 0; i < 170; i++) { const r = k => RTEX.hash(i, k, 5), y = 7 - ((r(1) * 7 + el / 1000 * (.9 + r(2) * .7)) % 7); b.cube((r(3) - .5) * 20 + Math.sin(el / 900 + i) * .3, Y + y, r(4) * 14 - 7, .03, [1, 1, 1]); } // falling snow
+        for (const e of A) actor(e);
+      } });
+    },
     side() {
       const gs = RG.gs, L = RG.players(), O = gs.opts;
       if (gs.ph !== 'game' && gs.ph !== 'end') return RMODE.side(NAME, [['서버 인원', L.length], ['날씨', O.rain ? '§a켜짐' : '§c꺼짐'], ['맨손 피격', O.fist ? '§a켜짐' : '§c꺼짐']]);
@@ -165,7 +186,7 @@ RMODE.add('snow', (() => {
       const z = ord.map((i, k) => { const C = (gs.cap || [])[i] || { c: 0, o: 0, h: 0 }, h = C.h | 0, who = h === 3 ? 0 : h && h !== C.o ? h : 0, pc = Math.min(100, Math.floor(C.c / 5) * 5);
         const st = h === 3 ? '<span style="color:#ffd75e">⚔ 경합 중</span>' : who ? '<span style="color:' + CO[who] + '">' + ON[who] + ' 점령 중 ' + pc + '%</span>' : '<b style="color:' + CO[C.o] + '">' + (C.o ? '■ ' + ON[C.o] + ' 점령' : '□ 중립') + '</b>';
         return '<div class="rmz"><p><span>' + ZN(i) + '</span>' + st + '</p><u style="background:' + (C.o ? CO[C.o] + '88' : 'rgba(255,255,255,.18)') + '"><i style="width:' + pc + '%;background:' + (who ? CO[who] : '#ffd75e') + '"></i></u></div>'; }).join('');
-      return RMODE.side(NAME, [[TS[1], gs.sc[1]], [TS[2], gs.sc[2]], ['남은 시간', RMODE.mmss(gs.end - RG.hostNow())]]) + z;
+      return RMODE.side(NAME, [[TS[1], gs.sc[1]], [TS[2], gs.sc[2]], ...(O.goal !== 1000 ? [['목표 점수', O.goal]] : []), ['남은 시간', RMODE.mmss(gs.end - RG.hostNow())]]) + z;
     },
     menu: {
       main({ B }) {
@@ -176,13 +197,18 @@ RMODE.add('snow', (() => {
         h += B('게임 설명 & 패치노트', () => this.menuTo(() => RMODE.books()));
         h += B('시점: ' + ['1인칭', '3인칭 (뒤)', '3인칭 (앞)'][RR.third | 0], () => { RR.third = (RR.third + 1) % 3; this.menuDraw(); });
         h += B('설정...', () => this.menuGo('set'));
-        h += RMODE.hostBtn(this, B, '날씨 · 맨손 피격 · 봇 난이도 · 이름표 · 게임 초기화');
+        h += RMODE.hostBtn(this, B, '눈덩이 위력 · 시작 눈덩이 · 시간 · 목표 점수 · 날씨 · 봇 난이도');
         if (SITE.inFrame) h += B('§c게임 끄고 바탕화면으로', () => { RAU.stopBgm(); SITE.toParent({ t: 'close' }); }, 'full');
         return h;
       },
       host(m) {
         const { B, O, host } = m, opt = (n, label, tip) => B(label + ': ' + (O[n] ? '§a켜짐' : '§c꺼짐'), () => { if (!host) return; if (RG.gs.ph !== 'lobby') { this.chat('§7게임 중에는 바꿀 수 없어요'); return; } M.setOpt(n); this.menuDraw(); }, (O[n] ? 'on' : '') + (host && RG.gs.ph === 'lobby' ? '' : ' dis'), tip);
-        return RMODE.hostPage(this, m, opt('rain', '날씨', '켜면 눈이 내려요 (로비의 레버와 같아요)') + opt('fist', '맨손 피격', '켜면 맨손으로도 상대를 때릴 수 있어요 (로비의 레버와 같아요)'));
+        return RMODE.hostPage(this, m, opt('rain', '날씨', '켜면 눈이 내려요 (로비의 레버와 같아요)') + opt('fist', '맨손 피격', '켜면 맨손으로도 상대를 때릴 수 있어요 (로비의 레버와 같아요)')
+          + RMODE.optRow(this, m, 'dmg', '눈덩이 위력', [[2, '약함 (2)'], [4, '보통 (4)'], [7, '강함 (7)'], [10, '아주 강함 (10)'], [20, '한 방 (20)']], '맞으면 받는 피해 (체력 20) · 원작은 4')
+          + RMODE.optRow(this, m, 'sb0', '시작 눈덩이', [0, 8, 16, 32, 64].map(n => [n, n ? n + '개' : '없음']), '원작은 없음 (웅크려서 모으기)')
+          + RMODE.optRow(this, m, 'gath', '한 번에 모으는 눈덩이', [1, 2, 4, 8].map(n => [n, n + '개']), '원작은 2개')
+          + RMODE.optRow(this, m, 'time', '제한 시간', [1, 2, 3, 4, 5, 7, 10].map(n => [n, n + '분']), '원작은 3분')
+          + RMODE.optRow(this, m, 'goal', '목표 점수', [300, 500, 1000, 1500, 2000].map(n => [n, n + '점']), '먼저 모으면 승리 · 원작은 1000점'));
       },
     },
     // ---------- bots: every team spreads over the three areas (zones()), walks there by RNAV, throws while moving, gathers when out of snowballs ----------

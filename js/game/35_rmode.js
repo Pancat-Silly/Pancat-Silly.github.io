@@ -77,7 +77,7 @@ const RMODE = {
     };
     // menu: the main page of the Esc menu and the lobby hotbar items
     const oAct = RUI.menuAct.bind(RUI); RUI.menuAct = function (k) { if (k === 'start') { self.askStart(); return; } if (k === 'rbook') { self.books(); return; } oAct(k); };
-    RUI.ready = () => self.askStart();
+    RUI.ready = () => self.askStart(); if (M.menu.maps) RUI.MPAGE.maps = ['맵 선택', 'host'];
   },
   // ---------- shared helpers ----------
   // /playsound <Bedrock event> with the original volume / pitch: Bedrock pack sample (BESND), else the Java pack sample / synth stand-in
@@ -124,6 +124,33 @@ const RMODE = {
     if (RG.bots.length) h += T('봇 AI', ui.botAI, () => { if (!host) return; ui.botAI = !ui.botAI; ui.menuDraw(); }, no, '끄면 봇이 가만히 서 있어요 (테스트용)');
     return h + B('§c게임 초기화', () => { if (!host) return; RG.hostReset(); ui.pause(false); }, 'full' + (lobby ? ' dis' : no), '진행 중인 게임을 끝내고 모두 로비로 보내요');
   },
+  // one host option as ◀ value ▶ (vals: [[value, text], ...]); options that change the round only in the lobby
+  optRow(ui, { reg, host, O }, k, label, vals, tip = '') {
+    const i = Math.max(0, vals.findIndex(v => v[0] === O[k])), ok = host && RG.gs.ph === 'lobby', go = d => ({ act: () => { O[k] = vals[(i + d + vals.length) % vals.length][0]; this.saveOpts(); ui.menuDraw(); } });
+    return '<div class="rmb rmpair' + (ok ? '' : ' dis') + '" title="' + esc(tip) + '"><button data-m="' + reg(go(-1)) + '">◀</button><span>' + ui.fmt(label + ': §e' + vals[i][1]) + '</span><button data-m="' + reg(go(1)) + '">▶</button></div>';
+  },
+  // saved host options over the mode's defaults (M.defs)
+  loadOpts() { const O = RG.gs.opts = Object.assign({ bots: 0, botLv: 1, tags: 1 }, this.cur.defs); try { const o = JSON.parse(localStorage.getItem(this.cur.id + '_host') || 'null'); if (o) for (const k in O) if (k !== 'bots' && typeof o[k] === typeof O[k]) O[k] = o[k]; } catch (e) { } },
+  // ---------- intro cutscene (게임 시작 ~ 추첨): M.scene(el, aspect) -> { eye, yaw, pitch, sky?, fov?, draw?(b, alpha, actor), tags? } while it runs, else null ----------
+  // a set far above the map (STAGE, nothing is built there) with everybody lined up, then a flight over the real map
+  STAGE: 400,
+  scene(asp) { const M = this.cur; return M && M.scene && this.inScene() ? M.scene(RG.hostNow() - RG.gs.t, asp) : null; },
+  inScene() { const M = this.cur; return !!(M && M.scene && RG.gs.ph === 'intro' && M.sceneOn(RG.hostNow() - RG.gs.t)); },
+  sceneHud() { const on = this.inScene(); if (on !== this._sc) { this._sc = on; this.hud(); document.body.classList.toggle('rbscene', on); } if (!on) this.card(''); },
+  card(url) { if (url === (this._cd || '')) return; this._cd = url; let c = $('rmCard'); if (!c) { this.hud(); c = document.createElement('img'); c.id = 'rmCard'; c.alt = ''; $('rbHud').appendChild(c); } c.style.display = url ? 'block' : 'none'; if (url) c.src = url; },
+  aim(eye, at, o) { const dx = at.x - eye.x, dy = at.y - eye.y, dz = at.z - eye.z; return Object.assign({ eye, yaw: Math.atan2(-dx, dz), pitch: -Math.atan2(dy, Math.hypot(dx, dz)), fov: 60 }, o); },
+  ease(t) { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); },
+  // how far back a 60 degree camera has to be to see a row this wide
+  fit(w, asp) { return Math.max(4.4, (w / 2 + .8) / (Math.tan(30 * D2R) * asp)); },
+  // everybody in the round as stand-ins for the set (same order on every client); slot: x = along the row (0 = middle), r = row
+  actors(asp) {
+    const L = RG.players().filter(p => this.team(p) && !p.spectator).sort((a, b) => a.id < b.id ? -1 : 1), per = asp < 1 ? 4 : 8, C = this._ac || (this._ac = {});
+    return L.map((p, i) => { const e = C[p.id] || (C[p.id] = { id: p.id, local: false, walkP: 0, walkA: 0, swingT: 0, hurtTime: 0, armor: [], armorIds: [], heldId: '', offId: '', pitch: 0, yaw: 0 }), r = Math.floor(i / per), n = Math.min(per, L.length - r * per);
+      e.name = p.name; e.skin = p.skin; e.team = this.team(p); e.slot = { x: (i % per - (n - 1) / 2) * 1.35, r, w: (Math.min(per, L.length) - 1) * 1.35 }; return e; });
+  },
+  // every person's client has the map drawn (nothing left to mesh)? RG.rd = the round it is ready for (goes out in the presence)
+  loadTick(key) { if (RG.gs.ph === 'intro' && key && (document.hidden || !RW.w.dirty.size)) RG.rd = RG.gs.rnd; },
+  allReady() { if (RG.rd !== RG.gs.rnd) return false; for (const r of RG.remotes.values()) if (this.team(r) && r.rd !== RG.gs.rnd) return false; return true; },
   hostBtn(ui, B, tip) { return B('호스트 설정...', () => ui.menuGo('host'), '', RG.isHost() ? tip : '호스트만 바꿀 수 있어요 (보기만 가능)'); },
   saveOpts() { try { localStorage.setItem(this.cur.id + '_host', JSON.stringify(RG.gs.opts)); } catch (e) { } },
   books() { const B = this.cur.bookList(); if (B.length === 1) { RUI.open('book', { p: 0, pages: B[0][1] }); return; } RUI.open('form', { html: '<div class="rgw rform"><b>📖 책</b>' + B.map((b, i) => '<button class="rbtn" data-book="' + i + '">' + esc(b[0]) + '</button>').join('') + '<button class="rbtn" data-book="x">닫기</button></div>', bind: el => { for (const e of el.querySelectorAll('[data-book]')) e.onclick = () => { const v = e.dataset.book; RUI.close(v !== 'x'); if (v !== 'x') setTimeout(() => RUI.open('book', { p: 0, pages: B[+v][1] }), 0); }; } }); },
@@ -137,6 +164,7 @@ const RMODE = {
   },
   onPhase(ph, prev) {
     const M = this.cur; if (ph !== 'game') RUI.actionbar('');
+    if (ph === 'intro') { this._ac = {}; if (RUI.gui) RUI.close(true); if (RUI.chatOpen) RUI.closeChat(); if (RUI.paused) RUI.pause(false); } // the intro cutscene takes the screen
     if (ph === 'lobby') { RUI.spec(false, true); for (const p of this.mine()) { p.jam = 0; p.jamAt = null; p.sh = 0; if (prev && prev !== 'lobby' && !p.spectator) RG.toSpawn(p); p.clearInv(); p.clearEff(); p.hp = 20; p.mode = 'adventure'; p.fire = 0; } RG.items.clear(); RG.projs.length = 0; }
     M.onPhase(ph, prev, RG.hostNow() - RG.gs.t < 3000);
   },
@@ -154,7 +182,12 @@ const RMODE = {
   },
 };
 
-const RM_CSS = `#rmFeed{position:absolute;right:6px;top:52px;display:flex;flex-direction:column;align-items:flex-end;gap:3px;font-size:13px;text-shadow:none}
+const RM_CSS = `body.rbscene #rbBottom,body.rbscene #rbCross,body.rbscene #rbTouch,body.rbscene #rbRing,body.rbscene #rbHeld,body.rbscene #rbSide,body.rbscene #rbEff,body.rbscene #rbAct,body.rbscene #rbSpec,body.rbscene #rbSpecBar{display:none!important}
+body.rbscene #rbHud:before,body.rbscene #rbHud:after{content:'';position:absolute;left:0;right:0;height:8vh;background:#000;animation:rmBar .6s}body.rbscene #rbHud:before{top:0}body.rbscene #rbHud:after{bottom:0}@keyframes rmBar{from{height:0}}body.rbscene #rbTitle{top:12%}body.rbscene #rbChat{bottom:10vh}
+#rmCard{position:absolute;left:50%;top:58%;transform:translate(-50%,-50%);height:min(50vh,62vw);aspect-ratio:1.12;object-fit:contain;background:rgba(10,14,24,.82);border:3px solid #fff;box-shadow:0 8px 40px rgba(0,0,0,.7);display:none}
+.rmmaps{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,1fr);gap:8px}@media(max-width:560px){.rmmaps{grid-template-columns:1fr 1fr}}.rmb.rmmap{flex-direction:column;padding:5px;font-size:13px;min-height:0}.rmmap img,.rmmap i{width:100%;aspect-ratio:1.25;object-fit:contain;background:#1a2233;display:flex;align-items:center;justify-content:center;font-size:44px;font-style:normal}.rmmap span{background:rgba(0,0,0,.6);width:100%;padding:2px 0}.rmb.rmmap.on{outline:3px solid #7efc20;box-shadow:none}
+#rbTags .rtag.cop{text-align:center;padding:0 0 1px;background:rgba(0,0,0,.45);border-radius:3px}#rbTags .rtag.cop .copb{display:table;margin:0 auto 1px;background:#1c4fc4;color:#fff;font-size:14px;padding:1px 7px;border-radius:3px}
+#rmFeed{position:absolute;right:6px;top:96px;display:flex;flex-direction:column;align-items:flex-end;gap:3px;font-size:13px;text-shadow:none}
 #rmFeed>div{background:rgba(0,0,0,.5);padding:2px 8px;border-radius:3px;white-space:nowrap;transition:opacity .5s;animation:rmIn .15s}#rmFeed>div.me{background:rgba(0,0,0,.72);box-shadow:inset 0 0 0 1px rgba(255,255,255,.55)}#rmFeed>div.out{opacity:0}#rmFeed b{font-weight:normal}#rmFeed i{font-style:normal;margin:0 6px;color:#fff}
 @keyframes rmIn{from{transform:translateX(20px);opacity:0}}body.rbmob #rmFeed{font-size:11px;top:6px;right:auto;left:50%;transform:translateX(-50%);align-items:center}body.rbmob #rmFeed>div:nth-child(n+4){display:none}
 #rmDie{position:absolute;left:50%;bottom:164px;transform:translateX(-50%);background:rgba(90,0,0,.6);padding:4px 14px;border-radius:3px;font-size:15px;white-space:nowrap;opacity:0;text-shadow:none}#rmDie.on{animation:rmDie 1.9s}#rmDie b{font-weight:normal}@keyframes rmDie{0%{opacity:0}8%{opacity:1}75%{opacity:1}100%{opacity:0}}

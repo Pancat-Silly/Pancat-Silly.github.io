@@ -18,6 +18,8 @@ RMODE.add('cnr', (() => {
   const COPS = n => n <= 5 ? 1 : n <= 9 ? 2 : n <= 15 ? 3 : n <= 20 ? 4 : 5;
   const SWORD = n => n <= 5 ? 'diamond_sword' : n <= 15 ? 'iron_sword' : 'stone_sword';
   const T = p => RMODE.team(p); // 1 경찰 · 2 도둑
+  const OPT = () => RG.gs.opts, TM = () => (OPT().time || 3) * 60000; // host options (M.defs); one round lasts TM
+  const REV = () => RG.gs.pick ? 7000 : 9950; // intro: the map is revealed (a map the host picked skips the roulette)
   const COPT = 7400; // the cops drop 7.4 s after the thieves (경찰이온다)
   const mapOf = () => D.maps.find(m => m.n === RG.gs.map) || D.maps[0];
   const fl = a => a.map(Math.floor);
@@ -33,27 +35,53 @@ RMODE.add('cnr', (() => {
     keys: ['gold_block'],
     botNames: ['도둑봇', '경찰봇', '금고봇', '수갑봇', '탈옥봇', '순찰봇', '레모니봇', '곡괭이봇'],
     botTip: '경찰과 도둑으로 나뉘어요 (5명 이하면 경찰 1명). 최소 인원 2명.',
+    // host options: map 0 = random, sword '' = by the number of cops (original), cops 0 = by the number of players (original)
+    defs: { map: 0, sword: '', cops: 0, time: 3, gold: 12, abil: 1 },
     setup() {
       // ability items (vanilla item art; the map's own icons are not used)
       rItem('cnr_lev', { name: '§b공중부양', tex: 'item/feather', mode: 'lev' }); rItem('cnr_band', { name: '§b전자발찌', tex: 'item/chain', mode: 'band' });
       rItem('cnr_jam', { name: '§6전파마비', tex: 'item/redstone', mode: 'jam' }); rItem('cnr_run', { name: '§6도망쳐라!', tex: 'item/sugar', mode: 'run' });
       rItem('menu_start', { name: '§a§l게임 시작', stack: 1, tex: 'item/emerald', menu: 'start' }); rItem('menu_rbook', { name: '§e게임 규칙 & 정보', stack: 1, tex: 'item/written_book', glint: true, menu: 'rbook' });
-      RG.gs.opts = { bots: 0, botLv: 1, tags: 1 }; try { const o = JSON.parse(localStorage.getItem('cnr_host') || 'null'); if (o) for (const k of ['botLv', 'tags']) if (o[k] !== undefined) RG.gs.opts[k] = o[k]; } catch (e) { }
+      RMODE.loadOpts();
     },
     pvp: p => true, feedC: ['#fff', '#7fd4ff', '#ffb04a'], feedI: '🔗', dieT: '에게 잡혔어요 · 감옥',
     canEdit(x, y, z, me) { const g = goldAt(); return RG.gs.ph === 'game' && T(me) === 2 && x === g[0] && y === g[1] && z === g[2] && RB_KEYS[RW.getM(x, y, z)] === 'gold_block' && !!me.held() && me.held().id === 'stone_pickaxe'; }, // can_destroy: gold_block
     bookList() { const B = D.books; const f = b => b.pages.filter(s => s.trim()).map(s => RBTX.page(s)); const cred = B.find(b => b.pages.join('').includes('Urbanattic')), pat = B.find(b => b.pages.join('').includes('2021')) || B.find(b => b.title === '패치 노트');
       return [['게임 규칙', RBTX.CNR_RULE], ['만든 사람들', f(cred)], ['패치노트', f(pat).concat(RBTX.CNR_WEB)]].filter(b => b[1] && b[1].length); },
     teams(L) {
-      const n = L.length, k = COPS(n), team = {}; L.forEach((p, i) => team[p.id] = i < k ? 1 : 2);
-      const pool = D.pool && D.pool.length ? D.pool : [1, 2, 3, 4, 5]; return { team, map: pool[randi(0, pool.length - 1)], online: n, gold: 12, gr: 0, end: 0, why: '' };
+      const O = OPT(), n = L.length, k = O.cops ? Math.min(O.cops, n - 1) : COPS(n), team = {}; L.forEach((p, i) => team[p.id] = i < k ? 1 : 2);
+      const pool = D.pool && D.pool.length ? D.pool : [1, 2, 3, 4, 5]; const pick = D.maps.some(m => m.n === O.map) ? 1 : 0; return { team, map: pick ? O.map : pool[randi(0, pool.length - 1)], pick, ld: 0, online: n, gold: O.gold || 12, gr: 0, end: 0, why: '' };
+    },
+    // a map's blocks (x, then z, then y)
+    cells(m) {
+      const [, , , sx, sy, sz] = m.box, bin = atob(m.rle), n = sx * sy * sz, A = new Uint16Array(n); let p = 0, i = 0;
+      const vi = () => { let v = 0, s = 0, c; do { c = bin.charCodeAt(p++); v += (c & 127) * 2 ** s; s += 7; } while (c & 128); return v; };
+      while (p < bin.length && i < n) { const v = vi(), r = vi(); A.fill(v, i, i + r); i += r; } return A;
+    },
+    // picture of a map for the host's map list / the map roulette: drawn from the map data + the current textures' average colours (isometric, seen
+    // from the south-east), so no image files; kept until the textures change (RUI.iconCache is renewed then)
+    preview(n) {
+      if (this._pvK !== RUI.iconCache) { this._pvK = RUI.iconCache; this._pv = {}; this._avg = {}; } if (this._pv[n]) return this._pv[n];
+      const m = D.maps.find(q => q.n === n), [ox, oy, oz, sx, sy, sz] = m.box, A = this.cells(m), U = 4, W = (sx + sz) * U, H = (sx + sz) * U / 2 + sy * U, c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d'), im = g.createImageData(W, H), px = new Uint32Array(im.data.buffer);
+      const avg = t => { if (this._avg[t]) return this._avg[t]; const [a, b] = RTEX.xy(t), d = RTEX.g.getImageData(a, b, 16, 16).data; let r = 0, G = 0, B = 0, k = 0; for (let i = 0; i < 1024; i += 4) if (d[i + 3] > 60) { r += d[i]; G += d[i + 1]; B += d[i + 2]; k++; } k = k || 1; return this._avg[t] = [r / k, G / k, B / k]; };
+      const col = (t, s) => { const a = avg(t); return (255 << 24 | Math.min(255, a[2] * s) << 16 | Math.min(255, a[1] * s) << 8 | Math.min(255, a[0] * s)) >>> 0; }, ink = {}, inkOf = id => ink[id] || (ink[id] = [col(BL[id].tiles[4] || BL[id].tiles[0], 1), col(BL[id].tiles[0], .82), col(BL[id].tiles[3] || BL[id].tiles[0], .64)]);
+      const hid = id => !id || BL[id].invisible || RB_KEYS[id] === 'bedrock', at = (x, y, z) => x >= sx || y >= sy || z >= sz ? 0 : A[(y * sz + z) * sx + x], op = id => !hid(id) && BL[id].full && BL[id].opaque;
+      const sxy = (x, y, z) => [(x - z + sz - 1) * U, (x + z) * U / 2 + (sy - 1 - y) * U];
+      for (let y = 0; y < sy; y++) for (let z = 0; z < sz; z++) for (let x = 0; x < sx; x++) { const id = at(x, y, z); if (hid(id)) continue; const T = !op(at(x, y + 1, z)), S = !op(at(x, y, z + 1)), E = !op(at(x + 1, y, z)); if (!T && !S && !E) continue;
+        const B = BL[id], [X, Y] = sxy(x, y, z), k = inkOf(id), low = B.cross || !B.full && B.boxes && Math.max(...B.boxes.map(b => b[4])) <= .3; // top-left of the cube's 2U x 2U picture
+        for (let a = 0; a < 2 * U; a++) { const e = a < U ? (U - 1 - a) / 2 : (a - U) / 2, t0 = Math.ceil(e), t1 = U - 1 - Math.floor(e); if (B.cross && (a < U - 1 || a > U)) continue;
+          if (T) { const o = low ? U - 1 : 0; for (let b = t0; b <= t1; b++) px[(Y + b + o) * W + X + a] = k[0]; } if (!low && (a < U ? S : E)) for (let b = t1 + 1; b <= t1 + U && Y + b < H; b++) px[(Y + b) * W + X + a] = k[a < U ? 1 : 2]; } }
+      g.putImageData(im, 0, 0); g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round'; g.font = "bold 30px 'Malgun Gothic',sans-serif"; // where the vault and the jail are
+      for (const [pt, t, cl] of [[m.vault, '금고', '#ffd84a'], [m.jail, '감옥', '#8fd3ff']]) { const [X, Y] = sxy(Math.floor(pt[0]) - ox, Math.floor(pt[1]) + 3 - oy, Math.floor(pt[2]) - oz), tx = clamp(X + U, 40, W - 40), ty = Math.max(20, Y - 28); g.strokeStyle = '#000'; g.lineWidth = 6; g.beginPath(); g.moveTo(X + U, Y + U); g.lineTo(tx, ty + 15); g.stroke(); g.strokeStyle = cl; g.lineWidth = 2.5; g.stroke(); g.strokeStyle = '#000'; g.lineWidth = 6; g.strokeText(t, tx, ty); g.fillStyle = cl; g.fillText(t, tx, ty); }
+      let y0 = 0; const now = new Uint32Array(g.getImageData(0, 0, W, H).data.buffer); while (y0 < H - 260 && !now.subarray(y0 * W, (y0 + 1) * W).some(v => v)) y0++; // cut the empty sky off
+      const o = document.createElement('canvas'); y0 = Math.max(0, y0 - 8); o.width = W; o.height = H - y0; o.getContext('2d').drawImage(c, 0, -y0); return this._pv[n] = o.toDataURL();
     },
     // the map is loaded into the empty play area (structure load) when the round starts; late joiners load it on their first tick
+    // open places of the play area for 표면만 그리기 (RSURF): the drop point, above the map, the jail and the vault
+    surf(m) { const L = [D.pts.drop]; if (m) { const b = m.box; L.push([b[0] + b[3] / 2, b[1] + b[4] - 1, b[2] + b[5] / 2]); for (const p of [m.jail, m.vault]) if (p) for (let y = 0; y < 5; y++) L.push([p[0], p[1] + y, p[2]]); } return L; },
     stamp() {
       const m = mapOf(), key = RG.gs.rnd + ':' + m.n; if (this._st === key) return; this._st = key;
-      const [ox, oy, oz, sx, sy, sz] = m.box, bin = atob(m.rle); let p = 0, i = 0; const n = sx * sy * sz;
-      const vi = () => { let v = 0, s = 0, c; do { c = bin.charCodeAt(p++); v += (c & 127) * 2 ** s; s += 7; } while (c & 128); return v; };
-      while (p < bin.length && i < n) { const v = vi(), r = vi(); for (let k = 0; k < r && i < n; k++, i++) { const x = i % sx, z = Math.floor(i / sx) % sz, y = Math.floor(i / (sx * sz)); RW.setM(ox + x, oy + y, oz + z, v); } }
+      const [ox, oy, oz, sx, , sz] = m.box, A = this.cells(m); RW.w.paste(...RW.ix(ox, oy, oz), sx, sz, A); RSURF.build(this.surf(m));
       RB_SIGNS.length = 0; for (const s of D.signs.concat(m.signs || [])) RB_SIGNS.push(s); RR.signs = RR.signFix(); if (RR.signTex) RR.signTex.length = 0;
       RG.be.clear(); this._ji = null; this._rl = null; this._rg = this.reachCell(goldAt(), 4.3); const j = this.jinfo(); this._rb = j.btn ? this.reachCell(j.btn, 2.9) : () => false;
     },
@@ -67,19 +95,21 @@ RMODE.add('cnr', (() => {
     phaseTick(el) {
       const gs = RG.gs, me = RG.me, mt = T(me), S = RMODE.snd.bind(RMODE), ti = RMODE.ti.bind(RMODE), T1 = [20, 40, 0], T0 = [0, 40, 0];
       if (gs.ph === 'intro') {
-        const L = [[150, () => RUI.chat(ABTXT)], [1350, () => ti('당신의 직업은...', '', T1)]];
+        // a set (lineup) for the job draw, then pictures of the maps, then a flight over the picked map (scene() below)
+        const R = REV(); RMODE.loadTick(this._st === gs.rnd + ':' + gs.map);
+        const L = [[150, () => { if (OPT().abil) RUI.chat(ABTXT); }], [1350, () => ti('당신의 직업은...', '', T1)]];
         // 당신의 직업은... : 12 hat ticks 0.2 s apart (도둑 / 경찰), then your job with a pling
         for (let i = 0; i < 12; i++) L.push([2850 + i * 200, () => { S('note.hat'); ti('당신의 직업은...', i % 2 ? '§b경찰' : '§6도둑', T0); }]);
         L.push([5250, () => { S('note.pling', 1.5); ti('당신의 직업은...', mt === 1 ? '§b경찰' : mt === 2 ? '§6도둑' : '', T0); }]);
         // 선택된 맵은... (원작 1.1은 1~5만 뽑지만 6번도 나오게: 사용자 요청)
         const names = D.maps.map(m => '§' + (m.c || 'e') + m.name), m = mapOf();
         L.push([6350, () => ti('선택된 맵은...', '', T1)]);
-        for (let i = 0; i < 12; i++) L.push([7550 + i * 200, () => { S('note.hat'); ti('선택된 맵은...', names[i % names.length], T1); }]);
-        L.push([9950, () => { S('note.pling', 1.5); ti('선택된 맵은...', '§' + (m.c || 'e') + m.name, T1); }]);
-        // 맵 로딩중: a random line every second while the map loads, then Done!
-        for (let i = 0; i < 9; i++) L.push([11800 + i * 1000, () => ti('맵 로딩 중', LOAD[(gs.rnd * 7 + i * 3) % LOAD.length], T1)]);
-        L.push([21750, () => { ti('맵 로딩 중', '§aDone!', T1); S('note.pling', 1.5); }]);
+        if (!gs.pick) { for (let i = 0; i < D.maps.length; i++) L.push([5500 + i * 110, () => this.preview(D.maps[i].n), 1]); for (let i = 0; i < 12; i++) L.push([7550 + i * 200, () => { S('note.hat'); ti('선택된 맵은...', names[i % names.length], T1); }]); }
+        L.push([R, () => { S('note.pling', 1.5); ti('선택된 맵은...', '§' + (m.c || 'e') + m.name, T1); }]);
         RMODE.seq(el, L, 'i');
+        // 맵 로딩 중: the original always waits 10 s here; now only while somebody is still loading, then Done! right away (gs.ld, hostTick) (사용자 요청)
+        if (gs.ld) RG.once('ld', () => { ti('맵 로딩 중', '§aDone!', T0); S('note.pling', 1.5); });
+        else for (let i = 0; i < 9; i++) if (el >= R + 1900 + i * 1000) RG.once('lw' + i, () => ti('맵 로딩 중', LOAD[(gs.rnd * 7 + i * 3) % LOAD.length], T0));
         return;
       }
       if (gs.ph === 'game') {
@@ -91,12 +121,12 @@ RMODE.add('cnr', (() => {
           ...TY.map(([t, a, b, pi]) => [t, () => { ti(a, b, T1); S('note.hat', pi); }]),
           [COPT, () => {
             for (const p of RMODE.mine()) { const t = T(p); if (!t) continue; if (t === 1) RG.tp(p, D.pts.drop); p.clearInv(); p.mode = 'adventure';
-              if (t === 1) { p.give({ id: SWORD(gs.online), n: 1 }); p.give({ id: 'cnr_band', n: 1 }); p.give({ id: 'cnr_lev', n: 16 }); } else { p.give({ id: 'cnr_run', n: 1 }); p.give({ id: 'cnr_jam', n: 1 }); p.give({ id: 'stone_pickaxe', n: 1 }); } }
+              const ab = OPT().abil; if (t === 1) { p.give({ id: OPT().sword || SWORD(gs.online), n: 1 }); if (ab) { p.give({ id: 'cnr_band', n: 1 }); p.give({ id: 'cnr_lev', n: 16 }); } } else { if (ab) { p.give({ id: 'cnr_run', n: 1 }); p.give({ id: 'cnr_jam', n: 1 }); } p.give({ id: 'stone_pickaxe', n: 1 }); } }
           }, 1],
-          [COPT, () => RUI.chat('[@] ' + RG.players().filter(p => T(p) === 1).map(p => p.name).join(', ') + ' 님이 경찰입니다!')],
+          [COPT, () => { const n = RG.players().filter(p => T(p) === 1).map(p => p.name).join(', '); RUI.chat('§b👮 ' + n + ' 님이 경찰입니다!'); RMODE.note('👮 <b style="color:#7fd4ff">' + esc(n) + '</b> 님이 경찰이에요', mt === 1); }],
         ], 'g');
         // HUD: time left; the vault subtitle (+ camera shutter, a Bedrock-only sound) when gold goes, the blaze shot when it comes back
-        const left = gs.end - RG.hostNow(); RUI.actionbar('§a남은 시간 §r' + RMODE.mmss(Math.min(left, 180000)));
+        const left = gs.end - RG.hostNow(); RUI.actionbar('§a남은 시간 §r' + RMODE.mmss(Math.min(left, TM())));
         if (this._gold === undefined || this._rnd !== gs.rnd) { this._gold = gs.gold; this._gr = gs.gr; this._rnd = gs.rnd; }
         if (gs.gold < this._gold) { ti('§r', gs.gold ? '금고가 털렸습니다! §c남은 금고 ' + gs.gold + '개' : '§c금고가 모두 털렸습니다!', T1); S('random.screenshot'); }
         if (gs.gr !== this._gr) S('mob.blaze.shoot'); this._gold = gs.gold; this._gr = gs.gr;
@@ -114,7 +144,7 @@ RMODE.add('cnr', (() => {
     hostTick(el) {
       const gs = RG.gs, now = Date.now();
       switch (gs.ph) {
-        case 'intro': if (el >= 22850) RG.setPh('game', { end: now + COPT + 180000 }); break; // 3 minutes from the cops' drop
+        case 'intro': if (!gs.ld && el >= REV() + 1500 && (RMODE.allReady() || el >= REV() + 10000)) gs.ld = el; /* everybody has the map (or 10 s like the original) */ if (gs.ld && el >= gs.ld + 700) RG.setPh('game', { end: now + COPT + TM() }); break; // TM from the cops' drop
         case 'game': {
           // vault: the gold block is gone -> one less, back after 55 ticks (only while gold is left)
           const g = goldAt(), has = RB_KEYS[RW.getM(...g)] === 'gold_block';
@@ -165,11 +195,36 @@ RMODE.add('cnr', (() => {
       for (let dx = -2; dx <= 2; dx++) for (let dy = -2; dy <= 1; dy++) for (let dz = -2; dz <= 2; dz++) { const id = RW.getM(x + dx, y + dy, z + dz), q = (RB_KEYS[id] || '').split('|'); if (q[0] !== 'door' || q[1] !== 'iron' || q[3] === '1') continue;
         const n = RG.flipKey(id, 3); RG.setBlock(x + dx, y + dy, z + dz, n); setTimeout(() => { if (RW.getM(x + dx, y + dy, z + dz) === n) RG.setBlock(x + dx, y + dy, z + dz, id); }, 1000); RAU.at('door_open', RW.P(x + dx, y + dy, z + dz)); }
     },
+    // ---------- who is a cop: police cap + blue vest on the player, blue name tag / player list, names on the scoreboard (사용자 요청) ----------
+    shown() { const ph = RG.gs.ph; return ph === 'game' || ph === 'end'; },
+    tag(p) { const t = T(p); return !t || !this.shown() ? null : t === 1 ? { c: '#8fd8ff', pre: '👮 ', badge: '👮 경찰', cls: 'cop' } : { c: '#ffbf6b', pre: '' }; },
+    wear(e, box, hm, bm) {
+      if (e.cop === undefined ? !(T(e) === 1 && this.shown()) : !e.cop) return; const N = [.07, .13, .36], K = [.03, .04, .09], G = [1, .82, .25], W = [.85, .9, .95];
+      box(hm, -4.7, 6.3, -4.7, 4.7, 8.8, 4.7, N); box(hm, -5.3, 8.6, -5.3, 5.3, 10.2, 5.3, N); box(hm, -4.8, 6.2, -4.8, 4.8, 7, 4.8, K); box(hm, -4.2, 6.1, 4.7, 4.2, 6.7, 7.3, K); box(hm, -1.1, 7.3, 4.7, 1.1, 9.5, 5.6, G); // cap: band, crown, visor, badge
+      box(bm, -4.7, .8, -2.75, 4.7, 12.3, 2.75, N); box(bm, -4.8, 4.6, -2.85, 4.8, 5.8, 2.85, W); box(bm, 1.2, 8, 2.7, 3.2, 10.2, 3.1, G); box(bm, -4.75, .6, -2.8, 4.75, 1.9, 2.8, K); // vest: reflective stripe, badge, belt
+    },
+    // ---------- intro cutscene: everybody in a police lineup (머그샷 벽) -> the cops step forward -> map pictures -> a flight over the picked map ----------
+    sceneOn: () => true,
+    scene(el, asp) {
+      const gs = RG.gs, Y = RMODE.STAGE, R = REV();
+      if (el >= R - 150) { RMODE.card(''); const m = mapOf(), [ox, oy, oz, sx, , sz] = m.box, t = (el - R) / 1000, a = .8 + t * .16, C = RW.P(ox + sx / 2, oy + 9, oz + sz / 2), r = 27 - Math.min(4, t), h = 35 - Math.min(5, t); return RMODE.aim({ x: C.x + Math.sin(a) * r, y: C.y + h, z: C.z + Math.cos(a) * r }, C, { tags: [] }); }
+      const A = RMODE.actors(asp), w = A.length ? A[0].slot.w : 0, rows = A.length ? A[A.length - 1].slot.r : 0, open = RMODE.ease((el - 5250) / 500), spin = clamp(Math.floor((el - 2850) / 200), -1, 12), hot = spin < 0 || spin > 11 || !A.length ? null : A[(spin * 5 + gs.rnd) % A.length];
+      for (const e of A) { const cop = e.team === 1 && el >= 5250; e.cop = cop; e.x = e.slot.x; e.z = -e.slot.r * 1.2 + (e.team === 1 ? open * 1.1 : 0); e.y = Y + e.slot.r * .5 * (1 - (e.team === 1 ? open : 0)); e.yaw = e === hot ? Math.sin(el / 60) * .25 : 0; e.heldId = el < 5250 ? '' : cop ? OPT().sword || SWORD(gs.online) : 'stone_pickaxe'; e.pitch = !cop && el >= 5250 ? .35 * open : 0; }
+      if (!gs.pick && el >= 7400) RMODE.card(this.preview(D.maps[clamp(Math.floor((el - 7550) / 200), 0, 11) % D.maps.length].n)); else RMODE.card('');
+      const full = RMODE.fit(w + 1.4, asp) + 1 + rows * .4, k = RMODE.ease((el - 4700) / 700), pan = RMODE.ease((el - 300) / 4300), eye = { x: lerp(lerp(-w / 2 - 1.2, w / 2, pan), 0, k), y: Y + lerp(1.5, 1.75, k), z: lerp(4.4, full, k) };
+      return RMODE.aim(eye, { x: lerp(eye.x + .5 * (1 - pan), 0, k), y: Y + 1.75, z: 0 }, { sky: [.02, .02, .04], tags: A.map(e => ({ x: e.x, y: e.y + (e.cop ? 2.35 : 2.1), z: e.z, t: (e.cop ? '👮 경찰 ' : '') + e.name, c: e.cop ? '#8fd8ff' : el >= 5250 ? '#ffbf6b' : '' })), draw: (b, al, actor) => {
+        const wall = RBLK.tiles6('quartz_block_side'), floor = RBLK.tiles6('smooth_stone'), hw = Math.ceil(w / 2 + 9), zb = -1.2 - rows * 1.2, s = el / 1000 * 5, cops = A.filter(e => e.cop);
+        const light = (x, y, z) => { let v = .16; const sp = (X, p) => Math.exp(-((x - X) ** 2) / p) * .75; if (hot) v += sp(hot.x, 1.1); else if (cops.length && el >= 5250) v += Math.max(...cops.map(e => sp(e.x, 1.6))) + .12; else v += Math.exp(-(x * x) / (w * w / 3 + 8)) * .5; const rd = Math.max(0, Math.sin(s)) * .5 * Math.exp(-((x + hw * .6) ** 2) / 22), bl = Math.max(0, -Math.sin(s)) * .6 * Math.exp(-((x - hw * .6) ** 2) / 22); return [v + rd, v + (rd + bl) * .12, v * 1.03 + bl]; }; // spotlight on one at a time (the roulette), then on the cops + siren lights
+        for (let x = -hw; x < hw; x++) { for (let y = 0; y < 6; y++) RR.boxT(b, null, x, Y + y, zb - 1, x + 1, Y + y + 1, zb, wall, light(x + .5, y)); for (let z = Math.floor(zb); z < 6; z++) RR.boxT(b, null, x, Y - 1, z, x + 1, Y, z + 1, floor, light(x + .5, 0).map(v => v * .8)); for (let q = 1; q <= 5; q++) { const c = light(x + .5, q).map(v => v * (q === 4 ? .25 : .5)); b.box(null, x, Y + q * .5 - .02, zb, x + 1, Y + q * .5 + (q === 4 ? .05 : .02), zb + .02, c); } } // height lines every half block
+        for (let r = 1; r <= rows; r++) b.box(null, -w / 2 - 1, Y, -r * 1.2 - .6, w / 2 + 1, Y + r * .5, -r * 1.2 + .6, [.16, .16, .2]);
+        for (const e of A) actor(e);
+      } });
+    },
     side() {
       const gs = RG.gs, L = RG.players();
       if (gs.ph !== 'game') return RMODE.side('§b경찰§r과 §6도둑', [['서버 인원', L.length], ['최소 인원', '2명']]);
       const th = L.filter(p => T(p) === 2), j = th.filter(jailed).length;
-      return RMODE.side('§b경찰§r과 §6도둑', [['남은 금고', gs.gold], ['남은 시간', RMODE.mmss(Math.min(gs.end - RG.hostNow(), 180000))], ['§b경찰', L.filter(p => T(p) === 1).length], ['§6도둑 §7(감옥)', (th.length - j) + ' §7(' + j + ')']]);
+      return RMODE.side('§b경찰§r과 §6도둑', [['내 직업', T(RG.me) === 1 ? '§b👮 경찰' : T(RG.me) === 2 ? '§6도둑' : '§7관전'], ['남은 금고', gs.gold], ['남은 시간', RMODE.mmss(Math.min(gs.end - RG.hostNow(), TM()))], ['§b경찰', L.filter(p => T(p) === 1).length], ['§6도둑 §7(감옥)', (th.length - j) + ' §7(' + j + ')']]);
     },
     menu: {
       main({ B }) {
@@ -180,11 +235,23 @@ RMODE.add('cnr', (() => {
         h += B('게임 규칙 & 정보', () => this.menuTo(() => RMODE.books()));
         h += B('시점: ' + ['1인칭', '3인칭 (뒤)', '3인칭 (앞)'][RR.third | 0], () => { RR.third = (RR.third + 1) % 3; this.menuDraw(); });
         h += B('설정...', () => this.menuGo('set'));
-        h += RMODE.hostBtn(this, B, '봇 난이도 · 이름표 · 게임 초기화');
+        h += RMODE.hostBtn(this, B, '맵 선택 · 경찰 무기 · 경찰 수 · 시간 · 금고 · 능력 · 봇 난이도');
         if (SITE.inFrame) h += B('§c게임 끄고 바탕화면으로', () => { RAU.stopBgm(); SITE.toParent({ t: 'close' }); }, 'full');
         return h;
       },
-      host(m) { return RMODE.hostPage(this, m); },
+      host(m) {
+        const { B, O, host } = m, mp = D.maps.find(q => q.n === O.map), row = (k, l, v, t) => RMODE.optRow(this, m, k, l, v, t);
+        return RMODE.hostPage(this, m, B('맵: ' + (mp ? '§' + (mp.c || 'e') + mp.name : '§e🎲 랜덤') + '§r ...', () => this.menuGo('maps'), 'full', '미리보기를 보고 고를 수 있어요')
+          + row('sword', '경찰 무기', [['', '자동 (인원별)'], ['wooden_sword', '나무 검 (5)'], ['stone_sword', '돌 검 (6)'], ['iron_sword', '철 검 (7)'], ['diamond_sword', '다이아몬드 검 (8)']], '괄호 안은 피해량 · 자동: 2~5명 다이아몬드, 6~15명 철, 16명부터 돌')
+          + row('cops', '경찰 수', [[0, '자동 (인원별)'], ...[1, 2, 3, 4, 5].map(n => [n, n + '명'])], '자동: 2~5명이면 1명, 6~9명이면 2명 … · 도둑은 최소 1명 남아요')
+          + row('time', '제한 시간', [1, 2, 3, 4, 5, 7, 10].map(n => [n, n + '분']), '원작은 3분')
+          + row('gold', '금고 금 블록', [4, 6, 8, 10, 12, 16, 20, 30].map(n => [n, n + '개']), '도둑이 이만큼 캐면 승리 (원작은 12개)')
+          + row('abil', '특수 능력', [[1, '§a켜짐'], [0, '§c꺼짐']], '전자발찌 · 공중부양 · 도망쳐라! · 전파마비'));
+      },
+      maps({ B, O, reg, host }) {
+        const ok = host && RG.gs.ph === 'lobby', c = (n, name, pic) => '<button class="rmb rmmap' + (O.map === n ? ' on' : '') + (ok ? '' : ' dis') + '" data-m="' + reg({ act: () => { O.map = n; RMODE.saveOpts(); this.menuDraw(); } }) + '">' + pic + '<span>' + this.fmt(name) + '</span></button>';
+        return (ok ? '' : '<div class="rmnote">' + (host ? '게임 중에는 바꿀 수 없어요' : '호스트(가장 먼저 들어온 사람)만 바꿀 수 있어요 · 보기만 가능') + '</div>') + '<div class="rmmaps">' + c(0, '§e랜덤', '<i>🎲</i>') + D.maps.map(m => c(m.n, '§' + (m.c === '5' ? 'd' : m.c || 'e') + m.name, '<img alt="" src="' + M.preview(m.n) + '">')).join('') + '</div>';
+      },
     },
     // ---------- bots (길찾기 = RNAV, 26b_rbs_nav.js) ----------
     // per map: the jail's cells (inside, doors shut), its iron door, the button that opens it, the places to wait for the door
