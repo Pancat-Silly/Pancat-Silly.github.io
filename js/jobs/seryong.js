@@ -11,7 +11,7 @@ Object.assign(ITEMS, {
 
 Object.assign(SK, {
   // 성진이 소환: 성진이 (green-screen video sprite, R.drawSeongjin) plays in place on the target's spot (warning ring, brighter from SJ_DROP);
-  // the moment he lands in the video (SJ_LAND) it bursts: 5 magic in r 1.6; then he rolls over, sits up and is gone at SJ_END (no fade).
+  // the moment he lands in the video (SJ_LAND) it bursts: 5 magic in r 1.6; then he rolls over, sits up and fades out until SJ_END (the video never freezes).
   // Everyone sees it (event); each client resolves the landing for its own players / mobs (no ping error).
   SJ_DROP: 20, SJ_LAND: 28, SJ_END: 64,
   srPig(p) {
