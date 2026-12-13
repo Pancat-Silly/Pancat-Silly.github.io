@@ -2,6 +2,26 @@
 // #menu holds one page at a time (UI.page): home (네 개의 큰 버튼) · multi · join (인격 선택 → 난입하기!) · bot · dev. 능력 선택(#jobPick)과 능력 정보(#jobInfo)는 #menu 밖의
 // 전체 화면이라 로비 · 봇전 설정 · 경기 중 ESC → 능력 바꾸기가 모두 같은 화면을 쓴다 (UI.jobPick).
 // UI.job = null means 🎲 랜덤 (the default): UI.enter draws a job then, and the choice comes back in the lobby (UI.jobSel).
+// 직업 패시브 (능력 정보 → 패시브 칸): [아이콘, 이름, 설명]. 직업에 JOBS.<id>.passive 가 있으면 그게 먼저 (커스텀 · 새 직업). 새 직업을 넣으면 여기에도 적는다
+const JOB_PASSIVE = {
+  rusher: [['👟', '빠른 발', '원래 이동 속도가 30% 빨라요 · 다이아 부츠를 신고, 1칸 높이는 걸어서 올라가요']],
+  policer: [['🛡️', '진압 장비', '철 갑옷을 입고 왼손에 진압 방패를 들고 시작해요']],
+  spider: [['🕸️', '벽 타기', '벽에 붙어서 앞으로 가면 거미처럼 벽을 타고 올라가요 · 사슬 갑옷']],
+  randomizer: [['🏹', '운명의 화살', '라운드마다 화살을 20 · 10 · 5 · 2 · 0개 중 하나만큼 받아요']],
+  suno: [['🎫', '무료 V4 이용권', '부활할 때마다 무료 V4 이용권(1초 재생 V)이 3개로 채워져요']],
+  mefab3: [['⛓️', '차징', '웅크리고 있으면 사슬 힘이 3단계까지 모여요 · 그랩은 다 모은 뒤에 써요']],
+  slime: [['🟦', '말랑한 몸', '체력이 곧 몸 크기 · 체력이 많을수록 크고 세고 빠르고 멀리 닿고 높이 뛰어요 · 다칠수록 작아져요 · 갑옷 없음']],
+  summoner: [['🐕', '충견', '내가 때린 적, 나를 때린 적을 10초 동안 표시해서 개들이 그 적부터 물어요']],
+  seryong: [['🎓', '세명컴고 입학증', '적을 처치할 때마다 검에 날카로움 +1이 쌓여요 (죽기 전까지)'], ['👹', '귀멸 처치', '귀멸의 세명컴고 안에서 적을 처치하면 최대 체력 +5']],
+  ai: [['👓', '1회용 능력', '훔친 능력은 죽으면 사라지고 ai 안경이 돌아와요']],
+  bilcorner: [['📱', '팔로워', '1초마다 1~2명, 능력을 쓸 때마다 팔로워가 늘어요'], ['💀', '팔로워 100명', '100명이 되면 매초 피해 2 (방어 무시) · 그 상태로 죽으면 50% 확률로 쉰팝 각성: 체력 가득, 최대 체력 12, 발광 · 힘 · 신속, 오징어튀김이 더 세게로 바뀌어요']],
+  dude: [['🐸', '개구리 다리', '늘 점프 강화 II · 체력 40']],
+  dude_new: [['❤️', '튼튼한 몸', '체력 40']],
+  jemwenti: [['💜', '영혼 폭발', '적을 처치하면 그 자리 5칸 안 적에게 3 피해 + 내 모든 능력 쿨타임 2초 감소']],
+  yuntomman: [['💣', '자폭 타이머', '30초 뒤 자폭해요 (12칸, 10 피해 × 폭탄 배수) · 적을 때리면 +1초, 처치하면 +10초'], ['🛡️', '마지막 3초', '자폭 3초 전부터 무적 · 받는 피해를 되돌려요'], ['🌀', '마학 2008', '맞을 때 (남은 체력 비율 × 50%) 확률로 그 피해를 안 받아요']],
+  susu: [['🔺', '삼각형의 무게중심', '각도가 줄수록 받는 피해가 줄어요: (180 − 각도) ÷ 5 % (최대 36%)'], ['⏳', '사격 잠김', '부활하고 3초 동안은 쏠 수 없어요'], ['😵', '전투불능', '각도가 0°가 되면 5초 동안 쓰러졌다가 180°로 돌아와요']],
+  jeongyeon: [['🎭', '두 얼굴', '홀수번째 목숨은 뱅학도령, 짝수번째 목숨은 꼬깔모를 쓴 정연집합으로 바뀌어요'], ['💧', '갈증', '뱅학도령은 노래를 3번 부르면 목이 말라 노래 대신 물병이 생겨요'], ['💰', '돈', '돈 얻기로 번 돈은 죽기 전까지 남아요 · 복권은 100만원']],
+};
 const JOB_EXTRA = { // items a job gets while playing (능력 정보 → 얻는 아이템)
   randomizer: ['baghak', 'arrow', 'pot_res', 'pot_spd', 'shield', 'dia_sword'], suno: ['v4', 'runsuno'], slime: ['slimeball'], bilcorner: ['harder'],
   dude: ['crate', 'pot_heal', 'pot_turtle', 'pot_fire', 'pot_swift', 'aglet', 'boots'], dude_new: ['dude_bullet'], jeongyeon: ['jy_water', 'jy_cone', 'jy_jump', 'jy_baekhak'],
@@ -85,6 +105,10 @@ Object.assign(UI, {
     go.disabled = !!t || (!!P.now && P.pick === P.now); if (J) $('jpInfo').onclick = () => { AU.init(); AU.sfx('click'); this.jobInfo(P.pick); };
   },
   // ---------- 능력 정보 ----------
+  passiveHTML(id, J) { // 패시브 칸 (JOB_PASSIVE · JOBS.passive)
+    const L = J.passive || JOB_PASSIVE[id] || []; if (!L.length) return '<h3>패시브</h3><p class="jid">패시브 없음</p>';
+    return '<h3>패시브</h3>' + L.map(([ic, n, d]) => '<div class="jir"><span class="ic">' + esc(ic) + '</span><span class="tx"><b>' + esc(n) + '<em class="k">패시브</em></b><span>' + esc(d) + '</span></span></div>').join('');
+  },
   jobInfo(id) {
     const J = JOBS[id]; if (!J) return; const el = $('jobInfo'), play = DEMO.itemsOf(id), bg = $('jiBg'), cv = $('cv');
     if (!DEMO.on) { try { R.frame(0, 0); bg.width = 480; bg.height = Math.max(1, Math.round(480 * cv.height / Math.max(1, cv.width))); bg.getContext('2d').drawImage(cv, 0, 0, bg.width, bg.height); } catch (e) { } } // the canvas moves into the demo box: keep a still picture of what was behind
@@ -92,7 +116,7 @@ Object.assign(UI, {
     const row = (iid, kind, extra) => { const D = ITEMS[iid]; if (!D) return ''; const can = play.includes(iid), chips = [kind && '<em class="k">' + kind + '</em>', D.dmg && D.dmg > 1 && '<em>⚔ 피해 ' + D.dmg + '</em>', D.cd && '<em>⏱ ' + D.cd + '초</em>', D.consume && '<em>1회용</em>'].filter(Boolean).join('');
       return '<' + (can ? 'button' : 'div') + ' class="jir' + (extra ? ' x' : '') + '" data-id="' + esc(iid) + '"><span class="ic">' + ART.iconHTML(iid) + '</span><span class="tx"><b>' + esc(D.name) + chips + '</b>' + (D.lore ? '<span>' + esc(D.lore) + '</span>' : '') + '</span>' + (can ? '<span class="pl">▶</span>' : '') + '</' + (can ? 'button' : 'div') + '>'; };
     const kit = J.kit.filter(Boolean).map(k => k[0]), ex = (JOB_EXTRA[id] || []).filter(i => ITEMS[i] && !kit.includes(i)); let first = true;
-    $('jiList').innerHTML = '<p class="jid">' + esc(this.jobDesc(J)) + '</p>' + kit.map(i => { const D = ITEMS[i]; if (!D) return ''; const w = !D.use || (D.dmg && D.use === 'skill'); const k = w && D.dmg ? (first ? '주 무기' : '무기') : D.use === 'skill' ? '능력' : D.use ? '무기' : '아이템'; if (w && D.dmg) first = false; return row(i, k); }).join('') + (J.off ? row(J.off, '보조손') : '') + (ex.length ? '<h3>얻는 아이템</h3>' + ex.map(i => row(i, '', 1)).join('') : '');
+    $('jiList').innerHTML = '<p class="jid">' + esc(this.jobDesc(J)) + '</p>' + kit.map(i => { const D = ITEMS[i]; if (!D) return ''; const w = !D.use || (D.dmg && D.use === 'skill'); const k = w && D.dmg ? (first ? '주 무기' : '무기') : D.use === 'skill' ? '능력' : D.use ? '무기' : '아이템'; if (w && D.dmg) first = false; return row(i, k); }).join('') + (J.off ? row(J.off, '보조손') : '') + this.passiveHTML(id, J) + (ex.length ? '<h3>얻는 아이템</h3>' + ex.map(i => row(i, '', 1)).join('') : '');
     const A = { iron: '철 갑옷', chain: '사슬 갑옷', leather: '가죽 갑옷' }; $('jiMeta').innerHTML = ['❤️ 체력 ' + (J.maxHp || 20), J.armor && '🛡️ ' + (A[J.armor] || '갑옷'), J.boots && '👢 다이아 부츠', J.speedMul && J.speedMul !== 1 && '💨 이동 속도 ' + Math.round(J.speedMul * 100) + '%'].filter(Boolean).map(t => '<span>' + t + '</span>').join('');
     el.classList.remove('hide'); $('jiList').scrollTop = 0; this.jiSndUI(); $('jiDemo').classList.toggle('none', !play.length);
     for (const b of $('jiList').querySelectorAll('button.jir')) b.onclick = () => { AU.init(); DEMO.go(play.indexOf(b.dataset.id)); };
