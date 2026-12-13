@@ -16,11 +16,12 @@ Object.assign(ITEMS, {
   jy_money: { name: '돈 얻기', icon: '💰', use: 'skill', cd: 12, group: 'jy_money', cast: 'jyMoney', lore: '화면에 나온 철집을 클릭 · 터치 연타로 부수면 철이 쏟아지고 50만원 ± 5만원 · 돈은 살아 있는 동안만 (액션바)' },
   jy_lotto: { name: '복권 긁기', icon: '🎟️', use: 'skill', cd: 4, group: 'jy_lotto', cast: 'jyLotto', lore: '100만원을 내고 3인칭으로 복권을 긁어요 (2초) · 꽝 · 신속 · 재생 · 힘 · 저항 · 점프 · 최대 체력 · 잭팟 300만원 · 버프는 죽기 전까지, 같은 게 또 나오면 1단계 더 높게' },
   jy_crane: { name: '백학이의 기운', icon: '🧪', use: 'skill', cd: 25, group: 'jy_crane', cast: 'jyCrane', lore: '마시면 신속 II 6초' },
+  jy_suicide: { name: '자결하기', icon: '💀', use: 'skill', cd: 1, group: 'jy_suicide', cast: 'jySuicide', lore: '(임시) 바로 죽어요 · 다음 목숨은 뱅학도령' },
   jy_cinema: { name: '미래로 영화관', icon: '🎬', use: 'skill', cd: 18, group: 'jy_cinema', cast: 'jyCinema', lore: '앞으로 레이저 (40칸) · 맞은 사람은 그 자세 그대로 5초 동안 멈추고, 위에서 자기 자신을 내려다봐요' },
 });
 Object.assign(ITEM_ART, {
   jy_song: { cube: ['block/note_block', 'block/note_block'] }, jy_water: POT(0x385DC6), jy_money: { l: [['item/iron_ingot']] }, jy_lotto: { l: [['item/paper']] },
-  jy_crane: POT(0xEEF3FF), jy_cinema: { l: [['item/spyglass']] },
+  jy_crane: POT(0xEEF3FF), jy_cinema: { l: [['item/spyglass']] }, jy_suicide: { l: [['item/bone']] },
 });
 // 철집 블록 텍스처: 리소스팩과 같이 받음 (없으면 직접 그린 색)
 const JY_TEX = {
@@ -37,7 +38,7 @@ Object.assign(SK, {
   // 모드: bh = 뱅학도령, jy = 정연집합. kit = 그 모드의 핫바(JOBS.kit 형식), maxHp = 그 모드 최대 체력, hat = 꼬깔콘
   JY_MODES: {
     bh: { name: '뱅학도령', color: '§e', hat: false, maxHp: 20, kit: JY_KIT_BH },
-    jy: { name: '정연집합', color: '§6', hat: true, maxHp: 20, kit: [['stone_sword']] },
+    jy: { name: '정연집합', color: '§6', hat: true, maxHp: 20, kit: [['stone_sword'], ['jy_suicide']] }, // 정연집합 능력은 아직 (자결하기는 임시)
   },
   JY_THIRST: 3, JY_SONG_R: 3, JY_SONG_DMG: 7, JY_SONG_KB: 2, JY_CLICKS: 9, JY_LOTTO_COST: 1000000, JY_FRZ_T: 100, JY_DRINK_T: 60, JY_LOTTO_T: 40,
   JY_SONG_COL: [[1, .45, .75], [.55, .75, 1], [1, .9, .4]],
@@ -130,6 +131,8 @@ Object.assign(SK, {
     });
     SK.jyBar(p); return true;
   },
+  // ---------- (정연집합, 임시) 자결하기: 바로 죽음 → 다음 목숨은 뱅학도령 ----------
+  jySuicide(p) { G.fx('smoke', p.x, p.y + 1, p.z); p.hurt(1000, { type: 'void' }); return true; },
   // ---------- 백학이의 기운 ----------
   jyCrane(p) {
     G.sound('jy_crane_potion', p); p.addEff('speed', 1, 6);
