@@ -398,8 +398,8 @@ JOB_HOOK.jeongyeon = {
     } else if (ev.y === 'slam') { // 점프 공격 내리찍기
       const [x, y, z] = ev.p; for (let i = 0; i <= 4; i++) G.after(i, () => SK.srRing(x, y + .1, z, .5 + i * .55, i % 2 ? [1, 1, 1] : [.93, .17, .2], Math.round(10 + i * 6)));
       G.particles('crit', x, y + .3, z, 12); G.particles('dust', x, y + .2, z, 14, [.7, .65, .6]);
-    } else if (ev.y === 'pic') { // 정연집합에게 맞은 사람만 사진 (0 꼬깔콘 = 60%부터 · 1 점프 공격 = 불투명 · 2~5 백학 공격 = 40%부터)
-      const e = G.entity(ev.t); if (e === G.me && !DEMO._in && JY_DATA.hit[ev.n]) SK.jyPicUi(JY_DATA.hit[ev.n], ev.n >= 2 ? .4 : ev.n === 0 ? .6 : 1);
+    } else if (ev.y === 'pic') { // 정연집합에게 맞은 사람만 사진 (0 꼬깔콘 · 1 점프 공격 = 60%부터 · 2~5 백학 공격 = 40%부터)
+      const e = G.entity(ev.t); if (e === G.me && !DEMO._in && JY_DATA.hit[ev.n]) SK.jyPicUi(JY_DATA.hit[ev.n], ev.n >= 2 ? .4 : .6);
     } else if (ev.y === 'frz') { // 미래로 영화관: 그 자세 그대로 3초
       if (!DEMO._in) AU.play('jy_cinema', {}); // 효과음은 모두에게
       const e = G.entity(ev.t); if (!e) return; e.frzT = e.ghostT = performance.now() + SK.JY_FRZ_T * 50; G.particles('glow', e.x, e.y + 1, e.z, 10, [1, .85, .25]); // ghostT: 반투명 + 점선 테두리 (10_render.js)
