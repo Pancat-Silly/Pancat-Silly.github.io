@@ -103,12 +103,12 @@ JOB_HOOK.jemwenti = {
     let h = ''; const dots = n => '<span class="on">' + '●'.repeat(n) + '</span><span class="off">' + '●'.repeat(SK.JW_MAX_MARK - n) + '</span>';
     for (const [tid, n, left] of s.mk || []) {
       if (tid !== tg.id || age > left) continue; const sec = Math.ceil((left - age) / 20), x = n >= SK.JW_MAX_MARK;
-      h += self ? '<span class="jb jw">👻 <b>' + esc(e.name || '젬웬티') + '</b>의 표식 ' + dots(n) + ' ' + n + '/' + SK.JW_MAX_MARK + ' <small>' + sec + '초</small>' + (x ? ' <b style="color:#f6f">☠ 그림자 폭발이면 처형!</b>' : '') + '</span>'
+      h += self ? '<span class="jb jw">' + mcfmt('§d' + (e.name || '젬웬티') + '의 표식 ') + dots(n) + mcfmt(' §f' + n + '/' + SK.JW_MAX_MARK + ' §7(' + sec + '초)' + (x ? ' §d§l처형 위험!' : '')) + '</span>'
         : '<span class="jb jw">👻 표식 ' + dots(n) + (x ? ' ☠' : '') + '</span>';
     }
     for (const [tid, left, x] of s.bl || []) {
       if (tid !== tg.id || age > left) continue; const sec = Math.max(1, Math.ceil((left - age) / 20));
-      h += '<span class="jb jw boom">' + (x ? '☠ 처형까지 ' : '💥 그림자 폭발 ') + sec + '초' + (self ? (x ? '!' : ' · 6 피해 · 빨리 피해요!') : '') + '</span>';
+      h += '<span class="jb jw boom">' + (self ? mcfmt(x ? '§d§l처형까지 §f' + sec + '초!' : '§d그림자 폭발까지 §f' + sec + '초 §7(6 피해)') : (x ? '☠ 처형까지 ' : '💥 그림자 폭발 ') + sec + '초') + '</span>';
     }
     return h;
   },

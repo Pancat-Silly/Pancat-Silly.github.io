@@ -98,15 +98,15 @@ body.mobile #lyrics{bottom:154px}
 .tag.ally{color:#8f8}.tag.ally i b{background:#3c3}
 /* 직업 상태 줄 (SK.jobBadges): 머리 위 .tag s · 내 화면 #jobHud */
 .tag s{display:block;text-decoration:none;margin-bottom:1px}.tag s .jb{display:block;font-size:12px;padding:0 4px;margin-bottom:1px;border-radius:2px;background:rgba(0,0,0,.5);color:#fff}
-#jobHud{left:0;right:0;text-align:center;display:none;z-index:2;text-shadow:1px 1px 0 #000}
-#jobHud .jb{display:inline-block;margin:2px 3px;padding:3px 10px;border-radius:6px;background:rgba(0,0,0,.55);color:#fff;font-size:15px;line-height:1.35;vertical-align:bottom}
-#jobHud .jb .big{font-size:22px;font-weight:bold}#jobHud .jb small{font-size:13px;opacity:.9}
+#jobHud{left:0;right:0;text-align:center;display:none;z-index:2;text-shadow:2px 2px 0 #3f3f3f;line-height:1.25}
+#jobHud .jb{display:block;font-size:16px;color:#fff}#jobHud .jb small{display:block;font-size:13px}
+#jobHud .jb .bar{width:182px;height:4px;margin:2px auto 1px;border:0;border-radius:0;background:#2a2a2a;box-shadow:0 0 0 1px #000}
 .jb .bar{display:block;height:5px;margin:3px 0 1px;background:#311;border:1px solid #000;border-radius:2px;overflow:hidden}.jb .bar i{display:block;height:100%;background:#fb3}
-.jb.yt{border:2px solid #f83}.jb.yt.low{border-color:#f33;animation:jbBlink .5s steps(2) infinite}.jb.yt.low .bar i{background:#f33}.jb.yt.inv{border-color:#fd4;color:#ffe9a0}
-.jb.jw{border:2px solid #a4f;color:#e6c8ff}.jb.jw .on{color:#d27bff}.jb.jw .off{color:#555}.jb.jw.boom{border-color:#f4f;animation:jbBlink .4s steps(2) infinite}
-.tag s .jb.yt,.tag s .jb.jw{border-width:1px;border-style:solid}
-@keyframes jbBlink{50%{background:rgba(160,0,0,.7)}}
-body.mobile #jobHud .jb{font-size:13px;padding:2px 7px}body.mobile #jobHud .jb .big{font-size:18px}
+#jobHud .jb.yt .bar i{background:#80ff20}#jobHud .jb.yt.low .bar i{background:#ff5555}#jobHud .jb.yt.inv .bar i{background:#ffaa00}
+#jobHud .jb.boom{animation:jbFlash .5s steps(2) infinite}@keyframes jbFlash{50%{opacity:.45}}
+.jb.jw .on{color:#d27bff}.jb.jw .off{color:#555}
+.tag s .jb.yt{border:1px solid #f83}.tag s .jb.yt.low{border-color:#f33;color:#f88}.tag s .jb.yt.inv{border-color:#fd4;color:#ffe9a0}.tag s .jb.jw{border:1px solid #a4f;color:#e6c8ff}.tag s .jb.jw.boom{border-color:#f4f}
+body.mobile #jobHud .jb{font-size:14px}body.mobile #jobHud .jb small{font-size:12px}
 .tag i{display:block;width:44px;height:4px;background:#400;margin:1px auto 0;border:1px solid #000}.tag i b{display:block;height:100%;background:#e22}
 #tab{left:50%;top:40px;transform:translateX(-50%);background:rgba(0,0,0,.7);padding:8px 12px;min-width:min(520px,94vw);font-size:14px}
 #tab .th{text-align:center;color:#ffe066;margin-bottom:6px}

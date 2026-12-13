@@ -107,11 +107,11 @@ JOB_HOOK.yuntomman = {
     if (tg !== e) return ''; const left = Math.max(0, s.L - age), sec = Math.ceil(left / 20), dmg = Math.round(SK.ytBlastDmg(e, s.b) * 10) / 10, cls = 'jb yt' + (s.inv ? ' inv' : sec <= 5 ? ' low' : '');
     const st = s.inv ? '🛡 무적' : s.ch ? '🦞 돌격!' : '';
     if (!self) return '<span class="' + cls + '">💣 ' + sec + '초' + (st ? ' · ' + st : '') + ' · 💥' + dmg + (s.b ? ' · 🧨' + s.b : '') + '</span>';
+    // 내 화면: 마크 액션바처럼 글자만 (색 코드) + 얇은 막대
     const mx = SK.maxHpOf(e), dodge = Math.round(clamp(e.hp / mx, 0, 1) * 50), ct = s.ch && s.ct != null ? G.entity(s.ct) : null, cs = Math.max(0, Math.ceil((s.cL - age) / 20));
-    return '<span class="' + cls + '"><span class="big">💣 자폭까지 ' + sec + '초</span>' + (s.inv ? ' <b style="color:#fd4">🛡 무적 · 받는 피해 되돌림</b>' : '')
-      + '<span class="bar"><i style="width:' + clamp(left / SK.YT_BOOM_T, 0, 1) * 100 + '%"></i></span>'
-      + '<small>💥 폭발 피해 <b>' + dmg + '</b> · 🧨 폭탄 ' + (s.b || 0) + '/3 (+' + (s.b || 0) * 30 + '%) · 🌀 회피 ' + dodge + '%</small>'
-      + (s.ch ? '<br><b style="color:#f96">🦞 돌격 중' + (ct ? ' → ' + esc(ct.name || '적') : '') + ' · ' + cs + '초 안에 닿아라!</b>' : '') + '</span>';
+    const top = (sec <= 5 ? '§c' : '§e') + '자폭까지 §f' + sec + '초' + (s.inv ? ' §6[무적]' : '') + (s.ch ? ' §c[돌격' + (ct ? ' → ' + (ct.name || '적') : '') + ' ' + cs + '초]' : '');
+    const sub = '§7폭발 피해 §f' + dmg + ' §8| §7폭탄 §f' + (s.b || 0) + '/3' + (s.b ? ' §c+' + s.b * 30 + '%' : '') + ' §8| §7마학 2008 회피 §b' + dodge + '%';
+    return '<span class="' + cls + '">' + mcfmt(top) + '<span class="bar"><i style="width:' + clamp(left / SK.YT_BOOM_T, 0, 1) * 100 + '%"></i></span><small>' + mcfmt(sub) + '</small></span>';
   },
   respawn(p) { p.st.boomAt = G.tick + SK.YT_BOOM_T; p.st.bombs = 0; SK.ytSync(p); p.actionbar && p.actionbar('§c윤톰맨 §7- 30초 뒤 자폭합니다'); },
 };
