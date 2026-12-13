@@ -71,7 +71,7 @@ const R = {
     if (sneak) base = M4.T(base, 0, -2, 0);
     if (D) { base = M4.RY(base, D.yaw); base = M4.T(base, D.off[0], D.off[1], D.off[2]); }
     const fall = e.cutFall || 0; if (fall) base = M4.RX(base, -fall * 1.5); // 권총 컷씬: falling flat on the back
-    const S = !!(sb && sk && !glowB && !gray); // 회색이면 스킨 그림 대신 단색 (그림은 색을 뺄 수 없어서) const W1 = tint([1, 1, 1]);
+    const S = !!(sb && sk && !glowB && !gray); const W1 = tint([1, 1, 1]); // 회색이면 스킨 그림 대신 단색 (그림은 색을 뺄 수 없어서)
     // body part: skin-textured (with overlay layer) or flat colored
     const part = (m, x0, y0, z0, x1, y1, z1, uv, ov, flat, front) => {
       if (glowB) { glowB.box(m, x0, y0, z0, x1, y1, z1, [1, 1, 1]); return; }
