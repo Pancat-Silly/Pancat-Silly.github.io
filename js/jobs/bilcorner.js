@@ -1,6 +1,6 @@
 // ===================== 창찬 (bilcorner) =====================
 // 직업 정의 → JOBS · 아이템 → ITEMS · 능력 → SK · 봇 행동 → BOT_JOB. 게임 엔진 쪽 훅(맞을 때·그리기 등)은 05~10 모듈에 그대로 있다
-JOBS.bilcorner = { name: '창찬', icon: '📱', desc: '미완성 직업 · 능력을 쓸 때와 1초마다 팔로워가 늘어요 · 100명이면 매초 피해 · 그때 죽으면 50%로 쉰팝 각성', kit: [['chang'], ['gather'], ['bdash'], ['squid'], ['drug']], wip: true };
+JOBS.bilcorner = { name: '창찬', icon: '📱', desc: '능력을 쓸 때와 1초마다 팔로워가 늘어요 · 100명이면 매초 피해 · 그때 죽으면 50%로 쉰팝 각성', kit: [['chang'], ['gather'], ['bdash'], ['squid'], ['drug']] };
 
 Object.assign(ITEMS, {
   chang: { name: '창', icon: '💧', dmg: 4, spd: 1.6, chang: true, col: [.4, .75, 1], lore: '4 피해 · 맞히면 주위에 "창!"' },

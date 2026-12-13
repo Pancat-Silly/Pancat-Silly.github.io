@@ -1,6 +1,6 @@
 // ===================== Ai (ai) =====================
 // 직업 정의 → JOBS · 아이템 → ITEMS · 능력 → SK · 봇 행동 → BOT_JOB. 게임 엔진 쪽 훅(맞을 때·그리기 등)은 05~10 모듈에 그대로 있다
-JOBS.ai = { name: 'Ai', icon: '🤖', desc: '미완성 직업 · 상대 체력에 비례해 때리고, 상대 능력을 훔쳐 쓰고, 순간이동해요', kit: [['ai_prompt'], ['ai_glasses'], ['big_data']], wip: true };
+JOBS.ai = { name: 'Ai', icon: '🤖', desc: '상대 체력에 비례해 때리고, 상대 능력을 훔쳐 쓰고, 순간이동해요', kit: [['ai_prompt'], ['ai_glasses'], ['big_data']] };
 
 Object.assign(ITEMS, {
   ai_prompt: { name: '프롬프트', icon: '⌨️', dmg: 1, spd: 1.6, sword: true, col: [.35, .8, 1], lore: '때리면 상대 지금 체력의 25% 피해 (상대 체력이 5 이하면 2)' },

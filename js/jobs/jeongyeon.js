@@ -9,7 +9,7 @@ const JY_SND = ['song_hia', 'song_2', 'song_3', 'song_4', 'thirsty', 'drink', 'h
 for (const n of JY_SND) SOUNDS['jy_' + n] = 'sounds/jobs/jeongyeon/' + n + '.mp3';
 
 const JY_KIT_BH = [['jy_song'], ['jy_money'], ['jy_lotto'], ['jy_crane'], ['jy_cinema']];
-JOBS.jeongyeon = { name: '정연도령', icon: '🌽', desc: '미완성 직업 · 홀수번째 목숨은 뱅학도령(노래 · 돈 · 복권 · 영화관), 짝수번째 목숨은 꼬깔모를 쓴 정연집합(꼬깔콘 · 점프 공격 · 백학 공격)으로 변해요', kit: JY_KIT_BH, maxHp: 20, wip: true };
+JOBS.jeongyeon = { name: '정연도령', icon: '🌽', desc: '홀수번째 목숨은 뱅학도령(노래 · 돈 · 복권 · 영화관), 짝수번째 목숨은 꼬깔모를 쓴 정연집합(꼬깔콘 · 점프 공격 · 백학 공격)으로 변해요', kit: JY_KIT_BH, maxHp: 20 };
 
 Object.assign(ITEMS, {
   jy_song: { name: '노래', icon: '🎤', use: 'skill', atk: true, cd: 4, group: 'jy_song', cast: 'jySong', lore: '기본공격 (왼클릭 · 우클릭) · 주위 3칸에 7 피해 + 멀리 밀침 · 부를 때마다 갈증 1칸 (3칸) · 갈증이 다 닳면 물병으로 바뀌어요' },

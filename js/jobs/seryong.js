@@ -1,6 +1,6 @@
 // ===================== 세룡이 (seryong) =====================
 // 직업 정의 → JOBS · 아이템 → ITEMS · 능력 → SK · 봇 행동 → BOT_JOB. 게임 엔진 쪽 훅(맞을 때·그리기 등)은 05~10 모듈에 그대로 있다
-JOBS.seryong = { name: '세룡이', icon: '🐷', desc: '미완성 직업 · 근접형 · 하늘에서 성진이 떨구기, 레이저 기절, 못 빠져나가는 감옥', kit: [['sr_sword'], ['sr_pig'], ['sr_laser'], ['sr_domain']], wip: true };
+JOBS.seryong = { name: '세룡이', icon: '🐷', desc: '근접형 · 하늘에서 성진이 떨구기, 레이저 기절, 못 빠져나가는 감옥', kit: [['sr_sword'], ['sr_pig'], ['sr_laser'], ['sr_domain']] };
 
 Object.assign(ITEMS, {
   sr_sword: { name: '세명컴고 입학증', icon: '🗡️', dmg: 6, spd: 1.6, sword: true, col: [.8, .85, .95], lore: '6 피해 · 처치할 때마다 더 세져요 (날카로움 +1, 죽기 전까지)' },

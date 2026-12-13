@@ -1,6 +1,6 @@
 // ===================== 소환사 (summoner) =====================
 // 직업 정의 → JOBS · 아이템 → ITEMS · 능력 → SK · 봇 행동 → BOT_JOB. 게임 엔진 쪽 훅(맞을 때·그리기 등)은 05~10 모듈에 그대로 있다
-JOBS.summoner = { name: '소환사', icon: '🐕', desc: '미완성 직업 · 개를 부르고 땅에서 송곳니를 솟게 해요', kit: [['sstaff'], ['dogs'], ['fangl'], ['fangc']], wip: true };
+JOBS.summoner = { name: '소환사', icon: '🐕', desc: '개를 부르고 땅에서 송곳니를 솟게 해요', kit: [['sstaff'], ['dogs'], ['fangl'], ['fangc']] };
 
 Object.assign(ITEMS, {
   sstaff: { name: '소환사의 지팡이', icon: '🪄', dmg: 5, spd: 1.6, staff: true, col: [.55, .4, .75], lore: '5 피해 · 맞힌 적을 개가 먼저 노려요' },

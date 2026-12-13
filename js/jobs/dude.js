@@ -1,6 +1,6 @@
 // ===================== dude (old) (dude) =====================
 // 직업 정의 → JOBS · 아이템 → ITEMS · 능력 → SK · 봇 행동 → BOT_JOB. 게임 엔진 쪽 훅(맞을 때·그리기 등)은 05~10 모듈에 그대로 있다
-JOBS.dude = { name: 'dude', icon: '🎣', desc: '미완성 직업 · 높이서 떨어지며 철퇴로 내려찍기 · 낚시로 포션 상자 얻기 · 체력 40', kit: [['mace'], ['rodwood']], maxHp: 40, wip: true, tag: 'old' }; // tag: version label on the card (오리지널 category)
+JOBS.dude = { name: 'dude', icon: '🎣', desc: '높이서 떨어지며 철퇴로 내려찍기 · 낚시로 포션 상자 얻기 · 체력 40', kit: [['mace'], ['rodwood']], maxHp: 40, tag: 'old' }; // tag: version label on the card (오리지널 category)
 
 Object.assign(ITEMS, {
   mace: { name: '철퇴(밀도 I)', icon: '🔨', dmg: 6, spd: .6, mace: true, col: [.45, .45, .5], lore: '6 피해 · 떨어지면서 때리면 떨어진 높이만큼 추가 피해 + 주위를 밀쳐요' },
