@@ -122,7 +122,8 @@ class Player {
   heal(n) { this.hp = Math.min(this.maxHp(), this.hp + n); }
   // ---------- movement ----------
   physics() {
-    const W = G.world; const inp = this.st.dance || this.st.cutUntil > G.tick ? NO_INP : this.inp; // dude 댄스: dancing in place
+    const W = G.world; const frz = this.st.frz > G.tick; if (frz) { this.vx = this.vz = 0; this.sprinting = false; if (this.st.frzY !== undefined) { this.yaw = this.st.frzY; this.pitch = this.st.frzP; } } // 얼림 (정연도령 미래로 영화관 …): 그 자세 그대로
+    const inp = this.st.dance || this.st.cutUntil > G.tick || frz ? NO_INP : this.inp; // dude 댄스: dancing in place
     const inLava = aabbBlocks(W, this, d => d.lava);
     const inSnow = aabbBlocks(W, this, d => d.snow) && this.job !== 'spider_' ;
     const fx = Math.floor(this.x), fz = Math.floor(this.z);
@@ -222,7 +223,8 @@ class Player {
     return { t: best };
   }
   attack(opt = {}) {
-    if (this.st.dance || this.st.cutUntil > G.tick || G.winCut) return;
+    if (this.st.dance || this.st.cutUntil > G.tick || this.st.frz > G.tick || G.winCut) return;
+    { const AH = JOB_HOOK[this.job]; if (AH && AH.attack && AH.attack(this, opt)) return; } // 직업이 왼클릭을 대신 씀 (정연도령 노래 · 철집 부수기)
     if (this.spectator || !this.alive || this.st.rewind) return;
     this.prot = 0; this.swing++; this.swingT = 6;
     let best = null;
@@ -262,7 +264,7 @@ class Player {
     if (this.spectator || !this.alive || this.st.rewind || G.winCut) return;
     const slot = this.inv[this.sel]; const D = slot ? ITEMS[slot.id] : null;
     if (D && D.use === 'skill') {
-      if (this.cdLeft(D.group) > 0 || (this.st.dance && D.cast !== 'dance') || this.st.cutUntil > G.tick) return;
+      if (this.cdLeft(D.group) > 0 || (this.st.dance && D.cast !== 'dance') || this.st.cutUntil > G.tick || this.st.frz > G.tick) return;
       const ok = SK[D.cast](this, slot); if (ok === false) { if (this.st.aiSteal) SK.aiAfterUse(this, slot, ok); return; } this.prot = 0;
       if (this.job === 'bilcorner' && SK.BIL_SKILLS.has(D.cast)) SK.addFollowers(this);
       if (D.cd && ok !== 'nocd') this.setCd(D.group, D.cd);
@@ -275,7 +277,7 @@ class Player {
   }
   tickUse() {
     const slot = this.inv[this.sel]; const D = slot ? ITEMS[slot.id] : null;
-    const held = this.inp.use && this.alive;
+    const held = this.inp.use && this.alive && !(this.st.frz > G.tick);
     this.useHeld = false; let block = false;
     if (held) {
       if (D && D.use === 'bow') { if (this.count('arrow') > 0) { this.drawT++; this.useHeld = true; this.drawGun = false; } }

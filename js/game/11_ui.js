@@ -535,7 +535,7 @@ const UI = {
     $('chatbar').addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Escape') this.closeChat(); });
     this.bindTouch();
   },
-  look(dx, dy, k) { const me = G.me; if (!me || me.st.pulled) return; me.yaw += dx * k * this.sens; me.pitch = clamp(me.pitch + dy * k * this.sens, -Math.PI / 2 + .01, Math.PI / 2 - .01); },
+  look(dx, dy, k) { const me = G.me; if (!me || me.st.pulled || me.st.frz > G.tick) return; me.yaw += dx * k * this.sens; me.pitch = clamp(me.pitch + dy * k * this.sens, -Math.PI / 2 + .01, Math.PI / 2 - .01); },
   openChat() { if (NET.mode === 'off') { this.chat('§7(연습 모드에서는 채팅이 혼자 보여요)'); } this.chatOpen = true; document.body.classList.add('chatting'); $('chatbar').classList.remove('hide'); $('chatin').value = ''; try { $('chatin').focus({ preventScroll: true }); } catch (e) { $('chatin').focus(); } if (document.exitPointerLock) document.exitPointerLock(); this.keys = {}; },
   closeChat() { if (!this.chatOpen) return; this.chatOpen = false; document.body.classList.remove('chatting'); $('chatbar').classList.add('hide'); $('chatin').blur(); if (!this.mobile && G.phase === 'game') this.lock(); },
   sendChat() { if (!G.me) return this.closeChat(); const m = $('chatin').value.trim().slice(0, 120); if (m) { NET.emit({ k: 'chat', m }); this.chat('<' + G.nameOf(G.me.id) + '§f> ' + m, true); } this.closeChat(); },

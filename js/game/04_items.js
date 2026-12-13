@@ -34,6 +34,7 @@ const BUILTIN_JOBS = [];
 // 직업별 이벤트 훅: js/jobs/<직업>.js 가 JOB_HOOK.<id> = { tick(p), hit(p, t, dmg), hurt(p, a, src), kill(p, victim, pos), death(p), respawn(p) } 로 넣는다
 // (모드 API의 tick/hit/hurt/kill/death/respawn과 같은 자리에서 불림: 05_player.js, 09_game.js)
 const JOB_HOOK = {};
+const CAM_HOOKS = []; // 직업 카메라: js/jobs/<직업>.js 가 push((eye, yaw, pitch, alpha) => null | {eye, yaw, pitch, self}) — 10_render.js R.frame 이 부름 (정연도령 컷씬 …)
 function jobHook(p, ev, ...a) { const H = JOB_HOOK[p.job], f = H && H[ev]; if (f) f(p, ...a); }
 const JOB_ORDER = ['rusher', 'policer', 'spider', '360', 'ice_wizard', 'randomizer', 'suno', 'mefab3', 'slime', 'viggle', 'summoner', 'seryong', 'ai', 'bilcorner', 'dude', 'dude_new', 'jemwenti', 'yuntomman', 'susu', 'jeongyeon'];
 function mkSlot(id, count = 1) { return { id, count }; }

@@ -134,6 +134,13 @@ const DEMO = {
     yt_ult: { d: 12, n: 130, f: t => { DEMO.aim(); if (t === 16) DEMO.use('yt_ult'); if (t > 20) G.me.inp.f = 1; } },
     ss_shot: { d: 10, n: 120, f: t => { DEMO.aim(); if (t === 16 || t === 48 || t === 80) DEMO.use('ss_shot'); } },
     ss_leap: { d: 14, n: 70, side: 2, f: t => { if (t === 1) G.me.yaw = 0; if (t === 20) DEMO.use('ss_leap'); } },
+    // 정연도령 (뱅학도령)
+    jy_song: { d: 2.4, n: 140, f: t => { DEMO.aim(); if (t === 14 || t === 76) DEMO.use('jy_song'); } },
+    jy_water: { d: 6, n: 90, f: t => { DEMO.aim(); if (t === 1) G.me.st.thirst = 0; if (t === 14) DEMO.use('jy_water'); } },
+    jy_money: { d: 6, n: 110, f: t => { DEMO.aim(); if (t === 14) DEMO.use('jy_money'); } },
+    jy_lotto: { d: 6, n: 100, f: t => { DEMO.aim(); if (t === 1) G.me.st.won = 1500000; if (t === 14) DEMO.use('jy_lotto'); } },
+    jy_crane: { d: 6, n: 90, f: t => { DEMO.aim(); if (t === 16) DEMO.use('jy_crane'); } },
+    jy_cinema: { d: 9, n: 150, f: t => { DEMO.aim(); if (t === 16) DEMO.use('jy_cinema'); if (t > 20 && t < 110) G.bots[0].inp.f = 1; } },
     ss_half: { d: 6, n: 90, f: t => { DEMO.aim(); if (t === 10) DEMO.use('ss_shot'); if (t === 40) DEMO.use('ss_half'); } },
   },
   direct() { // stands in for UI.applyInput while the demo steps

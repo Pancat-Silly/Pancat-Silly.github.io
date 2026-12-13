@@ -145,6 +145,7 @@ const G = {
       case 'dfrog': { const d = this.dancers.get(ev.by); if (d && d.frogs.length < 40) { d.frogs.push({ x: ev.x, y: ev.y, z: ev.z, yaw: ev.yaw || 0, s0: performance.now() }); this.particles('poof', ev.x, ev.y + .4, ev.z, 5); } break; }
       // effects everyone sees (jobs in js/jobs/ that were ported from dev-tool results): SK.vfx / SK.jv / SK.vbolt / SK.nsyn
       case 'jfx': SK.vfxRun(ev.o); break;
+      case 'jev': { const H = JOB_HOOK[ev.j]; if (H && H.ev) H.ev(ev, forMe, self); break; } // 직업 전용 네트워크 이벤트 (js/jobs/<직업>.js 의 JOB_HOOK.<id>.ev)
       case 'jv': if (ev.s) this.jvis.set(ev.id, { j: ev.j, s: ev.s, t0: this.tick }); else this.jvis.delete(ev.id); break;
       case 'vb': this.vbolts = this.vbolts.filter(b => b.id !== ev.id); this.vbolts.push({ id: ev.id, x: ev.p[0], y: ev.p[1], z: ev.p[2], vx: ev.v[0], vy: ev.v[1], vz: ev.v[2], g: ev.g || 0, col: ev.c, n: ev.n || 2, life: ev.l || 60, age: 0 }); break;
       case 'vbu': { const b = this.vbolts.find(b => b.id === ev.id); if (b) { b.x = ev.p[0]; b.y = ev.p[1]; b.z = ev.p[2]; b.vx = ev.v[0]; b.vy = ev.v[1]; b.vz = ev.v[2]; } break; }

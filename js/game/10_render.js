@@ -1,6 +1,6 @@
 // ===================== rendering =====================
 const R = {
-  gfx: null, bo: null, bt: null, bg: null, bv: null, third: 0, fov: 70, camShake: 0,
+  gfx: null, bo: null, bt: null, bg: null, bv: null, third: 0, fov: 70, camShake: 0, camSelf: false,
   init(cv) { this.gfx = new Gfx(cv); this.bs = new Batch(6000); this.frameN = 0; this.bo = new Batch(); this.bt = new Batch(20000); this.bg = new Batch(8000); this.bv = new Batch(2000); this.cv = cv; },
   rebuild(max = 99) {
     const W = G.world; let n = 0;
@@ -59,7 +59,7 @@ const R = {
     const hurt = e.hurtTime > 0; const tint = c => hurt ? [Math.min(1, c[0] * .6 + .5), c[1] * .5, c[2] * .5] : c;
     const sneak = e.sneaking; const swingP = e.swingT > 0 ? 1 - e.swingT / 6 : 0;
     // MC WalkAnimationState (once per frame per entity)
-    if (e._af !== this.frameN) {
+    if (e._af !== this.frameN && !(e.frzT > performance.now())) { // e.frzT: 얼린 동안은 걷는 자세도 그대로
       e._af = this.frameN; const ft = Math.min(5, (this.dt || 16.7) / 50);
       let dtick; if (e.local) dtick = Math.hypot(e.x - e.px, e.z - e.pz); else { dtick = e._lx === undefined ? 0 : Math.hypot(e.x - e._lx, e.z - e._lz) / Math.max(ft, .05); e._lx = e.x; e._lz = e.z; }
       const tgt = Math.min(1, dtick * 4 / sc); e.walkA = (e.walkA || 0) + (tgt - (e.walkA || 0)) * (1 - Math.pow(0.6, ft)); e.walkP = (e.walkP || 0) + e.walkA * ft;
@@ -337,6 +337,7 @@ const R = {
       const wc = G.winCut, t = (performance.now() - wc.t0) / 1000, a = t * .32 + .6, c = { x: wc.c.x, y: wc.c.y + 1.1, z: wc.c.z }; let rr = 8 - Math.min(3, t * .45);
       const dir = { x: Math.cos(a), y: .38, z: Math.sin(a) }, L = Math.hypot(dir.x, dir.y, dir.z), u = { x: dir.x / L, y: dir.y / L, z: dir.z / L }, h = G.world.ray(c, u, rr); if (h) rr = Math.max(1.2, h.t - .3);
       eye = { x: c.x + u.x * rr, y: c.y + u.y * rr, z: c.z + u.z * rr }; yaw = yawTo(c.x - eye.x, c.z - eye.z); pitch = Math.atan2(eye.y - c.y, Math.hypot(c.x - eye.x, c.z - eye.z)); roll = 0; }
+    this.camSelf = false; if (!this.demoCam && G.phase === 'game' && me) for (const f of CAM_HOOKS) { const c = f(eye, yaw, pitch, alpha); if (c) { eye = c.eye; yaw = c.yaw; pitch = c.pitch; roll = 0; this.camSelf = c.self !== false; break; } } // 직업 카메라 (정연도령 컷씬 …): {eye, yaw, pitch, self(내 몸 그리기)}
     const cut = this.cutCam(eye, yaw, pitch); if (cut) { eye = cut.eye; yaw = cut.yaw; pitch = cut.pitch; roll = 0; }
     G.camPos = eye; this.cam = { eye, yaw, pitch }; G.dogLoops();
     let fov = this.fov; if (me && G.phase === 'game') { const f = clamp(me.moveSpeed() / me.baseSpd, .5, 3); this.fovS = lerp(this.fovS || 1, me.sprinting ? 1.1 * (1 + (f - 1) * .25) : 1 + (f - 1) * .25, .15); fov *= this.fovS; if (me.drawT > 0) fov *= 1 - .15 * Math.min(1, me.drawT / 20); }
@@ -353,7 +354,7 @@ const R = {
     const b = this.bo; b.reset(); const bg = this.bg; bg.reset(); const bt = this.bt; bt.reset();
     for (const p of G.players()) {
       if (p.spectator) continue; // !alive (shot by the 권총, waiting for the 컷씬 to end) is still drawn: visually not dead yet
-      if (p === me && !this.third && !G.dancers.has(me.id) && !G.cut && !G.winCut) { if (p.job === 'suno' && p.st.rewind) { const r = p.st.rewind, i0 = r.path.length - 1 - 2 * r.k, i1 = Math.max(0, r.path.length - 65); for (let i = i0; i >= i1; i -= 3) { const q = r.path[i]; bt.cube(q[0], q[1] + .1, q[2], .06, [1, .1, .1], 0, .9); } } continue; }
+      if (p === me && !this.third && !this.camSelf && !G.dancers.has(me.id) && !G.cut && !G.winCut) { if (p.job === 'suno' && p.st.rewind) { const r = p.st.rewind, i0 = r.path.length - 1 - 2 * r.k, i1 = Math.max(0, r.path.length - 65); for (let i = i0; i >= i1; i -= 3) { const q = r.path[i]; bt.cube(q[0], q[1] + .1, q[2], .06, [1, .1, .1], 0, .9); } } continue; }
       if (!G.winCut && (p.local ? G.tick < (p.prot || 0) : p.protF) && !(G.cut && (p.id === G.cut.by || p.id === G.cut.tid)) && (performance.now() / 120 | 0) % 2) continue; // spawn-protection blink (not for the two in the 권총 컷씬)
       const sk = SKIN.get(p.skin);
       if (sk) { this.bs.reset(); this.drawPlayer(b, p, alpha, null, this.bs, sk); gfx.bind(sk.tex); gfx.drawBatch(this.bs); gfx.bind(); }
@@ -397,7 +398,7 @@ const R = {
     if (bg.ni) { gl.disable(gl.DEPTH_TEST); gl.uniform1f(gfx.u.uFlat, 1); gl.uniform4f(gfx.u.uTint, 1, 1, .85, 1); gfx.drawBatch(bg); gl.uniform1f(gfx.u.uFlat, 0); gl.uniform4f(gfx.u.uTint, 0, 0, 0, 0); gl.enable(gl.DEPTH_TEST); }
     gl.depthMask(true); gl.disable(gl.BLEND); if (this.picQ) this.picQ.length = 0; // (afterimages don't show pictures)
     // view model
-    if (G.phase === 'game' && me && !this.third && !me.spectator && !G.dancers.has(me.id) && !G.cut && !G.winCut) {
+    if (G.phase === 'game' && me && !this.third && !this.camSelf && !me.spectator && !G.dancers.has(me.id) && !G.cut && !G.winCut) {
       gl.clear(gl.DEPTH_BUFFER_BIT); const bv = this.bv; bv.reset();
       const vproj = M4.persp(70 * D2R, W / H, .01, 10); const vview = M4.lookAt({ x: 0, y: 0, z: 0 }, { x: 0, y: 0, z: 1 }, { x: 0, y: 1, z: 0 });
       gfx.setU(M4.mul(vproj, vview), { x: 0, y: 0, z: 0 }, 100, 200);
