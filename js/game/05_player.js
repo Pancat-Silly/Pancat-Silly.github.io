@@ -88,7 +88,6 @@ class Player {
     this.updAttr();
     if (this.job === 'dude') this.addEff('jump_boost', 1, 11);
     this.tickEff();
-    if (this.alive) G.gapTick(this); // 맵 틈 패널티 (다 부셔버려로 들어간 막힌 공간)
     if (this.alive) jobHook(this, 'tick'); if (MOD.defs[this.job] && this.alive) MOD.fire(this, 'tick');
     if (this.hurtTime > 0) this.hurtTime--; if (this.invul > 0) this.invul--; this.attackTimer++; if (this.swingT > 0) this.swingT--;
     if (this.jumpCd > 0) this.jumpCd--;

@@ -12,28 +12,7 @@ const G = {
   initWorld() { const [sx, sy, sz] = MAPDATA.size; this.world = new World(sx, sy, sz); this.world.loadRLE(MAPDATA.rle);
     const W = this.world; for (let z = 0; z < sz; z++) for (let x = 0; x < sx; x++) if (W.get(x, 1, z) === 39 && W.get(x, 2, z) === 39) W.set(x, 1, z, 1); // lava sea 1 deep: y1 = light gray concrete (same as y0)
     for (let i = 0; i < W.cx * W.cy * W.cz; i++) W.dirty.add(i); // loadRLE marks nothing: mesh every chunk (else the menu background showed only the lava layer until a game reset the world)
-    this.orig = this.world.b.slice(); W.gap = this.gapOf(W); },
-  // 맵 틈: 원래 맵에서 바깥·스폰 패드와 이어지지 않은 막힌 빈 칸 (다 부셔버려로 뚫고 들어가는 곳) → 1이면 틈
-  gapOf(W) {
-    const { sx, sy, sz } = W, N = sx * sy * sz, seen = new Uint8Array(N), q = new Int32Array(N); let qh = 0, qt = 0;
-    const open = i => { const id = W.b[i]; return !id || !BL[id].solid; };
-    const push = (x, y, z) => { if (x < 0 || y < 0 || z < 0 || x >= sx || y >= sy || z >= sz) return; const i = (y * sz + z) * sx + x; if (seen[i] || !open(i)) return; seen[i] = 1; q[qt++] = i; };
-    for (let y = 0; y < sy; y++) for (let z = 0; z < sz; z++) for (let x = 0; x < sx; x++) if (x === 0 || z === 0 || y === sy - 1 || x === sx - 1 || z === sz - 1) push(x, y, z);
-    for (const p of this.pads) for (let dy = 0; dy < 3; dy++) push(Math.floor(p.x), Math.floor(p.y) + dy, Math.floor(p.z));
-    while (qh < qt) { const i = q[qh++], x = i % sx, z = ((i / sx) | 0) % sz, y = (i / (sx * sz)) | 0; push(x + 1, y, z); push(x - 1, y, z); push(x, y + 1, z); push(x, y - 1, z); push(x, y, z + 1); push(x, y, z - 1); }
-    const gap = new Uint8Array(N); for (let i = 0; i < N; i++) if (!seen[i] && open(i)) gap[i] = 1; return gap;
-  },
-  // 맵 틈에 들어가면 패널티: 실명 · 구속 IV · 0.5초마다 2 피해(방어 무시), 나오면 끝
-  gapTick(p) {
-    const W = this.world, gp = W && W.gap; if (!gp || !p.alive || p.spectator) return;
-    const x = Math.floor(p.x), z = Math.floor(p.z), at = y => W.inB(x, y, z) && gp[(y * W.sz + z) * W.sx + x];
-    if (!(at(Math.floor(p.y + .1)) || at(Math.floor(p.y + p.h - .2)))) { if (p.st.gapT) { p.st.gapT = 0; delete p.effects.blindness; delete p.effects.slowness; p.actionbar && p.actionbar('§a맵 틈에서 나왔어요'); } return; }
-    const t = p.st.gapT = (p.st.gapT || 0) + 1;
-    if (t === 1 && p.title) p.title('§c맵 틈!', '§f맵 사이 공간에 들어가면 계속 피해를 입어요');
-    if (t % 20 === 1) { p.addEff('blindness', 0, 2); p.addEff('slowness', 3, 2); }
-    if (t % 10 === 0) p.hurt(2, { type: 'magic', nokb: true, noinvul: true, gap: 1 });
-    if (t % 20 === 5 && p.actionbar) p.actionbar('§c맵 틈에 있어요! 빨리 나가요');
-  },
+    this.orig = this.world.b.slice(); },
   resetWorld() { this.world.b.set(this.orig); for (let i = 0; i < this.world.cx * this.world.cy * this.world.cz; i++) this.world.dirty.add(i); this.ices = []; this.vigs = []; this.fangs = []; this.fangLines = []; this.zones = []; this.fangHit.clear(); MOD.proj = []; MOD.sprites = []; SK.bolts = []; this.vbolts = []; this.jvis.clear(); this.pigs = []; this.dancers.clear(); this.cut = null; this.domains = []; this.ghosts = []; this.dashFx.clear(); },
   // ---------- entity queries ----------
   players() {
