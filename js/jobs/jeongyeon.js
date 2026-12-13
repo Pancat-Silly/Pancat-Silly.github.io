@@ -5,7 +5,7 @@
 // 뱅학도령: 노래(기본공격, 갈증 3칸 → 물병) · 돈 얻기(철집 부수기 미니게임) · 복권 긁기 · 백학이의 기운 · 미래로 영화관(맞은 사람 3초 얼림)
 // 정연집합: 머리 · 두 손에 꼬깔모 · 꼬깔콘(철 검 피해, 맞으면 꼬깔모 3개 사진) · 점프 공격(앞 5칸 / 5칸 안 적에게 뛰어올라 내리찍기, 맞으면 2개 사진) · 백학 공격(쿨타임 없음, 스킨 머리를 던짐, 맞을 때마다 나머지 사진 4장을 차례로 50%부터)
 // 에셋: sounds/jobs/jeongyeon/*.mp3, 그림·철집 구조물은 js/data/jeongyeon.js (JY_DATA), 원본은 tools/modjobs_done/jeongyeon/
-const JY_SND = ['song_hia', 'song_2', 'song_3', 'song_4', 'thirsty', 'drink', 'house_break', 'lotto_1', 'lotto_2', 'crane_potion', 'cinema'];
+const JY_SND = ['song_hia', 'song_2', 'song_3', 'song_4', 'song_5', 'song_6', 'song_7', 'thirsty', 'drink', 'house_break', 'lotto_1', 'lotto_2', 'crane_potion', 'cinema'];
 for (const n of JY_SND) SOUNDS['jy_' + n] = 'sounds/jobs/jeongyeon/' + n + '.mp3';
 
 const JY_KIT_BH = [['jy_song'], ['jy_money'], ['jy_lotto'], ['jy_crane'], ['jy_cinema']];
@@ -19,7 +19,7 @@ Object.assign(ITEMS, {
   jy_song: { name: '노래', icon: '🎤', use: 'skill', atk: true, cd: 4, group: 'jy_song', cast: 'jySong', lore: '기본공격 (왼클릭 · 우클릭) · 주위 3칸에 7 피해 + 멀리 밀침 · 부를 때마다 갈증 1칸 (3칸) · 갈증이 다 닳면 물병으로 바뀌어요' },
   jy_water: { name: '물병', icon: '🥛', use: 'skill', cd: 0, group: 'jy_water', cast: 'jyDrink', lore: '마시면 3초 동안 컷씬 · 갈증 3칸을 채우고 다시 노래' },
   jy_money: { name: '돈 얻기', icon: '💰', use: 'skill', cd: 12, group: 'jy_money', cast: 'jyMoney', lore: '화면에 나온 철집을 클릭 · 터치 연타로 부수면 철이 쏟아지고 50만원 ± 5만원 · 돈은 살아 있는 동안만 (액션바)' },
-  jy_lotto: { name: '복권 긁기', icon: '🎟️', use: 'skill', cd: 4, group: 'jy_lotto', cast: 'jyLotto', lore: '100만원을 내고 3인칭으로 복권을 긁어요 (2초) · 꽝 · 신속 · 재생 · 힘 · 저항 · 점프 · 최대 체력 · 잭팟 300만원 · 버프는 죽기 전까지, 같은 게 또 나오면 1단계 더 높게' },
+  jy_lotto: { name: '복권 긁기', icon: '🎟️', use: 'skill', cd: 4, group: 'jy_lotto', cast: 'jyLotto', lore: '100만원을 내고 3인칭으로 복권을 긁어요 (2초) · 꽝 · 신속 · 재생 · 힘 · 저항 · 최대 체력 · 잭팟 300만원 · 버프는 죽기 전까지, 같은 게 또 나오면 1단계 더 높게' },
   jy_crane: { name: '백학이의 기운', icon: '🧪', use: 'skill', cd: 25, group: 'jy_crane', cast: 'jyCrane', lore: '마시면 신속 II 6초' },
   jy_cone: { name: '꼬깔콘', icon: '🔺', dmg: 6, spd: 1.6, sword: true, hide3p: true, col: [.93, .17, .2], lore: '(정연집합) 기본 공격 · 철 검과 같은 피해 · 맞은 사람 화면에 꼬깔모 사진' },
   jy_jump: { name: '점프 공격', icon: '⤵️', use: 'skill', cd: 6, group: 'jy_jump', cast: 'jyJump', lore: '(정연집합) 앞으로 5칸까지 뛰어올라 땅에 내리찍어요 · 5칸 안에 적이 있으면 그 적에게 뛰어들어요 · 내리찍은 곳 주위 2.5칸에 6 피해 + 밀침' },
@@ -58,7 +58,6 @@ Object.assign(SK, {
     { w: 14, t: '재생 II', s: '죽기 전까지', c: '§d', eff: [['regeneration', 1]] },
     { w: 12, t: '힘 I', s: '죽기 전까지', c: '§c', eff: [['strength', 0]] },
     { w: 10, t: '저항 II', s: '죽기 전까지', c: '§6', eff: [['resistance', 1]] },
-    { w: 6, t: '점프 강화 II', s: '+ 느린 낙하 · 죽기 전까지', c: '§a', eff: [['jump_boost', 1], ['slow_falling', 0]] },
     { w: 6, t: '최대 체력 +6', s: '살아 있는 동안', c: '§c', hp: 6 },
     { w: 4, t: '잭팟!!', s: '300만원', c: '§e', won: 3000000 },
   ],
@@ -88,7 +87,7 @@ Object.assign(SK, {
     if ((p.st.thirst ?? SK.JY_THIRST) <= 0) return false;
     SK.jyFx(p, 'song', { p: [r1(p.x), r1(p.y + .9), r1(p.z)] });
     p.st.thirst = Math.max(0, (p.st.thirst ?? SK.JY_THIRST) - 1); const last = p.st.thirst <= 0;
-    G.sound(last ? 'jy_thirsty' : choice(['jy_song_hia', 'jy_song_2', 'jy_song_3', 'jy_song_4']), p); // 마지막 갈증으로 부르면 노래 대신 목마른 소리
+    G.sound(last ? 'jy_thirsty' : choice(['jy_song_hia', 'jy_song_2', 'jy_song_3', 'jy_song_4', 'jy_song_5', 'jy_song_6', 'jy_song_7']), p); // 마지막 갈증으로 부르면 노래 대신 목마른 소리
     for (const t of otherTargets(p, SK.JY_SONG_R + 1.5)) if (Math.hypot(t.x - p.x, t.z - p.z) <= SK.JY_SONG_R + t.w / 2 && Math.abs(t.y - p.y) < 2.5) SK.deal(t, SK.JY_SONG_DMG, p, 'magic', SK.JY_SONG_KB);
     if (last) G.after(2, () => { if (p.alive && p.st.thirst <= 0 && p.inv.some(s => s && s.id === 'jy_song')) { SK.jySwap(p, 'jy_song', 'jy_water'); const cl = p.cdLeft('jy_song'); if (cl > 0) p.setCd('jy_water', cl / 20); SK.title(p, '', '§c목말라요… §f물병을 마셔요'); } }); // 물병은 노래 쿨타임을 이어받음 (바로 못 마심)
     SK.jyBar(p); return true;
@@ -139,7 +138,8 @@ Object.assign(SK, {
     for (let i = 4; i < SK.JY_LOTTO_T; i += 5) G.after(i, () => { if (p.st.lotto === tok) { const d = lookVec(p.yaw, 0); SK.np('dust', p.x + d.x * .5, p.y + 1.1, p.z + d.z * .5, 2, [.75, .75, .8]); } }); // 긁힌 은박 가루
     G.after(SK.JY_LOTTO_T, () => {
       if (p.st.lotto !== tok) return; p.st.lotto = 0; SK.jv(p, { m: p.st.jy });
-      const LB = p.st.jyLot || (p.st.jyLot = {}), up = []; if (R.eff) for (const e of R.eff) { const a = LB[e[0]] === undefined ? e[1] : Math.min(9, LB[e[0]] + 1); if (LB[e[0]] !== undefined) up.push(a + 1); LB[e[0]] = a; p.addEff(e[0], a, 1e5); } // 죽기 전까지 (st는 죽으면 비워짐), 겹치면 1단계 위 if (R.hp) SK.addMaxHp(p, R.hp); if (R.won) p.st.won += R.won;
+      const LB = p.st.jyLot || (p.st.jyLot = {}), up = []; if (R.eff) for (const e of R.eff) { const a = LB[e[0]] === undefined ? e[1] : Math.min(9, LB[e[0]] + 1); if (LB[e[0]] !== undefined) up.push(a + 1); LB[e[0]] = a; p.addEff(e[0], a, 1e5); } // 죽기 전까지 (st는 죽으면 비워짐), 겹치면 1단계 위
+      if (R.hp) { SK.addMaxHp(p, R.hp); p.heal(R.hp); } if (R.won) p.st.won += R.won;
       SK.title(p, R.c + R.t + (up.length ? ' §f→ ' + ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'][up[0]] : ''), '§f' + R.s + (up.length ? ' · 한 단계 더 높아졌어요' : '')); if (R.eff || R.hp || R.won) G.fx('totem', p.x, p.y + 1, p.z); SK.jyBar(p);
     });
     SK.jyBar(p); return true;
