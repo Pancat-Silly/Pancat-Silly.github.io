@@ -14,8 +14,8 @@ Object.assign(ITEMS, {
   jy_song: { name: '노래', icon: '🎤', use: 'skill', atk: true, cd: 4, group: 'jy_song', cast: 'jySong', lore: '기본공격 (왼클릭 · 우클릭) · 주위 3칸에 7 피해 + 멀리 밀침 · 부를 때마다 갈증 1칸 (3칸) · 갈증이 다 닳면 물병으로 바뀌어요' },
   jy_water: { name: '물병', icon: '🥛', use: 'skill', cd: 0, group: 'jy_water', cast: 'jyDrink', lore: '마시면 3초 동안 컷씬 · 갈증 3칸을 채우고 다시 노래' },
   jy_money: { name: '돈 얻기', icon: '💰', use: 'skill', cd: 12, group: 'jy_money', cast: 'jyMoney', lore: '화면에 나온 철집을 클릭 · 터치 연타로 부수면 철이 쏟아지고 50만원 ± 5만원 · 돈은 살아 있는 동안만 (액션바)' },
-  jy_lotto: { name: '복권 긁기', icon: '🎟️', use: 'skill', cd: 4, group: 'jy_lotto', cast: 'jyLotto', lore: '100만원을 내고 3인칭으로 복권을 긁어요 (2초) · 꽝 · 신속 · 재생 · 힘 · 저항 · 점프 · 최대 체력 · 잭팟 300만원' },
-  jy_crane: { name: '백학이의 기운', icon: '🧪', use: 'skill', cd: 25, group: 'jy_crane', cast: 'jyCrane', lore: '마시면 재생 II 6초 · 신속 I 10초 · 저항 I 10초' },
+  jy_lotto: { name: '복권 긁기', icon: '🎟️', use: 'skill', cd: 4, group: 'jy_lotto', cast: 'jyLotto', lore: '100만원을 내고 3인칭으로 복권을 긁어요 (2초) · 꽝 · 신속 · 재생 · 힘 · 저항 · 점프 · 최대 체력 · 잭팟 300만원 · 버프는 죽기 전까지, 같은 게 또 나오면 1단계 더 높게' },
+  jy_crane: { name: '백학이의 기운', icon: '🧪', use: 'skill', cd: 25, group: 'jy_crane', cast: 'jyCrane', lore: '마시면 신속 II 6초' },
   jy_cinema: { name: '미래로 영화관', icon: '🎬', use: 'skill', cd: 18, group: 'jy_cinema', cast: 'jyCinema', lore: '앞으로 레이저 (40칸) · 맞은 사람은 그 자세 그대로 5초 동안 멈추고, 위에서 자기 자신을 내려다봐요' },
 });
 Object.assign(ITEM_ART, {
@@ -39,16 +39,16 @@ Object.assign(SK, {
     bh: { name: '뱅학도령', color: '§e', hat: false, maxHp: 20, kit: JY_KIT_BH },
     jy: { name: '정연집합', color: '§6', hat: true, maxHp: 20, kit: [['stone_sword']] },
   },
-  JY_THIRST: 3, JY_SONG_R: 3, JY_SONG_DMG: 7, JY_SONG_KB: 2, JY_CLICKS: 18, JY_LOTTO_COST: 1000000, JY_FRZ_T: 100, JY_DRINK_T: 60, JY_LOTTO_T: 40,
+  JY_THIRST: 3, JY_SONG_R: 3, JY_SONG_DMG: 7, JY_SONG_KB: 2, JY_CLICKS: 9, JY_LOTTO_COST: 1000000, JY_FRZ_T: 100, JY_DRINK_T: 60, JY_LOTTO_T: 40,
   JY_SONG_COL: [[1, .45, .75], [.55, .75, 1], [1, .9, .4]],
   // 복권 결과 (w = 뽑힐 비율)
   JY_LOTTO: [
     { w: 32, t: '꽝', s: '다음 기회에…', c: '§7' },
-    { w: 16, t: '신속 II', s: '10초', c: '§b', eff: [['speed', 1, 10]] },
-    { w: 14, t: '재생 II', s: '8초', c: '§d', eff: [['regeneration', 1, 8]] },
-    { w: 12, t: '힘 I', s: '10초', c: '§c', eff: [['strength', 0, 10]] },
-    { w: 10, t: '저항 II', s: '10초', c: '§6', eff: [['resistance', 1, 10]] },
-    { w: 6, t: '점프 강화 II', s: '+ 느린 낙하 10초', c: '§a', eff: [['jump_boost', 1, 10], ['slow_falling', 0, 10]] },
+    { w: 16, t: '신속 II', s: '죽기 전까지', c: '§b', eff: [['speed', 1]] },
+    { w: 14, t: '재생 II', s: '죽기 전까지', c: '§d', eff: [['regeneration', 1]] },
+    { w: 12, t: '힘 I', s: '죽기 전까지', c: '§c', eff: [['strength', 0]] },
+    { w: 10, t: '저항 II', s: '죽기 전까지', c: '§6', eff: [['resistance', 1]] },
+    { w: 6, t: '점프 강화 II', s: '+ 느린 낙하 · 죽기 전까지', c: '§a', eff: [['jump_boost', 1], ['slow_falling', 0]] },
     { w: 6, t: '최대 체력 +6', s: '살아 있는 동안', c: '§c', hp: 6 },
     { w: 4, t: '잭팟!!', s: '300만원', c: '§e', won: 3000000 },
   ],
@@ -80,15 +80,17 @@ Object.assign(SK, {
     p.st.thirst = Math.max(0, (p.st.thirst ?? SK.JY_THIRST) - 1); const last = p.st.thirst <= 0;
     G.sound(last ? 'jy_thirsty' : choice(['jy_song_hia', 'jy_song_2', 'jy_song_3', 'jy_song_4']), p); // 마지막 갈증으로 부르면 노래 대신 목마른 소리
     for (const t of otherTargets(p, SK.JY_SONG_R + 1.5)) if (Math.hypot(t.x - p.x, t.z - p.z) <= SK.JY_SONG_R + t.w / 2 && Math.abs(t.y - p.y) < 2.5) SK.deal(t, SK.JY_SONG_DMG, p, 'magic', SK.JY_SONG_KB);
-    if (last) G.after(2, () => { if (p.alive && p.st.thirst <= 0 && p.inv.some(s => s && s.id === 'jy_song')) { SK.jySwap(p, 'jy_song', 'jy_water'); SK.title(p, '', '§c목말라요… §f물병을 마셔요'); } });
+    if (last) G.after(2, () => { if (p.alive && p.st.thirst <= 0 && p.inv.some(s => s && s.id === 'jy_song')) { SK.jySwap(p, 'jy_song', 'jy_water'); const cl = p.cdLeft('jy_song'); if (cl > 0) p.setCd('jy_water', cl / 20); SK.title(p, '', '§c목말라요… §f물병을 마셔요'); } }); // 물병은 노래 쿨타임을 이어받음 (바로 못 마심)
     SK.jyBar(p); return true;
   },
   // 물병: 3초 컷씬(나를 도는 카메라) 뒤 갈증 3칸
   jyDrink(p) {
     if (p.st.drink) return false; const tok = p.st.drink = G.tick + 1; SK.jyFreeze(p, SK.JY_DRINK_T); G.sound('jy_drink', p);
     if (SK.jyMine(p)) p.st.jyCam = { k: 'drink', t0: performance.now(), d: SK.JY_DRINK_T * 50, yaw: p.yaw };
+    SK.jv(p, { m: p.st.jy, dr: SK.JY_DRINK_T }); // 물병을 입에 대고 마시는 팔 동작을 모두에게 (JOB_HOOK.arm)
     for (let i = 0; i < SK.JY_DRINK_T; i += 6) G.after(i, () => { if (p.st.drink === tok) { const d = lookVec(p.yaw, 0); SK.np('dust', p.x + d.x * .35, p.y + 1.45, p.z + d.z * .35, 3, [.3, .55, 1]); } });
-    G.after(SK.JY_DRINK_T, () => { if (p.st.drink !== tok) return; p.st.drink = 0; p.st.thirst = SK.JY_THIRST; SK.jySwap(p, 'jy_water', 'jy_song'); SK.title(p, '', '§b갈증이 풀렸어요 §f(3칸)'); SK.jyBar(p); });
+    for (let i = 8; i < SK.JY_DRINK_T - 4; i += 5) G.after(i, () => { if (p.st.drink === tok) G.sound('drink_', p); }); // 꿀꺽꿀꺽 (마크 마시는 소리, 4틱마다처럼)
+    G.after(SK.JY_DRINK_T, () => { if (p.st.drink !== tok) return; p.st.drink = 0; SK.jv(p, { m: p.st.jy }); p.st.thirst = SK.JY_THIRST; SK.jySwap(p, 'jy_water', 'jy_song'); SK.title(p, '', '§b갈증이 풀렸어요 §f(3칸)'); SK.jyBar(p); });
     return 'nocd';
   },
 
@@ -123,16 +125,16 @@ Object.assign(SK, {
     for (let i = 4; i < SK.JY_LOTTO_T; i += 5) G.after(i, () => { if (p.st.lotto === tok) { const d = lookVec(p.yaw, 0); SK.np('dust', p.x + d.x * .5, p.y + 1.1, p.z + d.z * .5, 2, [.75, .75, .8]); } }); // 긁힌 은박 가루
     G.after(SK.JY_LOTTO_T, () => {
       if (p.st.lotto !== tok) return; p.st.lotto = 0; SK.jv(p, { m: p.st.jy });
-      if (R.eff) for (const e of R.eff) p.addEff(e[0], e[1], e[2]); if (R.hp) SK.addMaxHp(p, R.hp); if (R.won) p.st.won += R.won;
-      SK.title(p, R.c + R.t, '§f' + R.s); if (R.eff || R.hp || R.won) G.fx('totem', p.x, p.y + 1, p.z); SK.jyBar(p);
+      const LB = p.st.jyLot || (p.st.jyLot = {}), up = []; if (R.eff) for (const e of R.eff) { const a = LB[e[0]] === undefined ? e[1] : Math.min(9, LB[e[0]] + 1); if (LB[e[0]] !== undefined) up.push(a + 1); LB[e[0]] = a; p.addEff(e[0], a, 1e5); } // 죽기 전까지 (st는 죽으면 비워짐), 겹치면 1단계 위 if (R.hp) SK.addMaxHp(p, R.hp); if (R.won) p.st.won += R.won;
+      SK.title(p, R.c + R.t + (up.length ? ' §f→ ' + ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'][up[0]] : ''), '§f' + R.s + (up.length ? ' · 한 단계 더 높아졌어요' : '')); if (R.eff || R.hp || R.won) G.fx('totem', p.x, p.y + 1, p.z); SK.jyBar(p);
     });
     SK.jyBar(p); return true;
   },
   // ---------- 백학이의 기운 ----------
   jyCrane(p) {
-    G.sound('jy_crane_potion', p); p.addEff('regeneration', 1, 6); p.addEff('speed', 0, 10); p.addEff('resistance', 0, 10);
+    G.sound('jy_crane_potion', p); p.addEff('speed', 1, 6);
     for (let i = 0; i < 4; i++) G.after(i * 4, () => SK.np('dust', p.x, p.y + .4 + i * .5, p.z, 8, [1, 1, 1]));
-    SK.title(p, '§f백학이의 기운', '§d재생 II §b신속 I §6저항 I'); return true;
+    SK.title(p, '§f백학이의 기운', '§b신속 II §f6초'); return true;
   },
   // ---------- 미래로 영화관: 레이저 → 맞은 사람 5초 얼림 ----------
   jyCinema(p) {
@@ -301,6 +303,7 @@ JOB_HOOK.jeongyeon = {
     if (!p.st.jy) SK.jyApply(p); // 경기 시작 · 능력 바꾸기 직후 등 respawn 전에 st 가 비었을 때
     const H = p.st.house; if (H && H.bot && G.tick >= H.bot) { H.bot = 0; SK.jyMoneyGot(p); }
     if (G.tick % 10 === 0) SK.jyBar(p);
+    if (p.st.jyLot && G.tick % 20 === 0) for (const n in p.st.jyLot) { const e = p.effects[n], a = p.st.jyLot[n]; if (!e || e.t < 200 || e.amp < a) p.addEff(n, Math.max(a, e && e.t > 0 ? e.amp : a), e && e.amp > a && e.t > 0 ? e.t / 20 : 1e5); } // 복권 버프: 다른 효과에 덮여도 다시 영구로
   },
   // 왼클릭: 철집을 부수는 중이면 부수기, 노래를 들고 있으면 노래 (기본공격)
   attack(p) {
@@ -310,8 +313,10 @@ JOB_HOOK.jeongyeon = {
   },
   // 복권 긁기: 오른팔은 복권을 앞으로 들고, 왼팔은 위아래로 긁음 (sd -1 = 오른팔)
   arm(e, sd) {
-    const v = G.jvis.get(e.id); if (!v || v.j !== 'jeongyeon' || !v.s || !v.s.lot) return; const age = G.tick - v.t0; if (age >= v.s.lot) return;
-    const t = performance.now() / 1000; return sd < 0 ? -1.15 : -1.3 + Math.sin(t * 22) * .22;
+    const v = G.jvis.get(e.id); if (!v || v.j !== 'jeongyeon' || !v.s) return; const age = G.tick - v.t0, t = performance.now() / 1000;
+    if (v.s.dr && age < v.s.dr) return sd < 0 ? -2.35 + Math.sin(t * 16) * .08 : undefined; // 물 마시기: 오른팔을 입으로 올리고 꿀꺽꿀꺽 흔들림
+    if (!v.s.lot || age >= v.s.lot) return;
+    return sd < 0 ? -1.15 : -1.3 + Math.sin(t * 22) * .22;
   },
   head(b, hm, e, tint) { if (SK.JY_MODES[SK.jyMode(e)].hat) SK.jyHat(b, hm, tint); }, // 모든 클라이언트: 정연집합이면 꼬깔콘
   // 모든 클라이언트 (SK.jyFx)

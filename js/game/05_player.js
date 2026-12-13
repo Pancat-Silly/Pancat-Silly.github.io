@@ -122,7 +122,8 @@ class Player {
   heal(n) { this.hp = Math.min(this.maxHp(), this.hp + n); }
   // ---------- movement ----------
   physics() {
-    const W = G.world; const frz = this.st.frz > G.tick; if (frz) { this.vx = this.vz = 0; this.sprinting = false; if (this.st.frzY !== undefined) { this.yaw = this.st.frzY; this.pitch = this.st.frzP; } } // 얼림 (정연도령 미래로 영화관 …): 그 자세 그대로
+    const W = G.world; const frz = this.st.frz > G.tick; if (frz) { if (!this.frzK) { this.frzK = 1; this.vx = this.vz = 0; } this.sprinting = false; if (this.st.frzY !== undefined) { this.yaw = this.st.frzY; this.pitch = this.st.frzP; } } // 얼림 (정연도령 미래로 영화관 …): 그 자세 그대로
+    if (!frz) this.frzK = 0; // 얼린 첫 틱에만 멈추고, 그 뒤엔 맞으면 밀려남 (입력만 막음)
     const inp = this.st.dance || this.st.cutUntil > G.tick || frz ? NO_INP : this.inp; // dude 댄스: dancing in place
     const inLava = aabbBlocks(W, this, d => d.lava);
     const inSnow = aabbBlocks(W, this, d => d.snow) && this.job !== 'spider_' ;
