@@ -36,7 +36,8 @@ Object.assign(SK, {
   // after using a stolen skill: success = used up; a failed use (condition not met) counts, and the 3rd failed try uses it up too
   aiAfterUse(p, slot, ok) {
     const S = p.st.aiSteal; if (!S || !slot || S.ids[slot.id] === undefined) return;
-    if (slot.id === 'dance' && p.st.dance) return; // stolen 댄스: used up when the dance stops, not when it starts
+    if (slot.id === 'dance' && p.st.dance) return;
+    if (slot.id === 'jy_money' && ok !== false && p.st.house) return; // stolen 돈 얻기: used up when the house is broken (jyMoneyGot gives 100만원 + a stolen 복권) // stolen 댄스: used up when the dance stops, not when it starts
     const failed = ok === false || (ok === 'nocd' && slot.id === 'grab');
     if (failed) { S.ids[slot.id]++; if (S.ids[slot.id] < 3) { p.actionbar && p.actionbar('§7[ai 안경] 사용 실패 ' + S.ids[slot.id] + '/3 — 3번 실패하면 사용한 걸로 쳐요'); return; } }
     const i = p.inv.indexOf(slot); if (i >= 0) p.inv[i] = null; delete S.ids[slot.id];
@@ -58,10 +59,19 @@ Object.assign(SK, {
   },
 });
 
+// 훔친 정연도령 돈 얻기: 철집 부수기 연타(왼클릭 · 포인터 잠금 중에도) · 봇은 3초 뒤 저절로 · 복권 긁는 팔 동작
+JOB_HOOK.ai = {
+  tick(p) { const H = p.st.house; if (H && H.bot && G.tick >= H.bot) { H.bot = 0; SK.jyMoneyGot(p); } },
+  attack(p) { if (p.st.house && !p.st.house.bot) { if (!p.st.house.done) SK.jyHouseHit(p); return true; } return false; },
+  arm(e, sd, ax) { return JOB_HOOK.jeongyeon.arm(e, sd, ax); },
+  death(p) { if (p.st.house && SK.jyMine(p)) SK.jyUiClose(); },
+};
+
 BOT_JOB.ai = (b, I, ai, t, dist, r, wantYaw) => {
   if (dist < 30) botUse(b, 'ai_glasses');
   const S = b.st.aiSteal;
   if (S && S.ids.grab !== undefined && dist > 3 && dist < 19) { I.sneak = true; I.sprint = false; if ((b.st.charge || 0) >= 23) { botUse(b, 'grab'); I.sneak = false; } }
+  else if (S && S.ids.jy_lotto !== undefined && (b.st.won || 0) >= SK.JY_LOTTO_COST && dist > 6) botUse(b, 'jy_lotto');
   else if (S && dist < 15 && Math.random() < .05) for (const id of Object.keys(S.ids)) if (id !== 'grab' && botUse(b, id)) break;
   if (!b.st.aiPiece && dist < 10) botUse(b, 'big_data'); else if (b.st.aiPiece && b.hp < 10) botUse(b, 'big_data');
 };

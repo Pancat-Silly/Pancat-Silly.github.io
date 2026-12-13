@@ -113,7 +113,11 @@ Object.assign(SK, {
     if (H.hits >= SK.JY_CLICKS) SK.jyMoneyGot(p);
   },
   jyMoneyGot(p) {
-    const H = p.st.house; if (!H || H.done) return; H.done = 1; const n = Math.round((500000 + (Math.random() * 2 - 1) * 50000) / 1000) * 1000; p.st.won = (p.st.won || 0) + n;
+    const H = p.st.house; if (!H || H.done) return; H.done = 1; const S = p.st.aiSteal, ai = !!(S && S.ids.jy_money !== undefined); // Ai가 훔친 돈 얻기: 무조건 100만원 + 1회용 복권
+    const n = ai ? SK.JY_LOTTO_COST : Math.round((500000 + (Math.random() * 2 - 1) * 50000) / 1000) * 1000; p.st.won = (p.st.won || 0) + n;
+    if (ai) { const i = p.inv.findIndex(s => s && s.id === 'jy_money'); delete S.ids.jy_money; if (i >= 0) p.inv[i] = null;
+      if (!p.inv.some(s => s && s.id === 'jy_lotto')) { const k = i >= 0 ? i : p.inv.findIndex(s => !s); if (k >= 0) { p.inv[k] = mkSlot('jy_lotto', 1); S.ids.jy_lotto = 0; delete p.cds.jy_lotto; } }
+      if (!Object.keys(S.ids).length) SK.aiRestore(p, true); }
     for (let i = 0; i < 5; i++) G.after(i * 3, () => SK.np('dust', p.x, p.y + 1.6 + i * .3, p.z, 6, [.85, .85, .9])); // 모두: 머리 위로 철 튀는 먼지
     p.msg('§e💰 철집을 털어서 ' + SK.jyWon(n) + ' 획득! §7(지금 ' + SK.jyWon(p.st.won) + ')');
     if (SK.jyMine(p) && SK.jyHouseUi) SK.jyHouseUi.win(n, () => { if (p.st.house === H) p.st.house = null; }); else p.st.house = null;
@@ -245,11 +249,13 @@ Object.assign(SK, {
     const ov = document.createElement('div'); ov.id = 'jyHouse';
     ov.style.cssText = 'position:fixed;inset:0;z-index:70;touch-action:none;user-select:none;-webkit-user-select:none;cursor:pointer';
     ov.innerHTML = '<canvas style="position:absolute;inset:0;width:100%;height:100%"></canvas>'
-      + '<img src="' + JY_DATA.comment + '" style="position:absolute;left:3%;top:6%;width:min(26vw,230px);border-radius:10px;box-shadow:0 6px 18px rgba(0,0,0,.45);transform-origin:20% 50%;pointer-events:none" alt="">'
+      + '<div class="jyCm" style="position:absolute;left:0;top:0;width:min(24vw,220px);padding:6px;background:#fff;border-radius:14px;box-shadow:0 6px 18px rgba(0,0,0,.45);transform-origin:0 60%;pointer-events:none;transition:opacity .35s">' // 댓글: 철집 오른쪽에서 말풍선처럼 (꼬리가 집을 가리킴)
+      + '<div style="position:absolute;left:-9px;top:60%;width:18px;height:18px;margin-top:-9px;background:#fff;transform:rotate(45deg);border-radius:3px"></div>'
+      + '<img src="' + JY_DATA.comment + '" style="position:relative;display:block;width:100%;border-radius:9px" alt=""></div>'
       + '<div style="position:absolute;left:0;right:0;top:66%;text-align:center;color:#fff;font:700 clamp(13px,1.8vw,18px) sans-serif;text-shadow:0 2px 4px #000;pointer-events:none"><span class="jyMsg" style="display:inline-block">클릭 · 터치 연타로 철집을 부숴요!</span>'
       + '<div class="jyBar" style="margin:7px auto 0;width:min(36vw,240px);height:8px;border:2px solid #fff;border-radius:6px;overflow:hidden;background:rgba(0,0,0,.4)"><div class="jyBarIn" style="height:100%;width:0;background:linear-gradient(90deg,#ddd,#fff)"></div></div></div>';
     document.body.appendChild(ov);
-    const cv = ov.querySelector('canvas'), img = ov.querySelector('img'), bar = ov.querySelector('.jyBarIn'), barO = ov.querySelector('.jyBar'), msg = ov.querySelector('.jyMsg'), g = cv.getContext('2d'), t0 = performance.now();
+    const cv = ov.querySelector('canvas'), img = ov.querySelector('.jyCm'), bar = ov.querySelector('.jyBarIn'), barO = ov.querySelector('.jyBar'), msg = ov.querySelector('.jyMsg'), g = cv.getContext('2d'), t0 = performance.now();
     const parts = [], irons = [], ingot = SK.jyIngot(); let shake = 0, jig = 0, win = null, raf = 0, closed = false;
     ov.addEventListener('pointerdown', e => { e.preventDefault(); SK.jyHouseHit(G.me); });
     const NB = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]];
@@ -265,7 +271,7 @@ Object.assign(SK, {
       },
       win(n, done) {
         for (const b of blocks) if (b.on) { b.on = false; b.boom = performance.now(); }
-        barO.style.display = 'none'; msg.style.cssText += ';font-size:1.7em;color:#ffe066;transition:transform .12s'; msg.textContent = '+0원';
+        barO.style.display = 'none'; img.style.opacity = '0'; msg.style.cssText += ';font-size:1.7em;color:#ffe066;transition:transform .12s'; msg.textContent = '+0원';
         ov.style.pointerEvents = 'none'; ov.style.cursor = ''; done(); // 이제부터는 움직이고 싸울 수 있음
         win = { t: performance.now(), n, got: 0 }; const N = 26;
         for (let i = 0; i < N; i++) { const a = Math.random() * Math.PI * 2, sp = 5 + Math.random() * 7; irons.push({ x: null, y: 0, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 4, r: Math.random() * 6, vr: (Math.random() - .5) * .4, fly: 520 + i * 28, v: n / N, st: 0 }); }
@@ -311,7 +317,9 @@ Object.assign(SK, {
         if (irons.every(it => it.st === 2)) msg.textContent = '+' + SK.jyWon(win.n);
       }
       const t = (now - t0) / 1000, pop = Math.min(1, t / .45), back = 1 + 2.7 * Math.pow(pop - 1, 3) + 1.7 * Math.pow(pop - 1, 2); jig *= .88; // 댓글: 튀어나온 뒤 둥실둥실, 칠 때마다 흔들
-      img.style.transform = 'translateY(' + (Math.sin(t * 2.2) * 6) + 'px) scale(' + back + ') rotate(' + (-4 + Math.sin(t * 1.3) * 2 + Math.sin(t * 40) * 6 * jig) + 'deg)';
+      { const cw = cv.clientWidth, chh = cv.clientHeight, bw = img.offsetWidth, bh = img.offsetHeight, R = Math.hypot(sx, sz) / 2 * s / dpr; // 집 오른쪽 옆, 꼬리 높이 = 집 가운데
+        const L = Math.max(8, Math.min(cw - bw - 8, W / 2 / dpr + R + 16)), T = Math.max(8, Math.min(chh - bh - 8, H * .44 / dpr - bh * .6 - R * .25));
+        img.style.transform = 'translate(' + L + 'px,' + (T + Math.sin(t * 2.2) * 5) + 'px) scale(' + back + ') rotate(' + (Math.sin(t * 1.3) * 1.5 + Math.sin(t * 40) * 5 * jig) + 'deg)'; }
     };
     draw();
   },
@@ -380,7 +388,7 @@ JOB_HOOK.jeongyeon = {
   },
   // 복권 긁기: 오른팔은 복권을 앞으로 들고, 왼팔은 위아래로 긁음 (sd -1 = 오른팔)
   arm(e, sd, ax) {
-    const v = G.jvis.get(e.id); if (!v || v.j !== 'jeongyeon' || !v.s) return; const age = G.tick - v.t0, t = performance.now() / 1000;
+    const v = G.jvis.get(e.id); if (!v || (v.j !== 'jeongyeon' && v.j !== 'ai') || !v.s) return; const age = G.tick - v.t0, t = performance.now() / 1000; // ai: 훔친 복권 긁기
     if (v.s.dr && age < v.s.dr) return sd < 0 ? -2.35 + Math.sin(t * 16) * .08 : undefined; // 물 마시기: 오른팔을 입으로 올리고 꿀꺽꿀꺽 흔들림
     if (!v.s.lot || age >= v.s.lot) return v.s.m === 'jy' ? ax - .55 : undefined; // 정연집합: 꼬깔모 낀 두 팔을 앞으로 조금 들고 있음
     return sd < 0 ? -1.15 : -1.3 + Math.sin(t * 22) * .22;

@@ -88,6 +88,7 @@ class Player {
     this.updAttr();
     if (this.job === 'dude') this.addEff('jump_boost', 1, 11);
     this.tickEff();
+    if (this.alive) G.gapTick(this); // 맵 틈 패널티 (다 부셔버려로 들어간 막힌 공간)
     if (this.alive) jobHook(this, 'tick'); if (MOD.defs[this.job] && this.alive) MOD.fire(this, 'tick');
     if (this.hurtTime > 0) this.hurtTime--; if (this.invul > 0) this.invul--; this.attackTimer++; if (this.swingT > 0) this.swingT--;
     if (this.jumpCd > 0) this.jumpCd--;
@@ -125,7 +126,7 @@ class Player {
     const W = G.world; const frz = this.st.frz > G.tick; if (frz) { if (!this.frzK) { this.frzK = 1; this.vx = this.vz = 0; } this.sprinting = false; if (this.st.frzY !== undefined) { this.yaw = this.st.frzY; this.pitch = this.st.frzP; } } // 얼림 (정연도령 미래로 영화관 …): 그 자세 그대로
     if (!frz) this.frzK = 0; // 얼린 첫 틱에만 멈추고, 그 뒤엔 맞으면 밀려남 (입력만 막음)
     const inp = this.st.dance || this.st.cutUntil > G.tick || frz ? NO_INP : this.inp; // dude 댄스: dancing in place
-    const inLava = aabbBlocks(W, this, d => d.lava);
+    const inLava = aabbBlocks(W, this, d => d.lava); const sp0 = this.spawnT; // 이 틱 안에 죽고 부활하면(용암으로 떨어지며 낙하 피해) 처음에 잰 inLava는 옛 자리 것
     const inSnow = aabbBlocks(W, this, d => d.snow) && this.job !== 'spider_' ;
     const fx = Math.floor(this.x), fz = Math.floor(this.z);
     const onLadder = BL[W.get(fx, Math.floor(this.y + .01), fz)].ladder || BL[W.get(fx, Math.floor(this.y + 1), fz)].ladder || this.wallClimb; // spider job: MC Spider.onClimbable = against a wall
@@ -175,12 +176,12 @@ class Player {
     if (this.onGround && this.vy < 0) this.vy = 0;
     // gravity & friction
     let g = this.gravity; if (this.eff('slow_falling') && this.vy <= 0) g = Math.min(g, 0.01);
-    if (inLava) { this.vx *= .5; this.vz *= .5; this.vy = this.vy * .5 - 0.02; this.fallDist *= .5; }
+    if (inLava && this.spawnT === sp0) { this.vx *= .5; this.vz *= .5; this.vy = this.vy * .5 - 0.02; this.fallDist *= .5; }
     else if (inSnow) { this.vx = 0; this.vz = 0; this.vy = 0; this.vy -= g; }
     else { this.vy = (this.vy - g) * 0.98; const fr = g0 ? slip * 0.91 : 0.91; this.vx *= fr; this.vz *= fr; }
     if (Math.abs(this.vx) < 0.003) this.vx = 0; if (Math.abs(this.vz) < 0.003) this.vz = 0;
     // environment
-    if (inLava) { this.fire = 300; if (!this.eff('fire_resistance') && G.tick % 10 === 0) this.hurt(4, { type: 'lava', nokb: true }); if (G.tick % 15 === 0 && this === G.me) AU.sfx('fizz', this); }
+    if (inLava && this.alive && this.spawnT === sp0) { this.fire = 300; if (!this.eff('fire_resistance') && G.tick % 10 === 0) this.hurt(4, { type: 'lava', nokb: true }); if (G.tick % 15 === 0 && this === G.me) AU.sfx('fizz', this); }
     SK.envTick(this);
   }
   land() {
@@ -357,7 +358,7 @@ class Player {
     if (this.job === 'bilcorner' && this.inv) { const s = this.inv.find(s => s && s.id === 'harder'); if (s) s.id = 'squid'; }
     if (this.job === 'suno' && this.inv) this.refillV4();
     const p = G.pads[this.pad]; this.x = p.x + rand(-.3, .3); this.y = p.y; this.z = p.z + rand(-.3, .3); this.px = this.x; this.py = this.y; this.pz = this.z;
-    this.hp = this.maxHp(); this.alive = true; this.invul = 0; this.updAttr(); this.prot = G.tick + 60; this.spawnT = G.tick;
+    this.hp = this.maxHp(); this.alive = true; this.invul = 0; this.fire = 0; this.updAttr(); this.prot = G.tick + 60; this.spawnT = G.tick; // fire = 0: 불 붙은 채로 부활하지 않게
     this.yaw = yawTo(G.world.sx / 2 - this.x, G.world.sz / 2 - this.z);
     jobHook(this, 'respawn'); if (MOD.defs[this.job]) MOD.fire(this, 'respawn');
   }
