@@ -390,7 +390,7 @@ DESK.addApp({ id: 'settings', icon: '⚙️', label: '설정', title: '설정', 
         + row('받아 둔 리소스팩', '확인 중…', btn('setPackDel', '지우기'), 'setPackMsg'))
       + card('📜 사이트 정보', row('패치노트', SITE.VER ? '지금 버전 ' + SITE.verLabel() : '', btn('setPatch', '모두 보기')))
       + card('🧹 초기화', row('캐시 초기화', '리소스팩, 배경음악, 사이트 파일과 모든 설정(빡따빡 채보 · 보정값 포함)을 지우고 새로 불러와요. 열려 있는 게임 창은 닫혀요.', btn('setCache', '초기화', 'danger'), 'setCacheMsg')
-        + row('유저 데이터 빼고 초기화', '받아 둔 리소스팩 · 배경음악과 사이트 파일 캐시만 지우고 새로 불러와요. 설정 · 조작법 · 버튼 배치 · 빡따빡 기록 · 채보 · 보정값 · 개발 도구 작업은 그대로 남아요.', btn('setCacheK', '초기화', 'danger'), 'setCacheKMsg'))
+        + row('다운로드 파일만 지우기', '받아 둔 리소스팩 · 배경음악과 사이트 파일 캐시만 지우고 새로 불러와요. 설정 · 조작법 · 버튼 배치 · 빡따빡 기록 · 채보 · 보정값 · 개발 도구 작업은 그대로 남아요.', btn('setCacheK', '지우기', 'danger'), 'setCacheKMsg'))
       + '<p class="dkhint">' + (DESK.mobile ? '아이콘을 누르면 앱이 열려요.' : '아이콘을 더블클릭하면 창이 열려요. 게임 창 제목줄의 ⛶를 누르면 화면을 꽉 채워요.') + '</p>';
     body.querySelector('#setP2P').onchange = e => SITE.setP2P(e.target.checked);
     if (body.querySelector('#setFs')) body.querySelector('#setFs').onchange = e => { SITE.setAutoFs(e.target.checked); if (!e.target.checked && document.fullscreenElement) try { document.exitFullscreen(); } catch (x) { } };
@@ -403,6 +403,6 @@ DESK.addApp({ id: 'settings', icon: '⚙️', label: '설정', title: '설정', 
     body.querySelector('#setPatch').onclick = () => SITE.allPatchNotes();
     body.querySelector('#setWallR').onclick = () => { DESK.setWall(null); DESK.save(); };
     body.querySelector('#setCache').onclick = () => { askBox('캐시를 전부 초기화할까요?\n받아 둔 리소스팩 · 배경음악, 사이트 파일, 모든 설정(빡따빡 채보 · 보정값 포함)을 지우고 사이트를 새로 불러와요. 되돌릴 수 없어요.', { ok: '초기화', danger: 1 }).then(y => { if (y) SITE.clearCache(body.querySelector('#setCacheMsg')); }); };
-    body.querySelector('#setCacheK').onclick = () => { askBox('유저 데이터는 남기고 초기화할까요?\n받아 둔 리소스팩 · 배경음악과 사이트 파일 캐시를 지우고 사이트를 새로 불러와요. 설정 · 조작법 · 빡따빡 기록 · 채보 · 보정값 · 개발 도구 작업은 그대로예요.', { ok: '초기화', danger: 1 }).then(y => { if (y) SITE.clearCache(body.querySelector('#setCacheKMsg'), true); }); };
+    body.querySelector('#setCacheK').onclick = () => { askBox('다운로드 파일만 지울까요?\n받아 둔 리소스팩 · 배경음악과 사이트 파일 캐시를 지우고 사이트를 새로 불러와요. 설정 · 조작법 · 빡따빡 기록 · 채보 · 보정값 · 개발 도구 작업은 그대로예요.', { ok: '지우기', danger: 1 }).then(y => { if (y) SITE.clearCache(body.querySelector('#setCacheKMsg'), true); }); };
     if (body.querySelector('#setWinR')) body.querySelector('#setWinR').onclick = () => { DESK.saved = {}; for (const id in DESK.wins) { const W = DESK.wins[id]; Object.assign(W, DESK.defRect(W.A), { mode: DESK.mobile ? 'max' : 'normal' }); } DESK.sync(); DESK.save(); };
   } });
