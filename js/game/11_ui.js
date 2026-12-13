@@ -418,7 +418,7 @@ const UI = {
     // effects
     const ef = Object.entries(me.effects).filter(([n]) => EFF[n]); const ek = ef.map(([n, e]) => n + e.amp + (e.t > 72000 ? '∞' : Math.ceil(e.t / 20))).join(); if (ek !== this._ek) { this._ek = ek; $('effects').innerHTML = ef.map(([n, e]) => '<div style="border-color:' + EFF[n][1] + '"><b style="color:' + EFF[n][1] + '">' + EFF[n][0] + (e.amp > 0 ? ' ' + roman(e.amp) : '') + '</b> ' + (e.t > 72000 ? '∞' : Math.floor(Math.ceil(e.t / 20) / 60) + ':' + String(Math.ceil(e.t / 20) % 60).padStart(2, '0')) + '</div>').join(''); }
     // info
-    const ik = JOBS[me.job].name + me.deaths + me.spectator + G.match + NET.status + (me.st.grabArmed ? 1 : 0) + (me.st.spinArmed ? 1 : 0) + Math.max(0, Math.ceil(((me.prot || 0) - G.tick) / 20)); if (ik !== this._ik) { this._ik = ik; $('info').innerHTML = mcfmt('§e' + JOBS[me.job].icon + ' ' + JOBS[me.job].name + '§r  ·  사망 ' + me.deaths + (G.match ? '/10' : '  §b[자유대전]§r') + (me.spectator ? ' §c(관전)' : '') + (me.st.grabArmed ? '  §a[그랩 폭발 준비]' : '') + (me.st.spinArmed ? '  §d[360도 회전 준비]' : '') + (G.tick < (me.prot || 0) ? '  §b[스폰 보호 ' + Math.ceil((me.prot - G.tick) / 20) + '초 · 공격하면 해제]' : '')) + '<br><small>' + esc(G.practice ? '연습 모드 (봇)' : NET.status) + '</small>'; }
+    const ik = JOBS[me.job].name + me.deaths + me.spectator + G.match + NET.status + (G.practice ? '' : NET.netLine()) + (me.st.grabArmed ? 1 : 0) + (me.st.spinArmed ? 1 : 0) + Math.max(0, Math.ceil(((me.prot || 0) - G.tick) / 20)); if (ik !== this._ik) { this._ik = ik; $('info').innerHTML = mcfmt('§e' + JOBS[me.job].icon + ' ' + JOBS[me.job].name + '§r  ·  사망 ' + me.deaths + (G.match ? '/10' : '  §b[자유대전]§r') + (me.spectator ? ' §c(관전)' : '') + (me.st.grabArmed ? '  §a[그랩 폭발 준비]' : '') + (me.st.spinArmed ? '  §d[360도 회전 준비]' : '') + (G.tick < (me.prot || 0) ? '  §b[스폰 보호 ' + Math.ceil((me.prot - G.tick) / 20) + '초 · 공격하면 해제]' : '')) + '<br><small>' + esc(G.practice ? '연습 모드 (봇)' : NET.status) + (!G.practice && NET.netLine() ? '<br>' + esc(NET.netLine()) : '') + '</small>'; }
     // pad prompt
     const pr = $('prompt'); if (me.onPad && !me.spectator) { const k = PAD_ORDER.indexOf(me.onPad); pr.style.display = 'block'; pr.innerHTML = me.pad === k ? mcfmt('§a✔ ' + PAD_KO[me.onPad] + ' 스폰포인트') : mcfmt((this.mobile ? '' : '§e[E] ') + '§f' + PAD_KO[me.onPad] + ' 스폰포인트 설정'); pr.onclick = () => this.setSpawn(); } else pr.style.display = 'none';
     $('tSpawn') && ($('tSpawn').style.display = me.onPad && PAD_ORDER.indexOf(me.onPad) !== me.pad ? 'flex' : 'none');
@@ -452,8 +452,8 @@ const UI = {
     for (let i = n; i < this.tagPool.length; i++) this.tagPool[i].style.display = 'none';
   },
   drawTab() {
-    const rows = G.players().map(p => ({ n: p.name, pe: p.persona, j: p.job, d: p.deaths, k: G.kills[p.id] || 0, sp: p.spectator, me: p === G.me }));
-    $('tab').innerHTML = '<div class="th">4중인격 PvP' + (G.match ? ' · 경기 중' : ' · 자유 대전') + '</div><table><tr><th>플레이어</th><th>직업</th><th>처치</th><th>사망</th></tr>' + rows.map(r => '<tr' + (r.me ? ' class="me"' : '') + '><td>' + mcfmt('§x' + PERSONAS[r.pe].color + '[' + PERSONAS[r.pe].name + '] §f') + esc(r.n) + (r.sp ? ' <small>(관전)</small>' : '') + '</td><td>' + (JOBS[r.j] ? JOBS[r.j].name : '') + '</td><td>' + r.k + '</td><td>' + r.d + '</td></tr>').join('') + '</table>';
+    const rows = G.players().map(p => ({ n: p.name, pe: p.persona, j: p.job, d: p.deaths, k: G.kills[p.id] || 0, sp: p.spectator, me: p === G.me, pg: p.peer ? NET.pingOf(p.peer) : null, H: p === G.me ? G.isHost() : !!p.H })); const nl = G.practice ? '' : NET.netLine();
+    $('tab').innerHTML = '<div class="th">4중인격 PvP' + (G.match ? ' · 경기 중' : ' · 자유 대전') + '</div>' + (nl ? '<div class="th" style="font-size:.85em;opacity:.85">' + esc(nl) + '</div>' : '') + '<table><tr><th>플레이어</th><th>직업</th><th>처치</th><th>사망</th></tr>' + rows.map(r => '<tr' + (r.me ? ' class="me"' : '') + '><td>' + mcfmt('§x' + PERSONAS[r.pe].color + '[' + PERSONAS[r.pe].name + '] §f') + (r.H && NET.mode !== 'off' && !G.practice ? '👑 ' : '') + esc(r.n) + (r.sp ? ' <small>(관전)</small>' : '') + (r.pg != null ? ' <small style="opacity:.7">' + r.pg + 'ms</small>' : '') + '</td><td>' + (JOBS[r.j] ? JOBS[r.j].name : '') + '</td><td>' + r.k + '</td><td>' + r.d + '</td></tr>').join('') + '</table>';
   },
   setSpawn() { const me = G.me; if (!me || !me.onPad) return; me.pad = PAD_ORDER.indexOf(me.onPad); this.chat('§a' + PAD_KO[me.onPad] + ' 패드에 스폰포인트를 설정했습니다'); AU.sfx('levelup', null, .5); },
   atkOpt() { return this.mobile && this.assist ? this.ASSIST : {}; },
@@ -488,6 +488,8 @@ const UI = {
     i.sprint = this.kd('sprint') || (kb.sprint === 'ControlLeft' && !!k.ControlRight) || (!bound('KeyR') && !!k.KeyR) || this.sprintW || t.sprint || (!!this.sprintLock && i.f > 0);
     if (i.f <= 0) this.sprintW = false;
     i.use = this.mouse.r || t.use;
+    { const hs = me.inv[me.sel], hn = hs && ITEMS[hs.id] && ITEMS[hs.id].holdThrow; // holdThrow(정연집합 백학 공격): 오른쪽 클릭을 꾹 누르면 hn틱마다 계속 던짐 (마크 눈덩이처럼 4틱)
+      if (this.mouse.r && hn) { this.htN = (this.htN || 0) + 1; if (this.htN >= hn) { this.htN = 0; me.usePress(); } } else this.htN = 0; }
     if (t.attackHold && me.charge() >= 1 && G.tick % 2 === 0) me.attack(this.atkOpt());
   },
   bindInput() {

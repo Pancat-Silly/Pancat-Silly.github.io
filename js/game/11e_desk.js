@@ -90,7 +90,7 @@ const SITE = {
     if (this.inFrame || !this.VER || !window.SITE_MULTI || !/^https?:$/.test(location.protocol)) return;
     let shown = '';
     const check = () => fetch(new URL('version.json?t=' + Date.now(), document.baseURI), { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(j => {
-      if (!j || !j.ver || j.ver === this.VER || j.ver === shown) return; shown = j.ver; this.verNotice(j.ver);
+      if (!j || !j.ver || j.ver === this.VER || j.ver === shown) return; shown = j.ver; this.verNotice(j.ver); this.verTell(j.ver);
     }).catch(() => { });
     setTimeout(check, 20000); setInterval(check, 180000);
     document.addEventListener('visibilitychange', () => { if (!document.hidden) check(); });
@@ -135,6 +135,11 @@ const SITE = {
     const key = e => { if (e.key === 'Escape' || e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); close(); } };
     addEventListener('keydown', key, true);
     d.querySelector('.spok').onclick = close; d.onmousedown = e => { if (e.target === d) close(); };
+  },
+  // 새 버전을 게임 창들(같은 페이지의 게임이면 바로)에 알림 → P2P 방 모두에게 알리고 5초 뒤 새로고침 (NET.newVer)
+  verTell(ver) {
+    for (const fr of document.querySelectorAll('iframe')) { try { fr.contentWindow.postMessage({ site: 1, t: 'nv', ver }, '*'); } catch (e) { } }
+    if (typeof APP !== 'undefined' && APP !== 'desk' && typeof NET !== 'undefined') NET.newVer(ver, true);
   },
   verNotice(ver) {
     let d = document.getElementById('siteVerNote'); if (d) d.remove();
@@ -229,6 +234,7 @@ const DESK = {
     else if (m.t === 'land') { if (m.on) this.setMode(W.id, 'full'); SITE.setLand(!!m.on); }
     else if (m.t === 'landq') { try { e.source.postMessage({ site: 1, t: 'landst', on: SITE.land }, '*'); } catch (x) { } }
     else if (m.t === 'dev') { const D = this.wins.apvp_dev, fresh = !D || D.closed; if (fresh && !this.mobile && !this.saved.apvp_dev) { const r = this.defRect(this.APPS.find(a => a.id === 'apvp_dev')); const w = this.mkWin('apvp_dev'); Object.assign(w, r, { mode: 'normal', x: (W.mode === 'normal' ? W.x : r.x) + 48, y: (W.mode === 'normal' ? W.y : r.y) + 36 }); } this.open('apvp_dev'); } // a new window like any app (no side-by-side tiling)
+    else if (m.t === 'reload') { location.reload(); }
     else if (m.t === 'title') { W.el.querySelector('.dktt').textContent = m.title; }
     else if (m.t === 'close') { this.close(W.id); if (document.fullscreenElement && !Object.values(this.wins).some(w => !w.closed && w.mode === 'full')) try { document.exitFullscreen(); } catch (x) { } }
   },

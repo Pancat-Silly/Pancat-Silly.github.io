@@ -96,13 +96,17 @@ const TCTL = {
   },
   // ---------- screen area: camera / tap = attack / PE hold = use / classic joystick ----------
   bindZone() {
-    const tz = $('touch'), joy = $('joy'), knob = $('knob'), T = UI.touch; let jId = null, jx = 0, jy = 0, jt = 0, jm = 0, lookId = null, lx = 0, ly = 0, lt = 0, lmove = 0, holdT = 0, holding = false;
+    const tz = $('touch'), joy = $('joy'), knob = $('knob'), T = UI.touch; let jId = null, jx = 0, jy = 0, jt = 0, jm = 0, lookId = null, lx = 0, ly = 0, lt = 0, lmove = 0, holdT = 0, holding = false, thT = 0, throwing = false;
     tz.addEventListener('pointerdown', e => {
       if (e.pointerType === 'mouse' || this.editing) return; AU.init(); const q = UI.pt(e), a = this.area();
       if (!this.lay.dpad && q.x < a.w * .42 && q.y > a.h * .35 && jId === null) { jId = e.pointerId; jx = q.x; jy = q.y; jt = performance.now(); jm = 0; joy.style.display = 'block'; joy.style.left = jx + 'px'; joy.style.top = jy + 'px'; knob.style.transform = 'translate(-50%,-50%)'; }
       else if (lookId === null) {
         lookId = e.pointerId; lx = q.x; ly = q.y; lt = performance.now(); lmove = 0; holding = false; clearTimeout(holdT);
-        if (this.scheme === 'pe') holdT = setTimeout(() => { if (lookId !== null && lmove < 14 && G.me) { holding = true; T.use = true; G.me.usePress(); UI.tapMark(lx, ly); } }, 300);
+        // holdThrow 아이템(정연집합 백학 공격): 화면을 길게 누르고 있으면 계속 던짐 (끌어서 겨눠도 됨)
+        const hT = () => { const me = G.me, it = me && me.inv[me.sel] && ITEMS[me.inv[me.sel].id]; return it && it.holdThrow; };
+        clearTimeout(thT); throwing = false; const pid = e.pointerId;
+        thT = setTimeout(function rep() { const n = hT(); if (lookId !== pid || !n) { throwing = false; return; } throwing = true; G.me.usePress(); thT = setTimeout(rep, n * 50); }, 250);
+        if (this.scheme === 'pe') holdT = setTimeout(() => { if (lookId !== null && lmove < 14 && G.me && !throwing) { holding = true; T.use = true; G.me.usePress(); UI.tapMark(lx, ly); } }, 300);
       }
     });
     tz.addEventListener('pointermove', e => {
@@ -110,10 +114,10 @@ const TCTL = {
       if (e.pointerId === jId) { let dx = q.x - jx, dy = q.y - jy; jm = Math.max(jm, Math.hypot(dx, dy)); const R0 = 55, l = Math.hypot(dx, dy); if (l > R0) { dx *= R0 / l; dy *= R0 / l; } knob.style.transform = `translate(calc(-50% + ${dx}px),calc(-50% + ${dy}px))`; T.f = -dy / R0; T.s = dx / R0; T.sprint = l > R0 * 1.15 && -dy > R0 * .7; }
       if (e.pointerId === lookId) { const dx = q.x - lx, dy = q.y - ly; lx = q.x; ly = q.y; lmove += Math.abs(dx) + Math.abs(dy); UI.look(dx, dy, .0055); }
     });
-    UI.resetTouch = () => { jId = null; lookId = null; holding = false; clearTimeout(holdT); this.resetDpad && this.resetDpad(); };
+    UI.resetTouch = () => { jId = null; lookId = null; holding = false; clearTimeout(holdT); clearTimeout(thT); throwing = false; this.resetDpad && this.resetDpad(); };
     const end = e => {
       if (e.pointerId === jId) { if (performance.now() - jt < 200 && jm < 12 && G.me) UI.tapAttack(jx, jy); jId = null; joy.style.display = 'none'; T.f = T.s = 0; T.sprint = false; }
-      if (e.pointerId === lookId) { lookId = null; clearTimeout(holdT); if (holding) { holding = false; T.use = false; } else if (performance.now() - lt < 250 && lmove < 14 && G.me) UI.tapAttack(lx, ly); }
+      if (e.pointerId === lookId) { lookId = null; clearTimeout(holdT); clearTimeout(thT); if (throwing) throwing = false; else if (holding) { holding = false; T.use = false; } else if (performance.now() - lt < 250 && lmove < 14 && G.me) UI.tapAttack(lx, ly); }
     };
     tz.addEventListener('pointerup', end); tz.addEventListener('pointercancel', end);
   },

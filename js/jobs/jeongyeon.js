@@ -2,7 +2,7 @@
 // 직업 정의 → JOBS · 아이템 → ITEMS · 능력 → SK · 이벤트 → JOB_HOOK · 봇 행동 → BOT_JOB
 // 목숨마다 모드가 바뀐다: 홀수번째 목숨(사망 0·2·4 …) = 뱅학도령(꼬깔콘 안 씀) · 짝수번째 목숨(사망 1·3·5 …) = 정연집합(꼬깔콘 씀)
 // 모드별 능력은 SK.JY_MODES.<모드>.kit. 부활할 때 JOB_HOOK.respawn 이 그 모드 킷으로 핫바를 바꾼다
-// 뱅학도령: 노래(기본공격, 갈증 3칸 → 물병) · 돈 얻기(철집 부수기 미니게임) · 복권 긁기 · 백학이의 기운 · 미래로 영화관(맞은 사람 5초 얼림)
+// 뱅학도령: 노래(기본공격, 갈증 3칸 → 물병) · 돈 얻기(철집 부수기 미니게임) · 복권 긁기 · 백학이의 기운 · 미래로 영화관(맞은 사람 3초 얼림)
 // 정연집합: 머리 · 두 손에 꼬깔모 · 꼬깔콘(철 검 피해, 맞으면 꼬깔모 3개 사진) · 점프 공격(앞 5칸 / 5칸 안 적에게 뛰어올라 내리찍기, 맞으면 2개 사진) · 백학 공격(쿨타임 없음, 스킨 머리를 던짐, 맞을 때마다 나머지 사진 4장을 차례로 50%부터)
 // 에셋: sounds/jobs/jeongyeon/*.mp3, 그림·철집 구조물은 js/data/jeongyeon.js (JY_DATA), 원본은 tools/modjobs_done/jeongyeon/
 const JY_SND = ['song_hia', 'song_2', 'song_3', 'song_4', 'thirsty', 'drink', 'house_break', 'lotto_1', 'lotto_2', 'crane_potion', 'cinema'];
@@ -19,8 +19,8 @@ Object.assign(ITEMS, {
   jy_crane: { name: '백학이의 기운', icon: '🧪', use: 'skill', cd: 25, group: 'jy_crane', cast: 'jyCrane', lore: '마시면 신속 II 6초' },
   jy_cone: { name: '꼬깔콘', icon: '🔺', dmg: 6, spd: 1.6, sword: true, hide3p: true, col: [.93, .17, .2], lore: '(정연집합) 기본 공격 · 철 검과 같은 피해 · 맞은 사람 화면에 꼬깔모 사진' },
   jy_jump: { name: '점프 공격', icon: '⤵️', use: 'skill', cd: 6, group: 'jy_jump', cast: 'jyJump', lore: '(정연집합) 앞으로 5칸까지 뛰어올라 땅에 내리찍어요 · 5칸 안에 적이 있으면 그 적에게 뛰어들어요 · 내리찍은 곳 주위 2.5칸에 6 피해 + 밀침' },
-  jy_baekhak: { name: '백학 공격', icon: '🟦', use: 'skill', col: [.07, .17, .68], cd: 0, group: 'jy_baekhak', cast: 'jyBaekhak', lore: '(정연집합) 쿨타임 없음 · 정연이 머리를 눈덩이처럼 던져요 · 3 피해 + 밀침 · 맞은 사람 화면에 사진이 반투명하게 떠요' },
-  jy_cinema: { name: '미래로 영화관', icon: '🎬', use: 'skill', cd: 18, group: 'jy_cinema', cast: 'jyCinema', lore: '앞으로 레이저 (40칸) · 맞은 사람은 그 자세 그대로 5초 동안 멈추고, 위에서 자기 자신을 내려다봐요' },
+  jy_baekhak: { name: '백학 공격', icon: '🟦', use: 'skill', col: [.07, .17, .68], cd: 0, group: 'jy_baekhak', cast: 'jyBaekhak', holdThrow: 4, lore: '(정연집합) 쿨타임 없음 · 꾹 누르면(오른쪽 클릭 · 모바일은 화면 길게) 마크 눈덩이처럼 0.2초마다 계속 던져요 · 정연이 머리를 눈덩이처럼 던져요 · 1 피해 + 약한 밀침 · 맞은 사람 화면에 사진이 반투명하게 떠요' },
+  jy_cinema: { name: '미래로 영화관', icon: '🎬', use: 'skill', cd: 18, group: 'jy_cinema', cast: 'jyCinema', lore: '앞으로 레이저 (40칸) · 맞은 사람은 그 자세 그대로 3초 동안 멈추고, 위에서 자기 자신을 내려다봐요' },
 });
 Object.assign(ITEM_ART, {
   jy_song: { cube: ['block/note_block', 'block/note_block'] }, jy_water: POT(0x385DC6), jy_money: { l: [['item/iron_ingot']] }, jy_lotto: { l: [['item/paper']] },
@@ -39,13 +39,13 @@ const JY_COL = { iron_block: [220, 220, 220], dirt: [134, 96, 67], grass_block: 
 Object.assign(SK, {
   JY_CONE: [[.93, .17, .2], [.84, .12, .16]], // 꼬깔모(라바콘) 색 (번갈아 조금씩 다르게)
   JY_HEAD: [[.07, .17, .68], [.83, .82, .36]], // 백학 공격 머리: 스킨 머리 (파랑 · 노랑)
-  JY_BK_DMG: 3, JY_BK_KB: .5, JY_JUMP_R: 5, JY_JUMP_DMG: 6, JY_JUMP_KB: 1.2, JY_JUMP_AOE: 2.5,
+  JY_BK_DMG: 1, JY_BK_KB: .25, JY_JUMP_R: 5, JY_JUMP_DMG: 6, JY_JUMP_KB: 1.2, JY_JUMP_AOE: 2.5,
   // 모드: bh = 뱅학도령, jy = 정연집합. kit = 그 모드의 핫바(JOBS.kit 형식), maxHp = 그 모드 최대 체력, hat = 꼬깔콘
   JY_MODES: {
     bh: { name: '뱅학도령', color: '§e', hat: false, maxHp: 20, kit: JY_KIT_BH },
     jy: { name: '정연집합', color: '§6', hat: true, maxHp: 20, kit: [['jy_cone'], ['jy_jump'], ['jy_baekhak']] },
   },
-  JY_THIRST: 3, JY_SONG_R: 3, JY_SONG_DMG: 7, JY_SONG_KB: 2, JY_CLICKS: 9, JY_LOTTO_COST: 1000000, JY_FRZ_T: 100, JY_DRINK_T: 60, JY_LOTTO_T: 40,
+  JY_THIRST: 3, JY_SONG_R: 3, JY_SONG_DMG: 7, JY_SONG_KB: 2, JY_CLICKS: 9, JY_LOTTO_COST: 1000000, JY_FRZ_T: 60, JY_DRINK_T: 60, JY_LOTTO_T: 40,
   JY_SONG_COL: [[1, .45, .75], [.55, .75, 1], [1, .9, .4]],
   // 복권 결과 (w = 뽑힐 비율)
   JY_LOTTO: [
@@ -183,7 +183,7 @@ Object.assign(SK, {
     for (let i = 0; i < 4; i++) G.after(i * 4, () => SK.np('dust', p.x, p.y + .4 + i * .5, p.z, 8, [1, 1, 1]));
     SK.title(p, '§f백학이의 기운', '§b신속 II §f6초'); return true;
   },
-  // ---------- 미래로 영화관: 레이저 → 맞은 사람 5초 얼림 ----------
+  // ---------- 미래로 영화관: 레이저 → 맞은 사람 3초 얼림 ----------
   jyCinema(p) {
     const o = { x: p.x, y: p.y + p.eye, z: p.z }, d = lookVec(p.yaw, p.pitch), wall = G.world.ray(o, d, 40, B => B.solid); let L = wall ? wall.t : 40, t = null;
     for (const q of otherTargets(p, 42)) { const h = rayAABB(o, d, q, L, .15); if (h !== null) { L = h; t = q; } } // 레이저에 처음 닿는 대상
@@ -321,11 +321,11 @@ Object.assign(SK, {
     const E = C.ingot = { fb: cv }, blob = PACK.on && PACK.data && PACK.data.itex && PACK.data.itex['item/iron_ingot']; if (blob && window.createImageBitmap) createImageBitmap(blob).then(im => { E.img = im; }).catch(() => { });
     return cv;
   },
-  // 정연집합에게 맞은 나: 사진을 화면에 띄웠다가 1초 동안 선형으로 사라짐 (op = 처음 불투명도)
+  // 정연집합에게 맞은 나: 사진을 화면에 꽉 차게(늘려서, 레터박스 없음) 띄웠다가 1초 동안 선형으로 사라짐 (op = 처음 불투명도)
   jyPicUi(src, op) {
     const old = document.getElementById('jyPic'); if (old) old.remove();
     const im = document.createElement('img'); im.id = 'jyPic'; im.src = src; im.alt = '';
-    im.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;object-fit:contain;background:#000;z-index:71;pointer-events:none;opacity:' + op;
+    im.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;object-fit:fill;z-index:71;pointer-events:none;opacity:' + op;
     document.body.appendChild(im);
     const go = () => { im.style.transition = 'opacity 1s linear'; im.style.opacity = '0'; setTimeout(() => im.remove(), 1100); };
     if (im.complete) requestAnimationFrame(() => requestAnimationFrame(go)); else im.onload = () => requestAnimationFrame(() => requestAnimationFrame(go));
@@ -398,13 +398,13 @@ JOB_HOOK.jeongyeon = {
     } else if (ev.y === 'slam') { // 점프 공격 내리찍기
       const [x, y, z] = ev.p; for (let i = 0; i <= 4; i++) G.after(i, () => SK.srRing(x, y + .1, z, .5 + i * .55, i % 2 ? [1, 1, 1] : [.93, .17, .2], Math.round(10 + i * 6)));
       G.particles('crit', x, y + .3, z, 12); G.particles('dust', x, y + .2, z, 14, [.7, .65, .6]);
-    } else if (ev.y === 'pic') { // 정연집합에게 맞은 사람만 사진 (0·1 = 꽉 차게, 2~5 = 백학 공격 50%부터)
-      const e = G.entity(ev.t); if (e === G.me && !DEMO._in && JY_DATA.hit[ev.n]) SK.jyPicUi(JY_DATA.hit[ev.n], ev.n >= 2 ? .5 : 1);
-    } else if (ev.y === 'frz') { // 미래로 영화관: 그 자세 그대로 5초
+    } else if (ev.y === 'pic') { // 정연집합에게 맞은 사람만 사진 (0·1 = 불투명, 백학 공격 2 = 25%부터 · 3~5 = 50%부터)
+      const e = G.entity(ev.t); if (e === G.me && !DEMO._in && JY_DATA.hit[ev.n]) SK.jyPicUi(JY_DATA.hit[ev.n], ev.n === 2 ? .25 : ev.n > 2 ? .5 : 1);
+    } else if (ev.y === 'frz') { // 미래로 영화관: 그 자세 그대로 3초
       if (!DEMO._in) AU.play('jy_cinema', {}); // 효과음은 모두에게
       const e = G.entity(ev.t); if (!e) return; e.frzT = e.ghostT = performance.now() + SK.JY_FRZ_T * 50; G.particles('glow', e.x, e.y + 1, e.z, 10, [1, .85, .25]); // ghostT: 반투명 + 점선 테두리 (10_render.js)
       if (e.local) SK.jyFreeze(e, SK.JY_FRZ_T);
-      if (e === G.me && !DEMO._in) { e.st.jyCam = { k: 'cine', t0: performance.now(), d: SK.JY_FRZ_T * 50, yaw: e.yaw }; SK.jyCoverUi(); UI.title('', '§e🎬 미래로 영화관 §7- 5초 동안 멈춤', { fi: 5, st: 60, fo: 15 }); }
+      if (e === G.me && !DEMO._in) { e.st.jyCam = { k: 'cine', t0: performance.now(), d: SK.JY_FRZ_T * 50, yaw: e.yaw }; SK.jyCoverUi(); UI.title('', '§e🎬 미래로 영화관 §7- ' + SK.JY_FRZ_T / 20 + '초 동안 멈춤', { fi: 5, st: 60, fo: 15 }); }
     }
   },
 };

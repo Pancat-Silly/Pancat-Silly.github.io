@@ -142,7 +142,7 @@ const RUI = {
     for (const f of RB_MARK.floating_texts) { const P = RW.P(f.pos[0], f.pos[1] + 1.1, f.pos[2]); const d = Math.hypot(P.x - cam.x, P.y - cam.y, P.z - cam.z); if (d > 18) continue; const s = RR.project(P.x, P.y, P.z); if (!s) continue; h += '<div class="rtag rft" style="left:' + (s[0] * W | 0) + 'px;top:' + (s[1] * H | 0) + 'px">' + this.fmt(RBTX.sign(f.text)) + '</div>'; }
     if (h !== this._tg) { this._tg = h; box.innerHTML = h; }
   },
-  tab(on) { const t = $('rbTab'); if (!on) { t.classList.add('hide'); return; } const L = RG.players(); t.innerHTML = '<div class="rth">플레이어 · 이긴 횟수</div>' + L.map(p => { const mt = RMODE.cur && RMODE.cur.tag ? RMODE.cur.tag(p) : null; return '<div><span' + (mt ? ' style="color:' + mt.c + '">' + mt.pre : '>') + esc(p.name) + (p.isBot ? ' <small>봇</small>' : '') + (p === RG.me ? ' <small>(나)</small>' : '') + '</span><b>' + (p === RG.me ? RG.wins : p.wins || 0) + '</b></div>'; }).join(''); t.classList.remove('hide'); },
+  tab(on) { const t = $('rbTab'); if (!on) { t.classList.add('hide'); return; } const L = RG.players(); const nl = NET.netLine(); t.innerHTML = '<div class="rth">플레이어 · 이긴 횟수</div>' + (nl ? '<div class="rth" style="font-size:.85em;opacity:.85">' + esc(nl) + '</div>' : '') + L.map(p => { const pg = !p.isBot && p !== RG.me && p.peer ? NET.pingOf(p.peer) : null; const mt = RMODE.cur && RMODE.cur.tag ? RMODE.cur.tag(p) : null; return '<div><span' + (mt ? ' style="color:' + mt.c + '">' + mt.pre : '>') + esc(p.name) + (p.isBot ? ' <small>봇</small>' : '') + (p === RG.me ? ' <small>(나)</small>' : '') + (pg != null ? ' <small style="opacity:.7">' + pg + 'ms</small>' : '') + '</span><b>' + (p === RG.me ? RG.wins : p.wins || 0) + '</b></div>'; }).join(''); t.classList.remove('hide'); },
   // ---------- the one menu (Esc · ☰ · M): 게임 메뉴 -> 설정 -> 소리 / 외부 다운로드 콘텐츠 / 화면 / 조작(-> 조작법), 호스트 설정. Minecraft-style stone buttons
   // like 4중인격's pause screen; replaces the old menu chest, the lobby hotbar items and the separate settings chests.
   pg: 'main',
@@ -205,7 +205,7 @@ const RUI = {
       h += B(RBGM.has ? '배경음악 다시 받기' : '배경음악 받기', () => RBGM.download(), RBGM.busy ? 'dis' : '');
       h += B('배경음악 정보...', () => this.menuGo('music'), 'full', '곡 · 원작자 · 출처');
     } else if (pg === 'multi') { // hotbar slot 4 in the lobby
-      h += '<div class="rmnote">' + esc(NET.status || '') + '</div>';
+      h += '<div class="rmnote">' + esc(NET.status || '') + (NET.netLine() ? '<br>' + esc(NET.netLine()) : '') + '</div>';
       h += B('P2P 멀티플레이: ' + (SITE.p2pNow() ? '허용' : '꺼짐'), () => { const v = !SITE.p2pNow(); SITE.setP2PNow(v); if (v) NET.connect(this.room); else this.goOffline(true); this.menuDraw(); }, SITE.p2pNow() ? 'on full' : 'full', '다른 플레이어와 직접 연결해서 함께 플레이 (PeerJS · WebRTC)');
       h += X('닉네임', this.name, 16, v => { this.name = v || this.name; RG.me.name = this.name; this.save(); });
       h += X('스킨', this.skin, 16, v => { this.skin = v; RG.me.skin = v; SKIN.retry(v); this.save(); }, '마크 닉네임 (영문, 비우면 기본)');
@@ -256,7 +256,7 @@ const RUI = {
     }
     const P = this.MPAGE[pg];
     const el = $('rbPause'); el.innerHTML = '<div class="rmin"><h2>' + P[0] + (pg === 'host' && !host ? ' <small>(보기만 가능)</small>' : '') + '</h2><div class="rmgrid">' + h + '</div>'
-      + (pg === 'main' ? '<div class="rmnote">' + esc(NET.status || '') + '</div>' : '<button class="rmb rmdone" data-m="' + reg({ act: () => this.menuBack() }) + '">완료</button>') + '</div>';
+      + (pg === 'main' ? '<div class="rmnote">' + esc(NET.status || '') + (NET.netLine() ? '<br>' + esc(NET.netLine()) : '') + '</div>' : '<button class="rmb rmdone" data-m="' + reg({ act: () => this.menuBack() }) + '">완료</button>') + '</div>';
     for (const b of el.querySelectorAll('button[data-m]')) b.onclick = e => { e.stopPropagation(); if (b.classList.contains('dis') || b.closest('.dis')) { RAU.play('anvil_land', 1, true, .3); return; } RAU.play('click', 1, false, .4); const o = M[+b.dataset.m]; if (o && o.act) o.act(); };
     for (const r of el.querySelectorAll('[data-mr]')) { const i = +r.dataset.mr, o = M[i]; r.oninput = () => { const v = +r.value; o.set(v); el.querySelector('[data-mv="' + i + '"]').textContent = o.name + ': ' + o.show(v); el.querySelector('[data-mf="' + i + '"]').style.width = ((v - +r.min) / (+r.max - +r.min) * 100) + '%'; }; r.onchange = () => this.save(); }
     for (const t of el.querySelectorAll('[data-mt]')) { const o = M[+t.dataset.mt]; const commit = () => o.set(t.value.trim()); t.onchange = commit; t.onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter') { commit(); t.blur(); } if (e.key === 'Escape') { t.blur(); this.menuDraw(); } }; t.onkeyup = e => e.stopPropagation(); }

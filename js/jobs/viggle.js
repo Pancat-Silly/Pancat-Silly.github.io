@@ -5,7 +5,7 @@ JOBS.viggle = { name: '비글', icon: '🚀', desc: '파괴형 · 해머로 때�
 Object.assign(ITEMS, {
   hammer: { name: '철거 해머', icon: '🔨', dmg: 7, spd: 1.2, kb: 1, hammer: true, col: [.75, .2, .15], lore: '7 피해 · 밀치기 I' },
   drone: { name: '드론', icon: '🚀', use: 'skill', cd: 6.5, group: 'drone', cast: 'drone', lore: '하늘로 높이 솟구치며 주위 4칸 적에게 6 피해 · 떨어져도 낙하 피해 없음' },
-  destroy: { name: '다 부셔버려', icon: '💥', use: 'skill', cd: 1, group: 'destroy', cast: 'destroy', lore: '보는 방향 앞쪽 큰 구역(9×41×23)을 부수고 그 안의 적에게 6 피해 · 잠시 뒤 원래대로 돌아와요' },
+  destroy: { name: '다 부셔버려', icon: '💥', use: 'skill', cd: 10, group: 'destroy', cast: 'destroy', lore: '보는 방향 앞쪽 큰 구역(9×41×23)을 부수고 그 안의 적에게 6 피해 · 잠시 뒤 원래대로 돌아와요' },
   spinpot: { name: '360도 회전', icon: '💫', use: 'skill', cd: 15, group: 'spinpot', cast: 'spinArm', lore: '켜 두면 다음 드론 꼭대기에서 0.5초 빙글 돌며 앞뒤 아래로 피해 포션(6)을 뿌려요' },
 });
 
