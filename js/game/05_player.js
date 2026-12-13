@@ -124,7 +124,8 @@ class Player {
   physics() {
     const W = G.world; const frz = this.st.frz > G.tick; if (frz) { if (!this.frzK) { this.frzK = 1; this.vx = this.vz = 0; } this.sprinting = false; if (this.st.frzY !== undefined) { this.yaw = this.st.frzY; this.pitch = this.st.frzP; } } // 얼림 (정연도령 미래로 영화관 …): 그 자세 그대로
     if (!frz) this.frzK = 0; // 얼린 첫 틱에만 멈추고, 그 뒤엔 맞으면 밀려남 (입력만 막음)
-    const inp = this.st.dance || this.st.cutUntil > G.tick || frz ? NO_INP : this.inp; // dude 댄스: dancing in place
+    const stun = this.st.stun > G.tick; if (stun && !this.stunK) { this.stunK = 1; this.vx = this.vz = 0; } if (!stun) this.stunK = 0; // p.st.stun: 못 움직이고 못 뜀 · 시점만 돌림 (수수 전투불능 …), 첫 틱에 멈추고 맞으면 밀려남
+    const inp = this.st.dance || this.st.cutUntil > G.tick || frz || stun ? NO_INP : this.inp; // dude 댄스: dancing in place
     const inLava = aabbBlocks(W, this, d => d.lava); const sp0 = this.spawnT; // 이 틱 안에 죽고 부활하면(용암으로 떨어지며 낙하 피해) 처음에 잰 inLava는 옛 자리 것
     const inSnow = aabbBlocks(W, this, d => d.snow) && this.job !== 'spider_' ;
     const fx = Math.floor(this.x), fz = Math.floor(this.z);

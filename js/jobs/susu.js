@@ -20,13 +20,13 @@ Object.assign(SK, {
   ssNorm(v) { const l = Math.hypot(v.x, v.y, v.z) || 1; return { x: v.x / l, y: v.y / l, z: v.z / l }; },
   // 삼각형 모양 링 잔상 (선 3개)
   ssTri(x, y, z, r, col) { const pts = [0, 1, 2].map(i => { const a = Math.PI / 2 + i * Math.PI * 2 / 3; return { x: x + Math.cos(a) * r, y, z: z + Math.sin(a) * r }; }); return [0, 1, 2].map(i => { const a = pts[i], b = pts[(i + 1) % 3]; return ['l', a.x, a.y, a.z, b.x, b.y, b.z, col, .3]; }); }, // line ops for SK.vfx
-  // 전투불능: 5초 · 이동 매우 느림 · 나약함 · 발광
+  // 전투불능: 5초 · 몸이 회색, 못 움직이고 못 뜀(둘러보기만 · p.st.stun) · 맨손 공격 못 함 · 나약함
   ssDown(p) {
-    p.st.down = G.tick + SK.SS_DOWN_T; p.addEff('slowness', 4, 5); p.addEff('weakness', 2, 5); p.addEff('glowing', 0, 5);
-    SK.title(p, '§c전투불능', '§7절반 조각기만 사용 가능 (5초)'); SK.np('dust', p.x, p.y + 1, p.z, 10, [.5, .5, .6]);
+    p.st.down = p.st.stun = G.tick + SK.SS_DOWN_T; p.addEff('weakness', 2, 5); SK.ssSync(p); // 발광은 뺌 (흰 테두리가 회색 몸을 덮음) // 몸이 회색 · 못 움직이고 못 뜀 (둘러보기만)
+    SK.title(p, '§c전투불능', '§7움직일 수 없어요 · 절반 조각기만 사용 가능 (5초)'); SK.np('dust', p.x, p.y + 1, p.z, 10, [.5, .5, .6]);
   },
-  ssSync(p) { SK.jv(p, { a: Math.round(p.st.angle) }); }, // gauge orbs everyone sees (vis)
-  ssUp(p) { p.st.down = null; p.clearEff('slowness'); p.clearEff('weakness'); p.clearEff('glowing'); },
+  ssSync(p) { SK.jv(p, { a: Math.round(p.st.angle), d: p.st.down ? 1 : 0 }); }, // d = 전투불능 (몸 회색) // gauge orbs everyone sees (vis)
+  ssUp(p) { p.st.down = null; p.st.stun = 0; SK.ssSync(p); p.clearEff('slowness'); p.clearEff('weakness'); p.clearEff('glowing'); },
   // 각도가 0°면 전투불능, 각도가 생기면 해제
   ssCheck(p) { const st = p.st, empty = st.angle <= 0; if (empty && !st.down) SK.ssDown(p); else if (!empty && st.down) { SK.ssUp(p); p.actionbar && p.actionbar('§b전투불능 해제'); } },
   // (x, y, z) 지점에 적이 있는지 (몸통 반경 0.65, 높이 -0.2 ~ 2.0)
@@ -130,6 +130,8 @@ JOB_HOOK.susu = {
   },
   // every client: gauge orbs over the head, one per 60°
   vis(e, s, age, now) { if (now % 5) return; const n = Math.ceil(Math.max(0, s.a) / 60); for (let i = 0; i < n; i++) { const a = now * .1 + i * Math.PI * 2 / 3; G.particles('dust', e.x + Math.cos(a) * .6, e.y + 2.3, e.z + Math.sin(a) * .6, 1, SK.SS_CYAN); } },
+  gray(e) { const v = G.jvis.get(e.id); return !!(v && v.j === 'susu' && v.s && v.s.d); }, // 전투불능: 몸 전체 회색 (10_render)
+  attack(p) { return !!p.st.down; }, // 전투불능: 맨손 공격도 못 함
   // 패시브: 삼각형의 무게중심 — 받는 피해가 (180 - 각도) / 5 % 감소 (최대 36%)
   hurt(p, amount, src) {
     if (!p.alive || p.hp <= 0) return; if (!src || src.by == null || src.by === p.id) return; // 환경 · 자해 피해는 제외

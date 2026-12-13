@@ -56,7 +56,8 @@ const R = {
     const job = e.job; let shirt = P.rgb.map(c => c * .7 + .1), pants = [.2, .22, .55], skin = [.8, .6, .45], boots = null, helm = null;
     const at = e.armorType; const ac = at ? ARMOR[at][2] : null; if (ac) { shirt = ac; pants = ac.map(c => c * .9); helm = ac; boots = ac; }
     if (job === 'rusher') boots = [.35, .9, .9];
-    const hurt = e.hurtTime > 0; const tint = c => hurt ? [Math.min(1, c[0] * .6 + .5), c[1] * .5, c[2] * .5] : c;
+    const hurt = e.hurtTime > 0, JG = JOB_HOOK[job], gray = !!(JG && JG.gray && JG.gray(e)); // JOB_HOOK.<id>.gray(e): 몸 전체를 회색으로 (수수 전투불능, 모든 클라이언트)
+    const tint = c => { if (hurt) c = [Math.min(1, c[0] * .6 + .5), c[1] * .5, c[2] * .5]; if (gray) { const l = (c[0] * .3 + c[1] * .59 + c[2] * .11) * .35 + .28; c = [l, l, l]; } return c; };
     const sneak = e.sneaking; const swingP = e.swingT > 0 ? 1 - e.swingT / 6 : 0;
     // MC WalkAnimationState (once per frame per entity)
     if (e._af !== this.frameN && !(e.frzT > performance.now())) { // e.frzT: 얼린 동안은 걷는 자세도 그대로
@@ -70,7 +71,7 @@ const R = {
     if (sneak) base = M4.T(base, 0, -2, 0);
     if (D) { base = M4.RY(base, D.yaw); base = M4.T(base, D.off[0], D.off[1], D.off[2]); }
     const fall = e.cutFall || 0; if (fall) base = M4.RX(base, -fall * 1.5); // 권총 컷씬: falling flat on the back
-    const S = !!(sb && sk && !glowB); const W1 = tint([1, 1, 1]);
+    const S = !!(sb && sk && !glowB && !gray); // 회색이면 스킨 그림 대신 단색 (그림은 색을 뺄 수 없어서) const W1 = tint([1, 1, 1]);
     // body part: skin-textured (with overlay layer) or flat colored
     const part = (m, x0, y0, z0, x1, y1, z1, uv, ov, flat, front) => {
       if (glowB) { glowB.box(m, x0, y0, z0, x1, y1, z1, [1, 1, 1]); return; }

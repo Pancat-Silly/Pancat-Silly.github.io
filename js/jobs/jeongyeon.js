@@ -9,7 +9,11 @@ const JY_SND = ['song_hia', 'song_2', 'song_3', 'song_4', 'thirsty', 'drink', 'h
 for (const n of JY_SND) SOUNDS['jy_' + n] = 'sounds/jobs/jeongyeon/' + n + '.mp3';
 
 const JY_KIT_BH = [['jy_song'], ['jy_money'], ['jy_lotto'], ['jy_crane'], ['jy_cinema']];
-JOBS.jeongyeon = { name: '정연도령', icon: '🌽', desc: '홀수번째 목숨은 뱅학도령(노래 · 돈 · 복권 · 영화관), 짝수번째 목숨은 꼬깔모를 쓴 정연집합(꼬깔콘 · 점프 공격 · 백학 공격)으로 변해요', kit: JY_KIT_BH, maxHp: 20, demo: [...JY_KIT_BH.map(k => k[0]), 'jy_water', 'jy_cone', 'jy_jump', 'jy_baekhak'] }; // demo = 능력 정보 시범 목록 (두 모드 다)
+JOBS.jeongyeon = { name: '정연도령', icon: '🌽', desc: '홀수번째 목숨은 뱅학도령(노래 · 돈 · 복권 · 영화관), 짝수번째 목숨은 꼬깔모를 쓴 정연집합(꼬깔콘 · 점프 공격 · 백학 공격)으로 변해요', kit: JY_KIT_BH, maxHp: 20, demo: [...JY_KIT_BH.map(k => k[0]), 'jy_water', 'jy_cone', 'jy_jump', 'jy_baekhak'], // demo = 능력 정보 시범 목록 (두 모드 다)
+  groups: [ // 능력 정보: 모습마다 따로 (제목 · 아이템 · 그 모습만의 패시브)
+    { t: '🎵 뱅학도령 · 홀수번째 목숨', ids: [...JY_KIT_BH.map(k => k[0]), 'jy_water'], pas: [['💧', '갈증', '노래를 3번 부르면 목이 말라서 노래 대신 물병이 생겨요 · 마시면 다시 노래'], ['💰', '돈', '돈 얻기로 번 돈은 죽기 전까지 남아요 · 복권 한 장 100만원'], ['❤️', '체력', '최대 체력 20']] },
+    { t: '🌽 정연집합 · 짝수번째 목숨', ids: ['jy_cone', 'jy_jump', 'jy_baekhak'], pas: [['🎩', '꼬깔모', '머리와 두 손에 꼬깔콘을 쓰고 있어요 · 정연집합에게 맞은 사람 화면에 사진이 떠요'], ['❤️', '체력', '최대 체력 20']] },
+  ] };
 
 Object.assign(ITEMS, {
   jy_song: { name: '노래', icon: '🎤', use: 'skill', atk: true, cd: 4, group: 'jy_song', cast: 'jySong', lore: '기본공격 (왼클릭 · 우클릭) · 주위 3칸에 7 피해 + 멀리 밀침 · 부를 때마다 갈증 1칸 (3칸) · 갈증이 다 닳면 물병으로 바뀌어요' },
