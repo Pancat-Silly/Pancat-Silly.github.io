@@ -5,7 +5,7 @@
 JOBS.susu = { name: '수수', icon: '🔺', desc: '미완성 직업 · 딜러형 · 삼각형 각도(최대 180°)를 써서 능력 사용 · 0°가 되면 5초 쓰러짐', kit: [['ss_shot'], ['ss_leap'], ['ss_half'], ['ss_ult']], maxHp: 20, wip: true };
 
 Object.assign(ITEMS, {
-  ss_shot: { name: '삼각형의 한 꼭짓점', icon: '▲', use: 'skill', cd: 3, group: 'ss_shot', cast: 'ssShot', lore: '각도 60° 써서 6 피해 (머리면 1.5배) · 쓰기 전 각도가 180°면 레이저+폭발, 120°면 머리 유도, 60°면 직선' },
+  ss_shot: { name: '삼각형의 한 꼭짓점', aim: true, icon: '▲', use: 'skill', cd: 3, group: 'ss_shot', cast: 'ssShot', lore: '각도 60° 써서 6 피해 (머리면 1.5배) · 쓰기 전 각도가 180°면 레이저+폭발, 120°면 머리 유도, 60°면 직선' },
   ss_leap: { name: '삼각 도약', icon: '💠', use: 'skill', cd: 10, group: 'ss_leap', cast: 'ssLeap', lore: '각도 60° 써서 8칸 순간이동 · 쓰기 전 180°면 신속 · 재생 · 투명화 II, 120°면 신속 I · 60°일 땐 못 써요' },
   ss_half: { name: '절반 조각기', icon: '✂️', use: 'skill', cd: 15, group: 'ss_half', cast: 'ssHalf', lore: '최대 체력이 절반으로 줄고(죽기 전까지) 각도 180° 회복 · 체력 6 이상일 때 · 쓰러져 있어도 쓸 수 있어요' },
   ss_ult: { name: '일루미나티 파워', icon: '👁️', use: 'skill', cd: 20, group: 'ss_ult', cast: 'ssUlt', lore: '각도를 모두 써서 바로 쓰러져요 · 40칸 안 모든 적에게 피할 수 없는 4 피해 + 느려짐 · 나는 3초 재생 III · 맞힌 적 1명당 최대 체력 +4' },

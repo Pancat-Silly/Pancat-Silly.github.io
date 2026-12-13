@@ -4,7 +4,7 @@ JOBS.ai = { name: 'Ai', icon: '🤖', desc: '미완성 직업 · 상대 체력�
 
 Object.assign(ITEMS, {
   ai_prompt: { name: '프롬프트', icon: '⌨️', dmg: 1, spd: 1.6, sword: true, col: [.35, .8, 1], lore: '때리면 상대 지금 체력의 25% 피해 (상대 체력이 5 이하면 2)' },
-  ai_glasses: { name: 'ai 안경', icon: '🥽', use: 'skill', cd: 10, group: 'ai_glasses', cast: 'aiGlasses', lore: '40칸 레이저(피해 없음) · 맞은 플레이어의 능력을 모두 1회용으로 훔쳐요 · 다 쓰면 안경이 돌아와요 · 같은 상대는 30초에 한 번, 빗나가면 1초 뒤 다시' },
+  ai_glasses: { name: 'ai 안경', aim: true, icon: '🥽', use: 'skill', cd: 10, group: 'ai_glasses', cast: 'aiGlasses', lore: '40칸 레이저(피해 없음) · 맞은 플레이어의 능력을 모두 1회용으로 훔쳐요 · 다 쓰면 안경이 돌아와요 · 같은 상대는 30초에 한 번, 빗나가면 1초 뒤 다시' },
   big_data: { name: '빅데이터', icon: '💾', use: 'skill', cd: 30, group: 'big_data', cast: 'aiData', lore: '처음 쓰면 그 자리에 조각을 놓고, 다시 쓰면 조각으로 순간이동 + 체력 6 회복' },
 });
 

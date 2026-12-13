@@ -8,7 +8,7 @@ Object.assign(ITEMS, {
   yt_blast: { name: '폭발', icon: '💥', dmg: 1, spd: .6, sword: true, col: [.75, .75, .8], lore: '다칠수록 세져요: 3 + 잃은 체력×0.8 피해 (최대 12) · 대신 나도 4 피해 · 적을 때리면 자폭 시간 +1초' },
   yt_surprise: { name: '서프라이즈', icon: '🎁', use: 'skill', cd: 12, group: 'yt_surprise', cast: 'ytSurprise', lore: '40칸 안 모든 적에게 방어 무시 3 피해 + 위치 표시 · 맞히면 자폭 시간 +1초' },
   yt_bomb: { name: '폭탄 설치', icon: '🧨', use: 'skill', cd: 20, group: 'yt_bomb', cast: 'ytBomb', lore: '나에게 3 피해 · 대신 내 모든 능력 피해 +30% (최대 3번, 죽으면 사라져요)' },
-  yt_ult: { name: '윤톰맨!', icon: '🦞', use: 'skill', cd: 45, group: 'yt_ult', cast: 'ytUlt', lore: '자폭까지 10초로 줄이고 적에게 돌격 (가까울수록 빨라져요) · 닿으면 최대 체력 40% 피해, 상대 체력이 절반 미만이면 바로 처치 · 그 뒤 나도 죽어요' },
+  yt_ult: { name: '윤톰맨!', aim: true, icon: '🦞', use: 'skill', cd: 45, group: 'yt_ult', cast: 'ytUlt', lore: '자폭까지 10초로 줄이고 적에게 돌격 (가까울수록 빨라져요) · 닿으면 최대 체력 40% 피해, 상대 체력이 절반 미만이면 바로 처치 · 그 뒤 나도 죽어요' },
 });
 Object.assign(ITEM_ART, {
   yt_blast: { cube: ['block/tnt_side', 'block/tnt_top'] }, yt_surprise: { l: [['item/firework_rocket']] }, yt_bomb: { l: [['item/gunpowder']] }, yt_ult: { l: [['item/fire_charge']] },

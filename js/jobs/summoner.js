@@ -5,7 +5,7 @@ JOBS.summoner = { name: '소환사', icon: '🐕', desc: '미완성 직업 · �
 Object.assign(ITEMS, {
   sstaff: { name: '소환사의 지팡이', icon: '🪄', dmg: 5, spd: 1.6, staff: true, col: [.55, .4, .75], lore: '5 피해 · 맞힌 적을 개가 먼저 노려요' },
   dogs: { name: '개 소환', icon: '🐕', use: 'skill', cd: 30, group: 'dogs', cast: 'dogs', lore: '개 2마리를 10초 동안 불러요 · 플레이어는 1.5초마다 물어요 · 바로 옆에 거미가 있으면 거미부터 (0.5초마다 10 피해)' },
-  fangl: { name: '송곳니 (직선)', icon: '🦷', use: 'skill', cd: 6, group: 'fangl', cast: 'fangLine', lore: '가까운 적 쪽으로 휘어지며 뻗는 12칸 송곳니 줄 (2초 유지) · 맞으면 3 피해 + 3초 느려지고 약해짐' },
+  fangl: { name: '송곳니 (직선)', aim: true, icon: '🦷', use: 'skill', cd: 6, group: 'fangl', cast: 'fangLine', lore: '가까운 적 쪽으로 휘어지며 뻗는 12칸 송곳니 줄 (2초 유지) · 맞으면 3 피해 + 3초 느려지고 약해짐' },
   fangc: { name: '송곳니 (원형)', icon: '⭕', use: 'skill', cd: 6, group: 'fangc', cast: 'fangCircle', lore: '내 주위 3칸에 원 모양 송곳니 (1초 유지) · 맞으면 3 피해 + 3초 느려지고 약해짐' },
 });
 

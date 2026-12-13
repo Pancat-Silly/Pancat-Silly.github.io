@@ -423,9 +423,10 @@ const UI = {
     const pr = $('prompt'); if (me.onPad && !me.spectator) { const k = PAD_ORDER.indexOf(me.onPad); pr.style.display = 'block'; pr.innerHTML = me.pad === k ? mcfmt('§a✔ ' + PAD_KO[me.onPad] + ' 스폰포인트') : mcfmt((this.mobile ? '' : '§e[E] ') + '§f' + PAD_KO[me.onPad] + ' 스폰포인트 설정'); pr.onclick = () => this.setSpawn(); } else pr.style.display = 'none';
     $('tSpawn') && ($('tSpawn').style.display = me.onPad && PAD_ORDER.indexOf(me.onPad) !== me.pad ? 'flex' : 'none');
     // crosshair
-    const gun = me.inv[me.sel] && ITEMS[me.inv[me.sel].id] && ITEMS[me.inv[me.sel].id].use === 'gun'; // 권총 in hand: crosshair even in PE (it fires straight where you look)
+    const hIt = me.inv[me.sel] && ITEMS[me.inv[me.sel].id], gun = hIt && hIt.use === 'gun'; // 권총 in hand: crosshair even in PE (it fires straight where you look)
+    const aimIt = hIt && (hIt.aim || hIt.use === 'crossbow'); // 보는 방향으로 쏘는 능력(ITEMS.aim: 투사체 · 레이저 · 조준 대상) · 쇠뇌: PE 에서도 십자선
     const bowAim = me.drawT > 0 && !me.drawGun; // drawing a bow (랜더마이저 활 …): crosshair in PE too while aiming
-    $('cross').style.display = me.spectator || !me.alive || (this.mobile && TCTL.scheme === 'pe' && !gun && !bowAim) ? 'none' : 'block'; // PE touch mode: no crosshair (Bedrock)
+    $('cross').style.display = me.spectator || !me.alive || (this.mobile && TCTL.scheme === 'pe' && !gun && !bowAim && !aimIt) ? 'none' : 'block'; // PE touch mode: no crosshair (Bedrock)
     if (G.tick !== this._ct) { this._ct = G.tick; const on = me.spectator ? false : gun || bowAim ?!!SK.aimTarget(me, 80) : !!me.findTarget(this.atkOpt()).t; $('cross').classList.toggle('on', on); }
     // dude 댄스 가사 (mine, above the actionbar)
     { const h = LYR.mine(me), el = $('lyrics'); if (el._h !== h) { el._h = h; el.innerHTML = h; } el.style.display = h ? 'block' : 'none'; }

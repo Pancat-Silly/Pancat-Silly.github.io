@@ -5,7 +5,7 @@ JOBS.jemwenti = { name: '젬웬티', icon: '👻', desc: '미완성 직업 · �
 
 Object.assign(ITEMS, {
   jw_staff: { name: '강령술사의 지팡이', icon: '🪄', dmg: 5, spd: 1.6, sword: true, col: [.75, .75, .8], lore: '5 피해 · 알레이가 있으면 맞힌 적을 알레이가 한 번 더 때려요' },
-  jw_shadow: { name: '마법 그림자', icon: '🌑', use: 'skill', cd: 5, group: 'jw_shadow', cast: 'jwShadow', lore: '앞으로 그림자 마법(2 피해) · 맞은 적에게 표식 +1, 맞히면 쿨타임 2초 줄어요 · 쓸 때 내 나쁜 효과가 사라져요' },
+  jw_shadow: { name: '마법 그림자', aim: true, icon: '🌑', use: 'skill', cd: 5, group: 'jw_shadow', cast: 'jwShadow', lore: '앞으로 그림자 마법(2 피해) · 맞은 적에게 표식 +1, 맞히면 쿨타임 2초 줄어요 · 쓸 때 내 나쁜 효과가 사라져요' },
   jw_blast: { name: '그림자 폭발', icon: '💥', use: 'skill', cd: 12, group: 'jw_blast', cast: 'jwBlast', lore: '표식이 있는 모든 적이 3초 뒤 터져요 (6 피해) · 표식 5개인 적은 바로 처치 · 터진 표식 수만큼 5초 힘 · 표식은 사라져요' },
   jw_barrier: { name: '그림자 방벽', icon: '🛡️', use: 'skill', cd: 20, group: 'jw_barrier', cast: 'jwBarrier', lore: '6초 동안 다음 공격 1번을 막고, 막은 피해의 절반을 되돌려줘요' },
   jw_ult: { name: '유령님 한턴해요', icon: '👻', use: 'skill', cd: 45, group: 'jw_ult', cast: 'jwUlt', lore: '15초 동안 벽을 뚫고 나는 알레이 3마리 소환 · 내가 받는 피해의 절반을 대신 맞고, 내 공격마다 3 피해를 더해요' },

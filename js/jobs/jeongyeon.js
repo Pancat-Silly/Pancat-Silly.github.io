@@ -19,8 +19,8 @@ Object.assign(ITEMS, {
   jy_crane: { name: '백학이의 기운', icon: '🧪', use: 'skill', cd: 25, group: 'jy_crane', cast: 'jyCrane', lore: '마시면 신속 II 6초' },
   jy_cone: { name: '꼬깔콘', icon: '🔺', dmg: 6, spd: 1.6, sword: true, hide3p: true, col: [.93, .17, .2], lore: '(정연집합) 기본 공격 · 철 검과 같은 피해 · 맞은 사람 화면에 꼬깔모 사진' },
   jy_jump: { name: '점프 공격', icon: '⤵️', use: 'skill', cd: 6, group: 'jy_jump', cast: 'jyJump', lore: '(정연집합) 앞으로 5칸까지 뛰어올라 땅에 내리찍어요 · 5칸 안에 적이 있으면 그 적에게 뛰어들어요 · 내리찍은 곳 주위 2.5칸에 6 피해 + 밀침' },
-  jy_baekhak: { name: '백학 공격', icon: '🟦', use: 'skill', col: [.07, .17, .68], cd: 0, group: 'jy_baekhak', cast: 'jyBaekhak', holdThrow: 4, lore: '(정연집합) 쿨타임 없음 · 꾹 누르면(오른쪽 클릭 · 모바일은 화면 길게) 마크 눈덩이처럼 0.2초마다 계속 던져요 · 정연이 머리를 눈덩이처럼 던져요 · 1 피해 + 약한 밀침 · 맞은 사람 화면에 사진이 반투명하게 떠요' },
-  jy_cinema: { name: '미래로 영화관', icon: '🎬', use: 'skill', cd: 18, group: 'jy_cinema', cast: 'jyCinema', lore: '앞으로 레이저 (40칸) · 맞은 사람은 그 자세 그대로 3초 동안 멈추고, 위에서 자기 자신을 내려다봐요' },
+  jy_baekhak: { name: '백학 공격', aim: true, icon: '🟦', use: 'skill', col: [.07, .17, .68], cd: 0, group: 'jy_baekhak', cast: 'jyBaekhak', holdThrow: 4, lore: '(정연집합) 쿨타임 없음 · 꾹 누르면(오른쪽 클릭 · 모바일은 화면 길게) 마크 눈덩이처럼 0.2초마다 계속 던져요 · 정연이 머리를 눈덩이처럼 던져요 · 1 피해 + 약한 밀침 · 맞은 사람 화면에 사진이 반투명하게 떠요' },
+  jy_cinema: { name: '미래로 영화관', aim: true, icon: '🎬', use: 'skill', cd: 18, group: 'jy_cinema', cast: 'jyCinema', lore: '앞으로 레이저 (40칸) · 맞은 사람은 그 자세 그대로 3초 동안 멈추고, 위에서 자기 자신을 내려다봐요' },
 });
 Object.assign(ITEM_ART, {
   jy_song: { cube: ['block/note_block', 'block/note_block'] }, jy_water: POT(0x385DC6), jy_money: { l: [['item/iron_ingot']] }, jy_lotto: { l: [['item/paper']] },
@@ -398,8 +398,8 @@ JOB_HOOK.jeongyeon = {
     } else if (ev.y === 'slam') { // 점프 공격 내리찍기
       const [x, y, z] = ev.p; for (let i = 0; i <= 4; i++) G.after(i, () => SK.srRing(x, y + .1, z, .5 + i * .55, i % 2 ? [1, 1, 1] : [.93, .17, .2], Math.round(10 + i * 6)));
       G.particles('crit', x, y + .3, z, 12); G.particles('dust', x, y + .2, z, 14, [.7, .65, .6]);
-    } else if (ev.y === 'pic') { // 정연집합에게 맞은 사람만 사진 (0·1 = 불투명, 백학 공격 2 = 25%부터 · 3~5 = 50%부터)
-      const e = G.entity(ev.t); if (e === G.me && !DEMO._in && JY_DATA.hit[ev.n]) SK.jyPicUi(JY_DATA.hit[ev.n], ev.n === 2 ? .25 : ev.n > 2 ? .5 : 1);
+    } else if (ev.y === 'pic') { // 정연집합에게 맞은 사람만 사진 (0·1 = 불투명, 백학 공격 2~5 = 25%부터)
+      const e = G.entity(ev.t); if (e === G.me && !DEMO._in && JY_DATA.hit[ev.n]) SK.jyPicUi(JY_DATA.hit[ev.n], ev.n >= 2 ? .25 : 1);
     } else if (ev.y === 'frz') { // 미래로 영화관: 그 자세 그대로 3초
       if (!DEMO._in) AU.play('jy_cinema', {}); // 효과음은 모두에게
       const e = G.entity(ev.t); if (!e) return; e.frzT = e.ghostT = performance.now() + SK.JY_FRZ_T * 50; G.particles('glow', e.x, e.y + 1, e.z, 10, [1, .85, .25]); // ghostT: 반투명 + 점선 테두리 (10_render.js)

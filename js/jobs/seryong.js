@@ -4,8 +4,8 @@ JOBS.seryong = { name: '세룡이', icon: '🐷', desc: '미완성 직업 · 근
 
 Object.assign(ITEMS, {
   sr_sword: { name: '세명컴고 입학증', icon: '🗡️', dmg: 6, spd: 1.6, sword: true, col: [.8, .85, .95], lore: '6 피해 · 처치할 때마다 더 세져요 (날카로움 +1, 죽기 전까지)' },
-  sr_pig: { name: '성진이 소환', icon: '🐷', use: 'skill', cd: 7, group: 'sr_pig', cast: 'srPig', lore: '상대가 있던 자리에 성진이가 떨어져요 · 1.4초 뒤 바닥에 닿는 순간 펑! 1.6칸 안 5 피해 · 바닥 표시를 보고 피할 수 있어요' },
-  sr_laser: { name: '세명컴고가', icon: '🔴', use: 'skill', cd: 9, group: 'sr_laser', cast: 'srLaser', lore: '일직선 40칸 레이저 · 처음 맞은 적은 3초 기절' },
+  sr_pig: { name: '성진이 소환', aim: true, icon: '🐷', use: 'skill', cd: 7, group: 'sr_pig', cast: 'srPig', lore: '상대가 있던 자리에 성진이가 떨어져요 · 1.4초 뒤 바닥에 닿는 순간 펑! 1.6칸 안 5 피해 · 바닥 표시를 보고 피할 수 있어요' },
+  sr_laser: { name: '세명컴고가', aim: true, icon: '🔴', use: 'skill', cd: 9, group: 'sr_laser', cast: 'srLaser', lore: '일직선 40칸 레이저 · 처음 맞은 적은 3초 기절' },
   sr_domain: { name: '귀멸의 세명컴고', icon: '🌀', use: 'skill', cd: 40, group: 'sr_domain', cast: 'srDomain', lore: '3초 안에 레이저를 맞힌 적이 있어야 써요 · 그 적 옆으로 돌진해 7초 동안 못 빠져나가는 공간을 열어요 (다른 사람은 밀려나요) · 나는 재생 III + 힘 II · 공간 안에서 처치하면 최대 체력 +5' },
 });
 
