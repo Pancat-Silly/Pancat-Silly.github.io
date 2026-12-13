@@ -4,7 +4,7 @@
 // UI.job = null means 🎲 랜덤 (the default): UI.enter draws a job then, and the choice comes back in the lobby (UI.jobSel).
 const JOB_EXTRA = { // items a job gets while playing (능력 정보 → 얻는 아이템)
   randomizer: ['baghak', 'arrow', 'pot_res', 'pot_spd', 'shield', 'dia_sword'], suno: ['v4', 'runsuno'], slime: ['slimeball'], bilcorner: ['harder'],
-  dude: ['crate', 'pot_heal', 'pot_turtle', 'pot_fire', 'pot_swift', 'aglet', 'boots'], dude_new: ['dude_bullet'], jeongyeon: ['jy_water', 'jy_suicide'],
+  dude: ['crate', 'pot_heal', 'pot_turtle', 'pot_fire', 'pot_swift', 'aglet', 'boots'], dude_new: ['dude_bullet'], jeongyeon: ['jy_water', 'stone_sword', 'jy_baekhak'],
 };
 Object.assign(UI, {
   // ---------- pages ----------

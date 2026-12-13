@@ -147,7 +147,7 @@ const G = {
       case 'jfx': SK.vfxRun(ev.o); break;
       case 'jev': { const H = JOB_HOOK[ev.j]; if (H && H.ev) H.ev(ev, forMe, self); break; } // 직업 전용 네트워크 이벤트 (js/jobs/<직업>.js 의 JOB_HOOK.<id>.ev)
       case 'jv': if (ev.s) this.jvis.set(ev.id, { j: ev.j, s: ev.s, t0: this.tick }); else this.jvis.delete(ev.id); break;
-      case 'vb': this.vbolts = this.vbolts.filter(b => b.id !== ev.id); this.vbolts.push({ id: ev.id, x: ev.p[0], y: ev.p[1], z: ev.p[2], vx: ev.v[0], vy: ev.v[1], vz: ev.v[2], g: ev.g || 0, col: ev.c, n: ev.n || 2, life: ev.l || 60, age: 0 }); break;
+      case 'vb': this.vbolts = this.vbolts.filter(b => b.id !== ev.id); this.vbolts.push({ id: ev.id, x: ev.p[0], y: ev.p[1], z: ev.p[2], vx: ev.v[0], vy: ev.v[1], vz: ev.v[2], g: ev.g || 0, col: ev.c, n: ev.n || 2, life: ev.l || 60, age: 0, s: ev.s }); break;
       case 'vbu': { const b = this.vbolts.find(b => b.id === ev.id); if (b) { b.x = ev.p[0]; b.y = ev.p[1]; b.z = ev.p[2]; b.vx = ev.v[0]; b.vy = ev.v[1]; b.vz = ev.v[2]; } break; }
       case 'vbx': this.vbolts = this.vbolts.filter(b => b.id !== ev.id); break;
       case 'syn': AU.synth(ev.d || {}, ev.p ? { x: ev.p[0], y: ev.p[1], z: ev.p[2] } : null); break;

@@ -86,7 +86,7 @@ const SK = {
   },
   // visual copy of a projectile on every client (the owner simulates the real one and ends the copy): v = per-tick velocity
   _vbN: 0,
-  vbolt(p, pos, v, col, n, life, g) { const id = p.id + ':v' + (++SK._vbN); G.emitAndApply({ k: 'vb', id, p: [r1(pos.x), r1(pos.y), r1(pos.z)], v: [r1(v.x), r1(v.y), r1(v.z)], c: col, n, l: life, g: g || 0 }); return id; },
+  vbolt(p, pos, v, col, n, life, g, s) { const id = p.id + ':v' + (++SK._vbN); G.emitAndApply({ k: 'vb', id, p: [r1(pos.x), r1(pos.y), r1(pos.z)], v: [r1(v.x), r1(v.y), r1(v.z)], c: col, n, l: life, g: g || 0, s }); return id; }, // s = 모양 이름 (DRAW_HOOKS 가 그림)
   vboltSet(id, pos, v) { G.emitAndApply({ k: 'vbu', id, p: [r1(pos.x), r1(pos.y), r1(pos.z)], v: [r1(v.x), r1(v.y), r1(v.z)] }); },
   vboltEnd(id) { if (id) G.emitAndApply({ k: 'vbx', id }); },
   vboltTick() {
@@ -94,13 +94,13 @@ const SK = {
     for (const b of G.vbolts) { b.age++; for (let s = 0; s < 4 && !b.dead; s++) { b.vy -= b.g / 4; b.x += b.vx / 4; b.y += b.vy / 4; b.z += b.vz / 4; if (W.solidAt(b.x, b.y, b.z)) b.dead = true; } if (b.age > b.life) b.dead = true; if (!b.dead) G.particles('dust', b.x, b.y, b.z, b.n, b.col); }
     G.vbolts = G.vbolts.filter(b => !b.dead);
   },
-  // simple magic projectile, simulated by the owner's client (everyone sees its trail: SK.vbolt): o = { speed, gravity, size, life (ticks), damage, type, kb, color, trail, pierce, onHit(t, pos) }
+  // simple magic projectile, simulated by the owner's client (everyone sees its trail: SK.vbolt): o = { speed, gravity, size, life (ticks), damage, type, kb, color, trail, pierce, onHit(t, pos), shape }
   bolts: [],
   bolt(p, o) {
     const d = o.dir || lookVec(p.yaw, p.pitch), sp = o.speed || 1.2, e = { x: p.x, y: p.y + p.eye, z: p.z };
     SK.bolts.push({ owner: p, x: e.x + d.x * .6, y: e.y + d.y * .6 - .1, z: e.z + d.z * .6, vx: d.x * sp, vy: d.y * sp, vz: d.z * sp, gravity: o.gravity || 0, size: o.size || .3, damage: o.damage || 0, type: o.type || 'magic', kb: o.kb || 0,
       life: o.life || 60, color: o.color || [1, .6, .2], trail: o.trail || 2, pierce: !!o.pierce, onHit: o.onHit, hitIds: new Set(), age: 0 });
-    const q = SK.bolts[SK.bolts.length - 1]; q.vid = SK.vbolt(p, q, { x: q.vx, y: q.vy, z: q.vz }, q.color, q.trail, q.life + 1, q.gravity); // everyone sees the trail
+    const q = SK.bolts[SK.bolts.length - 1]; q.vid = SK.vbolt(p, q, { x: q.vx, y: q.vy, z: q.vz }, q.color, q.trail, q.life + 1, q.gravity, o.shape); // everyone sees the trail
   },
   boltTick() {
     const W = G.world;

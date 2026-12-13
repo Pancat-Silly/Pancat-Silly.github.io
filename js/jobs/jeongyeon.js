@@ -3,12 +3,13 @@
 // 목숨마다 모드가 바뀐다: 홀수번째 목숨(사망 0·2·4 …) = 뱅학도령(꼬깔콘 안 씀) · 짝수번째 목숨(사망 1·3·5 …) = 정연집합(꼬깔콘 씀)
 // 모드별 능력은 SK.JY_MODES.<모드>.kit. 부활할 때 JOB_HOOK.respawn 이 그 모드 킷으로 핫바를 바꾼다
 // 뱅학도령: 노래(기본공격, 갈증 3칸 → 물병) · 돈 얻기(철집 부수기 미니게임) · 복권 긁기 · 백학이의 기운 · 미래로 영화관(맞은 사람 5초 얼림)
+// 정연집합: 머리 · 두 손에 꼬깔모 · 돌 검(기본 공격에 맞으면 꼬깔모 3개 사진, 점프 공격이면 2개 사진) · 백학 공격(스킨 머리를 던짐, 맞을 때마다 나머지 사진 4장을 차례로 50%부터)
 // 에셋: sounds/jobs/jeongyeon/*.mp3, 그림·철집 구조물은 js/data/jeongyeon.js (JY_DATA), 원본은 tools/modjobs_done/jeongyeon/
 const JY_SND = ['song_hia', 'song_2', 'song_3', 'song_4', 'thirsty', 'drink', 'house_break', 'lotto_1', 'lotto_2', 'crane_potion', 'cinema'];
 for (const n of JY_SND) SOUNDS['jy_' + n] = 'sounds/jobs/jeongyeon/' + n + '.mp3';
 
 const JY_KIT_BH = [['jy_song'], ['jy_money'], ['jy_lotto'], ['jy_crane'], ['jy_cinema']];
-JOBS.jeongyeon = { name: '정연도령', icon: '🌽', desc: '미완성 직업 · 홀수번째 목숨은 뱅학도령(노래 · 돈 · 복권 · 영화관), 짝수번째 목숨은 꼬깔콘을 쓴 정연집합으로 변해요', kit: JY_KIT_BH, maxHp: 20, wip: true };
+JOBS.jeongyeon = { name: '정연도령', icon: '🌽', desc: '미완성 직업 · 홀수번째 목숨은 뱅학도령(노래 · 돈 · 복권 · 영화관), 짝수번째 목숨은 꼬깔모를 쓴 정연집합(돌 검 · 백학 공격)으로 변해요', kit: JY_KIT_BH, maxHp: 20, wip: true };
 
 Object.assign(ITEMS, {
   jy_song: { name: '노래', icon: '🎤', use: 'skill', atk: true, cd: 4, group: 'jy_song', cast: 'jySong', lore: '기본공격 (왼클릭 · 우클릭) · 주위 3칸에 7 피해 + 멀리 밀침 · 부를 때마다 갈증 1칸 (3칸) · 갈증이 다 닳면 물병으로 바뀌어요' },
@@ -16,12 +17,12 @@ Object.assign(ITEMS, {
   jy_money: { name: '돈 얻기', icon: '💰', use: 'skill', cd: 12, group: 'jy_money', cast: 'jyMoney', lore: '화면에 나온 철집을 클릭 · 터치 연타로 부수면 철이 쏟아지고 50만원 ± 5만원 · 돈은 살아 있는 동안만 (액션바)' },
   jy_lotto: { name: '복권 긁기', icon: '🎟️', use: 'skill', cd: 4, group: 'jy_lotto', cast: 'jyLotto', lore: '100만원을 내고 3인칭으로 복권을 긁어요 (2초) · 꽝 · 신속 · 재생 · 힘 · 저항 · 점프 · 최대 체력 · 잭팟 300만원 · 버프는 죽기 전까지, 같은 게 또 나오면 1단계 더 높게' },
   jy_crane: { name: '백학이의 기운', icon: '🧪', use: 'skill', cd: 25, group: 'jy_crane', cast: 'jyCrane', lore: '마시면 신속 II 6초' },
-  jy_suicide: { name: '자결하기', icon: '💀', use: 'skill', cd: 1, group: 'jy_suicide', cast: 'jySuicide', lore: '(임시) 바로 죽어요 · 다음 목숨은 뱅학도령' },
+  jy_baekhak: { name: '백학 공격', icon: '🟦', use: 'skill', col: [.07, .17, .68], cd: 1, group: 'jy_baekhak', cast: 'jyBaekhak', lore: '(정연집합) 정연이 머리를 눈덩이처럼 던져요 · 3 피해 + 밀침 · 맞은 사람 화면에 사진이 반투명하게 떠요' },
   jy_cinema: { name: '미래로 영화관', icon: '🎬', use: 'skill', cd: 18, group: 'jy_cinema', cast: 'jyCinema', lore: '앞으로 레이저 (40칸) · 맞은 사람은 그 자세 그대로 5초 동안 멈추고, 위에서 자기 자신을 내려다봐요' },
 });
 Object.assign(ITEM_ART, {
   jy_song: { cube: ['block/note_block', 'block/note_block'] }, jy_water: POT(0x385DC6), jy_money: { l: [['item/iron_ingot']] }, jy_lotto: { l: [['item/paper']] },
-  jy_crane: POT(0xEEF3FF), jy_cinema: { l: [['item/spyglass']] }, jy_suicide: { l: [['item/bone']] },
+  jy_crane: POT(0xEEF3FF), jy_cinema: { l: [['item/spyglass']] },
 });
 // 철집 블록 텍스처: 리소스팩과 같이 받음 (없으면 직접 그린 색)
 const JY_TEX = {
@@ -34,11 +35,13 @@ TEX_EXTRA.push(...new Set(Object.values(JY_TEX).flat()));
 const JY_COL = { iron_block: [220, 220, 220], dirt: [134, 96, 67], grass_block: [110, 170, 70], stone: [125, 125, 125], cobblestone: [110, 110, 110], quartz: [235, 229, 222], quartz_slab: [235, 229, 222], redstone_lamp: [240, 180, 90], redstone_block: [175, 25, 10], iron_bars: [160, 160, 165], bookshelf: [150, 110, 60], chest: [160, 115, 50], iron_door: [200, 200, 200], crafting_table: [140, 100, 60], enchanting_table: [120, 30, 40], anvil: [70, 70, 75], red_bed: [160, 40, 40], misc: [130, 130, 130] };
 
 Object.assign(SK, {
-  JY_CONE: [[.95, .72, .25], [.78, .45, .12]], // 꼬깔콘 색 (밝은 줄 · 어두운 줄)
+  JY_CONE: [[.93, .17, .2], [.84, .12, .16]], // 꼬깔모(라바콘) 색 (번갈아 조금씩 다르게)
+  JY_HEAD: [[.07, .17, .68], [.83, .82, .36]], // 백학 공격 머리: 스킨 머리 (파랑 · 노랑)
+  JY_BK_DMG: 3, JY_BK_KB: .5,
   // 모드: bh = 뱅학도령, jy = 정연집합. kit = 그 모드의 핫바(JOBS.kit 형식), maxHp = 그 모드 최대 체력, hat = 꼬깔콘
   JY_MODES: {
     bh: { name: '뱅학도령', color: '§e', hat: false, maxHp: 20, kit: JY_KIT_BH },
-    jy: { name: '정연집합', color: '§6', hat: true, maxHp: 20, kit: [['stone_sword'], ['jy_suicide']] }, // 정연집합 능력은 아직 (자결하기는 임시)
+    jy: { name: '정연집합', color: '§6', hat: true, maxHp: 20, kit: [['stone_sword'], ['jy_baekhak']] },
   },
   JY_THIRST: 3, JY_SONG_R: 3, JY_SONG_DMG: 7, JY_SONG_KB: 2, JY_CLICKS: 9, JY_LOTTO_COST: 1000000, JY_FRZ_T: 100, JY_DRINK_T: 60, JY_LOTTO_T: 40,
   JY_SONG_COL: [[1, .45, .75], [.55, .75, 1], [1, .9, .4]],
@@ -131,8 +134,15 @@ Object.assign(SK, {
     });
     SK.jyBar(p); return true;
   },
-  // ---------- (정연집합, 임시) 자결하기: 바로 죽음 → 다음 목숨은 뱅학도령 ----------
-  jySuicide(p) { G.fx('smoke', p.x, p.y + 1, p.z); p.hurt(1000, { type: 'void' }); return true; },
+  // ---------- (정연집합) 백학 공격: 스킨 머리를 눈덩이처럼 던짐 (모두에게 머리 모양: DRAW_HOOKS) ----------
+  jyBaekhak(p) {
+    SK.nsyn({ wave: 'triangle', freq: 520, to: 180, dur: .16, vol: .3 }, p); // 휙
+    SK.bolt(p, { speed: 1.5, gravity: .03, size: .3, life: 60, damage: SK.JY_BK_DMG, type: 'magic', kb: SK.JY_BK_KB, color: [.83, .82, .36], trail: 1, shape: 'jyHead',
+      onHit: (t, pos) => { SK.np('dust', pos.x, pos.y, pos.z, 8, [.07, .17, .68]); if (SK.jyCanPic(p, t)) { const n = 2 + (p.st.bkN | 0) % 4; p.st.bkN = (p.st.bkN | 0) + 1; SK.jyFx(p, 'pic', { t: t.id, n }); } } });
+    return true;
+  },
+  // 사진을 띄울 수 있는 상대 (몹 · 같은 편 · 무적 빼고)
+  jyCanPic(p, t) { return t && t.kind !== 'mob' && t.id !== p.id && !G.sameTeam(t.id, p.id) && !(t.local ? G.tick < (t.prot || 0) : t.protF); },
   // ---------- 백학이의 기운 ----------
   jyCrane(p) {
     G.sound('jy_crane_potion', p); p.addEff('speed', 1, 6);
@@ -155,10 +165,20 @@ Object.assign(SK, {
   },
 
   // ---------- 꼬깔콘 (10_render.js drawPlayer 의 JOB_HOOK.head, 머리 좌표 = 픽셀 단위) ----------
-  jyHat(b, hm, tint) {
-    let m = M4.T(hm, 0, 8, 0); m = M4.RZ(m, .12); m = M4.RX(m, -.08); // 살짝 기울여 씀
-    const C = SK.JY_CONE, N = 6, H = 1.3;
-    for (let i = 0; i < N; i++) { const r = 3 * (1 - i / N) + .3, c = C[i % 2]; b.box(m, -r, i * H, -r, r, (i + 1) * H, r, tint(c)); }
+  // 라바콘: 아래 네모 받침 + 위로 갈수록 좁아지는 몸통 (m 원점 = 받침 아랫면, +y = 끝 쪽). R = 몸통 반지름, L = 길이, P = 받침 반폭
+  jyCone(b, m, tint, R, L, P) {
+    const C = SK.JY_CONE, N = 10, H = L / N;
+    b.box(m, -P, 0, -P, P, .8, P, tint(C[1]));
+    for (let i = 0; i < N; i++) { const r = R * (1 - i / N) + .25; b.box(m, -r, .8 + i * H, -r, r, .8 + (i + 1) * H, r, tint(C[i % 2])); }
+  },
+  jyHat(b, hm, tint) { let m = M4.T(hm, 0, 8, 0); m = M4.RZ(m, .1); m = M4.RX(m, -.06); SK.jyCone(b, m, tint, 3.6, 12, 4.6); }, // 머리: 받침이 머리를 덮고 끝이 위로
+  jyHandCone(b, am, tint, sd) { let m = M4.T(am, 0, -6.5, 0); m = M4.RZ(m, sd * .6); m = M4.RX(m, Math.PI); SK.jyCone(b, m, tint, 2.7, 8.5, 3.6); }, // 손: 받침(입구)이 손목을 덮고 끝이 바깥으로 비스듬히
+  // 백학 공격 머리: 파란 정육면체, 면마다 노랑 · 파랑 · 노랑 겹 네모 (스킨 얼굴 무늬)
+  jyHeadBlock(b, x, y, z, rot, s) {
+    let m = M4.T(M4.id(), x, y, z); m = M4.RY(m, rot); m = M4.RX(m, rot * .7); m = M4.S(m, s / 8, s / 8, s / 8);
+    const [BL, YE] = SK.JY_HEAD; b.box(m, -4, -4, -4, 4, 4, 4, BL);
+    const ring = [[3, YE], [2, BL], [1, YE]];
+    for (let f = 0; f < 6; f++) ring.forEach(([h, c], k) => { const d = 4 + .12 * (k + 1), a = f >> 1, sg = f & 1 ? -1 : 1, lo = [-h, -h, -h], hi = [h, h, h]; lo[a] = sg > 0 ? 3.9 : -d; hi[a] = sg > 0 ? d : -3.9; b.box(m, lo[0], lo[1], lo[2], hi[0], hi[1], hi[2], c, 0, -1, 1, false); });
   },
 
   // ===================== 내 화면 (DOM) =====================
@@ -267,6 +287,15 @@ Object.assign(SK, {
     const E = C.ingot = { fb: cv }, blob = PACK.on && PACK.data && PACK.data.itex && PACK.data.itex['item/iron_ingot']; if (blob && window.createImageBitmap) createImageBitmap(blob).then(im => { E.img = im; }).catch(() => { });
     return cv;
   },
+  // 정연집합에게 맞은 나: 사진을 화면에 띄웠다가 1초 동안 선형으로 사라짐 (op = 처음 불투명도)
+  jyPicUi(src, op) {
+    const old = document.getElementById('jyPic'); if (old) old.remove();
+    const im = document.createElement('img'); im.id = 'jyPic'; im.src = src; im.alt = '';
+    im.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;object-fit:contain;background:#000;z-index:71;pointer-events:none;opacity:' + op;
+    document.body.appendChild(im);
+    const go = () => { im.style.transition = 'opacity 1s linear'; im.style.opacity = '0'; setTimeout(() => im.remove(), 1100); };
+    if (im.complete) requestAnimationFrame(() => requestAnimationFrame(go)); else im.onload = () => requestAnimationFrame(() => requestAnimationFrame(go));
+  },
   // 미래로 영화관에 맞은 나: 효과음 + 마지막 사진을 화면에 꽉 채웠다가 1초 동안 선형으로 사라짐
   jyCoverUi() {
     const old = document.getElementById('jyCover'); if (old) old.remove();
@@ -315,19 +344,24 @@ JOB_HOOK.jeongyeon = {
     return false;
   },
   // 복권 긁기: 오른팔은 복권을 앞으로 들고, 왼팔은 위아래로 긁음 (sd -1 = 오른팔)
-  arm(e, sd) {
+  arm(e, sd, ax) {
     const v = G.jvis.get(e.id); if (!v || v.j !== 'jeongyeon' || !v.s) return; const age = G.tick - v.t0, t = performance.now() / 1000;
     if (v.s.dr && age < v.s.dr) return sd < 0 ? -2.35 + Math.sin(t * 16) * .08 : undefined; // 물 마시기: 오른팔을 입으로 올리고 꿀꺽꿀꺽 흔들림
-    if (!v.s.lot || age >= v.s.lot) return;
+    if (!v.s.lot || age >= v.s.lot) return v.s.m === 'jy' ? ax - .55 : undefined; // 정연집합: 꼬깔모 낀 두 팔을 앞으로 조금 들고 있음
     return sd < 0 ? -1.15 : -1.3 + Math.sin(t * 22) * .22;
   },
-  head(b, hm, e, tint) { if (SK.JY_MODES[SK.jyMode(e)].hat) SK.jyHat(b, hm, tint); }, // 모든 클라이언트: 정연집합이면 꼬깔콘
+  head(b, hm, e, tint) { if (SK.JY_MODES[SK.jyMode(e)].hat) SK.jyHat(b, hm, tint); }, // 모든 클라이언트: 정연집합이면 꼬깔모
+  armDraw(b, m, e, sd, tint) { if (SK.JY_MODES[SK.jyMode(e)].hat) SK.jyHandCone(b, m, tint, sd); }, // 두 손에도 꼬깔모
+  // 정연집합 근접 공격에 맞으면 상대 화면에 사진: 땅에서 = 꼬깔모 3개, 점프 공격(공중) = 꼬깔모 2개
+  hit(p, t) { if ((p.st.jy || SK.jyMode(p)) === 'jy' && SK.jyCanPic(p, t)) SK.jyFx(p, 'pic', { t: t.id, n: p.onGround ? 0 : 1 }); },
   // 모든 클라이언트 (SK.jyFx)
   ev(ev, forMe) {
     if (ev.y === 'song') { // 플레이어부터 3칸까지 퍼지는 원
       const [x, y, z] = ev.p, C = SK.JY_SONG_COL;
       for (let i = 0; i <= 6; i++) G.after(i, () => { const r = .4 + (SK.JY_SONG_R - .4) * i / 6; SK.srRing(x, y - .4 + i * .05, z, r, C[i % 3], Math.round(8 + r * 9)); if (i % 2 === 0) SK.srRing(x, y + .5, z, r * .8, C[(i + 1) % 3], Math.round(6 + r * 6)); });
       G.particles('glow', x, y + 1, z, 4, C[0]);
+    } else if (ev.y === 'pic') { // 정연집합에게 맞은 사람만 사진 (0·1 = 꽉 차게, 2~5 = 백학 공격 50%부터)
+      const e = G.entity(ev.t); if (e === G.me && !DEMO._in && JY_DATA.hit[ev.n]) SK.jyPicUi(JY_DATA.hit[ev.n], ev.n >= 2 ? .5 : 1);
     } else if (ev.y === 'frz') { // 미래로 영화관: 그 자세 그대로 5초
       if (!DEMO._in) AU.play('jy_cinema', {}); // 효과음은 모두에게
       const e = G.entity(ev.t); if (!e) return; e.frzT = e.ghostT = performance.now() + SK.JY_FRZ_T * 50; G.particles('glow', e.x, e.y + 1, e.z, 10, [1, .85, .25]); // ghostT: 반투명 + 점선 테두리 (10_render.js)
@@ -345,5 +379,10 @@ BOT_JOB.jeongyeon = (b, I, ai, t, dist) => {
     if (b.hp < 11) botUse(b, 'jy_crane');
     if (dist > 4 && dist < 22) botUse(b, 'jy_cinema');
     if ((b.st.won || 0) >= SK.JY_LOTTO_COST && dist > 6) botUse(b, 'jy_lotto'); else if (dist > 9) botUse(b, 'jy_money');
-  } else { /* 정연집합 능력 사용 (능력이 정해지면) */ }
+  } else if (dist > 3.5 && dist < 20) botUse(b, 'jy_baekhak'); // 정연집합: 가까우면 검(기본 공격), 멀면 백학 공격
 };
+
+// 백학 공격 머리: 모든 클라이언트의 복사본 투사체(G.vbolts, s = 'jyHead')를 머리 모양으로
+DRAW_HOOKS.push((b, alpha) => {
+  for (const v of G.vbolts) if (v.s === 'jyHead' && !v.dead) SK.jyHeadBlock(b, v.x + v.vx * alpha, v.y + v.vy * alpha, v.z + v.vz * alpha, (v.age + alpha) * .35, .42);
+});
