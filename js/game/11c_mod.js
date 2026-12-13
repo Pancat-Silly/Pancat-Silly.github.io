@@ -1,16 +1,17 @@
 // ===================== mod API (custom jobs made with the player's own AI, tested in the dev tool) =====================
-// The dev tool is this same game saved with window.APVP_DEV = 1 (offline practice only). Custom code never runs in the
-// online game. Everything a custom job may touch goes through APVP.api so generated code stays small and stable.
-// API_DOC is the single source for both the api object's documentation in the AI prompt and the dev log hints.
+// The dev tool (DEV, 11i_devtool.js) is this same game with window.APVP_DEV = 1 (offline practice only).
+// Everything a custom job may touch goes through APVP.api so generated code stays small and stable.
+// Assets (MOD.assets): every file a job uses. 소리 -> api.sound · 그림/GIF/영상 -> item.img, api.image, api.screen, projectile img · the rest (3D models …) only travels
+// with the result (ZIP) for the developer.
 const MOD = {
-  // src: job id -> the code that registered it (✏️ 수정) · userSnd: sounds added in the dev tool (go into the result)
-  defs: {}, sounds: {}, src: {}, alias: {}, curCode: '', userSnd: new Set(), builtinSnd: new Set(), proj: [], missing: {}, errCount: {}, codeLines: [],
+  // src: job id -> the code that registered it (✏️ 수정) · assets: name -> { name, file, ext, kind, data (data URL), size, note, user } (user = added in the dev tool: goes into the result) · used: item id -> times used (테스트 확인)
+  defs: {}, sounds: {}, assets: {}, src: {}, alias: {}, curCode: '', builtinSnd: new Set(), proj: [], sprites: [], missing: {}, errCount: {}, used: {}, codeLines: [],
   // map a stack trace back to the pasted code (new Function adds 2 header lines)
   where(e) { const m = String(e && e.stack || '').match(/mod_job\.js:(\d+):(\d+)/); if (!m) return ''; const ln = +m[1] - 2, col = +m[2]; const src = (this.codeLines[ln - 1] || '').trim(); return ' (코드 ' + ln + '번째 줄 ' + col + '번째 칸' + (src ? ': ' + src.slice(0, 120) : '') + ')'; },
   err(where, e) {
     const msg = (e && e.message || String(e)); const key = where + '|' + msg; const n = this.errCount[key] = (this.errCount[key] || 0) + 1;
     if (n <= 3 || n % 100 === 0) { const hint = /is not a function/.test(msg) && /api\./.test(msg) ? ' → API 목록에 없는 함수예요' : /Cannot read properties of (undefined|null)/.test(msg) ? ' → 대상이 없는데(null) 속성을 읽었어요. if (!t) return; 같은 확인이 필요해요' : '';
-      DEV.log('error', '[' + where + '] ' + msg + this.where(e) + hint + (n > 1 ? '  (' + n + '번째)' : '')); if (n === 1 && UI.chat) UI.chat('§c모드 오류 [' + where + '] ' + msg.slice(0, 100)); }
+      const w = this.where(e); DEV.log('error', '[' + where + '] ' + msg + w + hint + (n > 1 ? '  (' + n + '번째)' : '')); if (n === 1 && UI.chat) UI.chat('§c모드 오류 [' + where + '] ' + msg.slice(0, 100)); }
     console.error(where, e);
   },
   fire(p, ev, ...a) {
@@ -42,21 +43,21 @@ const MOD = {
     if (JOBS[id] && !JOBS[id].custom) { const nid = id + '_mod'; DEV.log('info', '"' + id + '" 는 이미 게임에 정식으로 들어간 직업이라 "' + nid + '" (모드 버전)으로 따로 불러와요'); id = nid; }
     const JOBKEYS = ['id', 'name', 'icon', 'desc', 'maxHp', 'speed', 'kit', 'items', 'offhand', 'armor', 'boots', 'sounds', 'tick', 'hit', 'hurt', 'kill', 'death', 'respawn', 'bot'];
     for (const k in def) if (!JOBKEYS.includes(k)) DEV.log('warn', '직업 "' + id + '": 알 수 없는 항목 "' + k + '" 은 무시돼요 (쓸 수 있는 항목: ' + JOBKEYS.join(', ') + ')');
-    const items = def.items || {}; const kit = []; const ITEMKEYS = ['type', 'name', 'icon', 'lore', 'damage', 'dmg', 'speed', 'spd', 'knockback', 'reach', 'color', 'cooldown', 'cd', 'use', 'consume', 'count', 'mc'];
+    const items = def.items || {}; const kit = []; const ITEMKEYS = ['type', 'name', 'icon', 'lore', 'damage', 'dmg', 'speed', 'spd', 'knockback', 'reach', 'color', 'cooldown', 'cd', 'use', 'consume', 'count', 'mc', 'img'];
     // ✏️ edited official job (id -> <id>_mod): its items keep the official ids in the code, so they load as <item>_mod too (api.useItem / cooldown … translate)
     const al = MOD.alias[id] = {};
     for (const iid0 in items) {
       if (!/^[a-z][a-z0-9_]{1,30}$/.test(iid0)) throw new Error('아이템 id는 영어 소문자/숫자/_ 로 해 주세요: "' + iid0 + '"');
       const iid = id !== origId && ITEMS[iid0] && !ITEMS[iid0].custom ? iid0 + '_mod' : iid0; if (iid !== iid0) al[iid0] = iid;
       if (ITEMS[iid] && !ITEMS[iid].custom) throw new Error('이미 있는 기본 아이템 id예요: ' + iid + ' (다른 이름을 써 주세요)');
-      const I = items[iid0], D = { custom: true, name: I.name || iid, icon: I.icon || '❔', lore: I.lore || '' };
+      const I = items[iid0], D = { custom: true, name: I.name || iid, icon: I.icon || '❔', lore: I.lore || '' }; if (I.img) D.img = this.an(I.img);
       for (const k in I) if (!ITEMKEYS.includes(k)) DEV.log('warn', '아이템 "' + iid + '": 알 수 없는 항목 "' + k + '" 은 무시돼요');
       const type = I.type || (I.use ? 'skill' : 'weapon');
       if (type === 'weapon') { D.dmg = +I.damage || +I.dmg || 1; D.spd = +I.speed || +I.spd || 1.6; if (I.knockback) D.kb = +I.knockback; if (I.reach) D.reach = clamp(+I.reach, 2, 6) / 3 - 1; /* player reach = 3 * (1 + reach) */ D.sword = true; D.col = I.color || [.75, .75, .8]; }
       else if (type === 'skill') {
         const fn = I.use; if (typeof fn !== 'function') throw new Error(iid + ': type "skill" 아이템에는 use(p, api) 함수가 필요해요');
         const cast = 'mod_' + id + '_' + iid;
-        SK[cast] = (p, slot) => { let r; try { r = fn(p, APVP.api, slot); if (r === undefined) r = true; } catch (e) { MOD.err(iid + '.use', e); r = false; }
+        SK[cast] = (p, slot) => { let r; try { r = fn(p, APVP.api, slot); if (r === undefined) r = true; } catch (e) { MOD.err(iid + '.use', e); r = false; } if (r !== false && p === G.me) MOD.used[iid] = (MOD.used[iid] || 0) + 1;
           DEV.log('skill', p.name + ' → ' + D.name + ' 사용: ' + (r === false ? '실패/취소 (false를 돌려줘서 쿨타임 없음)' : r === 'nocd' ? '사용 (쿨타임 없음)' : '사용, 쿨타임 ' + D.cd + '초')); return r; };
         Object.assign(D, { use: 'skill', cd: +I.cooldown || +I.cd || 0, group: cast, cast, consume: !!I.consume, stack: !!I.consume });
       }
@@ -79,17 +80,76 @@ const MOD = {
     UI.addJobButton && UI.addJobButton(id); UI.menuDirty = true; clearTimeout(this._pe); this._pe = setTimeout(() => PACK.ensure(), 300); // vanilla textures for the new items
     return id;
   },
+  // ---------- assets ----------
+  an: n => String(n).normalize('NFC').replace(/[^a-zA-Z0-9_가-힣]/g, '_').slice(0, 40) || 'asset', // asset name used in code
+  KINDS: { sound: ['mp3', 'ogg', 'oga', 'wav', 'm4a', 'aac', 'flac', 'opus'], image: ['png', 'jpg', 'jpeg', 'webp', 'gif', 'svg', 'bmp', 'avif'], video: ['mp4', 'webm', 'mov', 'm4v'], model: ['glb', 'gltf', 'obj', 'mtl', 'fbx', 'bbmodel', 'stl', 'dae', 'blend'] },
+  KIND_KO: { sound: '소리', image: '그림', video: '영상', model: '3D 모델', etc: '기타 파일' },
+  MIME: { mp3: 'audio/mpeg', ogg: 'audio/ogg', oga: 'audio/ogg', opus: 'audio/ogg', wav: 'audio/wav', m4a: 'audio/mp4', aac: 'audio/aac', flac: 'audio/flac', png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', webp: 'image/webp', gif: 'image/gif', svg: 'image/svg+xml', bmp: 'image/bmp', avif: 'image/avif', mp4: 'video/mp4', m4v: 'video/mp4', mov: 'video/quicktime', webm: 'video/webm' },
+  kindOf(ext) { for (const k in this.KINDS) if (this.KINDS[k].includes(ext)) return k; return 'etc'; },
+  async addAsset(o) { // o = { name, file, data (data URL), note, user }
+    if (!/^data:/.test(o.data || '')) throw new Error('파일 내용이 없어요');
+    const name = this.an(o.name), ext = (String(o.file || '').match(/\.([a-z0-9]+)$/i) || [, (/^data:[a-z]+\/([a-z0-9]+)/.exec(o.data) || [])[1] || 'bin'])[1].toLowerCase().replace(/^mpeg$/, 'mp3');
+    this.dropAsset(name); const i = o.data.indexOf(','), A = this.assets[name] = { name, file: o.file || name + '.' + ext, ext, kind: this.kindOf(ext), data: o.data, size: Math.round((o.data.length - i - 1) * .75), note: o.note || '', user: !!o.user };
+    if (A.kind === 'sound') { await this.addSound(name, A.data); if (AU.buf[name]) A.dur = AU.buf[name].duration; }
+    else if (A.kind === 'image' || A.kind === 'video') { try { await this.loadPic(A); } catch (e) { A.bad = true; DEV.log('error', '에셋 "' + name + '"(' + A.file + ')을(를) 열지 못했어요. 파일이 깨졌거나 브라우저가 못 읽는 형식이에요'); } }
+    UI.menuDirty = true; return A;
+  },
+  dropAsset(name) {
+    const A = this.assets[name]; if (!A) return; if (A.vid) { A.vid.pause(); A.vid.removeAttribute('src'); } if (A.url) URL.revokeObjectURL(A.url);
+    const gl = R.gfx && R.gfx.gl; if (gl) { if (A.tex) gl.deleteTexture(A.tex); if (A.art && A.art.tex) gl.deleteTexture(A.art.tex); }
+    if (A.kind === 'sound') { delete this.sounds[name]; delete AU.buf[name]; } this.sprites = this.sprites.filter(s => s.A !== A); delete this.assets[name];
+  },
+  // picture / GIF / video -> A.im (what drawImage takes), A.w, A.h; GIF frames through ImageDecoder (else only the first frame moves nothing)
+  async loadPic(A) {
+    if (A.kind === 'video') {
+      const v = A.vid = document.createElement('video'); v.muted = true; v.playsInline = true; v.preload = 'auto'; A.url = URL.createObjectURL(await (await fetch(A.data)).blob()); v.src = A.url;
+      await new Promise((ok, no) => { v.onloadeddata = ok; v.onerror = no; setTimeout(no, 15000); }); A.im = v; A.w = v.videoWidth; A.h = v.videoHeight; A.dur = v.duration; return;
+    }
+    const im = new Image(); await new Promise((ok, no) => { im.onload = ok; im.onerror = no; im.src = A.data; }); A.im = im; A.w = im.naturalWidth || 64; A.h = im.naturalHeight || 64;
+    if (A.ext === 'gif' && typeof ImageDecoder !== 'undefined') try {
+      const d = new ImageDecoder({ type: 'image/gif', data: await (await fetch(A.data)).arrayBuffer() }); await d.tracks.ready; const n = Math.min(d.tracks.selectedTrack.frameCount, 200); if (n < 2) return;
+      const k = Math.min(1, 256 / Math.max(A.w, A.h)), F = []; let t = 0; for (let i = 0; i < n; i++) { const { image } = await d.decode({ frameIndex: i }); const c = document.createElement('canvas'); c.width = Math.max(1, A.w * k | 0); c.height = Math.max(1, A.h * k | 0); c.getContext('2d').drawImage(image, 0, 0, c.width, c.height); t += Math.max(.02, (image.duration || 1e5) / 1e6); image.close(); F.push([t, c]); }
+      A.frames = F; A.dur = t;
+    } catch (e) { }
+  },
+  // WebGL texture of a picture; GIF / video textures are redrawn while something shows them (age = seconds since it appeared)
+  texOf(A, age = 0) {
+    if (!A.im || A.bad || !R.gfx) return null; const gl = R.gfx.gl, live = A.frames || A.vid;
+    if (!A.tex) {
+      const small = !live && Math.max(A.w, A.h) <= 64, pw = v => Math.min(1024, 2 ** Math.round(Math.log2(Math.max(1, v)))); const c = A.cv = document.createElement('canvas'); c.width = small ? A.w : live ? Math.min(512, pw(A.w)) : pw(A.w); c.height = small ? A.h : live ? Math.min(512, pw(A.h)) : pw(A.h);
+      c.getContext('2d').drawImage(A.im, 0, 0, c.width, c.height); A.tex = R.gfx.makeTex(c, !small && !live); if (live) { gl.bindTexture(gl.TEXTURE_2D, A.tex); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); R.gfx.bind(); }
+    }
+    if (live && A.fN !== R.frameN) { // once per drawn frame
+      A.fN = R.frameN; let s = A.vid, key = s && s.currentTime; if (A.frames) { const t = age % A.dur; s = (A.frames.find(f => f[0] > t) || A.frames[0])[1]; key = s; }
+      if (key !== A.key) { A.key = key; const g = A.cv.getContext('2d'); g.clearRect(0, 0, A.cv.width, A.cv.height); g.drawImage(s, 0, 0, A.cv.width, A.cv.height); gl.bindTexture(gl.TEXTURE_2D, A.tex); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, A.cv); R.gfx.bind(); }
+    }
+    return A.tex;
+  },
+  pic(name, who) { const A = this.assets[this.an(name)]; if (A && A.im && !A.bad) return A; DEV.log('warn', who + ': ' + (A ? '"' + name + '"은(는) ' + this.KIND_KO[A.kind] + ' 파일이라 그릴 수 없어요 (그림 · GIF · 영상만)' : '그림 에셋 "' + name + '"이(가) 없어요 → 2. 에셋에 같은 이름으로 넣어 주세요'), 'pic' + name); return null; },
+  // item.img: the picture as the item's icon and what the hand holds (ART.get)
+  itemArt(name) {
+    const A = this.assets[name]; if (!A || !A.im || A.bad) return null; if (A.art) return A.art;
+    const m = Math.max(A.w, A.h), small = m <= 64, S = small ? Math.max(16, 2 ** Math.ceil(Math.log2(m))) : 128, c = document.createElement('canvas'); c.width = c.height = S; const g = c.getContext('2d'); g.imageSmoothingEnabled = !small; const k = small ? Math.max(1, Math.floor(S / m)) : S / m, w = A.w * k, h = A.h * k; g.drawImage(A.im, (S - w) / 2, (S - h) / 2, w, h);
+    return A.art = { icon: c.toDataURL(), cv: c, smooth: !small, pic: 1 };
+  },
+  spriteTick() { for (const s of this.sprites) if (s.end <= G.tick || (s.on && (s.on.alive === false || s.on.dead))) s.dead = true; this.sprites = this.sprites.filter(s => !s.dead); },
   async addSound(name, dataURL) {
-    name = String(name).replace(/[^a-zA-Z0-9_가-힣]/g, '_').slice(0, 40); this.sounds[name] = dataURL; if (!AU.ctx) return name;
-    try { const b = await (/^data:/.test(dataURL) ? (await fetch(dataURL)).arrayBuffer() : sndBytes(dataURL)); AU.buf[name] = await AU.ctx.decodeAudioData(b); DEV.log('ok', '효과음 준비됨: ' + name + ' (' + AU.buf[name].duration.toFixed(2) + '초)'); } catch (e) { this.err('효과음 ' + name, e); }
+    name = this.an(name); this.sounds[name] = dataURL; if (!AU.ctx) return name;
+    try { const b = await (/^data:/.test(dataURL) ? (await fetch(dataURL)).arrayBuffer() : sndBytes(dataURL)); AU.buf[name] = await AU.ctx.decodeAudioData(b); const A = this.assets[name]; if (A) A.dur = AU.buf[name].duration; if (!this.builtinSnd.has(name)) DEV.log('ok', '소리 준비됨: ' + name + ' (' + AU.buf[name].duration.toFixed(2) + '초)'); } catch (e) { const A = this.assets[name]; if (A) A.bad = true; this.err('소리 ' + name, e); }
     return name;
+  },
+  // take jobs out again (dev tool: the code was applied again, or 새로 시작)
+  dropJobs(ids) {
+    for (const id of ids) { const J = JOBS[id], D = this.defs[id]; if (!J || !J.custom || J.builtin) continue; const al = this.alias[id] || {}; for (const i0 in (D && D.items) || {}) { const i = al[i0] || i0; if (ITEMS[i] && ITEMS[i].custom) { delete ITEMS[i]; delete ITEM_ART[i]; } }
+      delete JOBS[id]; delete this.defs[id]; delete this.src[id]; delete this.alias[id]; const k = JOB_ORDER.indexOf(id); if (k >= 0) JOB_ORDER.splice(k, 1); UI.jobIds = UI.jobIds.filter(x => x !== id); if (UI.job === id) UI.job = null; if (UI.jobSel === id) UI.jobSel = null; if (UI.botJobs) UI.botJobs = UI.botJobs.filter(x => x !== id); }
+    UI.menuDirty = true;
   },
   async decodeAll() { for (const n in this.sounds) if (!AU.buf[n]) await this.addSound(n, this.sounds[n]); },
   // custom projectiles (api.projectile): simulated by whoever fired them, drawn as particle trails
   projTick() {
     const W = G.world;
     for (const q of this.proj) {
-      if (q.dead) continue; q.age++; const sub = 4;
+      if (q.dead) continue; q.age++; q.px = q.x; q.py = q.y; q.pz = q.z; const sub = 4;
       for (let s = 0; s < sub && !q.dead; s++) {
         q.vy -= q.gravity / sub; q.x += q.vx / sub; q.y += q.vy / sub; q.z += q.vz / sub;
         if (W.solidAt(q.x, q.y, q.z)) { q.dead = true; if (q.onBlock) try { q.onBlock({ x: q.x, y: q.y, z: q.z }, APVP.api); } catch (e) { MOD.err('projectile.onBlock', e); } break; }
@@ -99,11 +159,11 @@ const MOD = {
           if (!q.pierce) { q.dead = true; break; } } }
       }
       if (!q.dead && q.age >= q.life) { q.dead = true; if (q.onExpire) try { q.onExpire({ x: q.x, y: q.y, z: q.z }, APVP.api); } catch (e) { MOD.err('projectile.onExpire', e); } }
-      if (!q.dead || q.age < 2) G.particles('dust', q.x, q.y, q.z, q.trail, q.color);
+      if ((!q.dead || q.age < 2) && q.trail) G.particles('dust', q.x, q.y, q.z, q.trail, q.color);
     }
     this.proj = this.proj.filter(q => !q.dead);
   },
-  missingApi(name) { if (this.missing[name]) { this.missing[name]++; return; } this.missing[name] = 1; DEV.log('error', '없는 API 호출: api.' + name + '(...) — 무시하고 계속 실행해요. 결과물 txt의 "구현 메모"에 자동으로 적혀요'); },
+  missingApi(name) { if (this.missing[name]) { this.missing[name]++; return; } this.missing[name] = 1; DEV.log('error', '없는 API 호출: api.' + name + '(...) — 무시하고 계속 실행해요. 결과물의 "필요했던 API"에 자동으로 적혀요'); },
 };
 const MOD_PARTICLES = ['hit', 'crit', 'sweep', 'explosion', 'poof', 'flame', 'ice', 'slime', 'red', 'heart', 'spit', 'block', 'glow', 'totem', 'suck', 'potion', 'dust'];
 const MOD_SOUNDS = 'hit_ crit_ hurt_ swing_ hat_ bass_ anvil_ glass_ explode_ chain_ bow_ arrowhit_ pop_ drink_ eat_ shield_ shieldbreak_ click_ levelup_ firework_ fizz_ splat_ smash_ spider_ reel_ death_ siren_'.split(' ');
@@ -162,18 +222,32 @@ const API = {
   projectile(p, o = {}) {
     const d = o.dir || API.look(p), sp = clamp(o.speed === undefined ? 1.2 : +o.speed, .05, 4), e = API.eye(p);
     const q = { owner: p, x: e.x + d.x * .6, y: e.y + d.y * .6 - .1, z: e.z + d.z * .6, vx: d.x * sp, vy: d.y * sp, vz: d.z * sp, gravity: o.gravity === undefined ? .01 : +o.gravity, size: clamp(o.size || .3, .05, 2),
-      damage: +o.damage || 0, type: o.type || 'magic', knockback: +o.knockback || 0, life: Math.round(clamp(o.life || 3, .1, 10) * 20), color: o.color || [1, .6, .2], trail: o.trail || 2, pierce: !!o.pierce,
+      damage: +o.damage || 0, type: o.type || 'magic', knockback: +o.knockback || 0, life: Math.round(clamp(o.life || 3, .1, 10) * 20), color: o.color || [1, .6, .2], trail: o.trail === undefined ? 2 : +o.trail || 0, pierce: !!o.pierce,
       onHit: o.onHit, onBlock: o.onBlock, onExpire: o.onExpire, hitIds: new Set(), age: 0 };
-    MOD.proj.push(q); return q;
+    q.px = q.x; q.py = q.y; q.pz = q.z; MOD.proj.push(q); if (o.img) q.sprite = API.image(o.img, { on: q, size: o.imgSize || q.size * 2.5, life: q.life / 20 + .05, fade: 0, spin: o.spin }); return q;
   },
   spawnMob(type, p, x, y, z, seconds = 15) { if (!MOBT[type]) { DEV.log('warn', 'api.spawnMob: 몹 종류는 spider / cave / big / dog 만 돼요 ("' + type + '")'); return null; } const m = G.spawnMob(type, p, x, y, z); m.life = Math.round(seconds * 20); return m; },
   particles(type, x, y, z, n = 6, color) { if (!MOD_PARTICLES.includes(type)) { DEV.log('warn', 'api.particles: 없는 종류 "' + type + '" → dust로 대신해요 (' + MOD_PARTICLES.join(' ') + ')', 'pt' + type); type = 'dust'; } if (color || type === 'dust') G.particles(type, x, y, z, n, color); else G.fx(type, x, y, z); },
   line(a, b, color = [1, 1, .6], step = .4) { const L = dist3(a, b); for (let s = 0; s <= L; s += step) { const k = L ? s / L : 0; G.particles('dust', a.x + (b.x - a.x) * k, a.y + (b.y - a.y) * k, a.z + (b.z - a.z) * k, 1, color); } },
   ring(x, y, z, r = 2, color = [1, 1, 1], n = 24) { for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2; G.particles('dust', x + Math.cos(a) * r, y, z + Math.sin(a) * r, 1, color); } },
   sound(name, at, range = 20, vol = 1) {
-    if (MOD.sounds[name]) { AU.play(name, { pos: at || null, range, gain: vol }); return; }
+    const an = MOD.an(name); if (MOD.sounds[an]) { AU.play(an, { pos: at || null, range, gain: vol }); return; }
     const base = String(name).replace(/_$/, ''); if (!SOUNDS[name] && !MOD_SOUNDS.includes(name) && !MOD_SOUNDS.includes(base + '_')) { DEV.log('warn', 'api.sound: 없는 소리 "' + name + '" (기본 효과음은 끝에 _ 가 붙어요: ' + MOD_SOUNDS.slice(0, 8).join(' ') + ' …)', 'snd' + name); return; }
     G.sound(MOD_SOUNDS.includes(base + '_') ? base + '_' : name, at || null, range, vol);
+  },
+  stopSound(name) { AU.stop(MOD.an(name)); },
+  // picture asset in the world. at = { x, y, z } or on: 대상 (follows it). face: cam (always to the camera) · stand (upright, feet at y) · floor (flat on the ground) · fixed (yaw)
+  image(name, o = {}) {
+    const A = MOD.pic(name, 'api.image'); if (!A) return { dead: true, stop() { } }; const at = o.on || o.at || o; if (!vec(at)) { DEV.log('warn', 'api.image: 위치가 없어요 ({ x, y, z } 또는 on: 대상)', 'imgpos'); return { dead: true, stop() { } }; }
+    const life = clamp(o.life === undefined ? 1 : +o.life || 1, .05, 60), s = { A, on: o.on || null, x: +at.x, y: +at.y || 0, z: +at.z, dy: +o.dy || 0, size: clamp(+o.size || 1, .05, 40), grow: +o.grow || 0, face: ['cam', 'stand', 'floor', 'fixed'].includes(o.face) ? o.face : 'cam', yaw: +o.yaw || 0, spin: +o.spin || 0, alpha: clamp(o.alpha === undefined ? 1 : +o.alpha, 0, 1), fade: clamp(o.fade === undefined ? .2 : +o.fade || 0, 0, 30) * 20, t0: G.tick, end: G.tick + Math.round(life * 20), dead: false, stop() { this.dead = true; } };
+    if (A.vid) { A.vid.loop = A.dur < life - .1; A.vid.currentTime = 0; const q = A.vid.play(); if (q && q.catch) q.catch(() => { }); } MOD.sprites.push(s); if (MOD.sprites.length > 200) MOD.sprites.shift(); return s;
+  },
+  // picture asset over my own screen (컷인 · 화면 효과). fit: cover (fills) · contain (whole picture) · or w = width % with x, y = centre %
+  screen(p, name, o = {}) {
+    if (!p || p !== G.me) return; const A = MOD.pic(name, 'api.screen'); if (!A) return; const demo = DEMO._in, box = demo ? $('jiDemo') : $('hud'), sec = clamp(+o.sec || 1, .05, 30), fade = clamp(o.fade === undefined ? .2 : +o.fade || 0, 0, sec / 2), al = clamp(o.alpha === undefined ? 1 : +o.alpha, 0, 1);
+    const el = document.createElement(A.vid ? 'video' : 'img'); if (A.vid) { el.muted = true; el.playsInline = true; el.autoplay = true; el.loop = A.dur < sec; } el.src = A.url || A.data; el.className = 'modscr';
+    const W = +o.w || 0; el.style.cssText = W ? 'width:' + clamp(W, 1, 300) + '%;left:' + (o.x === undefined ? 50 : +o.x) + '%;top:' + (o.y === undefined ? 50 : +o.y) + '%;transform:translate(-50%,-50%)' : 'inset:0;width:100%;height:100%;object-fit:' + (o.fit === 'contain' ? 'contain' : 'cover');
+    box.insertBefore(el, demo ? $('jiMsg') : box.firstChild); if (el.animate) el.animate([{ opacity: fade ? 0 : al }, { opacity: al, offset: fade / sec }, { opacity: al, offset: 1 - fade / sec }, { opacity: fade ? 0 : al }], { duration: sec * 1000, fill: 'both' }); setTimeout(() => el.remove(), sec * 1000);
   },
   synth(d, at) { AU.synth(d || {}, at || null); },
   title(p, text, sub = '') { if (p === G.me) UI.title(text, sub, { fi: 5, st: 40, fo: 15 }); },
@@ -193,192 +267,3 @@ const APVP = window.APVP = {
   version: DEV_VER, addJob: d => MOD.addJob(d), addSound: (n, d) => MOD.addSound(n, d),
   api: typeof Proxy === 'function' ? new Proxy(API, { get(o, k) { if (k in o || typeof k === 'symbol' || k === 'then' || k === 'toJSON') return o[k]; MOD.missingApi(String(k)); return () => undefined; } }) : API,
 };
-// ===================== dev tool panel (only when window.APVP_DEV) =====================
-const DEV = {
-  on: !!window.APVP_DEV, jobReq: '', sysReq: '', code: '', memo: '', logs: [], last: {},
-  ICON: { ok: '✅', error: '❌', warn: '⚠️', skill: '✨', dmg: '💥', event: '📌', chat: '💬', user: '📝', info: 'ℹ️' },
-  log(level, msg, key) {
-    if (!this.on) return; const t = new Date(), stamp = t.toTimeString().slice(0, 8) + (G.phase === 'game' ? ' t' + G.tick : '');
-    if (key) { const L = this.last[key]; if (L && G.tick - L.tick < 20 && L.msg === msg) { L.n++; L.tick = G.tick; this.render(); return; } }
-    const e = { stamp, level, msg, n: 1, tick: G.tick }; this.logs.push(e); if (key) this.last[key] = e; if (this.logs.length > 800) this.logs.splice(0, this.logs.length - 800); this.render();
-  },
-  text(onlyErr) { return this.logs.filter(e => !onlyErr || e.level === 'error' || e.level === 'warn').map(e => '[' + e.stamp + '] ' + (this.ICON[e.level] || '') + ' ' + e.msg + (e.n > 1 ? ' ×' + e.n : '')).join('\n'); },
-  render() { const el = $('devLog'); if (!el || this._r) return; this._r = requestAnimationFrame(() => { this._r = 0; const f = $('devFilter') ? $('devFilter').value : 'all'; el.textContent = this.logs.filter(e => f === 'all' || (f === 'err' ? e.level === 'error' || e.level === 'warn' : e.level === f)).slice(-300).map(e => '[' + e.stamp + '] ' + (this.ICON[e.level] || '') + ' ' + e.msg + (e.n > 1 ? ' ×' + e.n : '')).join('\n'); el.scrollTop = el.scrollHeight; }); },
-  verOf(txt) { const m = String(txt).slice(0, 400).match(/개발 도구 v(\d+)/); return m ? +m[1] : 0; },
-  parse(txt) {
-    const MK = ['=====새 직업 요청 원문=====', '=====수정한 기존 직업=====', '=====JS 코드=====', '=====기존 직업·시스템 변경 요청 원문=====', '=====구현 메모=====', '=====효과음=====', '=====필요했던 API', '=====개발 도구 로그', '=====끝====='];
-    const sec = a => { const i = txt.indexOf(a); if (i < 0) return null; let j = txt.length; for (const m of MK) { const k = txt.indexOf(m, i + a.length); if (k >= 0 && k < j) j = k; } return txt.slice(i + a.length, j).trim(); };
-    let code = sec(MK[2]);
-    if (code === null) { const m = txt.match(/```(?:js|javascript)?\s*([\s\S]*?)```/); code = m ? m[1] : (/APVP\.addJob/.test(txt) ? txt : ''); }
-    code = (code || '').replace(/^```(?:js|javascript)?\s*/, '').replace(/```\s*$/, '').trim();
-    const ed = (sec(MK[1]) || '').match(/id\s*"?([a-z][a-z0-9_]*)/);
-    return { job: sec(MK[0]) || '', edit: ed ? ed[1] : '', code, sys: sec(MK[3]) || '', memo: (sec(MK[4]) || '').split(/\n?\[개발 도구 자동/)[0].replace(/^\[AI 메모\]\n/, '').trim(), snd: sec(MK[5]) };
-  },
-  async apply(txt) {
-    const P = this.parse(txt); { const v = DEV.verOf(txt); if (v && v < DEV_VER) this.log('warn', '이 결과물은 예전 프롬프트(v' + v + ')로 만들어졌어요. 지금 최신은 v' + DEV_VER + ' — 새 기능(mc 아이템, 새 API)을 쓰려면 프롬프트를 다시 뽑아서 AI에게 고쳐 달라고 하세요'); else if (v) this.log('ok', '최신 프롬프트(v' + v + ')로 만든 결과물이에요'); }
-    this.log('info', '붙여넣은 응답 분석: 새 직업 요청 ' + (P.job ? P.job.length + '자' : '없음') + ' · JS 코드 ' + (P.code ? P.code.split('\n').length + '줄' : '없음') + ' · 변경 요청 ' + (P.sys && P.sys !== '없음' ? P.sys.length + '자' : '없음') + ' · 구현 메모 ' + (P.memo && P.memo !== '없음' ? '있음' : '없음'));
-    if (!P.code) { this.log('error', 'JS 코드를 찾지 못했어요. AI 응답 전체(=====새 직업 요청 원문===== 부터 =====끝===== 까지)를 붙여넣어 주세요.'); return false; }
-    if (P.memo && P.memo !== '없음') { this.memo = P.memo; this.log('warn', 'AI 구현 메모: ' + P.memo.replace(/\n+/g, ' / ').slice(0, 400)); }
-    if (P.snd) for (const line of P.snd.split('\n')) { const m = line.match(/^([^\s:]+)\s*:\s*(data:audio\/[^\s]+)/); if (m) { const n = await MOD.addSound(m[1], m[2]); MOD.userSnd.add(n); MOD.builtinSnd.delete(n); continue; }
-      const f = line.match(/^([^\s:]+)\s*:\s*\(파일 따로/); if (f && !MOD.sounds[f[1]]) this.log('warn', '효과음 "' + f[1] + '"은(는) 따로 보낸 파일이에요 → ②에서 그 파일을 넣어 주세요'); }
-    try {
-      AU.init(); MOD.codeLines = P.code.split('\n'); const before = new Set(Object.keys(MOD.defs)); MOD.curCode = P.code;
-      try { new Function('APVP', 'api', P.code + '\n//# sourceURL=mod_job.js')(APVP, APVP.api); } finally { MOD.curCode = ''; }
-      const ids = Object.keys(MOD.defs).filter(i => !before.has(i) || true); if (!ids.length) { this.log('error', '코드는 실행됐지만 APVP.addJob(...)이 한 번도 불리지 않았어요'); return false; }
-      if (P.edit && JOBS[P.edit] && P.edit !== this.editId) this.edit(P.edit, true);
-      this.code = P.code; if (P.job) this.jobReq = P.job; if (P.sys) this.sysReq = P.sys; $('devJob').value = this.jobReq; $('devSys').value = this.sysReq;
-      for (const m of this.analyze(P.code)) this.log('warn', '코드 분석 ' + m.replace(/^- /, '')); this.log('ok', '적용 완료 → 첫 화면 → 능력 선택 → New 맨 끝에서 고르거나 "▶ 적용하고 연습 모드"를 누르세요'); UI.refreshMenu(); return true;
-    } catch (e) { this.log('error', '코드 실행 오류: ' + e.message + MOD.where(e) + ' — "📋 오류 보고 복사"를 눌러 AI에게 보내면 고쳐 줘요'); return false; }
-  },
-  // static look at the code for API workarounds (what the AI had to fake) -> listed as needed APIs in the result memo
-  analyze(code) {
-    const L = [], c = code || ''; const has = re => re.test(c);
-    if (has(/api\.damage\([^;]*?,\s*0?\.[0-4]\d*\s*,/)) L.push('- 근사: 아주 작은 피해(0.x)로 밀치기 → 피해 없이 다른 플레이어를 미는 API 필요 (지금은 api.knockback 있음)');
-    if (has(/respawn|\.hp\s*<=\s*0|alive\s*===\s*false/) && has(/tick\s*\(/) && has(/api\.players\(\)/) && !has(/\bkill\s*\(/)) L.push('- 근사: 매 틱 플레이어 체력·위치를 비교해서 처치 감지 → 처치 이벤트 필요 (지금은 kill(p, victim, pos) 이벤트 있음)');
-    if (has(/'slowness'\s*,\s*([7-9]|\d\d)/)) L.push('- 근사: 높은 구속 효과로 스턴 흉내 → 스턴 API 필요 (지금은 api.stun 있음)');
-    if (has(/'health_boost'/) && has(/\d{3,}\s*\)/)) L.push('- 근사: 체력 증가 효과를 긴 시간으로 걸어 최대 체력 증가 흉내 → 최대 체력 API 필요 (지금은 api.addMaxHp 있음)');
-    if (has(/hit\s*\([^)]*\)\s*\{[\s\S]{0,400}api\.after\([\s\S]{0,300}api\.damage/)) L.push('- 근사: 근접 적중 뒤 지연 추가 피해로 날카로움 흉내 → 근접 공격력 보너스 API 필요 (지금은 api.bonusDamage 있음)');
-    if (has(/particles\([^)]*\)[\s\S]{0,200}particles\([^)]*\)/) && has(/모습|모델|돼지|pig/i)) L.push('- 근사: 입자로 생물/물체 모양 흉내 → 커스텀 3D 모델(블록 모델) API 필요');
-    if (has(/setTimeout|setInterval|document\.|window\./)) L.push('- 규칙 위반 의심: setTimeout/document/window 사용 → api.after 등으로 바꿔야 함');
-    return L;
-  },
-  // one list for the developer: which game APIs this job needed (AI memo lines + calls to missing APIs during testing + workarounds found in the code)
-  neededApi() {
-    const out = [], seen = new Set(), add = t => { t = t.trim(); if (t && !seen.has(t)) { seen.add(t); out.push(t); } };
-    for (const l of String(this.memo || '').split('\n')) if (/필요한 API|있으면 좋은 API/.test(l)) add('- [AI] ' + l.replace(/^\s*-\s*/, ''));
-    for (const [k, n] of Object.entries(MOD.missing)) add('- [테스트 중 호출됨] api.' + k + '(...) ×' + n + ' — 게임에 없는 함수');
-    for (const l of this.analyze(this.code)) add('- [코드 분석] ' + l.replace(/^- /, ''));
-    return out.length ? out.join('\n') : '없음 (추가로 필요한 API가 기록되지 않았어요)';
-  },
-  memoText() {
-    const auto = Object.entries(MOD.missing).map(([k, n]) => '- 테스트 중 없는 API 호출: api.' + k + '(...) ×' + n + ' (게임에 이 기능이 필요해요)');
-    const ana = this.analyze(this.code);
-    const parts = []; if (this.memo && this.memo !== '없음') parts.push('[AI 메모]\n' + this.memo); if (auto.length) parts.push('[개발 도구 자동 기록 · 실행 중]\n' + auto.join('\n')); if (ana.length) parts.push('[개발 도구 자동 분석 · 코드에서 찾은 우회 구현 = 필요했던 API]\n' + ana.join('\n'));
-    return parts.join('\n\n') || '없음';
-  },
-  prompt() {
-    const jr = $('devJob').value.trim(), sr = $('devSys').value.trim(); const snds = Object.keys(MOD.sounds);
-    const ed = this.editId && JOBS[this.editId];
-    return DEV_PROMPT.replace('{{VER}}', DEV_VER).replace('{{EDIT}}', ed ? this.editInfo(this.editId) : '').replace('{{JOB}}', jr || (ed ? '(여기에 ' + ed.name + ' 직업을 어떻게 바꿀지 적어 주세요)' : '(여기에 만들고 싶은 직업과 능력을 자유롭게 적어 주세요)')).replace('{{SYS}}', sr || '없음').replace('{{SOUNDS}}', snds.length ? snds.join(', ') : '(아직 없음)').replace('{{BUILTIN}}', DEV_BUILTIN()).replace('{{EFFECTS}}', Object.keys(EFF).join(', ')).replace('{{PARTICLES}}', MOD_PARTICLES.join(' ')).replace('{{BSOUNDS}}', MOD_SOUNDS.join(' ')).replace('{{ITEMS}}', ['iron_sword', 'dia_sword', 'bow', 'arrow', 'shield', 'slimeball', 'pot_heal', 'pot_swift', 'pot_res', 'pot_fire'].map(i => i + '(' + ITEMS[i].name + ')').join(', '));
-  },
-  errorReport() {
-    return '개발 도구에서 아래 오류/경고가 났어요. 같은 출력 형식(=====새 직업 요청 원문===== … =====끝=====)으로 고친 전체 답을 다시 주세요.\n\n[오류 · 경고 로그]\n' + (this.text(true) || '(없음)') + '\n\n[지금 코드]\n```js\n' + (this.code || $('devResp').value.trim()) + '\n```';
-  },
-  // ---------- ✏️ edit an existing job: its current definition / code goes into the prompt ----------
-  edit(id, quiet) {
-    if (id && !JOBS[id]) return;
-    this.editId = id || null; const el = $('devEdit'), J = id && JOBS[id];
-    if (!J) { el.classList.add('hide'); el.innerHTML = ''; $('devJob').placeholder = '새 직업: 이름, 무기, 능력, 쿨타임, 효과음 등을 자유롭게'; if (!quiet) this.log('info', '수정 취소 → 새 직업 만들기로 돌아왔어요'); return; }
-    const code = MOD.src[id];
-    el.innerHTML = '✏️ 수정 중: <b>' + J.icon + ' ' + esc(J.name) + '</b> (id ' + id + ') · ' + (code ? '지금 코드가 프롬프트에 들어가요' : '정식 직업 → 지금 아이템·능력 정보와 게임 코드가 프롬프트에 들어가요') + '<button class="mcbtn" id="devEditX">✕ 수정 취소</button>';
-    el.classList.remove('hide'); $('devEditX').onclick = () => this.edit(null);
-    $('devJob').placeholder = J.name + '을(를) 어떻게 바꿀지 적어 주세요 (예: 돌진 쿨타임 10초 → 6초, 맞히면 2초 기절 추가)';
-    if (!quiet) { $('devPanel').classList.remove('fold'); el.scrollIntoView({ block: 'center', behavior: 'smooth' }); $('devJob').focus(); AU.init(); AU.sfx('click'); }
-    this.log('info', '✏️ ' + J.name + ' 수정 모드: ①에 바꿀 내용을 적고 ③ 프롬프트를 받으세요' + (code ? '' : ' (정식 직업은 고친 버전이 "' + id + '_mod"로 따로 불러와져서 원래 것과 비교할 수 있어요)'));
-  },
-  editInfo(id) {
-    const J = JOBS[id], L = [], plain = o => JSON.stringify(o, (k, v) => typeof v === 'function' ? undefined : v);
-    L.push('[수정할 기존 직업 — 이번 요청은 새 직업이 아니라 이 직업을 고친 버전이다]');
-    L.push('직업: ' + J.icon + ' ' + J.name + ' (id "' + id + '") · 체력 ' + (J.maxHp || 20) + (J.speedMul ? ' · 이동속도 ×' + J.speedMul : '') + ' · 설명: ' + String(J.desc || '').replace(/^(커스텀|미완성 직업)\s*·\s*/, ''));
-    J.kit.forEach((k, i) => { if (!k) return; const D = ITEMS[k[0]]; if (!D) return; L.push('  ' + (i + 1) + '번 칸 ' + k[0] + ': ' + plain(D)); });
-    if (J.off) L.push('  왼손: ' + plain(J.off));
-    const code = MOD.src[id];
-    if (code) L.push('지금 코드 (이 코드를 바탕으로 요청한 부분만 고쳐서 "전체"를 다시 줄 것):\n```js\n' + code + '\n```');
-    else {
-      L.push('직업 정의: ' + plain(J));
-      // the game's own code for this job: the kit's skill functions + SK functions that mention the job (and the SK.xxx they call)
-      const want = new Set(), fn = k => typeof SK[k] === 'function' ? SK[k] : null, BIG = new Set(['passive', 'envTick', 'onDeath']);
-      for (const k of J.kit) if (k) for (const x of k) { const D = ITEMS[x]; if (!D) continue; if (D.cast && fn(D.cast)) want.add(D.cast); if (typeof D.use === 'string' && !['skill', 'bow', 'shield'].includes(D.use)) for (const c of [D.use, D.use + 'Fire']) if (fn(c)) want.add(c); }
-      for (const k in SK) if (fn(k) && !BIG.has(k) && String(SK[k]).includes("'" + id + "'")) want.add(k);
-      // follow SK.xxx( calls, and p.st.<flag> set by these skills -> per-tick functions that check that flag (rzone -> st.trailUntil -> trailTick)
-      const stKeys = new Set(), stOf = k => { for (const m of String(SK[k]).matchAll(/\.st\.([a-zA-Z_$][\w$]*)\s*=[^=]/g)) stKeys.add(m[1]); };
-      for (let pass = 0; pass < 3; pass++) { for (const k of want) stOf(k);
-        for (const k in SK) if (fn(k) && !want.has(k) && !BIG.has(k)) { const t = String(SK[k]); if ([...stKeys].some(s => new RegExp('\\.st\\.' + s.replace(/\$/g, '\\$') + '\\b').test(t)) && /Tick$/.test(k)) want.add(k); }
-        for (const b of BIG) if (fn(b)) for (const l of String(SK[b]).split('\n')) if ([...stKeys].some(s => l.includes('.st.' + s))) for (const m of l.matchAll(/SK\.([a-zA-Z_$][\w$]*)\s*\(/g)) if (fn(m[1]) && !BIG.has(m[1])) want.add(m[1]);
-        for (const k of [...want]) for (const m of String(SK[k]).matchAll(/SK\.([a-zA-Z_$][\w$]*)\s*\(/g)) if (fn(m[1]) && !BIG.has(m[1])) want.add(m[1]); }
-      let src = '', cut = false; for (const k of want) { const t = '  ' + String(SK[k]) + ',\n'; if (src.length + t.length > 16000) { cut = true; break; } src += t; }
-      const cs = [...new Set([...(src + Object.values(JOB_HOOK[id] || {}).join('\n') + String(BOT_JOB[id] || '')).matchAll(/SK\.([A-Z][A-Z0-9_]*)\b/g)].map(m => m[1]))].filter(k => k in SK); // constants the code uses (SK.SS_CYAN …)
-      if (cs.length) src = cs.map(k => '  ' + k + ': ' + JSON.stringify(SK[k] instanceof Set ? [...SK[k]] : SK[k]) + ',' + (SK[k] instanceof Set ? ' // Set' : '')).join('\n') + '\n' + src;
-      const pl = []; for (const k of BIG) if (fn(k)) for (const l of String(SK[k]).split('\n')) if (l.includes("'" + id + "'") || [...want].some(w => l.includes('SK.' + w + '('))) pl.push(l.trim());
-      // the job's event hooks and bot (js/jobs/<직업>.js): JOB_HOOK = mod API tick / hit / hurt / kill / death / respawn, BOT_JOB = bot
-      const H = JOB_HOOK[id] || {}, hk = Object.keys(H).filter(k => typeof H[k] === 'function').map(k => '  ' + String(H[k]) + ',').join('\n');
-      const extra = (hk ? '\nJOB_HOOK.' + id + ' = { // 이 직업의 이벤트 (모드 API의 tick / hit / hurt / kill / death / respawn과 같은 자리에서 불림)\n' + hk + '\n};' : '') + (BOT_JOB[id] ? '\nBOT_JOB.' + id + ' = ' + String(BOT_JOB[id]) + '; // 봇 행동 (모드 API의 bot)' : '');
-      L.push('게임 원본 코드 (참고용. 게임 내부 변수 G · p.addEff · AU 등을 써서 그대로는 못 쓴다 → 같은 동작을 APVP API로 옮겨서 만들 것):\n```js\nconst SK = {\n' + src + (cut ? '  // … (길어서 생략)\n' : '') + '};' + extra + (pl.length ? '\n// 매 틱 / 사망 처리 중 이 직업 관련 줄:\n' + pl.join('\n') : '') + '\n```');
-      L.push('이 밖의 패시브(맞을 때·이동 등)는 게임 다른 곳에 있어서 위에 없을 수 있다. 설명을 보고 최대한 같게 만들고, 못 옮긴 부분은 구현 메모에 적는다.');
-    }
-    L.push('규칙: 원래 id "' + id + '"를 그대로 써서 APVP.addJob으로 직업 전체를 다시 만든다. 사용자가 바꾸라고 한 것 말고는 이름 · 아이콘 · 아이템 · 수치 · 동작을 지금과 똑같이 둔다.');
-    L.push('      출력 형식의 "=====새 직업 요청 원문=====" 칸에는 사용자가 쓴 수정 요청을 그대로 넣고, 그 바로 아래에 "=====수정한 기존 직업=====" 칸을 만들어 "' + J.name + ' (id ' + id + ')" 라고 적는다.');
-    return L.join('\n') + '\n';
-  },
-  sndMode() { const r = document.querySelector('input[name="devSndMode"]:checked'); return r ? r.value : 'embed'; },
-  // sounds that belong to this result: added by the user in the dev tool, or used by name in the code (not every built-in job's sound)
-  resultSounds() { const c = this.code || $('devResp').value; return Object.entries(MOD.sounds).filter(([n]) => !MOD.builtinSnd.has(n) && (MOD.userSnd.has(n) || c.includes("'" + n + "'") || c.includes('"' + n + '"') || c.includes('`' + n + '`'))); },
-  sndExt(d) { const m = /^data:audio\/([a-z0-9.+-]+)/.exec(d); const t = m ? m[1] : 'mpeg'; return t === 'mpeg' || t === 'mp3' ? 'mp3' : t === 'x-wav' || t === 'wave' ? 'wav' : t === 'mp4' || t === 'x-m4a' ? 'm4a' : t.replace(/[^a-z0-9]/g, '') || 'mp3'; },
-  ask(msg) { return new Promise(res => { const box = $('devAsk'); $('devAskMsg').textContent = msg; box.classList.remove('hide'); const done = v => { box.classList.add('hide'); res(v); }; $('devAskYes').onclick = () => done(true); $('devAskNo').onclick = () => done(false); }); },
-  async saveResult() {
-    if (!this.code && !$('devResp').value.trim()) { this.log('error', '먼저 AI 응답을 붙여넣고 적용해 주세요'); return; }
-    const jr = ($('devJob').value.trim() || this.jobReq).trim();
-    if (!jr || jr === '(없음)' || /^\(여기에 .*적어 주세요\)$/.test(jr)) {
-      const ok = await this.ask('⚠️ 결과물에 원본 요청(프롬프트에 적은 "' + (this.editId ? '수정 요청' : '새 직업 요청') + '")이 비어 있어요.\n\n개발자가 원래 무엇을 원했는지 알 수 없어서 정식 직업으로 넣기 어려워요. ①칸에 요청을 적거나, AI 응답 전체(=====새 직업 요청 원문===== 부터)를 붙여넣은 뒤 저장하는 걸 추천해요.\n\n그래도 저장할까요?');
-      if (!ok) { this.log('info', '저장 취소: ①에 원본 요청을 적은 뒤 다시 저장해 주세요'); $('devJob').focus(); return; }
-      this.log('warn', '원본 요청 없이 결과물을 저장했어요');
-    }
-    const id = this.editId || Object.keys(MOD.defs).slice(-1)[0] || 'job', sep = this.sndMode() === 'file', snds = this.resultSounds();
-    this.save('apvp4_result_' + id + '.txt', this.result(sep));
-    if (sep && snds.length) { snds.forEach(([n, d], i) => setTimeout(() => { const a = document.createElement('a'); a.href = d; a.download = n + '.' + this.sndExt(d); document.body.appendChild(a); a.click(); setTimeout(() => a.remove(), 1000); }, 400 * (i + 1)));
-      this.log('ok', '최종 결과물 txt + 효과음 파일 ' + snds.length + '개 저장 (' + snds.map(s => s[0]).join(', ') + ') — 브라우저가 "여러 파일 다운로드"를 물으면 허용해 주세요. 모두 개발자(Claude)에게 보내 주세요'); }
-    else this.log('ok', '최종 결과물 txt 저장' + (snds.length ? ' (효과음 ' + snds.length + '개 포함)' : '') + ' — 이 파일을 개발자(Claude)에게 보내 주세요');
-  },
-  result(sepSnd) {
-    const jr = $('devJob').value.trim() || this.jobReq, sr = $('devSys').value.trim() || this.sysReq, ed = this.editId && JOBS[this.editId];
-    const snd = this.resultSounds().map(([n, d]) => sepSnd ? n + ': (파일 따로: ' + n + '.' + this.sndExt(d) + ')' : n + ': ' + d).join('\n');
-    return '4중인격 PvP · 커스텀 직업 결과물 (개발 도구 v' + DEV_VER + ' · 프롬프트 v' + DEV_VER + ' · 최신)\n만든 날짜: ' + new Date().toLocaleString() + '\n\n=====새 직업 요청 원문=====\n' + (jr || '(없음)') + (ed ? '\n\n=====수정한 기존 직업=====\n' + ed.name + ' (id ' + this.editId + ')' : '') + '\n\n=====JS 코드=====\n```js\n' + (this.code || $('devResp').value.trim()) + '\n```\n\n=====기존 직업·시스템 변경 요청 원문=====\n' + (sr || '없음') + '\n\n=====구현 메모=====\n' + this.memoText() + '\n\n=====필요했던 API (개발자용 메모)=====\n' + this.neededApi() + '\n\n=====효과음=====\n' + (snd || '(없음)') + '\n\n=====개발 도구 로그 (오류 · 경고)=====\n' + (this.text(true) || '(없음)') + '\n=====끝=====\n';
-  },
-  save(name, text) { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type: 'text/plain;charset=utf-8' })); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500); },
-  async copy(text, what) {
-    let ok = false; try { await navigator.clipboard.writeText(text); ok = true; } catch (e) { }
-    if (!ok) { const ta = document.createElement('textarea'); ta.value = text; ta.style.cssText = 'position:fixed;left:-9999px'; document.body.appendChild(ta); ta.select(); try { ok = document.execCommand('copy'); } catch (e) { } ta.remove(); }
-    this.log(ok ? 'ok' : 'error', ok ? what + ' 복사했어요 (' + text.length + '자)' : '복사 실패 — 로그 칸을 길게 눌러 직접 선택해 주세요');
-  },
-  init() {
-    document.body.classList.add('devmode'); $('devPanel').classList.remove('hide'); $('devBanner').classList.remove('hide'); $('btnDev').classList.remove('hide'); UI.page('dev');
-    $('devPrompt').onclick = () => { this.save('apvp4_ai_prompt.txt', this.prompt()); this.log('ok', '프롬프트 txt 저장 (apvp4_ai_prompt.txt). 이 파일을 내 AI에 첨부하거나 내용을 붙여넣으세요.'); };
-    $('devCopy').onclick = () => this.copy(this.prompt(), '프롬프트를');
-    $('devApply').onclick = () => this.apply($('devResp').value);
-    $('devPlay').onclick = async () => { const ok = $('devResp').value.trim() ? await this.apply($('devResp').value) : true; const ids = Object.keys(MOD.defs); if (!ok || !ids.length) return; UI.job = ids[ids.length - 1]; UI.jobT = Date.now(); UI.botCount = +$('devBots').value || 1; this.log('info', '연습 모드 시작: ' + JOBS[UI.job].name + ' · 봇 ' + UI.botCount + '명'); UI.enter(true); };
-    $('devResult').onclick = () => this.saveResult();
-    try { const m = localStorage.getItem('apvp_devsnd'); if (m) for (const r of document.querySelectorAll('input[name="devSndMode"]')) r.checked = r.value === m; } catch (e) { }
-    for (const r of document.querySelectorAll('input[name="devSndMode"]')) r.onchange = () => { try { localStorage.setItem('apvp_devsnd', this.sndMode()); } catch (e) { } this.log('info', this.sndMode() === 'file' ? '효과음은 결과물 txt와 따로 파일로 저장돼요 (txt에는 이름만)' : '효과음을 결과물 txt 안에 넣어요 (파일 하나)'); };
-    $('devSnd').onchange = async e => { for (const f of e.target.files) { if (f.size > 3e6) { this.log('error', f.name + ': 3MB 이하 파일만 넣을 수 있어요'); continue; } const d = await new Promise(r => { const fr = new FileReader(); fr.onload = () => r(fr.result); fr.readAsDataURL(f); }); AU.init(); const n = await MOD.addSound(f.name.replace(/\.[^.]+$/, ''), d); MOD.userSnd.add(n); MOD.builtinSnd.delete(n); this.log('ok', '효과음 추가: ' + n + ' → 코드에서 api.sound("' + n + '", p)'); } e.target.value = ''; this.sndList(); };
-    $('devVer').textContent = '📌 프롬프트 · 결과물 버전 v' + DEV_VER + ' (최신) — 예전 버전 프롬프트로 만든 결과물은 불러올 때 알려 줘요';
-    $('devFold').onclick = () => $('devPanel').classList.toggle('fold');
-    $('devFile').onchange = async e => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; const txt = await f.text(); this.log('info', '파일 불러옴: ' + f.name + ' (' + Math.round(f.size / 1024) + 'KB)'); $('devResp').value = txt; await this.apply(txt); };
-    for (const [id, k] of [['devGod', 'god'], ['devNoAI', 'noai']]) { const c = $(id); c.onchange = () => UI.setTest(k, c.checked); }
-    $('devLogCopy').onclick = () => this.copy(this.text(false), '전체 로그를'); $('devErrCopy').onclick = () => this.copy(this.errorReport(), 'AI에게 보낼 오류 보고를');
-    $('devLogClear').onclick = () => { this.logs = []; this.last = {}; this.render(); }; $('devFilter').onchange = () => this.render();
-    this.log('info', '개발 도구 준비됨 · 게임 버전 ' + document.title + ' · API v' + APVP.version + ' · 효과 ' + Object.keys(EFF).length + '종 · 기본 직업 ' + JOB_ORDER.length + '개');
-    this.sndList();
-  },
-  sndList() { const el = $('devSnds'); el.innerHTML = Object.keys(MOD.sounds).filter(n => !MOD.builtinSnd.has(n)).map(n => '<span class="devsnd">🔊 ' + esc(n) + ' <button data-n="' + esc(n) + '" class="dplay">▶</button><button data-n="' + esc(n) + '" class="ddel">✕</button></span>').join('') || '<small>추가한 효과음 없음</small>'; for (const b of el.querySelectorAll('.dplay')) b.onclick = () => { AU.init(); MOD.decodeAll().then(() => AU.play(b.dataset.n, {})); }; for (const b of el.querySelectorAll('.ddel')) b.onclick = () => { delete MOD.sounds[b.dataset.n]; MOD.userSnd.delete(b.dataset.n); delete AU.buf[b.dataset.n]; this.sndList(); }; },
-};
-// ---- in-game popup: download the dev tool (this same game + APVP_DEV flag) ----
-function devToolHTML() { const src = SELF_HTML || ''; const flag = '<script>window.APVP_DEV=1<\/script>'; return src.replace(/<head([^>]*)>/i, m => m + flag); }
-// split build: fetch index.html + every css/js file it links and inline them, so the downloaded dev tool is one self-contained file
-async function devToolHTMLMulti() {
-  const base = document.baseURI.replace(/[?#].*$/, '').replace(/[^/]*$/, ''); const get = async u => { const r = await fetch(new URL(u, base)); if (!r.ok) throw new Error(u + ' ' + r.status); return r.text(); };
-  let h = await get('index.html');
-  for (const m of [...h.matchAll(/<link rel="stylesheet" href="([^"]+)">/g)]) h = h.split(m[0]).join('<style>\n' + await get(m[1]) + '<\/style>');
-  const tags = [...h.matchAll(/<script src="([^"]+)"><\/script>\n?/g)]; let code = ''; for (const m of tags) code += await get(m[1]) + '\n';
-  for (const q of new Set(code.match(/"sounds\/[^"]+\.(?:mp3|ogg|wav)"/g) || [])) { // sound files -> base64 again, so the saved file works from disk
-    const r = await fetch(new URL(JSON.parse(q), base)); if (!r.ok) continue; const b = new Uint8Array(await r.arrayBuffer()); let s = ''; for (let i = 0; i < b.length; i += 0x8000) s += String.fromCharCode.apply(null, b.subarray(i, i + 0x8000)); code = code.split(q).join('"' + btoa(s) + '"'); }
-  h = h.split('<script>window.SITE_MULTI=1<\/script>').join(''); tags.forEach((m, i) => { h = h.split(m[0]).join(i === 0 ? '@@CODE@@' : ''); });
-  h = h.split('@@CODE@@').join('<script>\n' + code + '<\/script>\n');
-  return h.replace(/<head([^>]*)>/i, m => m + '<script>window.APVP_DEV=1<\/script>');
-}
-function devDownload() { if (window.SITE_MULTI) { devToolHTMLMulti().then(html => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([html], { type: 'text/html;charset=utf-8' })); a.download = 'apvp4_devtool.html'; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 2000); }).catch(e => askBox('개발 도구를 만들지 못했어요: ' + e.message, { cancel: null })); return; }
-  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([devToolHTML()], { type: 'text/html;charset=utf-8' })); a.download = 'apvp4_devtool.html'; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 3000); }
-function DEV_BUILTIN() {
-  const L = [];
-  for (const id of JOB_ORDER) { const J = JOBS[id]; if (!J || J.custom) continue; L.push('- ' + J.name + ' (' + id + ', 체력 ' + (J.maxHp || 20) + '): ' + J.kit.filter(Boolean).map(k => { const D = ITEMS[k[0]]; return D.name + (D.dmg ? ' 공격력 ' + D.dmg + '/공속 ' + D.spd : '') + (D.cd ? ' 쿨 ' + D.cd + '초' : '') + (D.lore ? ' — ' + D.lore : ''); }).join(' | ')); }
-  return L.join('\n');
-}

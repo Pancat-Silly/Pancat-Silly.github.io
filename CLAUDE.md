@@ -13,15 +13,16 @@
 - **결과물 전달:** 바뀐 파일만 보낸다. 한 파일 배포가 필요하면 `tools/build_single.py`로 `dist/index.html`을 만든다.
 - **마인크래프트 에셋:** 원본 에셋을 **번들하지 않는다.** 바닐라 리소스팩(텍스처·사운드)은 플레이어 브라우저가 런타임에 공식 미러에서 받는다(`PACK.get` / `RPACK`, IndexedDB 캐시). 리소스팩이 없을 때는 절차적으로 만든 텍스처와 합성음을 쓴다.
 - **랜덤블록 BGM:** 무료 음악(YouTube 오디오 보관함: Barge·Burner·Detour – Gunnar Olsen, Sleeplessness – The Brothers Records / NCS: Bubble – Raven & Kreyn). 파일은 `rbs/music/<키>.mp3`(128kbps)에 있지만 게임에 번들하지 않고, 첫 실행 "외부 다운로드" 화면(`RDL`, 한 번만 묻고 `rbs_dl_asked`)이나 설정에서 고르면 `RBGM`이 `RBGM.SRC`(기본 `rbs/music/<키>.mp3`)에서 받아 IndexedDB `rbs_bgm`에 저장한다. 같은 화면에서 리소스팩(`RPACK`)도 묻는다. 인게임 곡은 설정 `RUI.gbgm`(burner 기본 / barge / detour), 데스매치는 Bubble 고정(설정 `RUI.dmBgm`, 0:32부터 4초 페이드인, 끝나면 0:32로), 로비(놀이터 포함)는 Sleeplessness(설정 `RUI.lobbyBgm`, 기본 켜짐). 받지 않으면 음악 없이 돈다. 곡·원작자·출처는 `RBGM.T` 하나에 두고 외부 다운로드 화면(받는 중 곡별 진행도)·채팅·설정 → 배경음악 정보·README에 표기한다(NCS 표기 문구 필수).
-- **새 직업 (개발 도구 결과물 txt):** 사용자가 결과물을 올리고 "반영해 줘"라고 하면 **정식 직업으로 추가**한다는 뜻이다. 정식 직업이란:
+- **새 직업 (개발 도구 결과물 ZIP, 예전엔 txt):** 결과물 ZIP = `result.txt`(요청 원문·코드·메모·로그) · `job.js` · `assets.json`(에셋 이름·쓰는 곳 메모·코드에서 쓰는지) · `assets/<종류>/<이름>.<확장자>`(sound·image·video·model·etc). 사용자가 결과물을 올리고 "반영해 줘"라고 하면 **정식 직업으로 추가**한다는 뜻이다. 정식 직업이란:
   - **게임 코드로 이식:** 모드 API 코드를 그대로 싣지 않고(`BUILTIN_JOBS`/`mkmodjobs.py` 방식 쓰지 않음) `js/jobs/<직업>.js`에 다른 직업과 같은 방식(JOBS · ITEMS · ITEM_ART · SK · `JOB_HOOK` · `BOT_JOB`)으로 다시 쓴다. api.* → 엔진 대응은 아래 "모드 API → 게임 코드". 결과물에 있던 동작·수치는 그대로.
   - **다른 플레이어에게도 같은 파티클·효과·소리:** 모드 API의 `api.particles`(색 있는 것)·`line`·`ring`·`synth`는 내 화면에만 나온다. 이식할 때 한 번 나오는 효과는 `SK.vfx`/`np`/`nl`/`nr`·`SK.nsyn`, 계속 보이는 효과(머리 위 게이지, 주위를 도는 것, 표식 …)는 `SK.jv(p, 상태)` + `JOB_HOOK.<id>.vis(e, s, age, tick)`, 투사체 꼬리는 `SK.vbolt`/`vboltSet`/`vboltEnd`(또는 `SK.bolt`)로 모든 클라이언트에 그린다. `G.fx`·`G.sound`는 원래 네트워크로 간다. 탭 두 개(BroadcastChannel)로 상대 화면에 보이는지 확인한다.
   - **미완성 유지:** `wip: true`, 설명 앞 "미완성 직업 · ", 능력 선택 New 분류 뒤쪽(`DEV_JOBS`, 11_ui.js), `JOB_ORDER`에 추가, 능력마다 시범 장면 `DEMO.SCENE`(11h_demo.js).
-  - 결과물 원본은 `tools/modjobs_done/<직업>/`(결과 txt + 따로 보낸 효과음)에 보관하고, 효과음은 `sounds/jobs/<직업>/`에 두고 직업 파일에서 `SOUNDS[이름] = 경로`(`G.sound`로 틀면 모두에게 들림).
+  - **에셋도 같이 이식:** 그림·GIF·영상·3D 모델은 `assets.json`의 메모(쓰는 곳)와 구현 메모를 보고 정식 게임에서 실제로 보이게 넣는다(3D 모델은 개발 도구에서 안 보이니 꼭 확인). `api.image`·`api.screen`은 내 화면에만 나오므로 위 '다른 플레이어에게도' 규칙대로 모두에게 그린다(컷인은 원래 본인만).
+  - 결과물 원본은 `tools/modjobs_done/<직업>/`(결과 ZIP을 푼 것)에 보관하고, 효과음은 `sounds/jobs/<직업>/`에 두고 직업 파일에서 `SOUNDS[이름] = 경로`(`G.sound`로 틀면 모두에게 들림).
   - 다 넣은 뒤 개발 도구 ✏️로 그 직업을 고칠 수 있는지(고친 버전 `<id>_mod`가 불러와지는지)도 확인한다.
 - **원작 버그:** 고치라는 말이 없으면 원작 그대로 둔다. 예: 던전 열쇠 "3초" 단계 생략.
   - 예외: V2.1에서 새로 생긴 원작 버그는 사용자 요청으로 무시했다. 남쪽 절반 광석 누락, 25인 기본템 박스, 9인 판자 링 같은 것들이다.
-- **개발 도구 결과물:** 사용자가 개발 도구 결과물(txt)을 붙여 주면 그 안의 코드·효과음·메모를 반영한다.
+- **개발 도구 결과물:** 사용자가 개발 도구 결과물(ZIP 또는 txt)을 주면 그 안의 코드·에셋·메모를 반영한다.
 
 ## 파일 구조
 ```
@@ -68,12 +69,13 @@ tools/                [로컬 전용 · .gitignore로 저장소에 안 올림] p
 | 08_bot.js / 09_game.js / 10_render.js | 4중인격 연습 봇(직업별 행동은 `BOT_JOB`) / 게임 상태 `G` / 렌더 `R` |
 | 11_ui.js | 4중인격 UI `UI`: 메뉴, HUD, 입력, **키 설정**(`BINDS`, `kb`, localStorage `apvp_keys`), **단계식 ESC 메뉴**(`mcPause`, `PAGES`, `mcPage`) |
 | 11b_touch.js | 모바일 조작(기존 / 마크 PE) + 버튼 배치 편집기 |
-| 11c_mod.js | 모드 API `APVP.addJob`, `api.*`, 개발 도구(연습 모드 테스트, 결과 txt), `devDownload()` |
+| 11c_mod.js | 모드 API `MOD`·`API`·`APVP.addJob`, 에셋(`MOD.assets`, `addAsset`, `texOf`, `api.image`·`api.screen`·아이템 `img`) |
 | 11d_prompt.js | 개발 도구 AI 프롬프트 (버전 `DEV_VER`) |
 | 11e_desk.js | 사이트 셸: `SITE`(P2P 허용 저장, 부모 창과 통신), `APP` 판별, `DESK` 창 관리자, P2P 동의 화면 |
 | 11f_upload.js | 방장 업로드 직업("업로드됨" 파란 딱지), `BUILTIN.load()` |
 | 11g_lobby.js | 4중인격 로비 화면(첫 화면 · 멀티플레이 설정 · 봇전 설정 페이지 `UI.page`) + 능력 선택 `UI.jobPick` / 능력 정보 `UI.jobInfo` (`JOB_EXTRA` = 얻는 아이템) |
 | 11h_demo.js | 능력 시범 `DEMO`: 능력 정보의 "영상" 칸에서 실제 엔진으로 능력을 차례로 보여 줌 (아이템별 장면 `DEMO.SCENE`) |
+| 11i_devtool.js | 개발 도구 화면 `DEV`(#mgDev), 결과물 압축 `ZIP`(쓰기·읽기, 라이브러리 없음), `devDownload()` |
 | 12_main.js | `APVP_BOOT()` |
 | 20~34_rbs_*.js | 랜덤블록 서바이벌 (아래 참고) |
 | 20b_rbs_text.js | 맵 원본 글 맞춤법 `RBTX`(사용자 요청): 표지판·떠 있는 글 `sign()`, 경찰과 도둑 맵 이름 `MAP`, 책 낱말 `page()`, 다시 쓴 규칙 책 `CNR_RULE`·`SNOW_RULE`. 맵 패치노트 책 맨 뒤 웹 이식 쪽 `CNR_WEB`·`SNOW_WEB`. js/data의 글은 안 고치고 그릴 때만 바꿈 |
@@ -132,7 +134,7 @@ tools/                [로컬 전용 · .gitignore로 저장소에 안 올림] p
 - **연습 봇 난이도:** 봇전 설정 화면의 "봇 난이도"(`UI.botLv`, 저장 `apvp`): 2 어려움 = 원래 봇, 1 보통 / 0 쉬움은 `BOT_LV`(08_bot.js)대로 판단 주기·조준·공격·스킬 사용이 느리다.
 - **직업:** `JOB_ORDER`에 있다(러셔, 폴리셔, 스파이더, 360, 얼빙, 랜더마이져, 수노, 그랩, 슬라임, 비글, 소환사, 세룡이, Ai, 창찬, dude).
   - 개발 도구 결과물을 이식한 미완성 직업: 젬웬티, 윤톰맨, 수수(js/jobs/). 효과는 모두에게 보임(SK.vfx · jv/vis · vbolt). (모드 코드 그대로 싣는 `BUILTIN_JOBS` 직업이 생기면 그 효과음은 `MOD.builtinSnd`라서 개발 도구 "추가한 효과음"·결과물 효과음 칸에 안 들어간다)
-  - **모드 API → 게임 코드:** `api.tick()`→`G.tick`, `damage(t,a,{by:p,type,knockback})`→`SK.deal(t,a,p,type,kb)`, `explode`→`SK.blast(p,x,y,z,r,dmg,kb,falloff)`, `enemies(p,r)`→`otherTargets(p,r)`, `enemiesAt`→`SK.near`, `effect(t,이름,레벨,초)`→`t.addEff(이름,레벨-1,초)`(남이면 `SK.effOn`), `particles`(색 있거나 dust)→`G.particles`, 그 밖→`G.fx`, `line`/`ring`→`SK.srLine`/`srRing`, `synth`→`AU.synth`, `sound`→`G.sound`, `title`→`SK.title`, `after`→`G.after`, `cooldown`/`setCooldown`→`p.cdLeft(g)/20`/`p.setCd(g,초)`, `raycast`→`SK.aimTarget`, `projectile`→`SK.bolt`, `addMaxHp`→`SK.addMaxHp`, `useItem`(봇)→`botUse`, 이벤트 tick/hit/hurt/kill/death/respawn → `JOB_HOOK`, bot → `BOT_JOB`. 아이템 `mc` → `ITEM_ART`(`{l:[['item/x']], h: 무기면 1}` / 블록 배열은 `{cube:[옆, 위]}`).
+  - **모드 API → 게임 코드:** `api.tick()`→`G.tick`, `damage(t,a,{by:p,type,knockback})`→`SK.deal(t,a,p,type,kb)`, `explode`→`SK.blast(p,x,y,z,r,dmg,kb,falloff)`, `enemies(p,r)`→`otherTargets(p,r)`, `enemiesAt`→`SK.near`, `effect(t,이름,레벨,초)`→`t.addEff(이름,레벨-1,초)`(남이면 `SK.effOn`), `particles`(색 있거나 dust)→`G.particles`, 그 밖→`G.fx`, `line`/`ring`→`SK.srLine`/`srRing`, `synth`→`AU.synth`, `sound`→`G.sound`, 에셋 그림 `image`/`screen`/아이템 `img`→ 그림을 파일로 두고 `JOB_HOOK.<id>.vis`·`SK.vfx` 쪽에서 `R`에 그리기(모두에게 보이게) · 아이콘은 `ITEM_ART`, `title`→`SK.title`, `after`→`G.after`, `cooldown`/`setCooldown`→`p.cdLeft(g)/20`/`p.setCd(g,초)`, `raycast`→`SK.aimTarget`, `projectile`→`SK.bolt`, `addMaxHp`→`SK.addMaxHp`, `useItem`(봇)→`botUse`, 이벤트 tick/hit/hurt/kill/death/respawn → `JOB_HOOK`, bot → `BOT_JOB`. 아이템 `mc` → `ITEM_ART`(`{l:[['item/x']], h: 무기면 1}` / 블록 배열은 `{cube:[옆, 위]}`).
   - **직업 선택 카테고리:** 능력 선택 왼쪽 분류 오리지널 / New(`JOB_CATS`, `UI.jobCatOf`). 오리지널 = `ORIG_JOBS`(러셔~비글 10개 + dude old), New = 그 밖의 모든 직업(`DEV_JOBS`는 뒤쪽 순서만 정함) + 능력 새로 추가하기 + 커스텀·업로드 직업. **새 직업은 New에 들어가니 `ORIG_JOBS`에 넣지 않는다.** 개발 도구에서는 New가 기본.
   - **dude old / New:** 따로 된 두 직업 카드. old = 원래 dude(오리지널 카테고리), New = 직업 `dude_new`(New 카테고리, JOB_ORDER에 있음, 돌 검 + 체력 40). 카드 아래 old/New는 고르는 버튼이 아니라 표시 라벨(`JOBS.<id>.tag`).
   - **dude New 댄스(`SK.dance` 토글):** 제자리 춤(이동·공격·다른 스킬 잠김), 카메라는 뒷통수 기준 뒤 5.5·위 1.6에서 플레이어를 보고 마우스로 주변을 돌려 볼 수 있음(몸 방향은 `G.dancers`의 yaw로 고정). 노래 `dude_dance`(사용자 제공 mp3, `AU.posLoop`로 주변에도 들림), 1초마다 주변에 개구리(`R.drawFrogs`, FROG 모델)가 나타나 같이 강남스타일. 개구리 수 제한 없음. 그만두면 개구리당 소수 단위로 쌓아 내림(`SK.DANCE_PER`, 40마리 = 힘 1.5·신속 2·회복 6·체력 증가 4레벨)한 버프 30초, 개구리당 5% `dude_bullet`(총알). 이벤트 `dance`/`dfrog`, 상태 `G.dancers`. 노래 가사는 06b_lyrics.js `DUDE_LRC`(사용자가 가사 타이밍 도구로 찍은 확장 LRC 원문, 고칠 땐 통째로 붙여 넣기) → `lrcParse` → `DUDE_LYRICS`(글자별 시각; 시간 없는 단어는 뺌, 이상한 줄 끝은 고침)·`LYR`: 실제로 재생 중인 루프 위치(`AU.loopPos`)를 따라 본인은 액션바 위 `#lyrics`, 다른 사람은 머리 위(`.tag u`)에 뜨고 부른 글자는 노란색.
@@ -142,7 +144,11 @@ tools/                [로컬 전용 · .gitignore로 저장소에 안 올림] p
 - **360 노래 가사:** 360 블록 위에서 돌 때 본인에게만 나오는 `360song`(`AU.loop`)도 06b_lyrics.js `LRC_360`(확장 LRC, `[offset:250]`)을 액션바 위 `#lyrics`에 띄운다(`LYR.mine`, 재생 위치 `AU.loopTime`). 곡별 가사는 `SONG_LYRICS`.
 - **모드 API·개발 도구:** 직업 코드는 `new Function('APVP','api', code)`로 실행된다. 프롬프트 버전은 `DEV_VER`이고, 프롬프트를 바꾸면 하나 올린다.
   - **기존 직업 수정(✏️):** 개발 도구에서는 직업 카드마다 ✏️(`.jedit`) → `DEV.edit(id)`. 프롬프트 `{{EDIT}}`에 `DEV.editInfo(id)`가 들어간다: 모드 직업은 등록한 코드 그대로(`MOD.src[id]`, `MOD.curCode`로 기록), 정식 직업은 JOBS·ITEMS 정의 + 관련 `SK` 함수 소스(kit의 cast, 직업 id를 쓰는 함수, 그 함수가 부르는 SK.xxx, 세운 `p.st` 플래그를 보는 *Tick). AI는 원래 id로 addJob → 정식 직업이면 `<id>_mod`로 불러와 비교(아이템도 정식 id와 겹치면 `<아이템>_mod`로 불러오고 `MOD.alias`로 api.useItem·cooldown 등이 알아서 바꿈). 정식 직업의 프롬프트에는 JOBS·ITEMS 정의 + SK 함수·상수 + `JOB_HOOK`·`BOT_JOB` 소스가 들어간다. 결과물에 `=====수정한 기존 직업=====` 칸.
-  - **결과물 저장(`DEV.saveResult`):** 효과음 "txt 안에 넣기 / 따로 보내기"(라디오 `devSndMode`, 저장 `apvp_devsnd`). 따로면 txt에는 `이름: (파일 따로: 이름.mp3)`만, 파일은 따로 다운로드. 들어가는 효과음은 개발 도구에서 넣은 것(`MOD.userSnd`)과 코드에 이름이 나오는 것만. 원본 요청(①칸 / 붙여넣은 원문)이 비어 있으면 저장 전에 경고창(`DEV.ask`).
+  - **개발 도구 화면 (`#mgDev`, 11i_devtool.js):** 왼쪽 단계 1. 요청 · 2. 에셋 · 3. 코드 · 4. 테스트 · 5. 내보내기(`DEV.TABS`, `DEV.go`), 오른쪽 실행 로그(1060px 이하는 '로그' 버튼), 아래 막대에 늘 ▶ 테스트. `DEV.code` = 마지막으로 잘 실행된 코드(테스트·내보내기에 씀), `DEV.draft` = 편집 중. 실패하면 옛 코드를 다시 실행해 되돌리고(`runCode`) 오류 줄 번호를 표시(문법 오류는 `synLine`), 이전 버전 12개(`hist`). 작업은 IndexedDB `apvp_dev`(글·코드) · `apvp_dev_as`(에셋)에 자동 저장, 새로고침하면 이어짐(켜다가 멈췄으면 `apvp_dev_run` 표시로 자동 실행 안 함).
+  - **테스트 중:** 왼쪽 위 `#dvHud`(G 회복·쿨타임 초기화 / B 봇 부르기 / L 개발 도구로, 사용자가 다른 데 지정한 키면 그쪽 우선) + 최근 로그. 옵션 무적 · 봇 AI 끄기 · 쿨타임 없음(`UI.noCd`)은 4. 테스트와 ESC → 호스트 설정(연습)에 같이 있음(`UI.setTest`). 시간 제한 없이 테스트하게 사망 수를 0으로 유지.
+  - **에셋 (사용자 요청: 효과음만이 아니라 능력에 쓰는 모든 파일):** `MOD.assets[이름] = {kind: sound|image|video|model|etc, data(data URL), note, user …}`. 소리 `api.sound`, 그림·GIF·영상은 아이템 `img` · `api.image`(월드, `MOD.sprites`, `R.drawSprites`) · `api.screen`(내 화면, `.modscr`) · 투사체 `img`. 3D 모델·기타는 게임에서 못 보여 주고 결과물에만 들어간다. 이름·메모는 프롬프트 `{{ASSETS}}`로 AI에게 간다. 코드가 찾는데 없는 에셋은 `DEV.wanted()`.
+  - **결과물 (`DEV.export`, 사용자 요청: 압축 파일):** `apvp4_<id>.zip` 하나(형식은 위 '새 직업'). 불러오기·끌어다 놓기는 ZIP·예전 txt·js 모두. 원본 요청이 비어 있으면 저장 전에 묻는다. 방장 업로드(`UPJ.upload`)도 ZIP을 받아 `DEV.flat`이 에셋을 JSON 줄로 넣은 txt 하나로 펼쳐 예전처럼 P2P로 보낸다(합쳐서 4MB까지).
+  - **프롬프트 `DEV.prompt`는 `{{이름}}`을 함수로 치환한다**(사용자 글의 `$&`가 깨지던 것). 새 `api.*`·에셋 기능을 넣으면 11d_prompt.js에도 적고 `DEV_VER`를 올린다.
 - **ESC 메뉴:**
   - 단계 (랜덤블록처럼 간단하게, 사용자가 정한 배치): 게임 메뉴 = [게임으로 돌아가기] / [게임 시작](`pStart`) / [관전하기][능력 바꾸기] / [호스트 설정][설정] / [로비로 돌아가기](`pLobby`) → 호스트 설정(게임 모드 · 직업 선택 · 무적/봇 AI는 연습만) / 설정(시점 `pView` · P2P · 볼륨 · 화면 · 조작 · 리소스팩 · 조작법·규칙 · 바탕화면으로 `pDeskX`) → 볼륨 설정 / 화면 설정(시야각 · 해상도 · HP 표시 · 흔들림 · 사망 메시지 · 자동 전체화면 · 창 모드로) / 조작 설정. PAGES의 클래스는 공백으로 여러 개 가능. 버튼 줄 사이 간격은 모두 같게(따로 margin 주지 않음).
   - **관전하기**(`UI.toggleSpec`, `specBtn`): `me.spectator` 켜고 날아다님. 관전 끝내기 = 스폰 지점으로(경기에서 11번 죽어 탈락한 관전은 못 끝냄).

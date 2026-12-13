@@ -58,7 +58,7 @@ class Player {
   clearEff(n) { if (n) delete this.effects[n]; else this.effects = {}; }
   maxHp() { const J = JOBS[this.job]; const base = this.st && this.st.awaken ? 12 : J && J.maxHp ? J.maxHp : 20; return base + 4 * this.eff('health_boost') + (this.st && this.st.srHp || 0) + (this.st && this.st.modHp || 0); }
   cdLeft(g) { return Math.max(0, (this.cds[g] || 0) - G.tick); }
-  setCd(g, sec) { this.cds[g] = G.tick + Math.round(sec * 20); this.cdLen[g] = Math.round(sec * 20); }
+  setCd(g, sec) { if (UI.noCd && this === G.me && G.practice) return; /* 쿨타임 없음 (dev tool) */ this.cds[g] = G.tick + Math.round(sec * 20); this.cdLen[g] = Math.round(sec * 20); }
   updAttr() {
     const J = JOBS[this.job]; const hp = clamp(this.hp, 1, 40);
     const sl = this.job === 'slime';

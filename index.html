@@ -5,7 +5,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>팬캣실리의 프로젝트</title>
-<link rel="stylesheet" href="css/site.css?v=2026.12.12-6-7">
+<link rel="stylesheet" href="css/site.css?v=2026.12.13-1-1">
 </head>
 <body>
 <div id="boot"><div class="bootin">
@@ -17,6 +17,7 @@
 <div id="app">
 <canvas id="cv"></canvas>
 <div id="hud" class="hide">
+  <div id="dvHud" class="hide"><div class="dvhb"><button data-k="KeyG"><b>G</b>회복</button><button data-k="KeyB"><b>B</b>봇 부르기</button><button data-k="KeyL"><b>L</b>개발 도구로</button></div><div id="dvHudL"></div></div>
   <div id="tags"></div>
   <div id="hurt"></div>
   <div id="cross"></div><div id="tapmark"></div><div id="atkind"><i></i></div>
@@ -55,7 +56,6 @@
   </div>
 </div>
 <div id="menu">
-  <div id="devBanner" class="hide">🛠 개발 도구 모드 · 오프라인 연습 전용 (커스텀 직업 테스트용 · 온라인 대전 불가)</div>
   <section class="mpg" id="mgHome">
     <div class="mtop"><button class="mcbtn mic frameonly" id="btnDesk" title="게임 끄고 바탕화면으로">🖥️</button><span class="mgap"></span><button class="mcbtn mic" id="btnLand" title="가로 전체화면">📱</button><button class="mcbtn mic" id="mGear" title="설정">⚙️</button></div>
     <div class="mlogo"><h1>4중인격 <span>PVP</span></h1></div>
@@ -83,7 +83,7 @@
         <label class="mfld"><span>방 코드</span><input type="text" id="room" maxlength="30" placeholder="기본 main"></label>
         <label class="mfld"><span>게임 모드</span><select id="mode"><option value="team">팀전 · 같은 인격끼리 아군</option><option value="ffa">개인전 · 모두가 적</option></select></label>
         <label class="mfld"><span>능력 중복</span><select id="uniq"><option value="1">한 능력당 1명 (먼저 고른 사람)</option><option value="0">여러 명이 같은 능력 가능</option></select></label>
-        <label class="mcbtn" id="upBtn">📂 직업 업로드 <small>개발 도구 결과물 txt · 방장만</small><input type="file" id="upFile" accept=".txt,text/plain" style="display:none"></label>
+        <label class="mcbtn" id="upBtn">📂 직업 업로드 <small>개발 도구 결과물 ZIP · 방장만</small><input type="file" id="upFile" accept=".zip,.txt,application/zip,text/plain" style="display:none"></label>
         <div id="upList"></div>
         <h3>접속 상태</h3>
         <div id="netstat"></div>
@@ -106,35 +106,82 @@
     </div>
   </section>
   <section class="mpg hide" id="mgDev">
-    <header class="mhd"><button class="mcbtn mx" data-home title="돌아가기">✕</button><h2>개발 도구</h2></header>
-    <div class="mbody">
-      <div class="box hide" id="devPanel">
-        <h3>🛠 커스텀 직업 개발 도구 <button id="devFold" class="mcbtn" style="float:right;padding:2px 8px;font-size:12px">접기/펴기</button></h3>
-        <div class="devbody">
-          <div class="devstep"><b>① 만들고 싶은 것 적기</b> (비워 두고 AI에게 직접 말해도 돼요) · 기존 직업을 고치려면 첫 화면 → 능력 선택 카드의 <b>✏️</b>를 누르세요
-            <div id="devEdit" class="devedit hide"></div>
-            <textarea id="devJob" rows="3" placeholder="새 직업: 이름, 무기, 능력, 쿨타임, 효과음 등을 자유롭게"></textarea>
-            <textarea id="devSys" rows="2" placeholder="(선택) 기존 직업 · 시스템 변경 요청 — 코드로 바뀌지 않고 원문 그대로 결과물에 들어가요"></textarea>
+    <header class="mhd"><button class="mcbtn mx" data-home title="돌아가기">✕</button><h2>개발 도구 <small id="dvVer"></small></h2><span id="dvSaved"></span><button class="mcbtn" id="dvOpen">불러오기</button><button class="mcbtn" id="dvNew">새로 시작</button></header>
+    <div class="mbody dvmain">
+      <nav id="dvNav"></nav>
+      <div id="dvBody">
+        <div class="dvp" data-p="req">
+          <div class="box">
+            <h3>무엇을 만들까요?</h3>
+            <div class="dvseg"><button class="mcbtn" id="dvM0">새 직업 만들기</button><button class="mcbtn" id="dvM1">있는 직업 고치기</button></div>
+            <div id="devEdit" class="dvnote hide"></div>
+            <textarea id="devJob" rows="7" aria-label="만들고 싶은 직업"></textarea>
+            <details><summary>게임 시스템도 바꾸고 싶어요</summary><textarea id="devSys" rows="3" placeholder="예: 경기 시간을 20분으로 늘려 주세요" aria-label="시스템 변경 요청"></textarea><p class="dvhint">여기서는 테스트할 수 없고, 쓴 글 그대로 개발자에게 전달돼요.</p></details>
           </div>
-          <div class="devstep"><b>② (선택) 효과음 넣기</b> mp3 · ogg · wav, 3MB 이하 <input type="file" id="devSnd" accept="audio/*,.ogg,.mp3,.wav" multiple><div id="devSnds"></div></div>
-          <div class="devstep"><b>③ AI 프롬프트 받기</b> → 내 AI(ChatGPT, Claude, Gemini 등)에 파일을 첨부하거나 내용을 붙여넣기
-            <div class="row"><button class="mcbtn" id="devPrompt">📄 프롬프트 .txt 받기</button><button class="mcbtn" id="devCopy">📋 복사</button></div></div>
-          <div class="devstep"><b>④ AI 응답 붙여넣고 테스트</b>
-            <textarea id="devResp" rows="5" placeholder="AI가 준 답 전체를 붙여넣으세요 (=====새 직업 요청 원문===== 부터 =====끝===== 까지). 저장한 결과물 txt를 다시 붙여넣어도 돼요."></textarea>
-            <div class="row"><label class="mcbtn" style="cursor:pointer">📂 결과물 · 응답 txt 파일 불러오기<input type="file" id="devFile" accept=".txt,text/plain" style="display:none"></label></div>
-            <div class="row"><button class="mcbtn" id="devApply">✔ 적용</button><button class="mcbtn" id="devPlay">▶ 적용하고 연습 모드</button> 봇 <select id="devBots"><option>1</option><option selected>2</option><option>3</option><option>5</option></select></div></div>
-          <div class="devstep" id="devVer" style="color:#9cf"></div>
-          <div class="devstep"><b>🧪 테스트 옵션</b> <label><input type="checkbox" id="devGod"> 🛡️ 무적 (나는 피해를 안 받음)</label> <label><input type="checkbox" id="devNoAI"> 🤖 봇 AI 끄기 (가만히 서 있는 허수아비)</label></div>
-          <div class="devstep"><b>⑤ 최종 결과물 저장</b> → 이 txt를 개발자(Claude)에게 보내면 정식 직업으로 넣어 줘요
-            <div class="row devsndmode">효과음: <label><input type="radio" name="devSndMode" value="embed" checked> 결과물 txt 안에 넣기 (파일 하나)</label> <label><input type="radio" name="devSndMode" value="file"> 따로 보내기 (txt + 효과음 파일)</label></div>
-            <div class="row"><button class="mcbtn" id="devResult">💾 결과물 저장</button></div></div>
-          <div id="devAsk" class="devask hide"><div class="devaskbox"><p id="devAskMsg"></p><div class="row"><button class="mcbtn" id="devAskYes">그래도 저장</button><button class="mcbtn" id="devAskNo">취소</button></div></div></div>
-          <div class="row devlogbar"><b style="font-size:13px">📜 실행 로그</b><select id="devFilter"><option value="all">전체</option><option value="err">오류 · 경고만</option><option value="skill">능력 사용</option><option value="dmg">피해</option><option value="event">이벤트</option><option value="user">api.log</option></select>
-            <button class="mcbtn" id="devLogCopy">📋 로그 복사</button><button class="mcbtn" id="devErrCopy">🩹 오류 보고 복사 (AI에게)</button><button class="mcbtn" id="devLogClear">지우기</button></div>
-          <pre id="devLog"></pre>
+          <div class="box">
+            <h3>AI에게 부탁하기</h3>
+            <p class="dvhint">프롬프트를 내 AI(ChatGPT · Claude · Gemini 등)에게 주면 직업 코드를 만들어 줘요. 소리나 그림을 쓸 거면 먼저 2. 에셋에 넣어 주세요. 이름이 프롬프트에 같이 들어가요.</p>
+            <div class="row"><button class="mcbtn mgo" id="devCopy">프롬프트 복사</button><button class="mcbtn" id="devPrompt">txt 파일로 받기</button></div>
+          </div>
+        </div>
+        <div class="dvp hide" data-p="asset">
+          <div class="box">
+            <h3>능력에 쓸 에셋</h3>
+            <button class="dvdrop" id="dvAdd"><b>＋ 파일 넣기</b><span>소리 · 그림 · GIF · 영상 · 3D 모델 등 무엇이든. 이 화면에 끌어다 놓아도 돼요 (하나에 30MB까지)</span></button>
+            <div id="dvWant" class="dvnote hide"></div>
+            <div id="dvAs"></div>
+          </div>
+        </div>
+        <div class="dvp hide" data-p="code">
+          <div class="box">
+            <h3>AI의 답 붙여넣기</h3>
+            <textarea id="devResp" rows="4" placeholder="AI가 준 답 전체를 붙여넣으세요" aria-label="AI의 답"></textarea>
+            <div class="row"><button class="mcbtn mgo" id="devApply">적용</button><button class="mcbtn" id="dvPaste">클립보드에서 붙여넣고 적용</button></div>
+          </div>
+          <div id="dvErr" class="dvnote bad hide"></div>
+          <div id="dvMemo" class="dvnote hide"></div>
+          <div class="box" id="dvFixBox">
+            <h3>다시 부탁하기</h3>
+            <textarea id="dvFix" rows="2" placeholder="고칠 점 (비워 두면 오류만 고쳐 달라고 해요)" aria-label="고칠 점"></textarea>
+            <div class="row"><button class="mcbtn" id="devErrCopy">AI에게 보낼 내용 복사</button><span class="dvhint">고칠 점 + 오류 로그 + 지금 코드</span></div>
+          </div>
+          <div class="box" id="dvEd">
+            <h3>코드 직접 고치기</h3>
+            <div class="dved"><pre id="dvGut" aria-hidden="true"></pre><textarea id="dvCode" wrap="off" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="코드"></textarea></div>
+            <div class="row"><button class="mcbtn" id="dvRun" title="Ctrl+Enter">적용됨</button><button class="mcbtn hide" id="dvUndo">고친 것 버리기</button><select id="dvHist" aria-label="이전 버전"></select></div>
+          </div>
+        </div>
+        <div class="dvp hide" data-p="test">
+          <div class="box"><h3>직업</h3><div id="dvJob"></div></div>
+          <div class="box dvopt">
+            <h3>테스트 설정</h3>
+            <label>봇 수 <select id="devBots"><option>1</option><option>2</option><option>3</option><option>5</option><option>8</option></select></label>
+            <label>봇 난이도 <select id="dvBotLv"><option value="0">쉬움</option><option value="1">보통</option><option value="2">어려움</option></select></label>
+            <div class="dvrow">봇 능력 <button class="mcbtn" id="dvBotJob"></button></div>
+            <label>나는 피해를 안 받음 <input type="checkbox" id="devGod"></label>
+            <label>봇이 가만히 서 있음 <input type="checkbox" id="devNoAI"></label>
+            <label>내 능력 쿨타임 없음 <input type="checkbox" id="devNoCd"></label>
+          </div>
+        </div>
+        <div class="dvp hide" data-p="out">
+          <div class="box"><h3>내보내기 전 확인</h3><div id="dvCheck"></div></div>
+          <div class="box">
+            <h3>결과물</h3>
+            <div id="dvFiles"></div>
+            <p class="dvhint hide" id="dvBig">에셋이 커서 멀티플레이의 "직업 업로드"로는 쓸 수 없어요. 개발자에게 보내는 건 괜찮아요.</p>
+            <div class="row"><button class="mcbtn mgo" id="devResult">ZIP으로 저장</button></div>
+            <p class="dvhint">이 ZIP을 개발자에게 보내면 정식 직업으로 넣을 수 있어요. 나중에 "불러오기"로 다시 열어 이어서 고칠 수도 있어요.</p>
+          </div>
         </div>
       </div>
+      <aside id="dvLogBox">
+        <div class="dvlh"><b>실행 로그</b><button class="mcbtn" id="devLogCopy">복사</button><button class="mcbtn" id="devLogClear">지우기</button></div>
+        <div id="dvLogF"><button data-f="all">전체</button><button data-f="err">오류 · 경고</button><button data-f="play">전투</button><button data-f="user">api.log</button></div>
+        <div id="devLog"></div>
+      </aside>
     </div>
+    <footer class="mft"><div id="dvCur"></div><button class="mcbtn" id="dvLogT">로그 <em id="dvErrN"></em></button><button class="mcbtn mgo" id="dvGo">▶ 테스트</button></footer>
+    <input type="file" id="devFile" accept=".zip,.txt,.js,application/zip,text/plain" hidden><input type="file" id="devSnd" multiple hidden><input type="file" id="dvFile1" hidden>
   </section>
   <section class="mpg hide" id="botSetup">
     <header class="mhd"><button class="mcbtn mx" id="bsBack" title="돌아가기">✕</button><h2>봇전 설정</h2></header>
@@ -158,6 +205,7 @@
     <button class="mcbtn" id="pResume">게임으로 돌아가기</button><button class="mcbtn" id="pClose">완료</button>
     <label class="praconly gameonly">무적 (연습) <input type="checkbox" id="pGod"></label>
     <label class="praconly gameonly">봇 AI 끄기 <input type="checkbox" id="pNoAI"></label>
+    <label class="praconly gameonly">쿨타임 없음 (연습) <input type="checkbox" id="pNoCd"></label>
     <label class="gameonly">게임 모드 <select id="pMode"><option value="team">팀전</option><option value="ffa">개인전</option></select></label>
     <label class="gameonly">직업 선택 <select id="pUniq"><option value="1">직업당 1명</option><option value="0">중복 가능</option></select> <small id="pRoomNote" style="color:#bbb"></small></label>
     <button class="mcbtn gameonly" id="pStart">경기 시작 (사망 수 초기화 · 이후 능력 변경 불가)</button>
@@ -217,88 +265,89 @@
   <h3>＋ 능력 새로 추가하기 (또는 시스템 수정하기)</h3>
   <ol>
     <li><b>개발 도구 창</b>을 열어요. (이 게임에 개발 도구가 켜진 창이에요 · 사이트주소/ability_pvp_dev 로도 들어갈 수 있어요)</li>
-    <li>개발 도구에서 <b>AI 프롬프트 .txt</b>를 받아 내 AI(ChatGPT · Claude · Gemini 등)에 첨부하고, 만들고 싶은 직업과 능력을 말해요.</li>
-    <li>AI의 답을 개발 도구에 붙여넣으면 바로 <b>연습 모드에서 테스트</b>할 수 있어요. 효과음 파일도 넣을 수 있어요.</li>
-    <li>마음에 들면 <b>결과물 .txt</b>를 저장해서 개발자(Claude)에게 보내 주세요. 정식 직업으로 넣어 드려요.</li>
+    <li>개발 도구에서 만들고 싶은 직업과 능력을 적고, 필요하면 <b>에셋</b>(소리 · 그림 · GIF · 영상 등)도 넣은 다음 <b>AI 프롬프트</b>를 받아 내 AI(ChatGPT · Claude · Gemini 등)에게 줘요.</li>
+    <li>AI의 답을 개발 도구에 붙여넣으면 바로 <b>연습 모드에서 테스트</b>할 수 있어요.</li>
+    <li>마음에 들면 <b>결과물 ZIP</b>을 저장해서 개발자(Claude)에게 보내 주세요. 정식 직업으로 넣어 드려요.</li>
   </ol>
   <div style="font-size:12px;color:#bbb">기존 직업 · 시스템을 바꾸고 싶은 내용은 코드로 바뀌지 않고, 쓴 글 그대로 결과물에 따로 담겨요.</div>
   <div class="row" style="margin-top:10px"><button class="mcbtn" id="njDown" style="flex:1">🛠 개발 도구 창 열기</button><button class="mcbtn" id="njClose">닫기</button></div>
   <div id="njMsg" style="font-size:12px;color:#8f8;margin-top:6px"></div>
 </div></div>
-<script src="js/data/version.js?v=2026.12.12-6-7"></script>
-<script src="js/data/apvp_assets.js?v=2026.12.12-6-7"></script>
-<script src="js/data/apvp_extra_snd.js?v=2026.12.12-6-7"></script>
-<script src="js/data/cnr_data.js?v=2026.12.12-6-7"></script>
-<script src="js/data/rbs_data.js?v=2026.12.12-6-7"></script>
-<script src="js/data/rbs_assets.js?v=2026.12.12-6-7"></script>
-<script src="js/data/rbs_icon.js?v=2026.12.12-6-7"></script>
-<script src="js/data/snow_data.js?v=2026.12.12-6-7"></script>
-<script src="js/data/dances.js?v=2026.12.12-6-7"></script>
-<script src="js/data/frog.js?v=2026.12.12-6-7"></script>
-<script src="js/data/seongjin.js?v=2026.12.12-6-7"></script>
-<script src="js/game/00_wall.js?v=2026.12.12-6-7"></script>
-<script src="js/game/01_core.js?v=2026.12.12-6-7"></script>
-<script src="js/game/01b_dance.js?v=2026.12.12-6-7"></script>
-<script src="js/game/02_gfx.js?v=2026.12.12-6-7"></script>
-<script src="js/game/02b_skin.js?v=2026.12.12-6-7"></script>
-<script src="js/game/03_audio.js?v=2026.12.12-6-7"></script>
-<script src="js/game/03b_pack.js?v=2026.12.12-6-7"></script>
-<script src="js/game/04_items.js?v=2026.12.12-6-7"></script>
-<script src="js/game/05_player.js?v=2026.12.12-6-7"></script>
-<script src="js/game/06_skills.js?v=2026.12.12-6-7"></script>
-<script src="js/jobs/rusher.js?v=2026.12.12-6-7"></script>
-<script src="js/jobs/policer.js?v=2026.12.12-6-7"></script>
-<script src="js/jobs/spider.js?v=2026.12.12-6-7"></script>
-<script src="js/jobs/360.js?v=2026.12.12-6-7"></script>
-<script src="js/jobs/ice_wizard.js?v=2026.12.12-6-7"></script>
-<script src="js/jobs/randomizer.js?v=2026.12.12-6-7"></script>
-<script src="js/jobs/suno.js?v=2026.12.12-6-7"></script>
-<script src="js/jobs/mefab3.js?v=2026.12.12-6-7"></script>
-<script src="js/jobs/slime.js?v=2026.12.12-6-7"></script>
-<script src="js/jobs/viggle.js?v=2026.12.12-6-7"></script>
-<script src="js/jobs/summoner.js?v=2026.12.12-6-7"></script>
-<script src="js/jobs/seryong.js?v=2026.12.12-6-7"></script>
-<script src="js/jobs/ai.js?v=2026.12.12-6-7"></script>
-<script src="js/jobs/bilcorner.js?v=2026.12.12-6-7"></script>
-<script src="js/jobs/dude.js?v=2026.12.12-6-7"></script>
-<script src="js/jobs/dude_new.js?v=2026.12.12-6-7"></script>
-<script src="js/jobs/jemwenti.js?v=2026.12.12-6-7"></script>
-<script src="js/jobs/susu.js?v=2026.12.12-6-7"></script>
-<script src="js/jobs/yuntomman.js?v=2026.12.12-6-7"></script>
-<script src="js/game/06b_lyrics.js?v=2026.12.12-6-7"></script>
-<script src="js/game/07_net.js?v=2026.12.12-6-7"></script>
-<script src="js/game/08_bot.js?v=2026.12.12-6-7"></script>
-<script src="js/game/09_game.js?v=2026.12.12-6-7"></script>
-<script src="js/game/10_render.js?v=2026.12.12-6-7"></script>
-<script src="js/game/11_ui.js?v=2026.12.12-6-7"></script>
-<script src="js/game/11b_touch.js?v=2026.12.12-6-7"></script>
-<script src="js/game/11c_mod.js?v=2026.12.12-6-7"></script>
-<script src="js/game/11d_prompt.js?v=2026.12.12-6-7"></script>
-<script src="js/game/11e_desk.js?v=2026.12.12-6-7"></script>
-<script src="js/game/11f_upload.js?v=2026.12.12-6-7"></script>
-<script src="js/game/11g_lobby.js?v=2026.12.12-6-7"></script>
-<script src="js/game/11h_demo.js?v=2026.12.12-6-7"></script>
-<script src="js/game/12_main.js?v=2026.12.12-6-7"></script>
-<script src="js/game/20_rbs_tex.js?v=2026.12.12-6-7"></script>
-<script src="js/game/20b_rbs_text.js?v=2026.12.12-6-7"></script>
-<script src="js/game/21_rbs_blocks.js?v=2026.12.12-6-7"></script>
-<script src="js/game/22_rbs_items.js?v=2026.12.12-6-7"></script>
-<script src="js/game/23_rbs_world.js?v=2026.12.12-6-7"></script>
-<script src="js/game/24_rbs_player.js?v=2026.12.12-6-7"></script>
-<script src="js/game/25_rbs_game.js?v=2026.12.12-6-7"></script>
-<script src="js/game/26_rbs_bot.js?v=2026.12.12-6-7"></script>
-<script src="js/game/26b_rbs_nav.js?v=2026.12.12-6-7"></script>
-<script src="js/game/27_rbs_render.js?v=2026.12.12-6-7"></script>
-<script src="js/game/28_rbs_audio.js?v=2026.12.12-6-7"></script>
-<script src="js/game/29_rbs_input.js?v=2026.12.12-6-7"></script>
-<script src="js/game/29b_rbs_touch.js?v=2026.12.12-6-7"></script>
-<script src="js/game/31_rbs_ui.js?v=2026.12.12-6-7"></script>
-<script src="js/game/32_rbs_gui.js?v=2026.12.12-6-7"></script>
-<script src="js/game/33_rbs_pack.js?v=2026.12.12-6-7"></script>
-<script src="js/game/34_rbs_main.js?v=2026.12.12-6-7"></script>
-<script src="js/game/35_rmode.js?v=2026.12.12-6-7"></script>
-<script src="js/game/36_cnr.js?v=2026.12.12-6-7"></script>
-<script src="js/game/37_snow.js?v=2026.12.12-6-7"></script>
-<script src="js/game/99_boot.js?v=2026.12.12-6-7"></script>
+<script src="js/data/version.js?v=2026.12.13-1-1"></script>
+<script src="js/data/apvp_assets.js?v=2026.12.13-1-1"></script>
+<script src="js/data/apvp_extra_snd.js?v=2026.12.13-1-1"></script>
+<script src="js/data/cnr_data.js?v=2026.12.13-1-1"></script>
+<script src="js/data/rbs_data.js?v=2026.12.13-1-1"></script>
+<script src="js/data/rbs_assets.js?v=2026.12.13-1-1"></script>
+<script src="js/data/rbs_icon.js?v=2026.12.13-1-1"></script>
+<script src="js/data/snow_data.js?v=2026.12.13-1-1"></script>
+<script src="js/data/dances.js?v=2026.12.13-1-1"></script>
+<script src="js/data/frog.js?v=2026.12.13-1-1"></script>
+<script src="js/data/seongjin.js?v=2026.12.13-1-1"></script>
+<script src="js/game/00_wall.js?v=2026.12.13-1-1"></script>
+<script src="js/game/01_core.js?v=2026.12.13-1-1"></script>
+<script src="js/game/01b_dance.js?v=2026.12.13-1-1"></script>
+<script src="js/game/02_gfx.js?v=2026.12.13-1-1"></script>
+<script src="js/game/02b_skin.js?v=2026.12.13-1-1"></script>
+<script src="js/game/03_audio.js?v=2026.12.13-1-1"></script>
+<script src="js/game/03b_pack.js?v=2026.12.13-1-1"></script>
+<script src="js/game/04_items.js?v=2026.12.13-1-1"></script>
+<script src="js/game/05_player.js?v=2026.12.13-1-1"></script>
+<script src="js/game/06_skills.js?v=2026.12.13-1-1"></script>
+<script src="js/jobs/rusher.js?v=2026.12.13-1-1"></script>
+<script src="js/jobs/policer.js?v=2026.12.13-1-1"></script>
+<script src="js/jobs/spider.js?v=2026.12.13-1-1"></script>
+<script src="js/jobs/360.js?v=2026.12.13-1-1"></script>
+<script src="js/jobs/ice_wizard.js?v=2026.12.13-1-1"></script>
+<script src="js/jobs/randomizer.js?v=2026.12.13-1-1"></script>
+<script src="js/jobs/suno.js?v=2026.12.13-1-1"></script>
+<script src="js/jobs/mefab3.js?v=2026.12.13-1-1"></script>
+<script src="js/jobs/slime.js?v=2026.12.13-1-1"></script>
+<script src="js/jobs/viggle.js?v=2026.12.13-1-1"></script>
+<script src="js/jobs/summoner.js?v=2026.12.13-1-1"></script>
+<script src="js/jobs/seryong.js?v=2026.12.13-1-1"></script>
+<script src="js/jobs/ai.js?v=2026.12.13-1-1"></script>
+<script src="js/jobs/bilcorner.js?v=2026.12.13-1-1"></script>
+<script src="js/jobs/dude.js?v=2026.12.13-1-1"></script>
+<script src="js/jobs/dude_new.js?v=2026.12.13-1-1"></script>
+<script src="js/jobs/jemwenti.js?v=2026.12.13-1-1"></script>
+<script src="js/jobs/susu.js?v=2026.12.13-1-1"></script>
+<script src="js/jobs/yuntomman.js?v=2026.12.13-1-1"></script>
+<script src="js/game/06b_lyrics.js?v=2026.12.13-1-1"></script>
+<script src="js/game/07_net.js?v=2026.12.13-1-1"></script>
+<script src="js/game/08_bot.js?v=2026.12.13-1-1"></script>
+<script src="js/game/09_game.js?v=2026.12.13-1-1"></script>
+<script src="js/game/10_render.js?v=2026.12.13-1-1"></script>
+<script src="js/game/11_ui.js?v=2026.12.13-1-1"></script>
+<script src="js/game/11b_touch.js?v=2026.12.13-1-1"></script>
+<script src="js/game/11c_mod.js?v=2026.12.13-1-1"></script>
+<script src="js/game/11d_prompt.js?v=2026.12.13-1-1"></script>
+<script src="js/game/11e_desk.js?v=2026.12.13-1-1"></script>
+<script src="js/game/11f_upload.js?v=2026.12.13-1-1"></script>
+<script src="js/game/11g_lobby.js?v=2026.12.13-1-1"></script>
+<script src="js/game/11h_demo.js?v=2026.12.13-1-1"></script>
+<script src="js/game/11i_devtool.js?v=2026.12.13-1-1"></script>
+<script src="js/game/12_main.js?v=2026.12.13-1-1"></script>
+<script src="js/game/20_rbs_tex.js?v=2026.12.13-1-1"></script>
+<script src="js/game/20b_rbs_text.js?v=2026.12.13-1-1"></script>
+<script src="js/game/21_rbs_blocks.js?v=2026.12.13-1-1"></script>
+<script src="js/game/22_rbs_items.js?v=2026.12.13-1-1"></script>
+<script src="js/game/23_rbs_world.js?v=2026.12.13-1-1"></script>
+<script src="js/game/24_rbs_player.js?v=2026.12.13-1-1"></script>
+<script src="js/game/25_rbs_game.js?v=2026.12.13-1-1"></script>
+<script src="js/game/26_rbs_bot.js?v=2026.12.13-1-1"></script>
+<script src="js/game/26b_rbs_nav.js?v=2026.12.13-1-1"></script>
+<script src="js/game/27_rbs_render.js?v=2026.12.13-1-1"></script>
+<script src="js/game/28_rbs_audio.js?v=2026.12.13-1-1"></script>
+<script src="js/game/29_rbs_input.js?v=2026.12.13-1-1"></script>
+<script src="js/game/29b_rbs_touch.js?v=2026.12.13-1-1"></script>
+<script src="js/game/31_rbs_ui.js?v=2026.12.13-1-1"></script>
+<script src="js/game/32_rbs_gui.js?v=2026.12.13-1-1"></script>
+<script src="js/game/33_rbs_pack.js?v=2026.12.13-1-1"></script>
+<script src="js/game/34_rbs_main.js?v=2026.12.13-1-1"></script>
+<script src="js/game/35_rmode.js?v=2026.12.13-1-1"></script>
+<script src="js/game/36_cnr.js?v=2026.12.13-1-1"></script>
+<script src="js/game/37_snow.js?v=2026.12.13-1-1"></script>
+<script src="js/game/99_boot.js?v=2026.12.13-1-1"></script>
 </body>
 </html>

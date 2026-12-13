@@ -24,13 +24,13 @@ const DEMO = {
   run(fn) {
     if (this._in) return; this._in = true;
     const S = this.S, g = {}, u = {}, no = () => { }; for (const k of this.KEYS) { g[k] = G[k]; G[k] = S[k]; }
-    const ui = { chat: no, title: (a, b) => this.msg(a, b), actionbar: a => this.msg('', a), hurtFlash: no, folPop: no, applyInput: () => this.direct(), botAI: false, god: false, botLv: 2, deathMode: 'hide', menuDirty: UI.menuDirty };
+    const ui = { chat: no, title: (a, b) => this.msg(a, b), actionbar: a => this.msg('', a), noCd: false, hurtFlash: no, folPop: no, applyInput: () => this.direct(), botAI: false, god: false, botLv: 2, deathMode: 'hide', menuDirty: UI.menuDirty };
     for (const k in ui) { u[k] = [k in UI && Object.prototype.hasOwnProperty.call(UI, k), UI[k]]; UI[k] = ui[k]; }
-    const net = NET.mode, r = { third: R.third, fov: R.fov, fovS: R.fovS, demoCam: R.demoCam, cam: R.cam }, ch = R.gfx.chunks, bolts = SK.bolts, proj = MOD.proj, play = AU.play, ctx = AU.ctx;
-    NET.mode = 'off'; R.third = 1; R.fov = 60; R.fovS = 1; R.demoCam = this.cam; R.gfx.chunks = this.chunks; SK.bolts = S.bolts; MOD.proj = S.proj;
+    const net = NET.mode, r = { third: R.third, fov: R.fov, fovS: R.fovS, demoCam: R.demoCam, cam: R.cam }, ch = R.gfx.chunks, bolts = SK.bolts, proj = MOD.proj, sprites = MOD.sprites, used = MOD.used, play = AU.play, ctx = AU.ctx;
+    NET.mode = 'off'; R.third = 1; R.fov = 60; R.fovS = 1; R.demoCam = this.cam; R.gfx.chunks = this.chunks; SK.bolts = S.bolts; MOD.proj = S.proj; MOD.sprites = S.sprites; MOD.used = {};
     if (!this.snd) AU.ctx = null; else AU.play = (n, o = {}) => { const s = play.call(AU, n, Object.assign({}, o, { gain: (o.gain || 1) * .7 })); if (s) { this.srcs.push(s); if (this.srcs.length > 40) this.srcs.shift(); } return s; };
     try { fn(); } finally {
-      for (const k of this.KEYS) { S[k] = G[k]; G[k] = g[k]; } S.bolts = SK.bolts; S.proj = MOD.proj; SK.bolts = bolts; MOD.proj = proj;
+      for (const k of this.KEYS) { S[k] = G[k]; G[k] = g[k]; } S.bolts = SK.bolts; S.proj = MOD.proj; S.sprites = MOD.sprites; SK.bolts = bolts; MOD.proj = proj; MOD.sprites = sprites; MOD.used = used;
       for (const k in u) if (u[k][0]) UI[k] = u[k][1]; else delete UI[k];
       NET.mode = net; Object.assign(R, r); R.gfx.chunks = ch; AU.play = play; AU.ctx = ctx; this._in = false;
     }
@@ -44,7 +44,7 @@ const DEMO = {
   },
   stop() {
     if (!this.on) return; this.on = false; this.run(() => { SK.onDeath(G.me); G.dancers.clear(); }); this.hush();
-    const a = $('app'); a.insertBefore($('cv'), a.firstChild); for (const f of this.fx) f.el.remove(); this.fx = []; document.body.classList.remove('apvpcut'); this.box = null;
+    const a = $('app'); a.insertBefore($('cv'), a.firstChild); for (const e of this.box.querySelectorAll('.modscr')) e.remove(); for (const f of this.fx) f.el.remove(); this.fx = []; document.body.classList.remove('apvpcut'); this.box = null;
   },
   hush() { for (const s of this.srcs) try { s.stop(); } catch (e) { } this.srcs = []; AU.endLoops(); },
   setSnd(v) { this.snd = !!v; if (!v) this.hush(); },
@@ -52,7 +52,7 @@ const DEMO = {
     this.i = (i + this.items.length) % this.items.length; this.hush();
     const id = this.items[this.i], C = this.C = Object.assign({ d: 6, n: 80 }, this.SCENE[id] || this.auto(id)), W = this.world;
     for (let k = 0; k < W.b.length; k++) if (W.b[k] !== this.orig[k]) W.set(k % W.sx, Math.floor(k / (W.sx * W.sz)), Math.floor(k / W.sx) % W.sz, this.orig[k]);
-    this.S = this.fresh(); this.S.bolts = []; this.S.proj = []; this.t = 0; this.hits = 0; this.hpL = null; this.msgT = 0; $('jiMsg').innerHTML = '';
+    this.S = this.fresh(); this.S.bolts = []; this.S.proj = []; this.S.sprites = []; for (const e of this.box.querySelectorAll('.modscr')) e.remove(); this.t = 0; this.hits = 0; this.hpL = null; this.msgT = 0; $('jiMsg').innerHTML = '';
     for (const f of this.fx) f.el.remove(); this.fx = [];
     this.run(() => {
       const A = this.A, me = G.me = new Player('demo', '나', 0, this.job), b = new Player('demobot', '허수아비', 1, C.foe && JOBS[C.foe] && C.foe !== this.job ? C.foe : this.job === 'dude_new' ? 'rusher' : 'dude_new', true);

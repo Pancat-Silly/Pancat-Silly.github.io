@@ -22,6 +22,7 @@ const R = {
     if (A.banner) { const s = .02, top = .95, w = 20 * s / 2; const pole = [.55, .4, .25]; b.box(m, -.02, -.25, -.02, .02, top + .06, .02, pole); b.box(m, -.02, top, -w - .03, .02, top + .03, w + .03, pole);
       for (const [x0, x1, y, c] of A.runs) b.box(m, -.012, top - (y + 1) * s, -w + x0 * s, .012, top - y * s, -w + x1 * s, c); return; }
     if (A.cube) { b.box(m, -.14, 0, -.14, .14, .28, .14, [1, 1, 1], A.cube[0]); b.box(m, -.141, .28, -.141, .141, .282, .141, [1, 1, 1], A.cube[1]); return; }
+    if (A.pic) { (this.picQ || (this.picQ = [])).push({ m, A, aim }); return; } // own picture of a custom job: drawn with its own texture (flushPics)
     const s = A.h ? .045 : .032, f = A.h && !aim && !back; let mm = aim ? M4.RX(M4.T(m, 0, .1, 0), Math.PI / 4) : A.h ? M4.RX(M4.T(m, 0, .3, 0), (f ? 1 : -1) * Math.PI / 4) : M4.T(m, 0, .26, 0);
     for (const [x0, x1, y, c] of A.runs) b.box(mm, -s / 2, (7 - y) * s, (f ? 8 - x1 : x0 - 8) * s, s / 2, (8 - y) * s, (f ? 8 - x0 : x1 - 8) * s, c);
   },
@@ -217,6 +218,31 @@ const R = {
     }
     sb.am = 1; this.gfx.bind(this.sjTex); this.gfx.drawBatch(sb); this.gfx.bind(); sb.reset();
   },
+  // custom jobs' item pictures (item.img): a few stacked quads so the picture has some thickness, both sides
+  flushPics() {
+    const Q = this.picQ; if (!Q || !Q.length) return; const sb = this.bs;
+    for (const { m, A } of Q) {
+      if (!A.tex) A.tex = this.gfx.makeTex(A.cv, A.smooth); sb.reset(); sb.am = 1; const mm = M4.T(m, 0, .3, 0), r = .36;
+      for (let i = -2; i <= 2; i++) { const x = i * .009, P = (y, z) => M4.tp(mm, x, y, z), c = Math.abs(i) === 2 ? 1 : .75, q = [P(-r, r), P(-r, -r), P(r, -r), P(r, r)]; sb.quadUV(q[0], q[1], q[2], q[3], 0, 0, 1, 1, [c, c, c]); sb.quadUV(q[1], q[0], q[3], q[2], 1, 0, 0, 1, [c, c, c]); }
+      this.gfx.bind(A.tex); this.gfx.drawBatch(sb);
+    }
+    Q.length = 0; this.gfx.bind(); sb.reset();
+  },
+  // api.image: pictures standing in the world (MOD.sprites), far ones first
+  drawSprites(alpha) {
+    const eye = this.cam.eye, sb = this.bs, T = G.tick + alpha, cy = this.cam.yaw, L = [];
+    for (const s of MOD.sprites) { if (s.dead || T >= s.end) continue; const o = s.on, x = o ? lerp(o.px === undefined ? o.x : o.px, o.x, alpha) : s.x, y = (o ? lerp(o.py === undefined ? o.y : o.py, o.y, alpha) : s.y) + s.dy, z = o ? lerp(o.pz === undefined ? o.z : o.pz, o.z, alpha) : s.z; L.push([Math.hypot(x - eye.x, y - eye.y, z - eye.z), s, x, y, z]); }
+    L.sort((a, b) => b[0] - a[0]);
+    for (const [, s, x, y, z] of L) {
+      const age = (T - s.t0) / 20, tex = MOD.texOf(s.A, age); if (!tex) continue; const H = Math.max(.01, s.size + s.grow * age) / 2, W = H * s.A.w / Math.max(1, s.A.h), rot = s.spin * age, c = Math.cos(rot), n = Math.sin(rot);
+      let r, u; if (s.face === 'cam') { const f = lookVec(cy, this.cam.pitch); r = { x: -Math.cos(cy), y: 0, z: -Math.sin(cy) }; u = { x: r.y * f.z - r.z * f.y, y: r.z * f.x - r.x * f.z, z: r.x * f.y - r.y * f.x }; }
+      else { const a = s.face === 'stand' ? yawTo(x - eye.x, z - eye.z) : s.yaw; r = { x: -Math.cos(a), y: 0, z: -Math.sin(a) }; u = s.face === 'floor' ? { x: -Math.sin(a), y: 0, z: Math.cos(a) } : { x: 0, y: 1, z: 0 }; }
+      const up = s.face === 'stand' ? H : s.face === 'floor' ? .03 : 0, P = (a, b) => { const i = (a * c - b * n), j = (a * n + b * c); return [x + r.x * i * W + u.x * j * H, y + up + u.y * j * H, z + r.z * i * W + u.z * j * H]; };
+      sb.reset(); sb.am = s.alpha * (s.fade ? clamp((s.end - T) / s.fade, 0, 1) : 1); const q = [P(-1, -1), P(1, -1), P(1, 1), P(-1, 1)];
+      sb.quadUV(q[0], q[1], q[2], q[3], 0, 0, 1, 1, [1, 1, 1]); sb.quadUV(q[1], q[0], q[3], q[2], 1, 0, 0, 1, [1, 1, 1]); this.gfx.bind(tex); this.gfx.drawBatch(sb);
+    }
+    sb.am = 1; sb.reset(); this.gfx.bind();
+  },
   // 젬웬티's allays: the MC AllayModel. Texture = vanilla entity/allay/allay (resource pack), else a drawn one
   allayTex() {
     const B = (PACK.on && PACK.data && PACK.data.itex && PACK.data.itex['entity/allay/allay']) || 0; if (this._alB === B) return this._alT; this._alB = B;
@@ -343,9 +369,9 @@ const R = {
     for (const dr of G.drops) { const t = (G.tick + alpha) * .1; let m = M4.T(M4.id(), dr.x, dr.y + .15 + Math.sin(t) * .05, dr.z); m = M4.RY(m, t); b.box(m, -.12, -.12, -.12, .12, .12, .12, [.45, .85, .35]); }
     for (const c of G.chains) { const tip = Math.min(c.l === undefined ? 20 : c.l, c.t <= 10 ? 2 * c.t : 20 - 2 * (c.t - 10)); for (let s = 0; s <= tip; s += .8) { let m = M4.T(M4.id(), c.o.x + c.d.x * s, c.o.y + c.d.y * s, c.o.z + c.d.z * s); m = M4.RY(m, -yawTo(c.d.x, c.d.z) + (s * 1.3 % 2 > 1 ? Math.PI / 2 : 0)); b.box(m, -.04, -.12, -.2, .04, .12, .2, [.35, .37, .42]); } }
     for (const p of G.parts) b.cube(p.x, p.y, p.z, p.s * (p.life < 5 ? p.life / 5 : 1), p.col, 0);
-    gfx.drawBatch(b); this.drawFrogs();
+    gfx.drawBatch(b); this.flushPics(); this.drawFrogs();
     // transparent
-    gl.enable(gl.BLEND); if (G.jvis.size) this.drawAllays(alpha); gl.depthMask(false); this.drawSeongjin(alpha); gfx.drawChunks('t', eye);
+    gl.enable(gl.BLEND); if (G.jvis.size) this.drawAllays(alpha); gl.depthMask(false); this.drawSeongjin(alpha); gfx.drawChunks('t', eye); if (MOD.sprites.length) this.drawSprites(alpha);
     for (const v of G.vigs) if (v.t < 45 + VIG_N) { const F = [[0, 1], [-1, 0], [0, -1], [1, 0]][v.d]; const L = [-F[1], F[0]];
       for (let kk = 0; kk <= Math.min(VIG_N - 1, v.t); kk++) { if (v.t >= 45 + kk) continue; const fw = kk + 1; const cx = v.x + F[0] * fw + .5, cz = v.z + F[1] * fw + .5; const hx = Math.abs(L[0]) * (VIG_W + .5) + Math.abs(F[0]) * .5, hz = Math.abs(L[1]) * (VIG_W + .5) + Math.abs(F[1]) * .5; bt.box(null, cx - hx, v.y - 20, cz - hz, cx + hx, v.y + 21, cz + hz, [1, .1, .1], 21, -1, .28, false); } }
     gfx.drawBatch(bt); bt.reset();
@@ -368,7 +394,7 @@ const R = {
     gfx.drawBatch(bt);
     // glowing silhouettes
     if (bg.ni) { gl.disable(gl.DEPTH_TEST); gl.uniform1f(gfx.u.uFlat, 1); gl.uniform4f(gfx.u.uTint, 1, 1, .85, 1); gfx.drawBatch(bg); gl.uniform1f(gfx.u.uFlat, 0); gl.uniform4f(gfx.u.uTint, 0, 0, 0, 0); gl.enable(gl.DEPTH_TEST); }
-    gl.depthMask(true); gl.disable(gl.BLEND);
+    gl.depthMask(true); gl.disable(gl.BLEND); if (this.picQ) this.picQ.length = 0; // (afterimages don't show pictures)
     // view model
     if (G.phase === 'game' && me && !this.third && !me.spectator && !G.dancers.has(me.id) && !G.cut && !G.winCut) {
       gl.clear(gl.DEPTH_BUFFER_BIT); const bv = this.bv; bv.reset();
@@ -391,7 +417,7 @@ const R = {
         else bv.box(am, -.06, -.06, -.1, .06, .06, .45, [.8, .6, .45]); }
       if (me.off && ITEMS[me.off.id].use === 'shield') { let om = M4.T(M4.id(), .5, -.55 + (me.blocking ? .2 : 0), .7 - (me.blocking ? .15 : 0)); om = M4.RY(om, me.blocking ? .5 : .1); this.drawItem(bv, om, me.off.id, true); }
       if (me.hurtTime > 0) gl.uniform4f(gfx.u.uTint, .8, 0, 0, .3 * me.hurtTime / 10);
-      gfx.drawBatch(bv); gl.uniform4f(gfx.u.uTint, 0, 0, 0, 0);
+      gfx.drawBatch(bv); this.flushPics(); gl.uniform4f(gfx.u.uTint, 0, 0, 0, 0);
     }
   },
   // world ray through a screen point (CSS px of the canvas)

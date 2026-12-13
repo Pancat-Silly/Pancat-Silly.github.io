@@ -1,5 +1,5 @@
-// ===================== jobs uploaded by the room host (dev tool result txt) =====================
-// the host loads a result txt -> it runs locally and its hash+name goes into the host's presence (uj).
+// ===================== jobs uploaded by the room host (dev tool result ZIP / txt) =====================
+// the host loads a result ZIP or txt (a ZIP is unfolded into one txt with its assets inside: DEV.flat) -> it runs locally and its hash+name goes into the host's presence (uj).
 // everyone who doesn't have it asks for it; the host sends the file in 16KB chunks over the side channel (NET.blob).
 // every client keeps what it received, so a new host can hand it out too. jobs get a blue "업로드됨" tag.
 // jobs made with the dev tool and shipped with the game (tools/modjobs/<job>/ -> js/jobs/<job>.js, one file per job, next to the hand-written jobs): loaded through the same mod API
@@ -23,8 +23,8 @@ const UPJ = {
   hash(s) { let h = 0x811c9dc5; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193); } return (h >>> 0).toString(36) + s.length.toString(36); },
   async run(h, txt) {
     const f0 = this.files.get(h); if (f0 && f0.ok) return true;
-    const P = DEV.parse(txt); if (!P.code) { UI.chat('§c업로드한 파일에서 JS 코드를 찾지 못했어요 (개발 도구 결과물 txt를 올려 주세요)'); return false; }
-    if (P.snd) for (const line of P.snd.split('\n')) { const m = line.match(/^([^\s:]+)\s*:\s*(data:audio\/[^\s]+)/); if (m) { try { await MOD.addSound(m[1], m[2]); } catch (e) { } } }
+    const P = DEV.parse(txt); if (!P.code) { UI.chat('§c업로드한 파일에서 JS 코드를 찾지 못했어요 (개발 도구 결과물 ZIP을 올려 주세요)'); return false; }
+    for (const a of P.assets) { try { await MOD.addAsset(a); } catch (e) { } } // sounds · pictures · videos (old results: =====효과음=====)
     const ids = []; MOD.upIds = ids;
     MOD.curCode = P.code; try { new Function('APVP', 'api', P.code + '\n//# sourceURL=uploaded_job.js')(APVP, APVP.api); }
     catch (e) { UI.chat('§c업로드된 직업 코드 오류: ' + e.message); }
@@ -38,7 +38,7 @@ const UPJ = {
     if (!file) return;
     if (NET.mode !== 'off' && !G.isHost()) { UI.chat('§c직업 업로드는 방장만 할 수 있어요'); return; }
     if (NET.mode === 'room') UI.chat('§e이 연결 방식(Claude 방)에서는 다른 사람에게 전송이 안 돼요. 나만 쓸 수 있어요');
-    const txt = await file.text(); if (txt.length > 4e6) { UI.chat('§c파일이 너무 커요 (4MB 이하)'); return; }
+    let txt; try { txt = await DEV.flat(file); } catch (e) { UI.toast('⚠ ' + esc(e.message)); UI.chat('§c' + e.message); return; } if (txt.length > 4e6) { UI.toast('⚠ 파일이 너무 커요 (에셋을 합쳐 3MB 이하만 보낼 수 있어요)'); UI.chat('§c파일이 너무 커요 (에셋을 합쳐 3MB 이하)'); return; }
     const h = this.hash(txt); const ok = await this.run(h, txt);
     if (ok) { const f = this.files.get(h); UI.chat('§b직업 업로드 완료: ' + f.name + (NET.mode !== 'off' ? ' · 방 사람들에게 보내는 중' : '')); this.sendFile(h); }
   },

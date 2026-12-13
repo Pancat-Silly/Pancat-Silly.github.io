@@ -90,11 +90,11 @@ const UI = {
     $('bsGo').onclick = () => { if (!this.botJobs.length) return; this.save(); this.enter(true, this.botJobs.slice()); };
   },
   // practice / dev tool test options: 무적 (I take no damage) and 봇 AI 끄기 (bots stand still as training dummies)
-  god: false, botAI: true,
+  god: false, botAI: true, noCd: false,
   setTest(k, v) {
-    if (k === 'god') this.god = !!v; if (k === 'noai') this.botAI = !v;
-    for (const id of ['devGod', 'pGod']) { const c = $(id); if (c) c.checked = this.god; } for (const id of ['devNoAI', 'pNoAI']) { const c = $(id); if (c) c.checked = !this.botAI; }
-    if (G.phase === 'game') this.chat('§e테스트 옵션: 무적 ' + (this.god ? '켜짐' : '꺼짐') + ' · 봇 AI ' + (this.botAI ? '켜짐' : '꺼짐'));
+    if (k === 'god') this.god = !!v; if (k === 'noai') this.botAI = !v; if (k === 'nocd') { this.noCd = !!v; if (v && G.me) G.me.cds = {}; }
+    for (const id of ['devGod', 'pGod']) { const c = $(id); if (c) c.checked = this.god; } for (const id of ['devNoAI', 'pNoAI']) { const c = $(id); if (c) c.checked = !this.botAI; } for (const id of ['devNoCd', 'pNoCd']) { const c = $(id); if (c) c.checked = this.noCd; }
+    if (G.phase === 'game') this.chat('§e테스트 옵션: 무적 ' + (this.god ? '켜짐' : '꺼짐') + ' · 봇 AI ' + (this.botAI ? '켜짐' : '꺼짐') + ' · 쿨타임 ' + (this.noCd ? '없음' : '있음'));
   },
   packStatus(msg) {
     const st = $('packSt'); if (!st) return; const on = $('packOn'), del = $('packDel'), get = $('packGet'); get.disabled = PACK.busy; get.textContent = PACK.has ? '🔄 바닐라 리소스팩 다시 받기' : '⬇️ 바닐라 리소스팩 받아서 적용';
@@ -148,7 +148,7 @@ const UI = {
     for (const k of ['mode', 'pMode']) $(k).onchange = e => this.pickRoom(e.target.value === 'ffa', G.uniq);
     for (const k of ['uniq', 'pUniq']) $(k).onchange = e => this.pickRoom(G.ffa, e.target.value === '1');
     $('upFile').onchange = async e => { const f = e.target.files[0]; e.target.value = ''; await UPJ.upload(f); this.refreshMenu(); };
-    $('pGod').onchange = e => this.setTest('god', e.target.checked); $('pNoAI').onchange = e => this.setTest('noai', e.target.checked);
+    $('pGod').onchange = e => this.setTest('god', e.target.checked); $('pNoAI').onchange = e => this.setTest('noai', e.target.checked); $('pNoCd').onchange = e => this.setTest('nocd', e.target.checked);
     $('pFov').oninput = e => { R.fov = +e.target.value; $('fovv').textContent = R.fov; this.save(); };
     $('vol').oninput = e => { this.vol = +e.target.value; AU.setVol('vol', this.vol); this.save(); };
     for (const k of ['vSfx', 'vAb']) $(k).oninput = e => { AU.setVol(k, +e.target.value); this.save(); };
@@ -257,11 +257,11 @@ const UI = {
     const jobNav = this.pjNav = nav('능력 바꾸기...', 'main'); jobNav.onclick = () => { if (!G.match) this.pauseJobs(); };
     const specB = this.specBtn = document.createElement('button'); specB.className = 'mcbtn'; specB.onclick = () => this.toggleSpec();
     $('pView').onclick = () => { R.third = (R.third + 1) % 3; this.mcRefresh(); };
-    $('pView').classList.add('gameonly'); $('pStart').textContent = '게임 시작'; $('pLobby').textContent = '로비로 돌아가기';
+    $('pView').classList.add('gameonly'); $('pStart').textContent = '게임 시작'; $('pLobby').textContent = DEV.on ? '개발 도구로 돌아가기' : '로비로 돌아가기';
     this.PAGES = {
       // [게임으로 돌아가기] / [게임 시작] / [관전하기][능력 바꾸기] / [호스트 설정][설정] / [로비로 돌아가기] (사용자 배치)
       main: { t: '게임 메뉴', up: null, el: [[$('pResume'), 'pfull'], [$('pStart'), 'pfull'], specB, jobNav, nav('호스트 설정...', 'match', 'gameonly'), nav('설정...', 'set'), [$('pLobby'), 'pfull']] },
-      match: { t: '호스트 설정', up: 'main', el: [byIn('pMode'), byIn('pUniq'), byIn('pGod'), byIn('pNoAI')] },
+      match: { t: '호스트 설정', up: 'main', el: [byIn('pMode'), byIn('pUniq'), byIn('pGod'), byIn('pNoAI'), byIn('pNoCd')] },
       set: { t: '설정', up: 'main', el: [[$('pView'), 'pfull'], byIn('pP2P'), nav('볼륨 설정...', 'sound'), nav('화면 설정...', 'video'), nav('조작 설정...', 'ctrl'), nav('리소스팩...', 'pack'), nav('조작법 · 규칙...', 'help'), [$('pDeskX'), 'pfull gameonly']] },
       pack: { t: '리소스팩', up: 'set', el: [[$('packBox'), 'pfull']] },
       help: { t: '조작법 · 규칙', up: 'set', el: [[$('helpBox'), 'pfull']] },
