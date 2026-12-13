@@ -103,7 +103,7 @@ const R = {
       if (ac) armor(m, -aw / 2 - .6, -3, -2.6, aw / 2 + .6, 2.6, 2.6, ac);
       { const JA = JOB_HOOK[job]; if (JA && JA.armDraw && !glowB) JA.armDraw(b, m, e, sd, tint); } // 직업 팔 장식 (정연집합 손 꼬깔모 …), 모든 클라이언트
       const iid = sd === -1 ? heldId : offId;
-      if (iid && (!glowB || e.cutWhite) && ITEMS[iid]) { let im = M4.T(m, 0, -9, 1); im = M4.S(im, 16 / .9375, 16 / .9375, 16 / .9375); im = M4.RX(im, Math.PI / 2 * (ITEMS[iid].use === 'shield' ? 0 : 1)); if (ITEMS[iid].use === 'shield') im = M4.RY(im, Math.PI / 2); this.drawItem(b, im, iid, false, e.drawT || 0); }
+      if (iid && (!glowB || e.cutWhite) && ITEMS[iid] && !(ITEMS[iid].hide3p && JOB_HOOK[job] && JOB_HOOK[job].armDraw)) { let im = M4.T(m, 0, -9, 1); im = M4.S(im, 16 / .9375, 16 / .9375, 16 / .9375); im = M4.RX(im, Math.PI / 2 * (ITEMS[iid].use === 'shield' ? 0 : 1)); if (ITEMS[iid].use === 'shield') im = M4.RY(im, Math.PI / 2); this.drawItem(b, im, iid, false, e.drawT || 0); }
     }
     // head
     let hm = M4.T(bm, 0, 12, 0); if (sneak) hm = M4.RX(hm, -.5); hm = D ? DANCE.rot(hm, D.head) : M4.RX(hm, e.pitch); if (fall || e.cutJerk) hm = M4.RX(hm, -.6 * fall - (e.cutJerk || 0));

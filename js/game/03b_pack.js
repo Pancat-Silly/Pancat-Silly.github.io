@@ -334,6 +334,6 @@ const ART = {
     for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) { const c = at(x, y); if (c) { g.fillStyle = 'rgb(' + c + ')'; g.fillRect(x, y, 1, 1); } }
     return this.cache[id] = { icon: cv.toDataURL(), runs: this.runsOf(at, 16, 16) };
   },
-  get(id) { if (BANNER_PAT[id]) return this.banner(id); const I = ITEMS[id]; if (I && I.img) { const a = MOD.itemArt(I.img); if (a) return a; } /* custom job: own picture */ if (!PACK.on) return null; return PACK.art[id] || (this.PIX[id] ? this.pix(id) : null); },
+  get(id) { if (BANNER_PAT[id]) return this.banner(id); const I = ITEMS[id]; if (I && I.img) { const a = MOD.itemArt(I.img); if (a) return a; } /* custom job: own picture */ if (this.PIX[id] && this.PIX[id].always) return this.pix(id); /* 늘 이 그림 (정연집합 꼬깔콘 …) */ if (!PACK.on) return null; return PACK.art[id] || (this.PIX[id] ? this.pix(id) : null); },
   iconHTML(id) { const D = ITEMS[id]; if (!D) return ''; const a = this.get(id); return a ? '<img src="' + a.icon + '" style="width:1.6em;height:1.6em;image-rendering:pixelated;vertical-align:middle" alt="">' : esc(D.icon); },
 };

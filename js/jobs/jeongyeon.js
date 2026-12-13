@@ -3,13 +3,13 @@
 // 목숨마다 모드가 바뀐다: 홀수번째 목숨(사망 0·2·4 …) = 뱅학도령(꼬깔콘 안 씀) · 짝수번째 목숨(사망 1·3·5 …) = 정연집합(꼬깔콘 씀)
 // 모드별 능력은 SK.JY_MODES.<모드>.kit. 부활할 때 JOB_HOOK.respawn 이 그 모드 킷으로 핫바를 바꾼다
 // 뱅학도령: 노래(기본공격, 갈증 3칸 → 물병) · 돈 얻기(철집 부수기 미니게임) · 복권 긁기 · 백학이의 기운 · 미래로 영화관(맞은 사람 5초 얼림)
-// 정연집합: 머리 · 두 손에 꼬깔모 · 돌 검(기본 공격에 맞으면 꼬깔모 3개 사진, 점프 공격이면 2개 사진) · 백학 공격(스킨 머리를 던짐, 맞을 때마다 나머지 사진 4장을 차례로 50%부터)
+// 정연집합: 머리 · 두 손에 꼬깔모 · 꼬깔콘(철 검 피해, 맞으면 꼬깔모 3개 사진) · 점프 공격(앞 5칸 / 5칸 안 적에게 뛰어올라 내리찍기, 맞으면 2개 사진) · 백학 공격(쿨타임 없음, 스킨 머리를 던짐, 맞을 때마다 나머지 사진 4장을 차례로 50%부터)
 // 에셋: sounds/jobs/jeongyeon/*.mp3, 그림·철집 구조물은 js/data/jeongyeon.js (JY_DATA), 원본은 tools/modjobs_done/jeongyeon/
 const JY_SND = ['song_hia', 'song_2', 'song_3', 'song_4', 'thirsty', 'drink', 'house_break', 'lotto_1', 'lotto_2', 'crane_potion', 'cinema'];
 for (const n of JY_SND) SOUNDS['jy_' + n] = 'sounds/jobs/jeongyeon/' + n + '.mp3';
 
 const JY_KIT_BH = [['jy_song'], ['jy_money'], ['jy_lotto'], ['jy_crane'], ['jy_cinema']];
-JOBS.jeongyeon = { name: '정연도령', icon: '🌽', desc: '미완성 직업 · 홀수번째 목숨은 뱅학도령(노래 · 돈 · 복권 · 영화관), 짝수번째 목숨은 꼬깔모를 쓴 정연집합(돌 검 · 백학 공격)으로 변해요', kit: JY_KIT_BH, maxHp: 20, wip: true };
+JOBS.jeongyeon = { name: '정연도령', icon: '🌽', desc: '미완성 직업 · 홀수번째 목숨은 뱅학도령(노래 · 돈 · 복권 · 영화관), 짝수번째 목숨은 꼬깔모를 쓴 정연집합(꼬깔콘 · 점프 공격 · 백학 공격)으로 변해요', kit: JY_KIT_BH, maxHp: 20, wip: true };
 
 Object.assign(ITEMS, {
   jy_song: { name: '노래', icon: '🎤', use: 'skill', atk: true, cd: 4, group: 'jy_song', cast: 'jySong', lore: '기본공격 (왼클릭 · 우클릭) · 주위 3칸에 7 피해 + 멀리 밀침 · 부를 때마다 갈증 1칸 (3칸) · 갈증이 다 닳면 물병으로 바뀌어요' },
@@ -17,7 +17,9 @@ Object.assign(ITEMS, {
   jy_money: { name: '돈 얻기', icon: '💰', use: 'skill', cd: 12, group: 'jy_money', cast: 'jyMoney', lore: '화면에 나온 철집을 클릭 · 터치 연타로 부수면 철이 쏟아지고 50만원 ± 5만원 · 돈은 살아 있는 동안만 (액션바)' },
   jy_lotto: { name: '복권 긁기', icon: '🎟️', use: 'skill', cd: 4, group: 'jy_lotto', cast: 'jyLotto', lore: '100만원을 내고 3인칭으로 복권을 긁어요 (2초) · 꽝 · 신속 · 재생 · 힘 · 저항 · 점프 · 최대 체력 · 잭팟 300만원 · 버프는 죽기 전까지, 같은 게 또 나오면 1단계 더 높게' },
   jy_crane: { name: '백학이의 기운', icon: '🧪', use: 'skill', cd: 25, group: 'jy_crane', cast: 'jyCrane', lore: '마시면 신속 II 6초' },
-  jy_baekhak: { name: '백학 공격', icon: '🟦', use: 'skill', col: [.07, .17, .68], cd: 1, group: 'jy_baekhak', cast: 'jyBaekhak', lore: '(정연집합) 정연이 머리를 눈덩이처럼 던져요 · 3 피해 + 밀침 · 맞은 사람 화면에 사진이 반투명하게 떠요' },
+  jy_cone: { name: '꼬깔콘', icon: '🔺', dmg: 6, spd: 1.6, sword: true, hide3p: true, col: [.93, .17, .2], lore: '(정연집합) 기본 공격 · 철 검과 같은 피해 · 맞은 사람 화면에 꼬깔모 사진' },
+  jy_jump: { name: '점프 공격', icon: '⤵️', use: 'skill', cd: 6, group: 'jy_jump', cast: 'jyJump', lore: '(정연집합) 앞으로 5칸까지 뛰어올라 땅에 내리찍어요 · 5칸 안에 적이 있으면 그 적에게 뛰어들어요 · 내리찍은 곳 주위 2.5칸에 6 피해 + 밀침' },
+  jy_baekhak: { name: '백학 공격', icon: '🟦', use: 'skill', col: [.07, .17, .68], cd: 0, group: 'jy_baekhak', cast: 'jyBaekhak', lore: '(정연집합) 쿨타임 없음 · 정연이 머리를 눈덩이처럼 던져요 · 3 피해 + 밀침 · 맞은 사람 화면에 사진이 반투명하게 떠요' },
   jy_cinema: { name: '미래로 영화관', icon: '🎬', use: 'skill', cd: 18, group: 'jy_cinema', cast: 'jyCinema', lore: '앞으로 레이저 (40칸) · 맞은 사람은 그 자세 그대로 5초 동안 멈추고, 위에서 자기 자신을 내려다봐요' },
 });
 Object.assign(ITEM_ART, {
@@ -37,11 +39,11 @@ const JY_COL = { iron_block: [220, 220, 220], dirt: [134, 96, 67], grass_block: 
 Object.assign(SK, {
   JY_CONE: [[.93, .17, .2], [.84, .12, .16]], // 꼬깔모(라바콘) 색 (번갈아 조금씩 다르게)
   JY_HEAD: [[.07, .17, .68], [.83, .82, .36]], // 백학 공격 머리: 스킨 머리 (파랑 · 노랑)
-  JY_BK_DMG: 3, JY_BK_KB: .5,
+  JY_BK_DMG: 3, JY_BK_KB: .5, JY_JUMP_R: 5, JY_JUMP_DMG: 6, JY_JUMP_KB: 1.2, JY_JUMP_AOE: 2.5,
   // 모드: bh = 뱅학도령, jy = 정연집합. kit = 그 모드의 핫바(JOBS.kit 형식), maxHp = 그 모드 최대 체력, hat = 꼬깔콘
   JY_MODES: {
     bh: { name: '뱅학도령', color: '§e', hat: false, maxHp: 20, kit: JY_KIT_BH },
-    jy: { name: '정연집합', color: '§6', hat: true, maxHp: 20, kit: [['stone_sword'], ['jy_baekhak']] },
+    jy: { name: '정연집합', color: '§6', hat: true, maxHp: 20, kit: [['jy_cone'], ['jy_jump'], ['jy_baekhak']] },
   },
   JY_THIRST: 3, JY_SONG_R: 3, JY_SONG_DMG: 7, JY_SONG_KB: 2, JY_CLICKS: 9, JY_LOTTO_COST: 1000000, JY_FRZ_T: 100, JY_DRINK_T: 60, JY_LOTTO_T: 40,
   JY_SONG_COL: [[1, .45, .75], [.55, .75, 1], [1, .9, .4]],
@@ -140,6 +142,38 @@ Object.assign(SK, {
     SK.bolt(p, { speed: 1.5, gravity: .03, size: .3, life: 60, damage: SK.JY_BK_DMG, type: 'magic', kb: SK.JY_BK_KB, color: [.83, .82, .36], trail: 1, shape: 'jyHead',
       onHit: (t, pos) => { SK.np('dust', pos.x, pos.y, pos.z, 8, [.07, .17, .68]); if (SK.jyCanPic(p, t)) { const n = 2 + (p.st.bkN | 0) % 4; p.st.bkN = (p.st.bkN | 0) + 1; SK.jyFx(p, 'pic', { t: t.id, n }); } } });
     return true;
+  },
+  // ---------- (정연집합) 점프 공격: 5칸 안 적(보이는 것 중 가장 가까운)에게, 없으면 앞 5칸으로 뛰어올라 내리찍음. 날아가는 건 JOB_HOOK.tick 의 p.st.leap ----------
+  jyJump(p) {
+    if (p.st.leap) return false;
+    let tgt = null, best = 1e9;
+    for (const t of otherTargets(p, SK.JY_JUMP_R + 1)) { const d = dist3(t, p); if (d <= SK.JY_JUMP_R && d < best && !G.sameTeam(t.id, p.id) && SK.canSee(p, t)) { best = d; tgt = t; } }
+    let tx, ty, tz;
+    if (tgt) { tx = tgt.x; ty = tgt.y; tz = tgt.z; }
+    else {
+      const f = lookVec(p.yaw, 0), o = { x: p.x, y: p.y + .6, z: p.z }, h = G.world.ray(o, f, SK.JY_JUMP_R, B => B.solid), L = h ? Math.max(0, h.t - .5) : SK.JY_JUMP_R;
+      tx = p.x + f.x * L; tz = p.z + f.z * L; ty = p.y;
+      for (let y = Math.floor(p.y + 2); y > p.y - 8; y--) { if (G.world.solidAt(tx, y - .5, tz) && !G.world.solidAt(tx, y + .5, tz)) { ty = y; break; } } // 내릴 땅
+    }
+    const D = Math.hypot(tx - p.x, tz - p.z), T = Math.round(7 + D * 1.1);
+    p.st.leap = { t0: G.tick, T, sx: p.x, sy: p.y, sz: p.z, tx, ty, tz, h: 1.6 + D * .25, tg: tgt && tgt.id };
+    SK.nsyn({ wave: 'triangle', freq: 260, to: 700, dur: .22, vol: .3 }, p); SK.np('dust', p.x, p.y + .1, p.z, 10, [.85, .85, .85]);
+    if (tgt && p.local) p.yaw = yawTo(tx - p.x, tz - p.z);
+    return true;
+  },
+  jyLeapTick(p) {
+    const L = p.st.leap; if (!L) return; const k = Math.min(1, (G.tick - L.t0 + 1) / L.T);
+    const t = L.tg && G.entity(L.tg); if (t && t.alive) { L.tx = t.x; L.ty = t.y; L.tz = t.z; } // 적에게 뛰어들 때는 따라감
+    const nx = lerp(L.sx, L.tx, k), ny = lerp(L.sy, L.ty, k) + 4 * L.h * k * (1 - k) - (k >= 1 ? .3 : 0), nz = lerp(L.sz, L.tz, k);
+    p.vx = nx - p.x; p.vy = ny - p.y; p.vz = nz - p.z; p.fallDist = 0;
+    if (k >= 1 || (k > .55 && p.onGround)) SK.jyLand(p);
+  },
+  jyLand(p) {
+    const L = p.st.leap; if (!L) return; p.st.leap = null; p.vx *= .2; p.vz *= .2; p.fallDist = 0;
+    SK.jyFx(p, 'slam', { p: [r1(p.x), r1(p.y), r1(p.z)] }); SK.nsyn({ wave: 'sine', freq: 150, to: 40, dur: .35, vol: .6 }, p);
+    for (const t of otherTargets(p, SK.JY_JUMP_AOE + 2)) if (Math.hypot(t.x - p.x, t.z - p.z) <= SK.JY_JUMP_AOE + t.w / 2 && Math.abs(t.y - p.y) < 2.2 && !G.sameTeam(t.id, p.id)) {
+      const pic = SK.jyCanPic(p, t); SK.deal(t, SK.JY_JUMP_DMG, p, 'melee', SK.JY_JUMP_KB, { x: p.x, z: p.z }); if (pic) SK.jyFx(p, 'pic', { t: t.id, n: 1 });
+    }
   },
   // 사진을 띄울 수 있는 상대 (몹 · 같은 편 · 무적 빼고)
   jyCanPic(p, t) { return t && t.kind !== 'mob' && t.id !== p.id && !G.sameTeam(t.id, p.id) && !(t.local ? G.tick < (t.prot || 0) : t.protF); },
@@ -333,6 +367,7 @@ JOB_HOOK.jeongyeon = {
   death(p) { if (SK.jyMine(p)) SK.jyUiClose(); },
   tick(p) {
     if (!p.st.jy) SK.jyApply(p); // 경기 시작 · 능력 바꾸기 직후 등 respawn 전에 st 가 비었을 때
+    if (p.st.leap) SK.jyLeapTick(p);
     const H = p.st.house; if (H && H.bot && G.tick >= H.bot) { H.bot = 0; SK.jyMoneyGot(p); }
     if (G.tick % 10 === 0) SK.jyBar(p);
     if (p.st.jyLot && G.tick % 20 === 0) for (const n in p.st.jyLot) { const e = p.effects[n], a = p.st.jyLot[n]; if (!e || e.t < 200 || e.amp < a) p.addEff(n, Math.max(a, e && e.t > 0 ? e.amp : a), e && e.amp > a && e.t > 0 ? e.t / 20 : 1e5); } // 복권 버프: 다른 효과에 덮여도 다시 영구로
@@ -353,13 +388,16 @@ JOB_HOOK.jeongyeon = {
   head(b, hm, e, tint) { if (SK.JY_MODES[SK.jyMode(e)].hat) SK.jyHat(b, hm, tint); }, // 모든 클라이언트: 정연집합이면 꼬깔모
   armDraw(b, m, e, sd, tint) { if (SK.JY_MODES[SK.jyMode(e)].hat) SK.jyHandCone(b, m, tint, sd); }, // 두 손에도 꼬깔모
   // 정연집합 근접 공격에 맞으면 상대 화면에 사진: 땅에서 = 꼬깔모 3개, 점프 공격(공중) = 꼬깔모 2개
-  hit(p, t) { if ((p.st.jy || SK.jyMode(p)) === 'jy' && SK.jyCanPic(p, t)) SK.jyFx(p, 'pic', { t: t.id, n: p.onGround ? 0 : 1 }); },
+  hit(p, t) { const s = p.inv[p.sel]; if (s && s.id === 'jy_cone' && SK.jyCanPic(p, t)) SK.jyFx(p, 'pic', { t: t.id, n: 0 }); }, // 꼬깔콘 기본 공격 → 꼬깔모 3개 사진
   // 모든 클라이언트 (SK.jyFx)
   ev(ev, forMe) {
     if (ev.y === 'song') { // 플레이어부터 3칸까지 퍼지는 원
       const [x, y, z] = ev.p, C = SK.JY_SONG_COL;
       for (let i = 0; i <= 6; i++) G.after(i, () => { const r = .4 + (SK.JY_SONG_R - .4) * i / 6; SK.srRing(x, y - .4 + i * .05, z, r, C[i % 3], Math.round(8 + r * 9)); if (i % 2 === 0) SK.srRing(x, y + .5, z, r * .8, C[(i + 1) % 3], Math.round(6 + r * 6)); });
       G.particles('glow', x, y + 1, z, 4, C[0]);
+    } else if (ev.y === 'slam') { // 점프 공격 내리찍기
+      const [x, y, z] = ev.p; for (let i = 0; i <= 4; i++) G.after(i, () => SK.srRing(x, y + .1, z, .5 + i * .55, i % 2 ? [1, 1, 1] : [.93, .17, .2], Math.round(10 + i * 6)));
+      G.particles('crit', x, y + .3, z, 12); G.particles('dust', x, y + .2, z, 14, [.7, .65, .6]);
     } else if (ev.y === 'pic') { // 정연집합에게 맞은 사람만 사진 (0·1 = 꽉 차게, 2~5 = 백학 공격 50%부터)
       const e = G.entity(ev.t); if (e === G.me && !DEMO._in && JY_DATA.hit[ev.n]) SK.jyPicUi(JY_DATA.hit[ev.n], ev.n >= 2 ? .5 : 1);
     } else if (ev.y === 'frz') { // 미래로 영화관: 그 자세 그대로 5초
@@ -379,10 +417,23 @@ BOT_JOB.jeongyeon = (b, I, ai, t, dist) => {
     if (b.hp < 11) botUse(b, 'jy_crane');
     if (dist > 4 && dist < 22) botUse(b, 'jy_cinema');
     if ((b.st.won || 0) >= SK.JY_LOTTO_COST && dist > 6) botUse(b, 'jy_lotto'); else if (dist > 9) botUse(b, 'jy_money');
-  } else if (dist > 3.5 && dist < 20) botUse(b, 'jy_baekhak'); // 정연집합: 가까우면 검(기본 공격), 멀면 백학 공격
+  } else { // 정연집합: 가까우면 꼬깔콘(기본 공격), 2.5~5칸이면 점프 공격, 멀면 백학 공격 (쿨타임이 없어서 봇은 6틱마다)
+    if (dist > 2.5 && dist <= SK.JY_JUMP_R) botUse(b, 'jy_jump');
+    else if (dist > 5 && dist < 20 && G.tick % 6 === 0) botUse(b, 'jy_baekhak');
+  }
 };
 
 // 백학 공격 머리: 모든 클라이언트의 복사본 투사체(G.vbolts, s = 'jyHead')를 머리 모양으로
 DRAW_HOOKS.push((b, alpha) => {
   for (const v of G.vbolts) if (v.s === 'jyHead' && !v.dead) SK.jyHeadBlock(b, v.x + v.vx * alpha, v.y + v.vy * alpha, v.z + v.vz * alpha, (v.age + alpha) * .35, .42);
 });
+
+// 꼬깔콘 아이템 그림 (16x16, 왼쪽 아래 = 손에 끼는 입구, 오른쪽 위 = 끝) — 리소스팩과 상관없이 늘 이 그림 (ART.get)
+ART.PIX.jy_cone = (() => {
+  const P = { K: [92, 14, 20], R: [236, 44, 52], r: [200, 30, 40], W: [250, 235, 235], B: [150, 20, 28] }, S = [];
+  const ax = [2.2, 13.8], ay = [13.8, 2.2], dx = ax[1] - ax[0], dy = ay[1] - ay[0], L = Math.hypot(dx, dy);
+  const at = (x, y) => { const px = x + .5 - ax[0], py = y + .5 - ay[0], t = (px * dx + py * dy) / (L * L), d = Math.abs(px * dy - py * dx) / L;
+    if (t < -.04 || t > 1.02) return 0; if (t < .14) return d <= 5.2 ? (d > 4.3 || t < .02 ? 'K' : 'B') : 0; const r = 4 * (1 - (t - .14) / .88) + .55; if (d > r) return 0; if (d > r - .9) return 'K'; return t > .45 && t < .55 ? 'W' : d < r * .35 && px * dy - py * dx < 0 ? 'R' : 'r'; };
+  for (let y = 0; y < 16; y++) { let row = ''; for (let x = 0; x < 16; x++) row += at(x, y) || '.'; S.push(row); }
+  return { always: 1, P, S };
+})();
