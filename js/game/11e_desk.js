@@ -19,15 +19,20 @@ const SITE = {
   // browser — IndexedDB (all: 'apvp4' = vanilla packs + RBS BGM …), Cache Storage, service workers, localStorage + sessionStorage
   // (every setting of every app: 4중인격 · 랜덤블록 · 빡따빡 채보/보정 · P2P 동의 · 데스크톱 창 배치 …) — then re-fetch the
   // page's own files and the 빡따빡 pages past the HTTP cache and reload.
-  async clearCache(msg) {
+  // keep = 유저 데이터는 남김 (localStorage 의 설정 · 조작법 · 빡따빡 기록 · 채보, 개발 도구 작업 apvp_dev*, 가사 맞추기 lyrtool): 받아 둔 파일과 사이트 파일 캐시만 지움
+  async clearCache(msg, keep) {
     const say = t => { if (msg) msg.textContent = t; }; say('지우는 중…');
     try { if (typeof DESK !== 'undefined') for (const id in DESK.wins) DESK.close(id); } catch (e) { }
     try { if (window.caches) for (const k of await caches.keys()) await caches.delete(k); } catch (e) { }
     try { if (navigator.serviceWorker) for (const r of await navigator.serviceWorker.getRegistrations()) await r.unregister(); } catch (e) { }
     let names = ['apvp4']; try { if (indexedDB.databases) names = [...new Set(names.concat((await indexedDB.databases()).map(d => d.name).filter(Boolean)))]; } catch (e) { }
+    if (keep) { // apvp4 안에서 받은 것만 (리소스팩 캐시 · 게임별 팩 · 랜덤블록 BGM), 다른 DB(가사 맞추기 …)는 그대로
+      if (typeof IDB !== 'undefined') for (const k of ['mcpack', 'pack', 'rbs_pack', 'rbs_bgm']) try { await IDB.del(k); } catch (e) { }
+      names = [];
+    }
     if (typeof IDB !== 'undefined' && IDB._db) try { (await IDB._db).close(); IDB._db = null; } catch (e) { }
     await Promise.all(names.map(n => new Promise(res => { try { const r = indexedDB.deleteDatabase(n); r.onsuccess = r.onerror = () => res(); r.onblocked = () => setTimeout(res, 1500); } catch (e) { res(); } })));
-    try { localStorage.clear(); } catch (e) { }
+    if (!keep) try { localStorage.clear(); } catch (e) { }
     try { sessionStorage.clear(); } catch (e) { }
     say('사이트 파일을 새로 받는 중…');
     const zalza = ['zalza/game.html', 'zalza/fanclub/fanclub.js', 'zalza/fanclub/frog.js', 'zalza/fanclub/chart.json', 'zalza/charts/zalza.json', 'zalza/charts/zalza_remix.json', 'zalza/index.html', 'zalza/nodesktop/index.html'].map(u => new URL(u, document.baseURI).href);
@@ -384,7 +389,8 @@ DESK.addApp({ id: 'settings', icon: '⚙️', label: '설정', title: '설정', 
         sw('setPack', MCPACK.on(), '리소스팩 쓰기', '4중인격 · 랜덤블록 · 경찰과 도둑 · 눈싸움이 함께 써요. 한 번만 받으면 되고, 새로 여는 게임 창부터 적용돼요.')
         + row('받아 둔 리소스팩', '확인 중…', btn('setPackDel', '지우기'), 'setPackMsg'))
       + card('📜 사이트 정보', row('패치노트', SITE.VER ? '지금 버전 ' + SITE.verLabel() : '', btn('setPatch', '모두 보기')))
-      + card('🧹 초기화', row('캐시 초기화', '리소스팩, 배경음악, 사이트 파일과 모든 설정(빡따빡 채보 · 보정값 포함)을 지우고 새로 불러와요. 열려 있는 게임 창은 닫혀요.', btn('setCache', '초기화', 'danger'), 'setCacheMsg'))
+      + card('🧹 초기화', row('캐시 초기화', '리소스팩, 배경음악, 사이트 파일과 모든 설정(빡따빡 채보 · 보정값 포함)을 지우고 새로 불러와요. 열려 있는 게임 창은 닫혀요.', btn('setCache', '초기화', 'danger'), 'setCacheMsg')
+        + row('유저 데이터 빼고 초기화', '받아 둔 리소스팩 · 배경음악과 사이트 파일 캐시만 지우고 새로 불러와요. 설정 · 조작법 · 버튼 배치 · 빡따빡 기록 · 채보 · 보정값 · 개발 도구 작업은 그대로 남아요.', btn('setCacheK', '초기화', 'danger'), 'setCacheKMsg'))
       + '<p class="dkhint">' + (DESK.mobile ? '아이콘을 누르면 앱이 열려요.' : '아이콘을 더블클릭하면 창이 열려요. 게임 창 제목줄의 ⛶를 누르면 화면을 꽉 채워요.') + '</p>';
     body.querySelector('#setP2P').onchange = e => SITE.setP2P(e.target.checked);
     if (body.querySelector('#setFs')) body.querySelector('#setFs').onchange = e => { SITE.setAutoFs(e.target.checked); if (!e.target.checked && document.fullscreenElement) try { document.exitFullscreen(); } catch (x) { } };
@@ -397,5 +403,6 @@ DESK.addApp({ id: 'settings', icon: '⚙️', label: '설정', title: '설정', 
     body.querySelector('#setPatch').onclick = () => SITE.allPatchNotes();
     body.querySelector('#setWallR').onclick = () => { DESK.setWall(null); DESK.save(); };
     body.querySelector('#setCache').onclick = () => { askBox('캐시를 전부 초기화할까요?\n받아 둔 리소스팩 · 배경음악, 사이트 파일, 모든 설정(빡따빡 채보 · 보정값 포함)을 지우고 사이트를 새로 불러와요. 되돌릴 수 없어요.', { ok: '초기화', danger: 1 }).then(y => { if (y) SITE.clearCache(body.querySelector('#setCacheMsg')); }); };
+    body.querySelector('#setCacheK').onclick = () => { askBox('유저 데이터는 남기고 초기화할까요?\n받아 둔 리소스팩 · 배경음악과 사이트 파일 캐시를 지우고 사이트를 새로 불러와요. 설정 · 조작법 · 빡따빡 기록 · 채보 · 보정값 · 개발 도구 작업은 그대로예요.', { ok: '초기화', danger: 1 }).then(y => { if (y) SITE.clearCache(body.querySelector('#setCacheKMsg'), true); }); };
     if (body.querySelector('#setWinR')) body.querySelector('#setWinR').onclick = () => { DESK.saved = {}; for (const id in DESK.wins) { const W = DESK.wins[id]; Object.assign(W, DESK.defRect(W.A), { mode: DESK.mobile ? 'max' : 'normal' }); } DESK.sync(); DESK.save(); };
   } });
