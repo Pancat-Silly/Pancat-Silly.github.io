@@ -11,10 +11,10 @@ const JY_KIT_BH = [['jy_song'], ['jy_money'], ['jy_lotto'], ['jy_crane'], ['jy_c
 JOBS.jeongyeon = { name: '정연도령', icon: '🌽', desc: '미완성 직업 · 홀수번째 목숨은 뱅학도령(노래 · 돈 · 복권 · 영화관), 짝수번째 목숨은 꼬깔콘을 쓴 정연집합으로 변해요', kit: JY_KIT_BH, maxHp: 20, wip: true };
 
 Object.assign(ITEMS, {
-  jy_song: { name: '노래', icon: '🎤', use: 'skill', atk: true, cd: 3, group: 'jy_song', cast: 'jySong', lore: '기본공격 (왼클릭 · 우클릭) · 주위 3칸에 4 피해 · 부를 때마다 갈증 1칸 (3칸) · 갈증이 다 닳면 물병으로 바뀌어요' },
+  jy_song: { name: '노래', icon: '🎤', use: 'skill', atk: true, cd: 4, group: 'jy_song', cast: 'jySong', lore: '기본공격 (왼클릭 · 우클릭) · 주위 3칸에 7 피해 + 멀리 밀침 · 부를 때마다 갈증 1칸 (3칸) · 갈증이 다 닳면 물병으로 바뀌어요' },
   jy_water: { name: '물병', icon: '🥛', use: 'skill', cd: 0, group: 'jy_water', cast: 'jyDrink', lore: '마시면 3초 동안 컷씬 · 갈증 3칸을 채우고 다시 노래' },
   jy_money: { name: '돈 얻기', icon: '💰', use: 'skill', cd: 12, group: 'jy_money', cast: 'jyMoney', lore: '화면에 나온 철집을 클릭 · 터치 연타로 부수면 철이 쏟아지고 50만원 ± 5만원 · 돈은 살아 있는 동안만 (액션바)' },
-  jy_lotto: { name: '복권 긁기', icon: '🎟️', use: 'skill', cd: 4, group: 'jy_lotto', cast: 'jyLotto', lore: '100만원을 내고 복권을 긁어요 (2초) · 꽝 · 신속 · 재생 · 힘 · 저항 · 점프 · 최대 체력 · 잭팟 300만원' },
+  jy_lotto: { name: '복권 긁기', icon: '🎟️', use: 'skill', cd: 4, group: 'jy_lotto', cast: 'jyLotto', lore: '100만원을 내고 3인칭으로 복권을 긁어요 (2초) · 꽝 · 신속 · 재생 · 힘 · 저항 · 점프 · 최대 체력 · 잭팟 300만원' },
   jy_crane: { name: '백학이의 기운', icon: '🧪', use: 'skill', cd: 25, group: 'jy_crane', cast: 'jyCrane', lore: '마시면 재생 II 6초 · 신속 I 10초 · 저항 I 10초' },
   jy_cinema: { name: '미래로 영화관', icon: '🎬', use: 'skill', cd: 18, group: 'jy_cinema', cast: 'jyCinema', lore: '앞으로 레이저 (40칸) · 맞은 사람은 그 자세 그대로 5초 동안 멈추고, 위에서 자기 자신을 내려다봐요' },
 });
@@ -39,7 +39,7 @@ Object.assign(SK, {
     bh: { name: '뱅학도령', color: '§e', hat: false, maxHp: 20, kit: JY_KIT_BH },
     jy: { name: '정연집합', color: '§6', hat: true, maxHp: 20, kit: [['stone_sword']] },
   },
-  JY_THIRST: 3, JY_SONG_R: 3, JY_SONG_DMG: 4, JY_CLICKS: 25, JY_LOTTO_COST: 1000000, JY_FRZ_T: 100, JY_DRINK_T: 60, JY_LOTTO_T: 40,
+  JY_THIRST: 3, JY_SONG_R: 3, JY_SONG_DMG: 7, JY_SONG_KB: 2, JY_CLICKS: 18, JY_LOTTO_COST: 1000000, JY_FRZ_T: 100, JY_DRINK_T: 60, JY_LOTTO_T: 40,
   JY_SONG_COL: [[1, .45, .75], [.55, .75, 1], [1, .9, .4]],
   // 복권 결과 (w = 뽑힐 비율)
   JY_LOTTO: [
@@ -77,10 +77,10 @@ Object.assign(SK, {
   jySong(p) {
     if ((p.st.thirst ?? SK.JY_THIRST) <= 0) return false;
     SK.jyFx(p, 'song', { p: [r1(p.x), r1(p.y + .9), r1(p.z)] });
-    G.sound(choice(['jy_song_hia', 'jy_song_2', 'jy_song_3', 'jy_song_4']), p);
-    for (const t of otherTargets(p, SK.JY_SONG_R + 1.5)) if (Math.hypot(t.x - p.x, t.z - p.z) <= SK.JY_SONG_R + t.w / 2 && Math.abs(t.y - p.y) < 2.5) SK.deal(t, SK.JY_SONG_DMG, p, 'magic', .4);
-    p.st.thirst = Math.max(0, (p.st.thirst ?? SK.JY_THIRST) - 1);
-    if (p.st.thirst <= 0) G.after(4, () => { if (p.alive && p.st.thirst <= 0 && p.inv.some(s => s && s.id === 'jy_song')) { G.sound('jy_thirsty', p); SK.jySwap(p, 'jy_song', 'jy_water'); SK.title(p, '', '§c목말라요… §f물병을 마셔요'); } });
+    p.st.thirst = Math.max(0, (p.st.thirst ?? SK.JY_THIRST) - 1); const last = p.st.thirst <= 0;
+    G.sound(last ? 'jy_thirsty' : choice(['jy_song_hia', 'jy_song_2', 'jy_song_3', 'jy_song_4']), p); // 마지막 갈증으로 부르면 노래 대신 목마른 소리
+    for (const t of otherTargets(p, SK.JY_SONG_R + 1.5)) if (Math.hypot(t.x - p.x, t.z - p.z) <= SK.JY_SONG_R + t.w / 2 && Math.abs(t.y - p.y) < 2.5) SK.deal(t, SK.JY_SONG_DMG, p, 'magic', SK.JY_SONG_KB);
+    if (last) G.after(2, () => { if (p.alive && p.st.thirst <= 0 && p.inv.some(s => s && s.id === 'jy_song')) { SK.jySwap(p, 'jy_song', 'jy_water'); SK.title(p, '', '§c목말라요… §f물병을 마셔요'); } });
     SK.jyBar(p); return true;
   },
   // 물병: 3초 컷씬(나를 도는 카메라) 뒤 갈증 3칸
@@ -118,9 +118,11 @@ Object.assign(SK, {
     if ((p.st.won || 0) < SK.JY_LOTTO_COST) { p.actionbar('§c100만원 이상 있어야 복권을 살 수 있어요 §7(지금 ' + SK.jyWon(p.st.won || 0) + ')'); return false; }
     p.st.won -= SK.JY_LOTTO_COST; const L = SK.JY_LOTTO, tot = L.reduce((a, r) => a + r.w, 0); let x = Math.random() * tot, R = L[0]; for (const r of L) { if ((x -= r.w) < 0) { R = r; break; } }
     const tok = p.st.lotto = G.tick + 1; SK.jyFreeze(p, SK.JY_LOTTO_T); G.sound(Math.random() < .5 ? 'jy_lotto_1' : 'jy_lotto_2', p);
-    if (SK.jyMine(p)) SK.jyLottoUi(R);
+    SK.jv(p, { m: p.st.jy, lot: SK.JY_LOTTO_T }); // 복권 긁는 팔 동작을 모두에게 (JOB_HOOK.arm)
+    if (SK.jyMine(p)) p.st.jyCam = { k: 'lotto', t0: performance.now(), d: SK.JY_LOTTO_T * 50 + 300, yaw: p.yaw };
+    for (let i = 4; i < SK.JY_LOTTO_T; i += 5) G.after(i, () => { if (p.st.lotto === tok) { const d = lookVec(p.yaw, 0); SK.np('dust', p.x + d.x * .5, p.y + 1.1, p.z + d.z * .5, 2, [.75, .75, .8]); } }); // 긁힌 은박 가루
     G.after(SK.JY_LOTTO_T, () => {
-      if (p.st.lotto !== tok) return; p.st.lotto = 0;
+      if (p.st.lotto !== tok) return; p.st.lotto = 0; SK.jv(p, { m: p.st.jy });
       if (R.eff) for (const e of R.eff) p.addEff(e[0], e[1], e[2]); if (R.hp) SK.addMaxHp(p, R.hp); if (R.won) p.st.won += R.won;
       SK.title(p, R.c + R.t, '§f' + R.s); if (R.eff || R.hp || R.won) G.fx('totem', p.x, p.y + 1, p.z); SK.jyBar(p);
     });
@@ -155,7 +157,7 @@ Object.assign(SK, {
   },
 
   // ===================== 내 화면 (DOM) =====================
-  jyUiClose() { if (SK.jyHouseUi) SK.jyHouseUi.close(); const l = document.getElementById('jyLotto'); if (l) l.remove(); },
+  jyUiClose() { if (SK.jyHouseUi) SK.jyHouseUi.close(); },
   jyTexC: {},
   jyTex(key, top) { // 16px 블록 그림: 리소스팩(받아 둔 것) → 없으면 직접 그린 것
     const id = key + (top ? '^' : ''), C = SK.jyTexC; if (C[id]) return C[id].img || C[id].fb;
@@ -175,20 +177,20 @@ Object.assign(SK, {
     if (key === 'redstone_lamp') { g.fillStyle = 'rgba(255,240,180,.7)'; g.fillRect(4, 4, 8, 8); }
     return cv;
   },
-  // 철집 미니게임 화면: 돌아가는 철집(iron_house.nbt) + 댓글 사진, 클릭·터치 연타로 위에서부터 부서짐 → 철이 분수처럼
+  // 철집 미니게임 화면: 돌아가는 철집(iron_house.nbt) + 댓글 사진, 클릭·터치 연타로 위에서부터 부서짐 → 철괴가 튀어나와 돈 숫자로 빨려 들어감 (그동안은 움직일 수 있음)
   jyHouseOpen(p) {
     if (SK.jyHouseUi) SK.jyHouseUi.close();
     const D = JY_DATA.house, [sx, sy, sz] = D.size, blocks = [];
     for (let y = 0; y < sy; y++) for (let z = 0; z < sz; z++) for (let x = 0; x < sx; x++) { const c = D.g[(y * sz + z) * sx + x]; if (c !== '.') blocks.push({ x, y, z, k: D.keys[c.charCodeAt(0) - 97], on: true }); }
     const at = new Map(blocks.map(b => [b.x + ',' + b.y + ',' + b.z, b])), order = blocks.slice().sort((a, b) => b.y - a.y || Math.random() - .5); let removed = 0;
     const ov = document.createElement('div'); ov.id = 'jyHouse';
-    ov.style.cssText = 'position:fixed;inset:0;z-index:70;background:radial-gradient(ellipse at 50% 60%,rgba(40,50,70,.55),rgba(0,0,0,.72));touch-action:none;user-select:none;-webkit-user-select:none;cursor:pointer';
+    ov.style.cssText = 'position:fixed;inset:0;z-index:70;touch-action:none;user-select:none;-webkit-user-select:none;cursor:pointer';
     ov.innerHTML = '<canvas style="position:absolute;inset:0;width:100%;height:100%"></canvas>'
-      + '<img src="' + JY_DATA.comment + '" style="position:absolute;left:4%;top:7%;width:min(44vw,400px);border-radius:14px;box-shadow:0 8px 24px rgba(0,0,0,.5);transform-origin:20% 50%;pointer-events:none" alt="">'
-      + '<div style="position:absolute;left:0;right:0;bottom:7%;text-align:center;color:#fff;font:700 clamp(15px,2.6vw,24px) sans-serif;text-shadow:0 2px 4px #000;pointer-events:none"><span class="jyMsg">클릭 · 터치 연타로 철집을 부숴요!</span>'
-      + '<div style="margin:10px auto 0;width:min(60vw,420px);height:12px;border:2px solid #fff;border-radius:8px;overflow:hidden;background:rgba(0,0,0,.4)"><div class="jyBarIn" style="height:100%;width:0;background:linear-gradient(90deg,#ddd,#fff)"></div></div></div>';
+      + '<img src="' + JY_DATA.comment + '" style="position:absolute;left:3%;top:6%;width:min(26vw,230px);border-radius:10px;box-shadow:0 6px 18px rgba(0,0,0,.45);transform-origin:20% 50%;pointer-events:none" alt="">'
+      + '<div style="position:absolute;left:0;right:0;top:66%;text-align:center;color:#fff;font:700 clamp(13px,1.8vw,18px) sans-serif;text-shadow:0 2px 4px #000;pointer-events:none"><span class="jyMsg" style="display:inline-block">클릭 · 터치 연타로 철집을 부숴요!</span>'
+      + '<div class="jyBar" style="margin:7px auto 0;width:min(36vw,240px);height:8px;border:2px solid #fff;border-radius:6px;overflow:hidden;background:rgba(0,0,0,.4)"><div class="jyBarIn" style="height:100%;width:0;background:linear-gradient(90deg,#ddd,#fff)"></div></div></div>';
     document.body.appendChild(ov);
-    const cv = ov.querySelector('canvas'), img = ov.querySelector('img'), bar = ov.querySelector('.jyBarIn'), msg = ov.querySelector('.jyMsg'), g = cv.getContext('2d'), t0 = performance.now();
+    const cv = ov.querySelector('canvas'), img = ov.querySelector('img'), bar = ov.querySelector('.jyBarIn'), barO = ov.querySelector('.jyBar'), msg = ov.querySelector('.jyMsg'), g = cv.getContext('2d'), t0 = performance.now();
     const parts = [], irons = [], ingot = SK.jyIngot(); let shake = 0, jig = 0, win = null, raf = 0, closed = false;
     ov.addEventListener('pointerdown', e => { e.preventDefault(); SK.jyHouseHit(G.me); });
     const NB = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]];
@@ -204,9 +206,11 @@ Object.assign(SK, {
       },
       win(n, done) {
         for (const b of blocks) if (b.on) { b.on = false; b.boom = performance.now(); }
-        bar.style.width = '100%'; msg.innerHTML = '<span style="font-size:1.6em;color:#ffe066">철 획득! +' + SK.jyWon(n) + '</span>';
-        win = { t: performance.now(), n }; for (let i = 0; i < 70; i++) irons.push({ d: i * 22, x: 0, y: 0, vx: (Math.random() - .5) * .9, vy: -(1.3 + Math.random() * .9), r: Math.random() * 6, vr: (Math.random() - .5) * .3, on: false });
-        setTimeout(() => { UI_.close(); done(); }, 3200);
+        barO.style.display = 'none'; msg.style.cssText += ';font-size:1.7em;color:#ffe066;transition:transform .12s'; msg.textContent = '+0원';
+        ov.style.pointerEvents = 'none'; ov.style.cursor = ''; done(); // 이제부터는 움직이고 싸울 수 있음
+        win = { t: performance.now(), n, got: 0 }; const N = 26;
+        for (let i = 0; i < N; i++) { const a = Math.random() * Math.PI * 2, sp = 5 + Math.random() * 7; irons.push({ x: null, y: 0, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 4, r: Math.random() * 6, vr: (Math.random() - .5) * .4, fly: 520 + i * 28, v: n / N, st: 0 }); }
+        setTimeout(() => UI_.close(), 2700);
       },
       close() { if (closed) return; closed = true; cancelAnimationFrame(raf); ov.remove(); if (SK.jyHouseUi === UI_) SK.jyHouseUi = null; },
     };
@@ -215,8 +219,8 @@ Object.assign(SK, {
       const now = performance.now(), dpr = Math.min(2, devicePixelRatio || 1), W = cv.clientWidth * dpr | 0, H = cv.clientHeight * dpr | 0; if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
       if (!p.alive || G.phase !== 'game' || G.me !== p) { UI_.close(); p.st.house = null; return; }
       g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, W, H); g.imageSmoothingEnabled = false;
-      const a = .6 + (now - t0) * .00035, ca = Math.cos(a), sa = Math.sin(a), ce = .82, se = .57, s = Math.min(W / 19, H / 15), sh = shake * 6 * dpr; shake *= .85;
-      const ox = W / 2 + (Math.random() - .5) * sh, oy = H * .55 + (Math.random() - .5) * sh;
+      const a = .6 + (now - t0) * .00035, ca = Math.cos(a), sa = Math.sin(a), ce = .82, se = .57, s = Math.min(W / 34, H / 24), sh = shake * 5 * dpr; shake *= .85;
+      const ox = W / 2 + (Math.random() - .5) * sh, oy = H * .44 + (Math.random() - .5) * sh;
       const pr = (x, y, z) => { const X = (x - sx / 2) * ca - (z - sz / 2) * sa, Z = (x - sx / 2) * sa + (z - sz / 2) * ca; return [ox + X * s, oy + (-(y - sy / 2) * ce + Z * se) * s, y * se + Z * ce]; };
       const faces = [];
       for (const b of blocks) {
@@ -236,9 +240,16 @@ Object.assign(SK, {
       }
       g.setTransform(1, 0, 0, 1, 0, 0);
       for (let i = parts.length - 1; i >= 0; i--) { const q = parts[i]; q.x += q.vx; q.y += q.vy; q.vy += .5 * dpr; if (--q.l <= 0) { parts.splice(i, 1); continue; } g.fillStyle = 'rgb(' + q.c + ')'; g.fillRect(q.x, q.y, 5 * dpr, 5 * dpr); }
-      if (win) { // 철이 분수처럼
-        const el = now - win.t, bx = ox, by = oy + s * 2;
-        for (const it of irons) { if (el < it.d) continue; if (!it.on) { it.on = true; it.x = bx; it.y = by; } it.x += it.vx * s * .16; it.y += it.vy * s * .16; it.vy += .045; it.r += it.vr; g.save(); g.translate(it.x, it.y); g.rotate(it.r); const z = s * .9; g.drawImage(ingot, -z / 2, -z / 2, z, z); g.restore(); }
+      if (win) { // 철괴가 튀어나왔다가 돈 숫자로 빨려 들어감
+        const el = now - win.t, mr = msg.getBoundingClientRect(), cr = cv.getBoundingClientRect(), tx = (mr.left + mr.width / 2 - cr.left) * dpr, ty = (mr.top + mr.height / 2 - cr.top) * dpr;
+        for (const it of irons) {
+          if (it.st === 2) continue; if (it.x === null) { it.x = ox; it.y = oy; it.sx = 0; }
+          if (el < it.fly) { it.x += it.vx * dpr; it.y += it.vy * dpr; it.vx *= .9; it.vy = it.vy * .9 + .25; it.r += it.vr; }
+          else { if (!it.st) { it.st = 1; it.fx = it.x; it.fy = it.y; } const k = Math.min(1, (el - it.fly) / 380), e2 = k * k; it.x = lerp(it.fx, tx, e2); it.y = lerp(it.fy, ty, e2) - Math.sin(k * Math.PI) * 40 * dpr; it.r += it.vr * 2;
+            if (k >= 1) { it.st = 2; win.got += it.v; msg.textContent = '+' + SK.jyWon(Math.min(win.n, win.got)); msg.style.transform = 'scale(1.18)'; setTimeout(() => { msg.style.transform = ''; }, 90); for (let q = 0; q < 5; q++) parts.push({ x: tx, y: ty, vx: (Math.random() - .5) * 9 * dpr, vy: (Math.random() - .8) * 7 * dpr, c: [255, 220, 90], l: 22 }); continue; } }
+          const z = s * (it.st ? 1 - (el - it.fly) / 900 : 1) * .95; g.save(); g.translate(it.x, it.y); g.rotate(it.r); g.drawImage(ingot, -z / 2, -z / 2, z, z); g.restore();
+        }
+        if (irons.every(it => it.st === 2)) msg.textContent = '+' + SK.jyWon(win.n);
       }
       const t = (now - t0) / 1000, pop = Math.min(1, t / .45), back = 1 + 2.7 * Math.pow(pop - 1, 3) + 1.7 * Math.pow(pop - 1, 2); jig *= .88; // 댓글: 튀어나온 뒤 둥실둥실, 칠 때마다 흔들
       img.style.transform = 'translateY(' + (Math.sin(t * 2.2) * 6) + 'px) scale(' + back + ') rotate(' + (-4 + Math.sin(t * 1.3) * 2 + Math.sin(t * 40) * 6 * jig) + 'deg)';
@@ -250,30 +261,6 @@ Object.assign(SK, {
     const cv = document.createElement('canvas'); cv.width = cv.height = 16; const g = cv.getContext('2d'); g.fillStyle = '#5a5a5a'; g.beginPath(); g.moveTo(2, 11); g.lineTo(6, 5); g.lineTo(14, 5); g.lineTo(11, 11); g.closePath(); g.fill(); g.fillStyle = '#d8d8d8'; g.fillRect(6, 6, 7, 2); g.fillStyle = '#aaa'; g.fillRect(4, 8, 7, 2);
     const E = C.ingot = { fb: cv }, blob = PACK.on && PACK.data && PACK.data.itex && PACK.data.itex['item/iron_ingot']; if (blob && window.createImageBitmap) createImageBitmap(blob).then(im => { E.img = im; }).catch(() => { });
     return cv;
-  },
-  // 복권 긁기 컷씬 (2초): 동전이 은박을 긁어 결과가 드러남
-  jyLottoUi(R) {
-    const old = document.getElementById('jyLotto'); if (old) old.remove();
-    const ov = document.createElement('div'); ov.id = 'jyLotto'; ov.style.cssText = 'position:fixed;inset:0;z-index:70;display:flex;align-items:center;justify-content:center;pointer-events:none;background:rgba(0,0,0,.35);transition:opacity .3s';
-    ov.innerHTML = '<canvas width="440" height="250" style="width:min(80vw,440px);border-radius:16px;box-shadow:0 10px 30px rgba(0,0,0,.6)"></canvas>'; document.body.appendChild(ov);
-    const cv = ov.querySelector('canvas'), g = cv.getContext('2d'), coat = document.createElement('canvas'); coat.width = 440; coat.height = 250; const cg = coat.getContext('2d');
-    const col = { '§7': '#666', '§b': '#1a8fc4', '§d': '#c0399a', '§c': '#d03030', '§6': '#d58a00', '§a': '#2f9a2f', '§e': '#e0a800' }[R.c] || '#333';
-    const A = { x: 50, y: 92, w: 340, h: 130 }; cg.fillStyle = '#b9bcc4'; cg.fillRect(A.x, A.y, A.w, A.h); cg.fillStyle = '#9da1aa'; for (let i = 0; i < 300; i++) cg.fillRect(A.x + Math.random() * A.w, A.y + Math.random() * A.h, 2, 2);
-    cg.fillStyle = '#6d717a'; cg.font = '700 26px sans-serif'; cg.textAlign = 'center'; cg.fillText('여기를 긁어 주세요', A.x + A.w / 2, A.y + A.h / 2 + 9);
-    const T = 1700, t0 = performance.now(); let last = null;
-    const path = k => { const n = 5, seg = Math.min(n - 1e-6, k * n), i = seg | 0, f = seg - i, y = A.y + 18 + (A.h - 36) * (i + f) / (n - 1) * .999, x = i % 2 ? A.x + A.w - 20 - f * (A.w - 40) : A.x + 20 + f * (A.w - 40); return { x, y: Math.min(A.y + A.h - 18, y) }; };
-    const draw = () => {
-      if (!ov.isConnected) return; const el = performance.now() - t0, k = Math.min(1, el / T);
-      const pt = path(k); cg.globalCompositeOperation = 'destination-out'; cg.lineCap = 'round'; cg.lineWidth = 48; cg.beginPath(); cg.moveTo((last || pt).x, (last || pt).y); cg.lineTo(pt.x, pt.y); cg.stroke(); cg.globalCompositeOperation = 'source-over'; last = pt;
-      if (k >= 1) cg.clearRect(0, 0, 440, 250);
-      const gr = g.createLinearGradient(0, 0, 440, 250); gr.addColorStop(0, '#ffe680'); gr.addColorStop(1, '#f5b93a'); g.fillStyle = gr; g.fillRect(0, 0, 440, 250);
-      g.fillStyle = '#7a3d00'; g.font = '900 30px sans-serif'; g.textAlign = 'center'; g.fillText('🎟️ 백학 복권', 220, 50); g.font = '600 15px sans-serif'; g.fillText('1장 100만원 · 행운을 빌어요!', 220, 76);
-      g.fillStyle = '#fff8e6'; g.fillRect(A.x, A.y, A.w, A.h); g.fillStyle = col; g.font = '900 40px sans-serif'; g.fillText(R.t, 220, A.y + 66); g.font = '700 18px sans-serif'; g.fillText(R.s, 220, A.y + 98);
-      g.drawImage(coat, 0, 0);
-      if (k < 1) { g.fillStyle = '#d4a017'; g.beginPath(); g.arc(pt.x + 14, pt.y - 10, 22, 0, 7); g.fill(); g.strokeStyle = '#8a6400'; g.lineWidth = 3; g.stroke(); g.fillStyle = '#8a6400'; g.font = '900 18px sans-serif'; g.fillText('₩', pt.x + 14, pt.y - 4); }
-      if (el < 2000) requestAnimationFrame(draw); else { ov.style.opacity = '0'; setTimeout(() => ov.remove(), 320); }
-    };
-    draw();
   },
   // 미래로 영화관에 맞은 나: 효과음 + 마지막 사진을 화면에 꽉 채웠다가 1초 동안 선형으로 사라짐
   jyCoverUi() {
@@ -295,6 +282,10 @@ CAM_HOOKS.push((eye, yaw, pitch, alpha) => {
   const look = e => ({ eye: e, yaw: yawTo(head.x - e.x, head.z - e.z), pitch: Math.atan2(e.y - head.y, Math.hypot(head.x - e.x, head.z - e.z)) });
   let T;
   if (c.k === 'drink') { const k = el / c.d, a = -c.yaw + Math.PI / 2 + Math.PI + k * Math.PI * 1.5; T = look(place(Math.cos(a) * 3.2, .9, Math.sin(a) * 3.2)); } // a: start behind the head
+  else if (c.k === 'lotto') { // 앞에서 조금 위: 복권을 긁는 손이 보이게
+    if (!c.off) { const f = lookVec(c.yaw, 0), sd = { x: -f.z, z: f.x }; c.off = [f.x * 2.6 + sd.x * .9, .5, f.z * 2.6 + sd.z * .9]; }
+    T = look(place(c.off[0], c.off[1], c.off[2]));
+  }
   else { // 'cine': top side view
     if (!c.off) { const f = lookVec(c.yaw, 0), sd = { x: -f.z, z: f.x }; c.off = [-f.x * 3.2 + sd.x * 3.2, 6.5, -f.z * 3.2 + sd.z * 3.2]; }
     T = look(place(c.off[0], c.off[1], c.off[2]));
@@ -317,6 +308,11 @@ JOB_HOOK.jeongyeon = {
     const s = p.inv[p.sel]; if (s && ITEMS[s.id] && ITEMS[s.id].atk) { p.usePress(); return true; }
     return false;
   },
+  // 복권 긁기: 오른팔은 복권을 앞으로 들고, 왼팔은 위아래로 긁음 (sd -1 = 오른팔)
+  arm(e, sd) {
+    const v = G.jvis.get(e.id); if (!v || v.j !== 'jeongyeon' || !v.s || !v.s.lot) return; const age = G.tick - v.t0; if (age >= v.s.lot) return;
+    const t = performance.now() / 1000; return sd < 0 ? -1.15 : -1.3 + Math.sin(t * 22) * .22;
+  },
   head(b, hm, e, tint) { if (SK.JY_MODES[SK.jyMode(e)].hat) SK.jyHat(b, hm, tint); }, // 모든 클라이언트: 정연집합이면 꼬깔콘
   // 모든 클라이언트 (SK.jyFx)
   ev(ev, forMe) {
@@ -325,9 +321,10 @@ JOB_HOOK.jeongyeon = {
       for (let i = 0; i <= 6; i++) G.after(i, () => { const r = .4 + (SK.JY_SONG_R - .4) * i / 6; SK.srRing(x, y - .4 + i * .05, z, r, C[i % 3], Math.round(8 + r * 9)); if (i % 2 === 0) SK.srRing(x, y + .5, z, r * .8, C[(i + 1) % 3], Math.round(6 + r * 6)); });
       G.particles('glow', x, y + 1, z, 4, C[0]);
     } else if (ev.y === 'frz') { // 미래로 영화관: 그 자세 그대로 5초
-      const e = G.entity(ev.t); if (!e) return; e.frzT = performance.now() + SK.JY_FRZ_T * 50; G.particles('glow', e.x, e.y + 1, e.z, 10, [1, .85, .25]);
+      if (!DEMO._in) AU.play('jy_cinema', {}); // 효과음은 모두에게
+      const e = G.entity(ev.t); if (!e) return; e.frzT = e.ghostT = performance.now() + SK.JY_FRZ_T * 50; G.particles('glow', e.x, e.y + 1, e.z, 10, [1, .85, .25]); // ghostT: 반투명 + 점선 테두리 (10_render.js)
       if (e.local) SK.jyFreeze(e, SK.JY_FRZ_T);
-      if (e === G.me && !DEMO._in) { e.st.jyCam = { k: 'cine', t0: performance.now(), d: SK.JY_FRZ_T * 50, yaw: e.yaw }; AU.play('jy_cinema', {}); SK.jyCoverUi(); UI.title('', '§e🎬 미래로 영화관 §7- 5초 동안 멈춤', { fi: 5, st: 60, fo: 15 }); }
+      if (e === G.me && !DEMO._in) { e.st.jyCam = { k: 'cine', t0: performance.now(), d: SK.JY_FRZ_T * 50, yaw: e.yaw }; SK.jyCoverUi(); UI.title('', '§e🎬 미래로 영화관 §7- 5초 동안 멈춤', { fi: 5, st: 60, fo: 15 }); }
     }
   },
 };

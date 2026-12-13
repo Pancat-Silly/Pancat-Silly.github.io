@@ -64,7 +64,7 @@ const R = {
       let dtick; if (e.local) dtick = Math.hypot(e.x - e.px, e.z - e.pz); else { dtick = e._lx === undefined ? 0 : Math.hypot(e.x - e._lx, e.z - e._lz) / Math.max(ft, .05); e._lx = e.x; e._lz = e.z; }
       const tgt = Math.min(1, dtick * 4 / sc); e.walkA = (e.walkA || 0) + (tgt - (e.walkA || 0)) * (1 - Math.pow(0.6, ft)); e.walkP = (e.walkP || 0) + e.walkA * ft;
     }
-    const legA = Math.cos(e.walkP * 0.6662) * 1.4 * e.walkA, armA = Math.cos(e.walkP * 0.6662) * e.walkA;
+    const wP = e.walkP || 0, wA = e.walkA || 0, legA = Math.cos(wP * 0.6662) * 1.4 * wA, armA = Math.cos(wP * 0.6662) * wA; // (내 몸은 1인칭이면 안 그려서 walkP가 없을 수 있음 → 컷씬에서 팔다리가 사라지던 것)
     const wc = G.winCut, own = G.dancers.get(e.id), dd = own || (wc && wc.w.has(e.id) ? { t0: wc.t0, yaw: e.yaw } : null), D = dd ? DANCE.pose(own ? 'gangnam' : wc.dn, (performance.now() - dd.t0) / 1000) : null; // dude 댄스: 강남스타일 · 승리 컷씬: 승리자만 춤
     let base = M4.T(M4.id(), x, y, z); base = M4.RY(base, -(dd ? dd.yaw : e.yaw)); base = M4.S(base, k, k, k);
     if (sneak) base = M4.T(base, 0, -2, 0);
@@ -97,6 +97,7 @@ const R = {
       let m = M4.T(bm, sd * ao, 10, 0);
       let ax = -sd * armA; if (sd === -1 && swingP > 0) ax -= Math.sin(swingP * Math.PI) * 1.4; if (aiming) ax = -Math.PI / 2 - e.pitch;
       if (sd === 1 && e.blocking) ax = -.9; if (fall) ax = -fall * 2.3 + sd * .15;
+      { const JA = JOB_HOOK[job]; if (JA && JA.arm) { const v = JA.arm(e, sd, ax); if (v !== undefined) ax = v; } } // 직업 팔 동작 (정연도령 복권 긁기 …), 모든 클라이언트
       m = D ? DANCE.rot(m, sd < 0 ? D.rarm : D.larm) : M4.RX(m, ax);
       part(m, -aw / 2, -10, -2, aw / 2, 2, 2, sd < 0 ? [40, 16] : [32, 48], sd < 0 ? [40, 32] : [48, 48], skin);
       if (ac) armor(m, -aw / 2 - .6, -3, -2.6, aw / 2 + .6, 2.6, 2.6, ac);
@@ -266,6 +267,13 @@ const R = {
       sb.quadUV(A, B, C, D, .5, 22 / 32, .75, 27 / 32, c); sb.quadUV(B, A, D, C, .75, 22 / 32, .5, 27 / 32, c); // flat wing, seen from both sides (only one face is on the texture)
     }
   },
+  // 점선 테두리: 플레이어 크기 상자의 모서리 12개를 짧은 흰 조각으로
+  dashBox(b, e, alpha) {
+    const x = e.local ? lerp(e.px, e.x, alpha) : e.x, y = e.local ? lerp(e.py, e.y, alpha) : e.y, z = e.local ? lerp(e.pz, e.z, alpha) : e.z, w = (e.w || .6) / 2 + .08, h = (e.h || 1.8) + .1;
+    const C = [[x - w, y - .02, z - w], [x + w, y - .02, z - w], [x + w, y - .02, z + w], [x - w, y - .02, z + w]], E = [];
+    for (let i = 0; i < 4; i++) { const a = C[i], n = C[(i + 1) % 4]; E.push([a, n], [[a[0], a[1] + h, a[2]], [n[0], n[1] + h, n[2]]], [a, [a[0], a[1] + h, a[2]]]); }
+    for (const [a, c] of E) { const L = Math.hypot(c[0] - a[0], c[1] - a[1], c[2] - a[2]), n = Math.max(2, Math.round(L / .22)); for (let i = 0; i < n; i += 2) { const k = (i + .5) / n; b.cube(a[0] + (c[0] - a[0]) * k, a[1] + (c[1] - a[1]) * k, a[2] + (c[2] - a[2]) * k, .03, [1, 1, 1], 0, .95); } }
+  },
   drawAllays(alpha) {
     const sb = this.bs; sb.reset();
     for (const [id, v] of G.jvis) {
@@ -356,6 +364,7 @@ const R = {
       if (p.spectator) continue; // !alive (shot by the 권총, waiting for the 컷씬 to end) is still drawn: visually not dead yet
       if (p === me && !this.third && !this.camSelf && !G.dancers.has(me.id) && !G.cut && !G.winCut) { if (p.job === 'suno' && p.st.rewind) { const r = p.st.rewind, i0 = r.path.length - 1 - 2 * r.k, i1 = Math.max(0, r.path.length - 65); for (let i = i0; i >= i1; i -= 3) { const q = r.path[i]; bt.cube(q[0], q[1] + .1, q[2], .06, [1, .1, .1], 0, .9); } } continue; }
       if (!G.winCut && (p.local ? G.tick < (p.prot || 0) : p.protF) && !(G.cut && (p.id === G.cut.by || p.id === G.cut.tid)) && (performance.now() / 120 | 0) % 2) continue; // spawn-protection blink (not for the two in the 권총 컷씬)
+      if (p.ghostT > performance.now()) { (this.ghostQ || (this.ghostQ = [])).push(p); continue; } // 반투명 + 점선 테두리 (정연도령 미래로 영화관)
       const sk = SKIN.get(p.skin);
       if (sk) { this.bs.reset(); this.drawPlayer(b, p, alpha, null, this.bs, sk); gfx.bind(sk.tex); gfx.drawBatch(this.bs); gfx.bind(); }
       else this.drawPlayer(b, p, alpha);
@@ -386,6 +395,13 @@ const R = {
       else this.drawPlayer(bt, q, alpha);
       bt.am = 1;
     }
+    // 반투명 50% + 점선 테두리 (p.ghostT: 정연도령 미래로 영화관에 맞은 사람)
+    if (this.ghostQ && this.ghostQ.length) { for (const p of this.ghostQ) {
+      const sk = SKIN.get(p.skin); bt.am = .5;
+      if (sk) { const sb = this.bs; sb.reset(); sb.am = .5; this.drawPlayer(bt, p, alpha, null, sb, sk); gfx.bind(sk.tex); gfx.drawBatch(sb); gfx.bind(); sb.am = 1; }
+      else this.drawPlayer(bt, p, alpha);
+      bt.am = 1; this.dashBox(bt, p, alpha);
+    } this.ghostQ.length = 0; }
     // 관전자끼리: 다른 관전자는 마크처럼 반투명한 머리만 (어디를 보는지 = 머리 방향)
     if (me && me.spectator && G.phase === 'game') for (const p of G.players()) {
       if (p === me || !p.spectator) continue; const sk = SKIN.get(p.skin); bt.am = .45;
