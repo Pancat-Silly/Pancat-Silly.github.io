@@ -223,7 +223,7 @@ const UI = {
   toLobby() {
     this.resetInput();
     G.phase = 'menu'; G.me = null; G.bots = []; G.mobs = []; G.arrows = []; G.match = false; G.winCut = null; AU.loop('360song', false);
-    $('pause').classList.add('hide'); $('hud').classList.add('hide'); $('menu').classList.remove('hide'); if (this.JP) this.jobPickClose(); this.job = this.jobSel && JOBS[this.jobSel] ? this.jobSel : null; this.page(DEV.on ? 'dev' : 'home'); this.layout();
+    $('pause').classList.add('hide'); $('hud').classList.add('hide'); $('menu').classList.remove('hide'); if (this.JP) this.jobPickClose(); this.job = this.jobSel && JOBS[this.jobSel] ? this.jobSel : null; this.page(DEV.on ? 'dev' : 'home'); if (DEV._up) DEV.sync(); this.layout();
     if (document.exitPointerLock) document.exitPointerLock();
     try { navigator.keyboard && navigator.keyboard.unlock(); } catch (x) { } if (!this.mobile && document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(() => { }); if (!this.mobile) SITE.toParent({ t: 'unfs' });
     if (G.practice) { G.practice = false; this.connect(); }

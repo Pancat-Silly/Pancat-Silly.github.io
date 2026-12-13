@@ -38,10 +38,10 @@ const ZIP = {
   },
 };
 // ===================== dev tool (only when window.APVP_DEV): #mgDev =====================
-// 다섯 단계 화면 (요청 · 에셋 · 코드 · 테스트 · 내보내기) + 실행 로그 + 경기 중 테스트 막대 (#dvHud). 작업은 IndexedDB 'apvp_dev'(글 · 코드)와 'apvp_dev_as'(에셋)에 자동 저장.
+// 여섯 단계 화면 (요청 · 에셋 · AI · 코드 · 테스트 · 내보내기: 프롬프트에 에셋 이름이 들어가서 AI가 에셋 뒤) + 튜토리얼 (DEV.TUT) + 실행 로그 + 경기 중 테스트 막대 (#dvHud). 작업은 IndexedDB 'apvp_dev'(글 · 코드)와 'apvp_dev_as'(에셋)에 자동 저장.
 // code = last code that really ran (what is tested and exported) · draft = what is in the editor. 결과물은 ZIP (result.txt · job.js · assets.json · assets/…), 예전 txt도 열 수 있음.
 const DEV = {
-  on: !!window.APVP_DEV, job: '', sys: '', fixes: [], code: '', draft: '', memo: '', editId: null, ids: [], cur: null, hist: [], tab: 'req', bots: { n: 2, job: '' }, errLine: 0, logs: [], last: {}, filter: 'all', mute: false,
+  on: !!window.APVP_DEV, job: '', sys: '', fixes: [], code: '', draft: '', memo: '', editId: null, ids: [], cur: null, hist: [], tab: 'req', bots: { n: 2, job: '' }, errLine: 0, asked: '', logs: [], last: {}, filter: 'all', mute: false,
   ICON: { ok: '✅', error: '❌', warn: '⚠️', skill: '✨', dmg: '💥', event: '📌', chat: '💬', user: '📝', info: 'ℹ️' },
   // ---------- log ----------
   log(level, msg, key) {
@@ -260,20 +260,20 @@ const DEV = {
     this.log(ok ? 'info' : 'error', ok ? what + ' 복사했어요 (' + text.length.toLocaleString() + '자)' : '복사하지 못했어요. 파일로 받아 주세요'); UI.toast(ok ? '📋 ' + what + ' 복사했어요' : '⚠ 복사하지 못했어요. 파일로 받아 주세요'); return ok;
   },
   // ---------- saved work ----------
-  save() { if (!this._up) return; clearTimeout(this._sv); this._sv = setTimeout(() => IDB.set('apvp_dev', { job: this.job, sys: this.sys, fixes: this.fixes, code: this.code, draft: this.draft, memo: this.memo, editId: this.editId, cur: this.cur, hist: this.hist, tab: this.tab, bots: this.bots }).then(() => { $('dvSaved').textContent = '자동 저장됨'; }, () => { $('dvSaved').textContent = '⚠ 자동 저장 안 됨'; }), 500); },
+  save() { if (!this._up) return; clearTimeout(this._sv); this._sv = setTimeout(() => IDB.set('apvp_dev', { job: this.job, sys: this.sys, fixes: this.fixes, code: this.code, draft: this.draft, memo: this.memo, editId: this.editId, cur: this.cur, hist: this.hist, asked: this.asked, tab: this.tab, bots: this.bots }).then(() => { $('dvSaved').textContent = '자동 저장됨'; }, () => { $('dvSaved').textContent = '⚠ 자동 저장 안 됨'; }), 500); },
   saveAs() { if (!this._up) return; clearTimeout(this._sa); this._sa = setTimeout(() => IDB.set('apvp_dev_as', this.list().map(a => ({ name: a.name, file: a.file, note: a.note, data: a.data }))).catch(() => this.log('warn', '에셋이 너무 커서 이 브라우저에 자동 저장하지 못했어요. ZIP으로 저장해 두세요')), 500); },
   async restore() {
     let S = null, A = null, crash = false; try { S = await IDB.get('apvp_dev'); A = await IDB.get('apvp_dev_as'); } catch (e) { }
-    if (S) { for (const k of ['job', 'sys', 'fixes', 'draft', 'memo', 'editId', 'cur', 'hist', 'bots']) if (S[k] !== undefined) this[k] = S[k]; if (this.editId && !JOBS[this.editId]) this.editId = null; }
+    if (S) { for (const k of ['job', 'sys', 'fixes', 'draft', 'memo', 'editId', 'cur', 'hist', 'asked', 'bots']) if (S[k] !== undefined) this[k] = S[k]; if (this.editId && !JOBS[this.editId]) this.editId = null; }
     for (const a of A || []) try { await MOD.addAsset(Object.assign(a, { user: true })); } catch (e) { }
     try { crash = !!localStorage.getItem('apvp_dev_run'); } catch (e) { } // the page died while this code was starting last time: don't run it by itself again
     if (S && S.code) {
-      if (crash) { this.draft = S.draft || S.code; this.cur = null; this.log('warn', '지난번에 이 코드를 켜다가 멈춰서 자동으로 적용하지 않았어요. 3. 코드에서 고친 뒤 적용해 주세요'); }
+      if (crash) { this.draft = S.draft || S.code; this.cur = null; this.log('warn', '지난번에 이 코드를 켜다가 멈춰서 자동으로 적용하지 않았어요. 4. 코드에서 고친 뒤 적용해 주세요'); }
       else { const d = this.draft; try { localStorage.setItem('apvp_dev_run', '1'); } catch (e) { } this.mute = true; this.runCode(S.code, true); this.mute = false; this.draft = d || this.code; if (!this.ids.length) this.cur = null; else this.log('info', '지난 작업을 이어서 열었어요: ' + JOBS[this.cur].name); }
     } else this.cur = null;
     try { localStorage.removeItem('apvp_dev_run'); } catch (e) { } this._up = true; this.go(S && S.tab || 'req');
   },
-  clear() { MOD.dropJobs(this.ids); for (const a of this.list()) MOD.dropAsset(a.name); Object.assign(this, { job: '', sys: '', fixes: [], code: '', draft: '', memo: '', editId: null, ids: [], cur: null, hist: [], errLine: 0, logs: [], last: {} }); MOD.missing = {}; MOD.errCount = {}; MOD.used = {}; $('devResp').value = $('dvFix').value = ''; UI.refreshMenu(); this.save(); this.saveAs(); this.sync(); this.render(); },
+  clear() { MOD.dropJobs(this.ids); for (const a of this.list()) MOD.dropAsset(a.name); Object.assign(this, { job: '', sys: '', fixes: [], code: '', draft: '', memo: '', editId: null, ids: [], cur: null, hist: [], errLine: 0, asked: '', logs: [], last: {} }); MOD.missing = {}; MOD.errCount = {}; MOD.used = {}; $('devResp').value = $('dvFix').value = ''; UI.refreshMenu(); this.save(); this.saveAs(); this.sync(); this.render(); },
   // ---------- test ----------
   play() {
     if (this.draft.trim() && this.draft.trim() !== this.code && !this.runCode(this.draft)) { this.go('code'); return; } const id = this.cur; if (!id || !JOBS[id]) { this.go('code'); return; }
@@ -288,7 +288,7 @@ const DEV = {
     const el = $('dvHudL'); if (!el || G.phase !== 'game') return; const now = performance.now(), L = this.logs.filter(e => ['error', 'warn', 'skill', 'user'].includes(e.level) && now - e.at < (e.level === 'error' ? 20000 : 6000)).slice(-4), h = L.map(e => '<div class="' + e.level + '">' + this.ICON[e.level] + ' ' + esc(e.msg.slice(0, 140)) + (e.n > 1 ? ' ×' + e.n : '') + '</div>').join(''); if (el._h !== h) el.innerHTML = el._h = h;
   },
   // ---------- pages ----------
-  TABS: [['req', '요청', '📝'], ['asset', '에셋', '📦'], ['code', '코드', '🧩'], ['test', '테스트', '🎮'], ['out', '내보내기', '💾']],
+  TABS: [['req', '요청', '📝'], ['asset', '에셋', '📦'], ['ai', 'AI', '🤖'], ['code', '코드', '🧩'], ['test', '테스트', '🎮'], ['out', '내보내기', '💾']],
   go(k) { this.tab = k; for (const s of document.querySelectorAll('#dvBody .dvp')) s.classList.toggle('hide', s.dataset.p !== k); $('dvBody').scrollTop = 0; document.body.classList.remove('dvlog'); this.sync(); this.save(); },
   errs() { return Object.keys(MOD.errCount).length; },
   skills() { const J = this.cur && JOBS[this.cur]; return J ? J.kit.filter(Boolean).map(k => k[0]).filter(i => ITEMS[i] && ITEMS[i].use === 'skill' && ITEMS[i].custom) : []; },
@@ -298,13 +298,19 @@ const DEV = {
       [!left.length && !!this.code, !this.code ? '테스트할 직업이 없어요' : left.length ? '아직 안 써 본 능력: ' + left.map(i => ITEMS[i].name).join(', ') : sk.length ? '능력을 모두 써 봤어요' : '써 볼 능력 아이템이 없어요', 'test'], [!this.errs() && !ms.length, this.errs() ? '테스트하다 오류가 ' + this.errs() + '종류 났어요' : ms.length ? '게임에 없는 기능을 불렀어요: ' + ms.map(k => 'api.' + k).join(', ') : '오류가 없어요', 'code']];
   },
   sync() {
-    if (!$('dvNav')) return; const J = this.cur && JOBS[this.cur], E = this.editId && JOBS[this.editId], C = this.checks(), k = this.tab, w = this.wanted(), done = { req: !!this.req(), asset: this.list().length > 0, code: C[0][0], test: C[3][0] }, warn = { asset: w.length, code: this.errLine || (this.code && !C[4][0]) };
+    if (!$('dvNav')) return; const J = this.cur && JOBS[this.cur], E = this.editId && JOBS[this.editId], C = this.checks(), k = this.tab, w = this.wanted(), done = { req: !!this.req(), asset: this.list().length > 0, ai: !!this.asked && !this.stale(), code: C[0][0], test: C[3][0] }, warn = { asset: w.length, code: this.errLine || (this.code && !C[4][0]) };
     $('dvNav').innerHTML = this.TABS.map(([id, n, ic], i) => '<button class="mcbtn jcat' + (id === k ? ' on' : '') + '" data-t="' + id + '"><i>' + ic + '</i><span>' + (i + 1) + '. ' + n + '</span>' + (warn[id] ? '<em class="w">!</em>' : done[id] ? '<em>✔</em>' : '') + '</button>').join(''); for (const b of $('dvNav').children) b.onclick = () => { AU.init(); AU.sfx('click'); this.go(b.dataset.t); };
-    $('dvCur').innerHTML = J ? '<i>' + esc(J.icon) + '</i><span><b>' + esc(J.name) + '</b><small>' + (this.errLine ? '마지막 수정에 오류가 있어요 (' + this.errLine + '번째 줄)' : !C[0][0] ? '적용 안 한 수정이 있어요' : E ? esc(E.name) + ' 고치는 중' : '테스트할 수 있어요') + '</small></span>' : '<span><b>' + (E ? esc(E.icon + ' ' + E.name) + ' 고치기' : '새 직업') + '</b><small>AI의 답을 3. 코드에 붙여넣으면 테스트할 수 있어요</small></span>'; $('dvGo').disabled = !J && !this.draft.trim();
+    $('dvCur').innerHTML = J ? '<i>' + esc(J.icon) + '</i><span><b>' + esc(J.name) + '</b><small>' + (this.errLine ? '마지막 수정에 오류가 있어요 (' + this.errLine + '번째 줄)' : !C[0][0] ? '적용 안 한 수정이 있어요' : E ? esc(E.name) + ' 고치는 중' : '테스트할 수 있어요') + '</small></span>' : '<span><b>' + (E ? esc(E.icon + ' ' + E.name) + ' 고치기' : '새 직업') + '</b><small>AI의 답을 4. 코드에 붙여넣으면 테스트할 수 있어요</small></span>'; $('dvGo').disabled = !J && !this.draft.trim();
     const set = (id, v) => { const e = $(id); if (e.value !== v) e.value = v; };
     set('devJob', this.job); set('devSys', this.sys); $('dvM0').classList.toggle('sel', !E); $('dvM1').classList.toggle('sel', !!E); $('devEdit').classList.toggle('hide', !E); if (E) $('devEdit').innerHTML = '<b>' + esc(E.icon + ' ' + E.name) + '</b> 고치기 · 이 직업의 지금 정보와 코드가 프롬프트에 같이 들어가요.';
     $('devJob').placeholder = E ? '예: 돌진 쿨타임 10초 → 6초, 맞히면 2초 기절 추가' : '예: 번개를 쓰는 직업. 창으로 싸우고, 우클릭하면 보는 곳에 번개가 떨어져서 6 피해. 쿨타임 8초. 체력이 낮으면 빨라짐';
-    if (k === 'asset') this.drawAssets(); if (k === 'code') this.drawCode(); if (k === 'test') this.drawTest(); if (k === 'out') this.drawOut();
+    if (k === 'asset') this.drawAssets(); if (k === 'ai') this.drawAI(); if (k === 'code') this.drawCode(); if (k === 'test') this.drawTest(); if (k === 'out') this.drawOut();
+  },
+  // what the prompt was made from: changed since it was copied = the AI doesn't know about the new assets / wishes
+  sig() { return UPJ.hash(JSON.stringify([this.job.trim(), this.sys.trim(), this.editId, this.assetText()])); }, stale() { return !!this.asked && this.asked !== this.sig(); },
+  drawAI() {
+    const E = this.editId && JOBS[this.editId], A = this.list(), rows = [[this.job.trim(), this.job.trim() ? '요청: ' + this.job.trim().replace(/\s+/g, ' ').slice(0, 90) : '아직 요청을 안 적었어요. AI에게 직접 말해도 되지만 적어 두는 게 좋아요', 'req'], ...(E ? [[1, '고칠 직업: ' + E.name + '의 지금 정보와 코드', 'req']] : []), [1, A.length ? '에셋 ' + A.length + '개: ' + A.map(a => a.name).join(', ') : '에셋 없음 (기본 효과음과 입자만 써요)', 'asset']];
+    $('dvIn').innerHTML = rows.map(([ok, s, tab]) => '<button class="dvck' + (ok ? ' ok' : '') + '" data-t="' + tab + '"><i>' + (ok ? '✔' : '!') + '</i><span>' + esc(s) + '</span><small>고치기 ▸</small></button>').join(''); for (const b of $('dvIn').children) b.onclick = () => { AU.sfx('click'); this.go(b.dataset.t); }; $('dvStale').classList.toggle('hide', !this.stale());
   },
   drawAssets() {
     const L = this.list(), el = $('dvAs'), w = this.wanted(), dead = a => a.kind === 'model' || a.kind === 'etc';
@@ -329,7 +335,7 @@ const DEV = {
   drawTest() {
     const J = this.cur && JOBS[this.cur], el = $('dvJob');
     el.innerHTML = J ? (this.ids.length > 1 ? '<div class="row">' + this.ids.map(i => '<button class="mcbtn' + (i === this.cur ? ' sel' : '') + '" data-id="' + esc(i) + '">' + esc(JOBS[i].icon + ' ' + JOBS[i].name) + '</button>').join('') + '</div>' : '') + '<div class="dvjh"><i>' + esc(J.icon) + '</i><span><b>' + esc(J.name) + '</b><small>' + esc(UI.jobDesc(J)) + '</small><small>체력 ' + (J.maxHp || 20) + ' · 이동 속도 ' + Math.round((J.speedMul || 1) * 100) + '%</small></span><button class="mcbtn" id="dvDemo">시범 보기</button></div>'
-      + J.kit.map((k, i) => { const D = k && ITEMS[k[0]]; if (!D) return ''; const u = MOD.used[k[0]], s = D.use === 'skill'; return '<div class="dvit"><em>' + (i + 1) + '</em><span class="ic">' + ART.iconHTML(k[0]) + '</span><span class="tx"><b>' + esc(D.name) + '</b><small>' + [s ? '능력 · 쿨타임 ' + (D.cd || 0) + '초' : D.dmg ? '무기 · 피해 ' + D.dmg + ' · 공격 속도 ' + D.spd : D.use === 'bow' ? '활' : D.use === 'shield' ? '방패' : '아이템', D.lore && esc(D.lore)].filter(Boolean).join(' · ') + '</small></span>' + (s && D.custom ? u ? '<small class="ok">✔ ' + u + '번 써 봄</small>' : '<small>아직 안 써 봄</small>' : '') + '</div>'; }).join('') : '<p class="dvempty">아직 적용한 코드가 없어요. 3. 코드에 AI의 답을 붙여넣어 주세요.</p>';
+      + J.kit.map((k, i) => { const D = k && ITEMS[k[0]]; if (!D) return ''; const u = MOD.used[k[0]], s = D.use === 'skill'; return '<div class="dvit"><em>' + (i + 1) + '</em><span class="ic">' + ART.iconHTML(k[0]) + '</span><span class="tx"><b>' + esc(D.name) + '</b><small>' + [s ? '능력 · 쿨타임 ' + (D.cd || 0) + '초' : D.dmg ? '무기 · 피해 ' + D.dmg + ' · 공격 속도 ' + D.spd : D.use === 'bow' ? '활' : D.use === 'shield' ? '방패' : '아이템', D.lore && esc(D.lore)].filter(Boolean).join(' · ') + '</small></span>' + (s && D.custom ? u ? '<small class="ok">✔ ' + u + '번 써 봄</small>' : '<small>아직 안 써 봄</small>' : '') + '</div>'; }).join('') : '<p class="dvempty">아직 적용한 코드가 없어요. 4. 코드에 AI의 답을 붙여넣어 주세요.</p>';
     if (J) $('dvDemo').onclick = () => { AU.init(); AU.sfx('click'); UI.jobInfo(this.cur); }; for (const b of el.querySelectorAll('[data-id]')) b.onclick = () => { AU.sfx('click'); this.cur = b.dataset.id; this.sync(); this.save(); };
     const B = this.bots.job && JOBS[this.bots.job]; $('devBots').value = String(this.bots.n); $('dvBotJob').textContent = B ? B.icon + ' ' + B.name : '🎲 랜덤'; $('dvBotLv').value = String(UI.botLv);
   },
@@ -338,16 +344,69 @@ const DEV = {
     $('devResult').disabled = !this.code && !this.draft.trim(); $('dvFiles').innerHTML = '<b>📦 ' + esc(this.zipName()) + '</b>' + [['result.txt', '요청 · 코드 · 메모 · 로그'], ['job.js', '코드만'], ['assets.json', '에셋 이름과 쓰는 곳'], ...A.map(a => [this.apath(a), this.kb(a.size)])].map(([n, t]) => '<span>' + esc(n) + '<small>' + t + '</small></span>').join('');
     $('dvBig').classList.toggle('hide', A.reduce((n, a) => n + a.data.length, 0) < 3.8e6);
   },
+  // ---------- 튜토리얼: 상황을 고르면 실제 화면을 한 단계씩 짚어 줌 (화면은 그대로 누를 수 있어서 따라 하면서 봄) ----------
+  // step = { t 제목, s 설명, tab, on: 짚을 요소 id들 (보이는 첫 번째), ok: 해냈는지, act: [버튼 글, 하는 일] }
+  EX: "APVP.addJob({\n  id: 'tut_thunder', name: '번개술사', icon: '⚡', desc: '튜토리얼 예시',\n  kit: ['tut_spear', 'tut_bolt'],\n  items: {\n    tut_spear: { type: 'weapon', name: '번개 창', icon: '🔱', mc: 'trident', damage: 6, speed: 1.4 },\n    tut_bolt: { type: 'skill', name: '낙뢰', icon: '⚡', mc: 'blaze_rod', cooldown: 5, lore: '보는 곳에 번개',\n      use(p, api) {\n        const t = api.raycast(p, 20) || api.rayBlock(p, 20);\n        if (!t) { api.actionbar(p, '§7너무 멀어요'); return false; }\n        api.line({ x: t.x, y: t.y + 12, z: t.z }, t, [1, 1, .4]);\n        api.explode(p, t.x, t.y, t.z, 2.5, 6);\n      } },\n  },\n  bot(p, t, dist, api) { if (dist < 15) api.useItem(p, 'tut_bolt'); },\n});",
+  TUT: () => {
+    const D = DEV, S = {
+      asset: { t: '에셋 넣기', s: '능력에 쓸 소리 · 그림 · GIF · 영상이 있으면 여기에 넣어요. 없으면 넘어가도 돼요. <b>프롬프트보다 먼저</b> 넣어야 AI가 이름을 알고 코드에 써 줘요.', tab: 'asset', on: ['dvAdd'], ok: () => D.list().length },
+      note: { t: '에셋 이름과 쓰는 곳', s: '파일마다 알아보기 쉬운 이름을 붙이고, 어디에 쓰는지 적어 주세요. 예: "궁극기를 맞았을 때 나오는 그림". AI가 이 글을 보고 넣어요. 3D 모델은 여기서는 안 보이고 개발자에게 전달돼요.', tab: 'asset', on: ['dvAs', 'dvAdd'], ok: () => D.list().some(a => a.note) },
+      ask: { t: 'AI에게 프롬프트 주기', s: '<b>프롬프트 복사</b>를 누르고 ChatGPT · Claude · Gemini 같은 내 AI에 붙여넣어 보내세요. 요청과 에셋 이름이 모두 들어 있어요. 나중에 에셋을 더 넣으면 다시 복사해야 해요.', tab: 'ai', on: ['dvAsk'], ok: () => D.asked && !D.stale() },
+      paste: { t: 'AI의 답 붙여넣기', s: 'AI가 준 답을 <b>처음부터 끝까지 전부</b> 복사해서 여기에 붙여넣고 <b>적용</b>을 누르세요. 코드만 골라낼 필요 없어요.', tab: 'code', on: ['dvPasteBox'], ok: () => D.code && D.ids.length, act: ['예시 답 넣어 보기', () => { $('devResp').value = '```js\n' + D.EX + '\n```'; UI.toast('예시 답을 넣었어요. 적용을 눌러 보세요'); }] },
+      check: { t: '직업 확인하기', s: '적용되면 무기와 능력이 여기에 나와요. <b>시범 보기</b>를 누르면 능력이 어떻게 나가는지 바로 볼 수 있어요.', tab: 'test', on: ['dvJobBox'] },
+      opt: { t: '테스트 설정', s: '봇 수와 난이도를 정해요. 처음에는 봇이 가만히 서 있게 하고 쿨타임을 없애면 능력을 확인하기 쉬워요.', tab: 'test', on: ['dvOpt'] },
+      play: { t: '직접 써 보기', s: '<b>▶ 테스트</b>를 누르면 경기가 시작돼요. 경기 중에는 ' + (UI.mobile ? '왼쪽 위 버튼으로 회복하거나 봇을 부르고, 개발 도구로 돌아와요.' : '<b>G</b> 회복, <b>B</b> 봇을 내 앞으로, <b>L</b> 개발 도구로 돌아오기예요.') + ' 돌아오면 튜토리얼이 이어져요.', tab: 'test', on: ['dvGo'], ok: () => D.skills().length && D.skills().every(i => MOD.used[i]) },
+      fix: { t: '마음에 안 들면 다시 부탁하기', s: '고칠 점을 적고 복사해서 AI에게 보내세요. 오류 로그와 지금 코드가 같이 들어가요. 새 답은 위 칸에 다시 붙여넣으면 돼요.', tab: 'code', on: ['dvFixBox', 'dvPasteBox'] },
+      chk: { t: '내보내기 전 확인', s: '노란 ! 표시가 있으면 눌러서 고쳐 주세요. 꼭 다 ✔가 아니어도 저장할 수 있어요.', tab: 'out', on: ['dvChkBox'] },
+      zip: { t: 'ZIP으로 저장하기', s: '<b>ZIP으로 저장</b>을 눌러 나온 파일을 개발자에게 보내면 끝이에요. 요청 · 코드 · 에셋이 모두 들어 있어요.', tab: 'out', on: ['devResult'] },
+    };
+    return {
+      make: ['새 직업 만들기', '처음부터 끝까지 한 번에', [{ t: '만들고 싶은 것 적기', s: '직업 이름, 무기, 능력, 피해, 쿨타임을 편하게 적으세요. 자세할수록 원하는 대로 나와요.', tab: 'req', on: ['devJob'], ok: () => D.job.trim() }, S.asset, S.note, S.ask, S.paste, S.check, S.opt, S.play, S.fix, S.chk, S.zip]],
+      edit: ['있는 직업 고치기', '게임에 있는 직업을 바꾸고 싶을 때', [{ t: '고칠 직업 고르기', s: '<b>있는 직업 고치기</b>를 누르고 직업을 고르세요. 지금 코드가 프롬프트에 자동으로 들어가요.', tab: 'req', on: ['dvM1'], ok: () => D.editId }, { t: '바꿀 점 적기', s: '바꾸고 싶은 것만 적으면 돼요. 예: "돌진 쿨타임 10초 → 6초". 적지 않은 건 그대로 남아요.', tab: 'req', on: ['devJob'], ok: () => D.job.trim() }, S.asset, S.ask, S.paste, { t: '원래 직업과 비교하기', s: '정식 직업을 고치면 이름 뒤에 <b>(모드)</b>가 붙어서 따로 들어와요. 원래 직업은 그대로라서 봇 능력으로 골라 비교할 수 있어요.', tab: 'test', on: ['dvJobBox'] }, S.play, S.fix, S.zip]],
+      asset: ['에셋 넣기', '내 소리 · 그림 · 영상을 능력에 쓰고 싶을 때', [S.asset, S.note, S.ask, S.paste, { t: '빠진 에셋 넣기', s: '코드가 찾는데 없는 파일이 있으면 2. 에셋에 노란 !와 함께 <b>＋ 이름</b> 버튼이 나와요. 눌러서 파일을 고르면 그 이름으로 들어가요. 코드는 다시 적용하지 않아도 돼요.', tab: 'asset', on: ['dvWant', 'dvAdd'], ok: () => D.code && !D.wanted().length }, S.play]],
+      fix: ['오류가 나거나 고치고 싶을 때', '코드를 적용한 다음', [{ t: '오류 찾기', s: '오류가 나면 여기에 몇 번째 줄인지 나와요. 빨간 줄을 누르면 그 코드로 가요. 전에 잘 되던 코드는 그대로 남아 있으니 걱정 마세요.', tab: 'code', on: ['dvErr', 'dvLogBox', 'dvLogT'] }, S.fix, { t: '숫자는 직접 고치기', s: '피해나 쿨타임 같은 숫자는 여기서 바로 바꾸고 적용하면 돼요. 잘못되면 이전 버전으로 되돌릴 수 있어요.', tab: 'code', on: ['dvEd', 'dvPasteBox'] }, S.play]],
+      open: ['저장한 ZIP 이어서 하기', '예전 결과물 txt도 돼요', [{ t: '파일 불러오기', s: '<b>불러오기</b>를 누르고 저장했던 ZIP을 고르세요. 파일을 이 화면에 끌어다 놓아도 돼요. 지금 작업은 비워지니 필요하면 먼저 저장하세요.', on: ['dvOpen'], ok: () => D.ids.length }, S.check, S.fix, S.zip]],
+    };
+  },
+  tutMenu() { this.T = { k: null, i: 0 }; $('dvTut').classList.remove('hide'); this.tutDraw(); this.tutLoop(); },
+  tutEnd() { this.T = null; $('dvTut').classList.add('hide'); },
+  tutStep(k, i) { this.T.k = k; this.T.i = i; const s = this.TUT()[k][2][i]; if (s.tab && s.tab !== this.tab) this.go(s.tab); this.T.move = true; this.tutDraw(); },
+  tutDraw() {
+    const T = this.T, A = this.TUT(), c = $('dvCard'), cl = (q, fn) => { const b = c.querySelector(q); if (b) b.onclick = () => { AU.init(); AU.sfx('click'); fn(b); }; };
+    if (!T.k) {
+      c.innerHTML = '<h3>무엇을 해 볼까요?</h3>' + Object.entries(A).map(([k, a]) => '<button class="mcbtn dvtk" data-k="' + k + '"><b>' + a[0] + '</b><small>' + a[1] + '</small></button>').join('') + '<div class="row"><button class="mcbtn" data-x>닫기</button></div>';
+      for (const b of c.querySelectorAll('[data-k]')) b.onclick = () => { AU.init(); AU.sfx('click'); this.tutStep(b.dataset.k, 0); }; cl('[data-x]', () => this.tutEnd()); return;
+    }
+    const L = A[T.k][2], s = L[T.i], last = T.i === L.length - 1;
+    c.innerHTML = '<small class="dvtn">' + A[T.k][0] + ' · ' + (T.i + 1) + '/' + L.length + '</small><h3>' + s.t + '</h3><p>' + s.s + '</p><div class="dvtok">✔ 했어요</div><div class="row"><button class="mcbtn" data-x>그만 보기</button>' + (s.act ? '<button class="mcbtn" data-a>' + s.act[0] + '</button>' : '') + '<span></span><button class="mcbtn" data-b>이전</button><button class="mcbtn mgo" data-n>' + (last ? '끝내기' : '다음') + '</button></div>';
+    cl('[data-x]', () => this.tutEnd()); cl('[data-a]', () => s.act[1]()); cl('[data-b]', () => { if (T.i) this.tutStep(T.k, T.i - 1); else { T.k = null; this.tutDraw(); } }); cl('[data-n]', () => { if (last) this.tutEnd(); else this.tutStep(T.k, T.i + 1); });
+  },
+  // the ring and the card follow what they point at (scrolling, resizing, things that appear later)
+  tutLoop() {
+    const T = this.T; if (!T || this._tl) return; const f = () => {
+      this._tl = 0; const T = this.T; if (!T) return; this._tl = requestAnimationFrame(f); if (G.phase === 'game') return; const c = $('dvCard'), sp = $('dvSpot'), s = T.k && this.TUT_(T.k, T.i), vis = e => e && e.getClientRects().length && e.offsetHeight > 0, el = s && s.on.map(i => $(i)).find(vis), W = innerWidth, H = innerHeight, cw = c.offsetWidth, ch = c.offsetHeight;
+      if (T.move && el) { T.move = false; if ($('dvBody').contains(el)) el.scrollIntoView({ block: el.offsetHeight > H * .45 ? 'start' : 'center' }); }
+      if (s) { c.classList.toggle('done', !!(s.ok && s.ok())); const a = c.querySelector('[data-a]'); if (a) a.classList.toggle('hide', !!this.code || !!$('devResp').value.trim()); }
+      let x = (W - cw) / 2, y = (H - ch) / 2, r = null;
+      if (el) {
+        const q = el.getBoundingClientRect(), b = $('dvBody').contains(el) ? $('dvBody').getBoundingClientRect() : { left: 0, top: 0, right: W, bottom: H }; r = { l: Math.max(q.left - 6, b.left), t: Math.max(q.top - 6, b.top), r: Math.min(q.right + 6, b.right), b: Math.min(q.bottom + 6, b.bottom) }; if (r.b <= r.t) r = null;
+        const R = r || q, g = 10; x = clamp(q.left, g, Math.max(g, W - cw - g)); if (R.b + g + ch <= H - g) y = R.b + g; else if (R.t - g - ch >= g) y = R.t - g - ch; else { y = H - ch - ($('mgDev').querySelector('.mft').offsetHeight + g); x = W - cw - g; }
+      }
+      sp.style.display = s ? '' : 'none'; const st = r ? [r.l, r.t, r.r - r.l, r.b - r.t] : [W / 2, H / 2, 0, 0], k = [...st, x, y].map(v => v | 0).join(); if (k !== T.key) { T.key = k; sp.style.cssText = 'left:' + st[0] + 'px;top:' + st[1] + 'px;width:' + st[2] + 'px;height:' + st[3] + 'px' + (s ? '' : ';display:none'); c.style.left = x + 'px'; c.style.top = y + 'px'; }
+    }; f();
+  },
+  TUT_(k, i) { const T = this.T; if (T.sk !== k + i) { T.sk = k + i; T.sv = this.TUT()[k][2][i]; } return T.sv; },
   init() {
     document.body.classList.add('devmode'); $('btnDev').classList.remove('hide'); $('dvVer').textContent = 'v' + DEV_VER; UI.page('dev'); const on = (id, fn) => { $(id).onclick = e => { AU.init(); AU.sfx('click'); fn(e); }; }, pick = (id, fn) => { $(id).onchange = e => { const F = [...e.target.files]; e.target.value = ''; fn(F); }; };
     on('dvGo', () => this.play()); on('dvOpen', () => $('devFile').click()); on('dvAdd', () => $('devSnd').click()); pick('devFile', F => this.open(F)); pick('devSnd', F => this.open(F)); pick('dvFile1', F => this.open(F.slice(0, 1), this._as));
-    on('dvNew', async () => { if ((this.code || this.job || this.draft || this.list().length) && !await askBox('지금 작업(요청 · 에셋 · 코드)을 모두 비우고 새로 시작할까요?\n남겨 두려면 먼저 5. 내보내기에서 ZIP으로 저장하세요.', { ok: '새로 시작', danger: 1 })) return; this.clear(); this.go('req'); });
+    on('dvNew', async () => { if ((this.code || this.job || this.draft || this.list().length) && !await askBox('지금 작업(요청 · 에셋 · 코드)을 모두 비우고 새로 시작할까요?\n남겨 두려면 먼저 6. 내보내기에서 ZIP으로 저장하세요.', { ok: '새로 시작', danger: 1 })) return; this.clear(); this.go('req'); });
     // files dropped anywhere on the page
     const pg = $('mgDev'); let dn = 0; const isF = e => e.dataTransfer && [...e.dataTransfer.types].includes('Files'); pg.addEventListener('dragenter', e => { if (isF(e)) { dn++; pg.classList.add('drop'); } }); pg.addEventListener('dragleave', e => { if (isF(e) && --dn <= 0) { dn = 0; pg.classList.remove('drop'); } }); pg.addEventListener('dragover', e => { if (isF(e)) e.preventDefault(); }); pg.addEventListener('drop', e => { if (!isF(e)) return; e.preventDefault(); dn = 0; pg.classList.remove('drop'); this.open(e.dataTransfer.files); });
-    // 1. 요청
+    for (const b of pg.querySelectorAll('[data-go]')) b.onclick = () => { AU.init(); AU.sfx('click'); this.go(b.dataset.go); }; for (const b of pg.querySelectorAll('[data-tut]')) b.onclick = () => { AU.init(); AU.sfx('click'); this.tutMenu(); };
+    // 1. 요청 · 3. AI
     $('devJob').oninput = e => { this.job = e.target.value; this.save(); }; $('devSys').oninput = e => { this.sys = e.target.value; this.save(); }; on('dvM0', () => { if (this.editId) { this.editId = null; this.sync(); this.save(); } }); on('dvM1', () => this.editPick());
-    on('devCopy', () => this.copy(this.prompt(), '프롬프트를')); on('devPrompt', () => { this.save1('apvp4_ai_prompt.txt', this.prompt()); this.log('ok', '프롬프트 저장 (apvp4_ai_prompt.txt)'); UI.toast('📄 apvp4_ai_prompt.txt 저장했어요. AI에게 첨부하세요'); });
-    // 3. 코드
+    const asked = () => { this.asked = this.sig(); this.sync(); this.save(); }; on('devCopy', async () => { if (await this.copy(this.prompt(), '프롬프트를')) asked(); }); on('devPrompt', () => { asked(); this.save1('apvp4_ai_prompt.txt', this.prompt()); this.log('ok', '프롬프트 저장 (apvp4_ai_prompt.txt)'); UI.toast('📄 apvp4_ai_prompt.txt 저장했어요. AI에게 첨부하세요'); });
+    // 4. 코드
     const take = async t => { if (await this.apply(t)) { $('devResp').value = ''; this.go('test'); } else this.go('code'); }; on('devApply', () => { const t = $('devResp').value; if (t.trim()) take(t); else $('devResp').focus(); });
     on('dvPaste', async () => { let t = ''; try { t = await navigator.clipboard.readText(); } catch (e) { UI.toast('브라우저가 막았어요. 아래 칸에 직접 붙여넣어 주세요'); $('devResp').focus(); return; } if (t.trim()) { $('devResp').value = t; take(t); } else UI.toast('클립보드가 비어 있어요. AI의 답을 먼저 복사해 주세요'); });
     const ta = $('dvCode'); ta.oninput = () => { this.draft = ta.value; this.errLine = 0; this.dirty(); this.gutter(); this.save(); }; ta.onscroll = () => this.gutter();
@@ -355,7 +414,7 @@ const DEV = {
     on('dvRun', () => { if (!this.runCode(this.draft)) this.goLine(this.errLine); }); on('dvUndo', async () => { if (await askBox('고친 내용을 버리고 마지막으로 적용한 코드로 되돌릴까요?', { ok: '되돌리기' })) { this.draft = this.code; this.errLine = 0; this.sync(); this.save(); } });
     $('dvHist').onchange = e => { const h = e.target.value !== '' && this.hist[+e.target.value]; if (h) this.runCode(h.code, true); this.sync(); }; $('dvErr').onclick = e => { if (e.target.dataset.ln) this.goLine(+e.target.dataset.ln); };
     on('devErrCopy', async () => { const w = $('dvFix').value.trim(); if (await this.copy(this.fixText(w), '다시 부탁할 내용을') && w) { this.fixes.push(w); $('dvFix').value = ''; this.save(); } });
-    // 4. 테스트 · 5. 내보내기
+    // 5. 테스트 · 6. 내보내기
     for (const [ids, k] of [[['devGod'], 'god'], [['devNoAI'], 'noai'], [['devNoCd', 'pNoCd'], 'nocd']]) for (const id of ids) $(id).onchange = e => UI.setTest(k, e.target.checked);
     $('devBots').onchange = e => { this.bots.n = +e.target.value; this.save(); }; $('dvBotLv').onchange = e => { UI.botLv = +e.target.value; UI.save(); }; on('dvBotJob', () => UI.jobPick({ title: '상대 봇의 능력', cur: this.bots.job || null, done: id => { this.bots.job = id || ''; this.save(); this.sync(); } })); on('devResult', () => this.export());
     // log
