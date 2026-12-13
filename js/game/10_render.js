@@ -108,6 +108,7 @@ const R = {
     if (S) { part(hm, -4, 0, -4, 4, 8, 4, [0, 0], [32, 0, .5]); if (helm) armor(hm, -4.7, 4.2, -4.7, 4.7, 8.8, 4.7, helm); }
     else if (glowB) glowB.box(hm, -4, 0, -4, 4, 8, 4, [1, 1, 1]);
     else { b.box(hm, -4, 0, -4, 4, 8, 4, tint([.8, .6, .45]), 0, 16); b.box(hm, -4.2, 6, -4.2, 4.2, 8.3, 4.2, tint(helm || [.3, .2, .1])); if (!helm) b.box(hm, -4.2, 5, -4.2, 4.2, 8.3, -2, tint([.3, .2, .1])); }
+    const JH = JOB_HOOK[job]; if (JH && JH.head && !glowB) JH.head(b, hm, e, tint); // 직업 머리 장식 (정연집합 꼬깔콘 …), 모든 클라이언트
   },
   // dude 댄스 frogs: Frog Marauder mesh (js/data/frog.js, tools/mkfrog.py), skinned to 6 parts (2 parts per vertex) posed by the shared DANCE clips
   frogTex: null, frogM: null, bf: null,

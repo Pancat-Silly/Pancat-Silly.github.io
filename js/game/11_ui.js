@@ -6,7 +6,7 @@ const JOB_CATS = [
   ['orig', '오리지널', '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"><path d="M12 2 21 7v10l-9 5-9-5V7z"/><path d="M3 7l9 5 9-5M12 12v10"/></svg>'],
   ['new', 'New', '<svg viewBox="0 0 24 24" fill="#fff"><path d="M12 1.5l2.6 6.9 6.9 2.6-6.9 2.6L12 20.5l-2.6-6.9L2.5 11l6.9-2.6zM19.5 16l1 2.5 2.5 1-2.5 1-1 2.5-1-2.5-2.5-1 2.5-1z"/></svg>'],
 ];
-const DEV_JOBS = new Set(['seryong', 'ai', 'dude', 'dude_new', 'jemwenti', 'yuntomman', 'susu']); // shown under the 개발중 divider
+const DEV_JOBS = new Set(['seryong', 'ai', 'dude', 'dude_new', 'jemwenti', 'yuntomman', 'susu', 'jeongyeon']); // shown under the 개발중 divider
 const MCC = { '0': '#000', '1': '#00A', '2': '#0A0', '3': '#0AA', '4': '#A00', '5': '#A0A', '6': '#FA0', '7': '#AAA', '8': '#555', '9': '#55F', 'a': '#5F5', 'b': '#5FF', 'c': '#F55', 'd': '#F5F', 'e': '#FF5', 'f': '#FFF' };
 function esc(s) { return String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]); }
 function mcfmt(s, user) {
