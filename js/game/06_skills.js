@@ -81,6 +81,11 @@ const SK = {
   // lasting visuals of one player (allays circling, gauge orbs …): s = small state, null = off. Every client calls JOB_HOOK[job].vis(e, s, age, tick) each tick
   // (s holds durations in ticks from now: age = ticks since it was sent). Cleared on death.
   jv(p, s) { G.emitAndApply({ k: 'jv', id: p.id, j: p.job, s: s || null }); },
+  // job status lines from the same jv state (JOB_HOOK[job].badge(owner, s, age, target, self) → HTML): above other players' heads (UI.tags) and my own HUD (#jobHud, self = true)
+  jobBadges(tg, self) {
+    let h = ''; for (const [id, v] of G.jvis) { const H = JOB_HOOK[v.j]; if (!H || !H.badge) continue; const e = G.entity(id); if (!e || e.job !== v.j || !e.alive || e.spectator) continue; const b = H.badge(e, v.s, G.tick - v.t0, tg, self); if (b) h += b; }
+    return h;
+  },
   jvisTick() {
     for (const [id, v] of G.jvis) { const e = G.entity(id); if (!e || e.job !== v.j) { G.jvis.delete(id); continue; } /* gone / switched job */ if (!e.alive || e.spectator) continue; const H = JOB_HOOK[v.j]; if (H && H.vis) H.vis(e, v.s, G.tick - v.t0, G.tick); }
   },

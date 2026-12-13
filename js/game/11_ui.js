@@ -390,7 +390,8 @@ const UI = {
     document.body.classList.toggle('apwin', !!G.winCut); // 승리 컷씬: 제목·이름표 말고 HUD 숨김
     this.drawHearts(me); this.specBar(me);
     { const el = $('mtimer'), on = G.match && G.matchT0 && !G.winCut && !G.winShown; el.style.display = on ? '' : 'none'; if (on) { const left = Math.max(0, G.MATCH_MS - (Date.now() - G.matchT0)), sec = Math.ceil(left / 1000), t = '⏱ ' + (sec / 60 | 0) + ':' + String(sec % 60).padStart(2, '0'); if (el.textContent !== t) el.textContent = t; el.classList.toggle('low', sec <= 60); } } // 경기 남은 시간 (15분) TCTL.hotSync && TCTL.hotSync(me);
-    { const bh = $('bottom').offsetHeight, k = bh + ':' + this.mobile; if (k !== this._abk) { this._abk = k; const ab = bh + 18; $('actionbar').style.bottom = ab + 'px'; $('lyrics').style.bottom = (ab + 26) + 'px'; } } // actionbar · 가사는 언제나 하트·핫바 위 (체력 40이면 하트가 2줄)
+    { const bh = $('bottom').offsetHeight, k = bh + ':' + this.mobile; if (k !== this._abk) { this._abk = k; const ab = bh + 18; $('actionbar').style.bottom = ab + 'px'; this._lyb = ab + 26; } }
+    { const el = $('jobHud'), h = me.spectator || !me.alive ? '' : SK.jobBadges(me, true); if (el._h !== h) { el._h = h; el.innerHTML = h; el.style.display = h ? 'block' : 'none'; } el.style.bottom = this._lyb + 'px'; const lb = this._lyb + (h ? el.offsetHeight + 4 : 0) + 'px'; if ($('lyrics').style.bottom !== lb) $('lyrics').style.bottom = lb; } // 내 직업 상태 (#jobHud) · 가사는 그 위 // actionbar · 가사는 언제나 하트·핫바 위 (체력 40이면 하트가 2줄)
     // hotbar
     const hb = $('hotbar').children;
     for (let i = 0; i < 9; i++) {
@@ -443,11 +444,12 @@ const UI = {
       const pr = R.project(p.x, p.y + (spH ? 2.05 * sc : p.h + .35 * sc), p.z); if (!pr || pr.d > 48) continue;
       const glow = p.local ? p.eff('glowing') : p.glowing;
       if (!glow) { const e = G.camPos; const d = { x: p.x - e.x, y: p.y + p.h - e.y, z: p.z - e.z }; const l = Math.hypot(d.x, d.y, d.z); if (G.world.ray(e, { x: d.x / l, y: d.y / l, z: d.z / l }, l - .3)) continue; }
-      let el = this.tagPool[n]; if (!el) { el = document.createElement('div'); el.className = 'tag'; el.innerHTML = '<u></u><em></em><span></span><i><b></b></i>'; wrap.appendChild(el); this.tagPool[n] = el; }
+      let el = this.tagPool[n]; if (!el) { el = document.createElement('div'); el.className = 'tag'; el.innerHTML = '<u></u><s></s><em></em><span></span><i><b></b></i>'; wrap.appendChild(el); this.tagPool[n] = el; [el._u, el._s, el._em, el._hs, el._hb] = el.children; }
       n++; el.style.display = 'block'; el.classList.toggle('ally', G.sameTeam(p.id, G.me.id)); el.style.transform = `translate(${pr.x}px,${pr.y}px) translate(-50%,-100%) scale(${clamp(8 / pr.d, .55, 1.2)})`;
-      { const t = G.dancers.has(p.id) ? LYR.of(p.id) : null, h = t === null ? '' : LYR.html(t), u = el.firstChild; if (u._h !== h) { u._h = h; u.innerHTML = h; } u.style.display = h ? '' : 'none'; } // dude 댄스 가사 above the head
-      const J = JOBS[p.job], jt = spH ? '👁 ' + (p.name || '') : J ? J.icon + ' ' + J.name : ''; const em = el.children[1]; if (em.textContent !== jt) em.textContent = jt; em.style.display = jt ? '' : 'none';
-      const hs = el.children[2], hb = el.lastChild; hs.style.display = hb.style.display = this.showHp && !spH ? '' : 'none';
+      { const t = G.dancers.has(p.id) ? LYR.of(p.id) : null, h = t === null ? '' : LYR.html(t), u = el._u; if (u._h !== h) { u._h = h; u.innerHTML = h; } u.style.display = h ? '' : 'none'; } // dude 댄스 가사 above the head
+      const J = JOBS[p.job], jt = spH ? '👁 ' + (p.name || '') : J ? J.icon + ' ' + J.name : ''; const em = el._em; if (em.textContent !== jt) em.textContent = jt; em.style.display = jt ? '' : 'none';
+      { const bh = spH ? '' : SK.jobBadges(p, false), bs = el._s; if (bs._h !== bh) { bs._h = bh; bs.innerHTML = bh; } bs.style.display = bh ? '' : 'none'; } // 직업 상태 (윤톰맨 자폭 시간 · 젬웬티 표식 …)
+      const hs = el._hs, hb = el._hb; hs.style.display = hb.style.display = this.showHp && !spH ? '' : 'none';
       hs.textContent = ((p.local ? G.tick < (p.prot || 0) : p.protF) ? '🛡 ' : '') + (p.alive !== false ? Math.max(1, Math.ceil(hp)) : 0) + ' ❤'; hb.firstChild.style.width = clamp(p.alive !== false ? Math.max(hp, mx * .03) / mx : 0, 0, 1) * 100 + '%'; // alive never reads 0 (hp is sent rounded to .1)
     }
     for (let i = n; i < this.tagPool.length; i++) this.tagPool[i].style.display = 'none';

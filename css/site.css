@@ -60,7 +60,7 @@ input[type=text]{font:inherit;background:#000;color:#fff;border:2px solid #a0a0a
 .slot .dur{position:absolute;left:4px;right:4px;bottom:3px;height:3px;background:#000;display:none}.slot .dur i{display:block;height:100%}
 .slot .key{position:absolute;left:3px;top:1px;font-size:10px;color:#ccc;opacity:.7}
 #offhand{background:rgba(0,0,0,.45);border:3px solid #222}
-body.apwin #bottom,body.apwin #cross,body.apwin #info,body.apwin #effects,body.apwin #prompt,body.apwin #atkind,body.apwin #touch,body.apwin #pauseBtn,body.apwin #lyrics{display:none!important}
+body.apwin #bottom,body.apwin #cross,body.apwin #info,body.apwin #effects,body.apwin #prompt,body.apwin #atkind,body.apwin #touch,body.apwin #pauseBtn,body.apwin #lyrics,body.apwin #jobHud{display:none!important}
 #mtimer{left:50%;top:max(8px,env(safe-area-inset-top));transform:translateX(-50%);font-size:20px;text-shadow:2px 2px 0 #3f3f3f;background:rgba(0,0,0,.35);padding:2px 10px;display:none}#mtimer.low{color:#ff5555}
 #specBar{display:none;flex-direction:column;align-items:center;gap:4px;pointer-events:auto}body.apspec #specBar{display:flex}body.apspec #hotbarWrap,body.apspec #heartsRow{display:none}
 #specBar .sbn{font-size:14px;text-shadow:2px 2px 0 #3f3f3f}#specBar .sbh{display:flex;background:rgba(0,0,0,.45);border:3px solid #222}#specBar .slot{cursor:pointer}
@@ -96,6 +96,17 @@ body.mobile #lyrics{bottom:154px}
 .tag{position:absolute;left:0;top:0;text-align:center;font-size:13px;text-shadow:1px 1px 0 #000;white-space:nowrap}
 .tag em{display:block;font-style:normal;font-size:12px;color:#ffdf6e;background:rgba(0,0,0,.35);padding:0 4px;margin-bottom:1px;border-radius:2px}
 .tag.ally{color:#8f8}.tag.ally i b{background:#3c3}
+/* 직업 상태 줄 (SK.jobBadges): 머리 위 .tag s · 내 화면 #jobHud */
+.tag s{display:block;text-decoration:none;margin-bottom:1px}.tag s .jb{display:block;font-size:12px;padding:0 4px;margin-bottom:1px;border-radius:2px;background:rgba(0,0,0,.5);color:#fff}
+#jobHud{left:0;right:0;text-align:center;display:none;z-index:2;text-shadow:1px 1px 0 #000}
+#jobHud .jb{display:inline-block;margin:2px 3px;padding:3px 10px;border-radius:6px;background:rgba(0,0,0,.55);color:#fff;font-size:15px;line-height:1.35;vertical-align:bottom}
+#jobHud .jb .big{font-size:22px;font-weight:bold}#jobHud .jb small{font-size:13px;opacity:.9}
+.jb .bar{display:block;height:5px;margin:3px 0 1px;background:#311;border:1px solid #000;border-radius:2px;overflow:hidden}.jb .bar i{display:block;height:100%;background:#fb3}
+.jb.yt{border:2px solid #f83}.jb.yt.low{border-color:#f33;animation:jbBlink .5s steps(2) infinite}.jb.yt.low .bar i{background:#f33}.jb.yt.inv{border-color:#fd4;color:#ffe9a0}
+.jb.jw{border:2px solid #a4f;color:#e6c8ff}.jb.jw .on{color:#d27bff}.jb.jw .off{color:#555}.jb.jw.boom{border-color:#f4f;animation:jbBlink .4s steps(2) infinite}
+.tag s .jb.yt,.tag s .jb.jw{border-width:1px;border-style:solid}
+@keyframes jbBlink{50%{background:rgba(160,0,0,.7)}}
+body.mobile #jobHud .jb{font-size:13px;padding:2px 7px}body.mobile #jobHud .jb .big{font-size:18px}
 .tag i{display:block;width:44px;height:4px;background:#400;margin:1px auto 0;border:1px solid #000}.tag i b{display:block;height:100%;background:#e22}
 #tab{left:50%;top:40px;transform:translateX(-50%);background:rgba(0,0,0,.7);padding:8px 12px;min-width:min(520px,94vw);font-size:14px}
 #tab .th{text-align:center;color:#ffe066;margin-bottom:6px}
@@ -329,6 +340,9 @@ body.devmode #btnPlay,body.devmode #btnMulti{display:none}
 .jicap{position:absolute;left:0;right:0;bottom:5px;display:flex;align-items:flex-end;justify-content:space-between;padding:8px;z-index:2}.jicap span{background:rgba(0,0,0,.65);padding:5px 12px;font-size:clamp(13px,2.1vh,18px);font-weight:bold}.jicap .mcbtn{padding:4px 9px;text-shadow:none;min-width:40px;min-height:36px}
 .jibar{position:absolute;left:0;bottom:0;height:5px;width:100%;background:#ffd84d;transform-origin:0 0;transform:scaleX(var(--p,0));z-index:2}
 #jiMsg{position:absolute;left:8px;right:8px;top:9%;z-index:2;display:flex;flex-direction:column;align-items:center;gap:2px;text-align:center;color:#fff;text-shadow:2px 2px 0 #222;pointer-events:none}#jiMsg b{font-size:clamp(18px,3.6vh,32px)}#jiMsg span{font-size:clamp(12px,2vh,17px)}
+.dmhp{position:absolute;left:0;top:0;z-index:1;text-align:center;white-space:nowrap;pointer-events:none;font-size:12px;color:#fff;text-shadow:1px 1px 0 #000}
+.dmhp em{display:block;font-style:normal;background:rgba(0,0,0,.5);padding:0 5px;border-radius:2px}.dmhp s{display:block;text-decoration:none}.dmhp s .jb{display:block;font-size:11px;padding:0 4px;margin-bottom:1px;border-radius:2px;background:rgba(0,0,0,.5)}
+.dmhp i{display:block;width:50px;height:5px;margin:2px auto 0;background:#400;border:1px solid #000}.dmhp i b{display:block;height:100%;background:#e22;transition:width .15s}
 .dmpop{position:absolute;left:0;top:0;z-index:1;color:#ff5a4a;font-size:22px;font-weight:900;text-shadow:2px 2px 0 #300,-1px -1px 0 #300;pointer-events:none}
 #jiMeta{display:flex;flex-wrap:wrap;gap:8px}#jiMeta span{background:rgba(0,0,0,.55);border:2px solid #4d4843;padding:5px 12px;font-size:14px}
 .pbox{color:#fff;background:rgba(0,0,0,.45);padding:12px;font-size:13px;line-height:1.65}.pbox h3{margin:0 0 8px;font-size:15px;color:#ffe066}

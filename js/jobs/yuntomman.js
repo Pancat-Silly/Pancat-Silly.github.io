@@ -17,7 +17,12 @@ Object.assign(ITEM_ART, {
 Object.assign(SK, {
   YT_BOOM_T: 600, YT_INV_T: 60, YT_CHASE_T: 200, // 자폭까지 30초 · 자폭 3초 전부터 무적 · 윤톰맨! 사용 시 자폭 시간 10초
   ytMult(p) { return 1 + .3 * ((p.st && p.st.bombs) || 0); }, // 폭탄 설치 중첩: 피해 +30% × 중첩
-  ytSync(p) { const st = p.st; SK.jv(p, !st.dying && (st.chase || st.inv) ? { ch: st.chase ? 1 : 0, inv: st.inv ? 1 : 0 } : null); }, // what everyone sees (vis)
+  // what everyone sees (vis · badge): ticks to the blast, bomb stacks, charging (윤톰맨!) and invincibility. Sent again whenever one of them changes
+  ytSync(p) {
+    const st = p.st, now = G.tick; if (st.dying || st.boomAt === undefined) { SK.jv(p, null); return; } const c = st.chase;
+    SK.jv(p, { L: st.boomAt - now, b: st.bombs || 0, ch: c ? 1 : 0, cL: c ? c.until - now : 0, ct: c && c.t ? c.t.id : null, inv: st.inv ? 1 : 0 });
+  },
+  ytBlastDmg(e, b) { const mx = SK.maxHpOf(e), lost = Math.max(0, mx - e.hp); return Math.min(12, 3 + lost * .8) * (1 + .3 * (b || 0)); }, // 폭발(기본 무기) 피해 지금 값
   ytSnd(p) { G.sound('윤톰맨', p, 30, 1); },
   ytSelfHurt(p, n) { const a = Math.min(n, p.hp - 1); if (a > 0) SK.deal(p, a, p, 'magic'); }, // 체력 1 아래로는 안 내려감
   // 스스로 죽기 전에 무적(저항)을 풀고 죽는다
@@ -39,14 +44,14 @@ Object.assign(SK, {
     const list = otherTargets(p, 40); if (!list.length) { p.actionbar && p.actionbar('§7주변에 적이 없습니다'); return false; }
     SK.ytSnd(p); const dmg = 3 * SK.ytMult(p); let hitPlayer = false;
     for (const t of list) { SK.deal(t, dmg, p, 'magic'); if (t.kind !== 'mob') { SK.effOn(t, 'glowing', 0, 2); hitPlayer = true; } G.fx('explosion', t.x, t.y + 1, t.z); G.fx('crit', t.x, t.y + 1.5, t.z); }
-    if (hitPlayer && p.st.boomAt !== undefined) p.st.boomAt += 20; // 공격 시 자폭 +1초
+    if (hitPlayer && p.st.boomAt !== undefined) { p.st.boomAt += 20; SK.ytSync(p); } // 공격 시 자폭 +1초
     SK.title(p, '§e서프라이즈!', ''); return true;
   },
   ytBomb(p) {
     const n = p.st.bombs || 0;
     if (n >= 3) { p.actionbar && p.actionbar('§7폭탄 설치는 최대 3중첩입니다'); return false; }
     if (p.hp <= 3) { p.actionbar && p.actionbar('§c체력이 부족해서 설치할 수 없습니다'); return false; }
-    SK.ytSnd(p); SK.deal(p, 3, p, 'magic'); p.st.bombs = n + 1; G.fx('flame', p.x, p.y + 1, p.z); G.fx('poof', p.x, p.y + .5, p.z);
+    SK.ytSnd(p); SK.deal(p, 3, p, 'magic'); p.st.bombs = n + 1; SK.ytSync(p); G.fx('flame', p.x, p.y + 1, p.z); G.fx('poof', p.x, p.y + .5, p.z);
     p.actionbar && p.actionbar('§c폭탄 설치! §f피해량 +' + (p.st.bombs * 30) + '% §7(' + p.st.bombs + '/3)'); return true;
   },
   ytUlt(p) {
@@ -64,7 +69,7 @@ JOB_HOOK.yuntomman = {
   // 특성: 자폭 타이머 + 3초 전 무적 + 윤톰맨! 돌격
   tick(p) {
     const st = p.st, now = G.tick; if (st.dying) return;
-    if (st.boomAt === undefined) st.boomAt = now + SK.YT_BOOM_T;
+    if (st.boomAt === undefined) { st.boomAt = now + SK.YT_BOOM_T; SK.ytSync(p); }
     const c = st.chase; // 윤톰맨! 돌격: 가까워질수록 이동 속도 증가
     if (c) {
       const t = c.t, d = t ? dist3(p, t) : 999;
@@ -75,7 +80,7 @@ JOB_HOOK.yuntomman = {
     if (left <= SK.YT_INV_T) { // 자폭 3초 전부터 무적
       if (!st.inv) { st.inv = true; SK.ytSync(p); p.addEff('resistance', 4, 1); SK.title(p, '§6무적!', '§c곧 폭발합니다'); } else if (now % 4 === 0) p.addEff('resistance', 4, 1);
     } else if (st.inv) { st.inv = false; SK.ytSync(p); p.clearEff('resistance'); } // 공격으로 시간이 늘어 3초 밖으로 나가면 무적 해제
-    if (now % 10 === 0) { const sec = Math.ceil(left / 20); p.actionbar && p.actionbar((sec <= 5 ? '§c' : '§e') + '자폭까지 §f' + sec + '초' + (st.inv ? ' §6[무적]' : '') + (st.bombs ? ' §7| §c폭탄 ' + st.bombs + '/3' : '')); }
+    // 남은 시간 · 능력 상태는 badge 가 본인 화면(#jobHud)과 다른 사람 머리 위에 늘 보여 줌
     if (left <= 100 && left % 20 === 0) { SK.nsyn({ wave: 'square', freq: 880, dur: .08, vol: .4 }, p); SK.nr(p.x, p.y + .1, p.z, 2, [1, .2, .1], 16); }
   },
   // 기본 무기: 잃은 체력이 많을수록 강해짐 (3 + 잃은 체력 × 0.8, 최대 12) + 자해 4 + 자폭 시간 +1초
@@ -83,7 +88,7 @@ JOB_HOOK.yuntomman = {
     const now = G.tick; if (p.st.lastBlast !== undefined && now - p.st.lastBlast < 30) return; p.st.lastBlast = now; // 공속 0.6 근사
     const lost = Math.max(0, p.maxHp() - p.hp), dmg = Math.min(12, 3 + lost * .8) * SK.ytMult(p);
     SK.ytSnd(p); SK.deal(t, dmg, p, 'melee', .5); G.fx('explosion', t.x, t.y + 1, t.z); if (lost >= 6) G.fx('flame', p.x, p.y + 1, p.z);
-    if (t.kind !== 'mob' && p.st.boomAt !== undefined) p.st.boomAt += 20;
+    if (t.kind !== 'mob' && p.st.boomAt !== undefined) { p.st.boomAt += 20; SK.ytSync(p); }
     SK.ytSelfHurt(p, 4);
   },
   // 패시브: 마학 2008 — 남은 체력 비율 × 50% 확률로 회피 / 무적 중에는 피해를 되돌림
@@ -94,10 +99,21 @@ JOB_HOOK.yuntomman = {
     const chance = clamp((p.hp + amount) / p.maxHp(), 0, 1) * 50;
     if (Math.random() * 100 < chance) { p.heal(amount); G.fx('poof', p.x, p.y + 1, p.z); G.fx('totem', p.x, p.y + 1.5, p.z); p.actionbar && p.actionbar('§b마학 2008 §f회피!'); SK.nsyn({ wave: 'sine', freq: 600, to: 1200, dur: .12, vol: .3 }, p); }
   },
-  kill(p) { if (p.st.dying) return; p.st.boomAt = (p.st.boomAt || G.tick) + 200; p.actionbar && p.actionbar('§a처치! §f자폭 타이머 +10초'); }, // 적을 처치하면 자폭 타이머 +10초
+  kill(p) { if (p.st.dying) return; p.st.boomAt = (p.st.boomAt || G.tick) + 200; SK.ytSync(p); p.actionbar && p.actionbar('§a처치! §f자폭 타이머 +10초'); }, // 적을 처치하면 자폭 타이머 +10초
   // every client: flames while charging (윤톰맨!), totem sparks while invincible (3 s before the blast)
   vis(e, s, age, now) { if (s.ch && now % 2 === 0) G.particles('flame', e.x, e.y + .4, e.z); if (s.inv && now % 4 === 0) G.particles('totem', e.x, e.y + 1, e.z); },
-  respawn(p) { p.st.boomAt = G.tick + SK.YT_BOOM_T; p.st.bombs = 0; p.actionbar && p.actionbar('§c윤톰맨 §7- 30초 뒤 자폭합니다'); },
+  // 자폭 시간 · 지금 능력: 본인은 핫바 위 큰 칸, 다른 사람은 머리 위 한 줄 (모든 클라이언트 · jv 상태로)
+  badge(e, s, age, tg, self) {
+    if (tg !== e) return ''; const left = Math.max(0, s.L - age), sec = Math.ceil(left / 20), dmg = Math.round(SK.ytBlastDmg(e, s.b) * 10) / 10, cls = 'jb yt' + (s.inv ? ' inv' : sec <= 5 ? ' low' : '');
+    const st = s.inv ? '🛡 무적' : s.ch ? '🦞 돌격!' : '';
+    if (!self) return '<span class="' + cls + '">💣 ' + sec + '초' + (st ? ' · ' + st : '') + ' · 💥' + dmg + (s.b ? ' · 🧨' + s.b : '') + '</span>';
+    const mx = SK.maxHpOf(e), dodge = Math.round(clamp(e.hp / mx, 0, 1) * 50), ct = s.ch && s.ct != null ? G.entity(s.ct) : null, cs = Math.max(0, Math.ceil((s.cL - age) / 20));
+    return '<span class="' + cls + '"><span class="big">💣 자폭까지 ' + sec + '초</span>' + (s.inv ? ' <b style="color:#fd4">🛡 무적 · 받는 피해 되돌림</b>' : '')
+      + '<span class="bar"><i style="width:' + clamp(left / SK.YT_BOOM_T, 0, 1) * 100 + '%"></i></span>'
+      + '<small>💥 폭발 피해 <b>' + dmg + '</b> · 🧨 폭탄 ' + (s.b || 0) + '/3 (+' + (s.b || 0) * 30 + '%) · 🌀 회피 ' + dodge + '%</small>'
+      + (s.ch ? '<br><b style="color:#f96">🦞 돌격 중' + (ct ? ' → ' + esc(ct.name || '적') : '') + ' · ' + cs + '초 안에 닿아라!</b>' : '') + '</span>';
+  },
+  respawn(p) { p.st.boomAt = G.tick + SK.YT_BOOM_T; p.st.bombs = 0; SK.ytSync(p); p.actionbar && p.actionbar('§c윤톰맨 §7- 30초 뒤 자폭합니다'); },
 };
 
 BOT_JOB.yuntomman = (b, I, ai, t, dist) => {

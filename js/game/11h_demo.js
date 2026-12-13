@@ -36,7 +36,7 @@ const DEMO = {
     }
   },
   // ---------- open / close ----------
-  itemsOf(job) { const J = JOBS[job]; return J ? [...J.kit.filter(Boolean).map(k => k[0]).filter(id => ITEMS[id] && (ITEMS[id].dmg || ITEMS[id].use)), ...(J.off ? [J.off] : [])] : []; },
+  itemsOf(job) { const J = JOBS[job]; return J && J.demo ? J.demo.filter(id => ITEMS[id]) : J ? [...J.kit.filter(Boolean).map(k => k[0]).filter(id => ITEMS[id] && (ITEMS[id].dmg || ITEMS[id].use)), ...(J.off ? [J.off] : [])] : []; },
   start(box, job, onItem) {
     this.stop(); if (!R.gfx) return; this.items = this.itemsOf(job); if (!this.items.length) return; this.build();
     this.box = box; this.job = job; this.onItem = onItem; this.acc = 0; this.cam = null; box.insertBefore($('cv'), box.firstChild); this.on = true;
@@ -44,7 +44,7 @@ const DEMO = {
   },
   stop() {
     if (!this.on) return; this.on = false; this.run(() => { SK.onDeath(G.me); G.dancers.clear(); }); this.hush();
-    const a = $('app'); a.insertBefore($('cv'), a.firstChild); for (const e of this.box.querySelectorAll('.modscr')) e.remove(); for (const f of this.fx) f.el.remove(); this.fx = []; document.body.classList.remove('apvpcut'); this.box = null;
+    const a = $('app'); a.insertBefore($('cv'), a.firstChild); for (const e of this.box.querySelectorAll('.modscr')) e.remove(); for (const f of this.fx) f.el.remove(); this.fx = []; document.body.classList.remove('apvpcut'); if (this.hpEl) { this.hpEl.remove(); this.hpEl = null; } this.box = null;
   },
   hush() { for (const s of this.srcs) try { s.stop(); } catch (e) { } this.srcs = []; AU.endLoops(); },
   setSnd(v) { this.snd = !!v; if (!v) this.hush(); },
@@ -59,6 +59,7 @@ const DEMO = {
       me.skin = UI.skinName || ''; me.pad = 0; b.pad = 1; b.yaw = Math.PI; G.bots = [b];
       Object.assign(me, { x: A.x, y: A.y + (C.up || 0), z: A.z, yaw: 0, pitch: 0, onGround: !C.up, prot: 0 }); Object.assign(b, { x: A.x + (C.side || 0), y: A.y, z: A.z + C.d, onGround: true, prot: 0 });
       for (const e of [me, b]) { e.px = e.x; e.py = e.y; e.pz = e.z; e.spawnT = -99; e.updAttr(); }
+      const P = this.PRE[this.job]; if (P) P(me, b, C); if (C.pre) C.pre(me, b); // 능력을 쓸 수 있는 조건을 미리 갖춤 (모드 · 돈 · 갈증 · 부활 직후 잠김 …)
       if (C.hp) me.hp = Math.min(me.maxHp(), C.hp); this.hold(id);
     });
     if (this.onItem) this.onItem(id, this.i);
@@ -69,6 +70,7 @@ const DEMO = {
     let k = me.inv.findIndex(s => s && s.id === id); if (k < 0) { k = me.inv.findIndex(s => !s); if (k < 0) k = 8; me.inv[k] = mkSlot(id, 1); } me.sel = k; return k;
   },
   use(id) { const me = G.me, D = ITEMS[id]; this.hold(id); if (D.group) delete me.cds[D.group]; return me.usePress(); },
+  useR(id, r) { const M = Math.random; Math.random = () => r; try { return this.use(id); } finally { Math.random = M; } }, // 확률 능력: 결과를 정해서 (r = Math.random 값)
   aim(k = .35, dy = .6) { const me = G.me, b = G.bots[0], d = Math.hypot(b.x - me.x, b.z - me.z); if (d < .05) return; me.yaw = lerpA(me.yaw, yawTo(b.x - me.x, b.z - me.z), k); me.pitch = lerp(me.pitch, clamp(-Math.atan2(b.y + b.h * dy - (me.y + me.eye), d), -1.4, 1.4), k); },
   chase(max = 99) { // walk up and hit with a full charge
     const me = G.me, b = G.bots[0], I = me.inp, d = Math.hypot(b.x - me.x, b.z - me.z); this.aim(.5); if (!b.alive) return;
@@ -88,6 +90,11 @@ const DEMO = {
     if (D.use === 'skill') return { d: 5, n: 90, f: t => { DEMO.aim(); if (t === 18) DEMO.use(id); if (D.dmg && t > 30) DEMO.chase(); } };
     return { d: 5, n: 95, f: () => DEMO.chase(4) };
   },
+  // 직업마다 장면 전에 갖출 조건 (go 에서 플레이어를 만든 바로 뒤)
+  PRE: {
+    jeongyeon(me, b, C) { if (C.jy) me.jyForce = 'jy'; SK.jyApply(me); }, // 목숨 모드 (C.jy = 정연집합) · 핫바 · 갈증 · 돈
+    susu(me) { me.st.angle = 180; me.st.lock = 0; }, // 부활 직후 3초 사격 잠김 없이
+  },
   SCENE: {
     // 러셔 · 폴리셔 · 스파이더 · 360
     rush: { d: 9, n: 80, f: t => { if (t === 18) DEMO.use('rush'); if (t > 18) DEMO.circle(6); else DEMO.aim(); } },
@@ -95,6 +102,7 @@ const DEMO = {
     baton: { d: 9, n: 110, f: t => { if (t === 14) DEMO.use('baton'); if (t > 42) DEMO.chase(5); else DEMO.aim(); } },
     colony: { d: 8, n: 150, f: t => { DEMO.aim(); if (t === 16) DEMO.use('colony'); } },
     egg: { d: 8, n: 220, f: t => { DEMO.aim(); if (t === 16) DEMO.use('egg'); } },
+    rod0: { d: 6, n: 130, f: t => { DEMO.aim(); if (t === 16) DEMO.useR('rod0', .05); if (t === 80) DEMO.useR('rod0', .5); } }, // 대박 → 꽝 둘 다
     rod6: { d: 4, n: 70, f: t => { if (t === 18) DEMO.use('rod6'); if (t > 18) DEMO.circle(4); else DEMO.aim(); } },
     // 얼빙 · 랜더마이져 · 수노 · 그랩
     icejail: { d: 2.4, n: 130, f: t => { if (t === 16) DEMO.use('icejail'); if (t > 30) { DEMO.hold('frost'); DEMO.chase(4); } else DEMO.aim(); } },
@@ -122,6 +130,7 @@ const DEMO = {
     squid: { d: 6, n: 60, hp: 8, f: t => { DEMO.aim(); if (t === 18) DEMO.use('squid'); } },
     drug: { d: 8, n: 90, f: t => { if (t === 16) DEMO.use('drug'); if (t > 20) DEMO.circle(5); else DEMO.aim(); } },
     // dude old / New
+    rodwood: { d: 6, n: 70, f: t => { DEMO.aim(); if (t === 16) DEMO.useR('rodwood', .1); } }, // 크레이트도 얻는 쪽
     mace: { d: 1.4, up: 9, n: 60, f: t => { const m = G.me; DEMO.aim(1); if (!DEMO.hits && m.fallDist > 3 && m.reachTo(G.bots[0]) < 2.6) { DEMO.hits = 1; m.attack({ target: G.bots[0] }); } } },
     dance: { d: 8, n: 190, f: t => { if (t === 10 || t === 150) DEMO.use('dance'); if (t < 10) DEMO.aim(); } },
     pistol: { d: 10, n: 105, f: t => { DEMO.aim(.5); if (t === 1) { G.me.addItem('dude_bullet', 1); DEMO.hold('pistol'); } G.me.inp.use = t > 10 && t < 36; } },
@@ -136,12 +145,13 @@ const DEMO = {
     ss_leap: { d: 14, n: 70, side: 2, f: t => { if (t === 1) G.me.yaw = 0; if (t === 20) DEMO.use('ss_leap'); } },
     // 정연도령 (뱅학도령)
     jy_song: { d: 2.4, n: 140, f: t => { DEMO.aim(); if (t === 14 || t === 76) DEMO.use('jy_song'); } },
-    jy_water: { d: 6, n: 90, f: t => { DEMO.aim(); if (t === 1) G.me.st.thirst = 0; if (t === 14) DEMO.use('jy_water'); } },
+    jy_water: { d: 6, n: 90, pre: me => { me.st.thirst = 0; SK.jySwap(me, 'jy_song', 'jy_water'); }, f: t => { DEMO.aim(); if (t === 14) DEMO.use('jy_water'); } },
     jy_money: { d: 6, n: 110, f: t => { DEMO.aim(); if (t === 14) DEMO.use('jy_money'); } },
-    jy_lotto: { d: 6, n: 100, f: t => { DEMO.aim(); if (t === 1) G.me.st.won = 1500000; if (t === 14) DEMO.use('jy_lotto'); } },
+    jy_lotto: { d: 6, n: 100, pre: me => { me.st.won = 1500000; }, f: t => { DEMO.aim(); if (t === 14) DEMO.use('jy_lotto'); } },
     jy_crane: { d: 6, n: 90, f: t => { DEMO.aim(); if (t === 16) DEMO.use('jy_crane'); } },
-    jy_baekhak: { d: 5, n: 100, f: t => { DEMO.aim(); if (t % 8 === 4 && t < 60) DEMO.use('jy_baekhak'); } },
-    jy_jump: { d: 4.5, n: 90, f: t => { DEMO.aim(); if (t === 16) DEMO.use('jy_jump'); } },
+    jy_cone: { d: 5, n: 95, jy: 1, f: () => DEMO.chase(4) },
+    jy_baekhak: { d: 5, n: 100, jy: 1, f: t => { DEMO.aim(); if (t % 8 === 4 && t < 60) DEMO.use('jy_baekhak'); } },
+    jy_jump: { d: 4.5, n: 90, jy: 1, f: t => { DEMO.aim(); if (t === 16) DEMO.use('jy_jump'); } },
     jy_cinema: { d: 9, n: 150, f: t => { DEMO.aim(); if (t === 16) DEMO.use('jy_cinema'); if (t > 20 && t < 110) G.bots[0].inp.f = 1; } },
     ss_half: { d: 6, n: 90, f: t => { DEMO.aim(); if (t === 10) DEMO.use('ss_shot'); if (t === 40) DEMO.use('ss_half'); } },
   },
@@ -153,6 +163,14 @@ const DEMO = {
     this.t++; if (this.msgT > 0 && !--this.msgT) $('jiMsg').innerHTML = ''; G.step(); const b = G.bots[0];
     const me = G.me; if (b.ai) b.ai = null; if (this.hpL !== null && b.hp < this.hpL - .05) this.pop(b, this.hpL - b.hp); this.hpL = b.hp;
     for (const e of [me, b]) if (e.y < 1) { e.y = this.A.y; e.x = this.A.x; e.z = this.A.z + (e === b ? 6 : 0); e.vx = e.vy = e.vz = 0; e.fallDist = 0; } // off the stage
+  },
+  // 상대(허수아비)의 지금 체력 · 직업 상태(젬웬티 표식 …)를 머리 위에
+  hpTag(a) {
+    if (!this.box) return; let el = this.hpEl; if (!el || el.parentNode !== this.box) { el = this.hpEl = document.createElement('div'); el.className = 'dmhp'; el.innerHTML = '<s></s><em></em><i><b></b></i>'; this.box.appendChild(el); }
+    const b = G.bots[0], p = b && b.alive && !G.cut ? R.project(lerp(b.px, b.x, a), lerp(b.py, b.y, a) + b.h + .45, lerp(b.pz, b.z, a)) : null; el.style.display = p ? '' : 'none'; if (!p) return;
+    const mx = b.maxHp(), hp = Math.max(0, b.hp), J = JOBS[b.job], t = (J ? J.icon + ' ' : '') + b.name + ' · ' + (hp > 0 ? Math.max(.5, Math.round(hp * 2) / 2) : 0) + ' / ' + mx + ' ❤', bg = SK.jobBadges(b, false);
+    if (el._t !== t) { el._t = t; el.children[1].textContent = t; } if (el._b !== bg) { el._b = bg; el.firstChild.innerHTML = bg; } el.firstChild.style.display = bg ? '' : 'none';
+    el.lastChild.firstChild.style.width = clamp(hp / mx, 0, 1) * 100 + '%'; el.style.transform = 'translate(' + p.x.toFixed(1) + 'px,' + p.y.toFixed(1) + 'px) translate(-50%,-100%)';
   },
   msg(a, b) { const el = $('jiMsg'); if (!el) return; this.msgT = 45; el.innerHTML = (a ? '<b>' + mcfmt(a) + '</b>' : '') + (b ? '<span>' + mcfmt(b) + '</span>' : ''); }, // titles · action bar texts of the ability show inside the box
   pop(b, n) { if (!this.box || !this.cam) return; const el = document.createElement('b'); el.className = 'dmpop'; el.textContent = '-' + (n >= 10 ? Math.round(n) : Math.round(n * 10) / 10); this.box.appendChild(el); this.fx.push({ el, x: b.x + rand(-.3, .3), y: b.y + b.h + .2, z: b.z, t: 0 }); },
@@ -172,6 +190,7 @@ const DEMO = {
       this.camera(this.acc / 50, dt); R.frame(this.acc / 50, dt);
       for (const f of this.fx) { f.t += dt; const p = G.cut ? null : R.project(f.x, f.y + f.t / 1400, f.z); f.el.style.display = p ? '' : 'none'; if (p) f.el.style.transform = 'translate(' + p.x.toFixed(1) + 'px,' + p.y.toFixed(1) + 'px) translate(-50%,-100%)'; f.el.style.opacity = clamp(2 - f.t / 450, 0, 1); if (f.t > 900) f.el.remove(); }
       this.fx = this.fx.filter(f => f.t <= 900);
+      this.hpTag(this.acc / 50);
     });
     if (this.box) this.box.style.setProperty('--p', clamp(this.t / this.C.n, 0, 1));
   },

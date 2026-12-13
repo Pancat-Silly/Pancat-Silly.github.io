@@ -22,7 +22,8 @@ Object.assign(SK, {
     const st = p.st, now = G.tick, v = SK.jwAllayOn(p) ? st.allay.until - now : 0, b = st.barrier && st.barrier.until > now ? st.barrier.until - now : 0;
     const mk = Object.values(st.marks || {}).filter(m => m.t && now <= m.until).map(m => [m.t.id, m.n, m.until - now]);
     const h = v ? st.allay.hits.map((q, i) => q && now - q.t0 < 20 ? [i, q.id, now - q.t0] : 0).filter(Boolean) : []; // allays flying at a target: [which, target, ticks so far]
-    SK.jv(p, v || b || mk.length ? { v, b, mk, h } : null);
+    const bl = (st.blasts || []).filter(q => q.until > now).map(q => [q.id, q.until - now, q.x ? 1 : 0]); // 그림자 폭발이 터지기를 기다리는 적: [id, ticks left, 처형?]
+    SK.jv(p, v || b || mk.length || bl.length ? { v, b, mk, h, bl } : null);
   },
   jwAllayOn(p) { const v = p.st.allay; return !!v && G.tick < v.until && v.hp > 0; },
   // 알레이 위치: 내 머리 위를 날아다님 (블록 통과 · 모델은 R.drawAllays)
@@ -53,7 +54,7 @@ Object.assign(SK, {
     const now = G.tick, list = Object.values(p.st.marks || {}).filter(m => m.t && m.t.hp > 0 && now <= m.until && m.n > 0);
     if (!list.length) { p.actionbar && p.actionbar('§7표식이 있는 적이 없습니다'); return false; }
     let total = 0; for (const m of list) total += m.n; const lv = Math.min(SK.JW_MAX_MARK, total);
-    p.addEff('strength', lv - 1, 5); p.st.marks = {}; SK.jwSync(p);
+    p.addEff('strength', lv - 1, 5); p.st.marks = {}; p.st.blasts = list.map(m => ({ id: m.t.id, until: now + 60, x: m.n >= SK.JW_MAX_MARK })); SK.jwSync(p);
     SK.nsyn({ wave: 'sine', freq: 200, to: 90, dur: .4, vol: .5 }, p); SK.title(p, '§5그림자 폭발', '§f힘 ' + lv + ' · 표식 ' + total + '개');
     for (const m of list) {
       const t = m.t; let lx = t.x, lz = t.z;
@@ -66,6 +67,7 @@ Object.assign(SK, {
         const hit = SK.blast(p, t.x, t.y + .5, t.z, 3, 6, .8, false); SK.np('dust', t.x, t.y + 1, t.z, 12, SK.JW_PURPLE);
         for (const e of hit) SK.jwAllayStrike(p, e);
       });
+      G.after(61, () => { if (p.st.blasts) { p.st.blasts = p.st.blasts.filter(q => q.until > G.tick); SK.jwSync(p); } });
     }
     return true;
   },
@@ -95,6 +97,20 @@ JOB_HOOK.jemwenti = {
     if (age < s.v && now % 6 === 0) for (let i = 0; i < SK.JW_ALLAY_N; i++) { const q = SK.jwAllayPos(e, i, now); G.particles('dust', q.x, q.y, q.z, 1, SK.JW_ALLAY); }
     if (now % 10 === 0) for (const [tid, n, left] of s.mk) { if (age > left) continue; const t = G.entity(tid); if (t && t.alive && !t.spectator) G.particles('dust', t.x, t.y + 2.3, t.z, n * 2, SK.JW_PURPLE); }
     if (age < s.b && now % 6 === 0) G.particles('dust', e.x, e.y + 1, e.z, 5, [.4, .1, .6]);
+  },
+  // 표식이 몇 개인지: 맞은 사람은 핫바 위 칸, 다른 사람(젬웬티 포함)은 그 사람 머리 위 (모든 클라이언트 · jv 상태로)
+  badge(e, s, age, tg, self) {
+    let h = ''; const dots = n => '<span class="on">' + '●'.repeat(n) + '</span><span class="off">' + '●'.repeat(SK.JW_MAX_MARK - n) + '</span>';
+    for (const [tid, n, left] of s.mk || []) {
+      if (tid !== tg.id || age > left) continue; const sec = Math.ceil((left - age) / 20), x = n >= SK.JW_MAX_MARK;
+      h += self ? '<span class="jb jw">👻 <b>' + esc(e.name || '젬웬티') + '</b>의 표식 ' + dots(n) + ' ' + n + '/' + SK.JW_MAX_MARK + ' <small>' + sec + '초</small>' + (x ? ' <b style="color:#f6f">☠ 그림자 폭발이면 처형!</b>' : '') + '</span>'
+        : '<span class="jb jw">👻 표식 ' + dots(n) + (x ? ' ☠' : '') + '</span>';
+    }
+    for (const [tid, left, x] of s.bl || []) {
+      if (tid !== tg.id || age > left) continue; const sec = Math.max(1, Math.ceil((left - age) / 20));
+      h += '<span class="jb jw boom">' + (x ? '☠ 처형까지 ' : '💥 그림자 폭발 ') + sec + '초' + (self ? (x ? '!' : ' · 6 피해 · 빨리 피해요!') : '') + '</span>';
+    }
+    return h;
   },
   hit(p, t) { SK.jwAllayStrike(p, t); }, // 알레이가 있으면 추가타
   hurt(p, amount, src) {
