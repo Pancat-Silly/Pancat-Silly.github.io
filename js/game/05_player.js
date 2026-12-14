@@ -255,7 +255,7 @@ class Player {
     if (h.sword && ch > 0.9 && this.onGround && !this.sprinting && !crit) {
       const sw = 1 + dmg * ((h.sweep || 0) / ((h.sweep || 0) + 1));
       for (const t of G.targets()) { if (t === best || t.id === this.id) continue; if (distH(t, best) < 1.5 && Math.abs(t.y - best.y) < 1 && dist3(t, this) < 3.5) G.damage(t, sw, { type: 'melee', by: this.id, dx: dx / dl, dz: dz / dl, kbx: 0.4, fx: this.x, fz: this.z }); }
-      { const f = lookVec(this.yaw, 0); G.fx('sweep', this.x + f.x, this.y + this.h * .5, this.z + f.z); } // MC: 공격한 사람 1칸 앞 · 몸 가운데 높이 (모두에게)
+      { const f = lookVec(this.yaw, 0); SK.vfx(['p', 'sweep', this.x + f.x, this.y + this.h * .5, this.z + f.z, 1, this.yaw]); } // MC: 공격한 사람 1칸 앞 · 몸 가운데 높이 · 그 사람이 보는 방향으로 (모두에게)
     }
     if (crit) G.particles('crit', best.x, best.y + best.h * .6, best.z);
     { const w = this.inv[this.sel]; if (w && w.dur !== undefined) { w.dur--; if (w.dur <= 0) { if (w.count > 1) { w.count--; w.dur = w.max; } else this.inv[this.sel] = w.base ? mkSlot(w.base) : null; AU.sfx('shieldbreak', this); this.msg('§c다이아몬드 검이 부서졌습니다' + (w.base && ITEMS[w.base] ? ' · ' + ITEMS[w.base].name + '으로 돌아가요' : '')); } } }

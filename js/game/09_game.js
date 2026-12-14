@@ -395,7 +395,7 @@ const G = {
     switch (type) {
       case 'hit': for (let i = 0; i < (n || 3); i++) add({ vx: rand(-.1, .1), vy: rand(0, .15), vz: rand(-.1, .1), col: [.7, .05, .05], g: .02, life: 12, s: .05 }); break;
       case 'crit': for (let i = 0; i < (n || 10); i++) add({ vx: rand(-.3, .3), vy: rand(-.1, .3), vz: rand(-.3, .3), col: [.95, .95, .8], life: 14, s: .04 }); break;
-      case 'sweep': add({ sw: 1, life: 4, max: 4, s: n || 1, c: rand(.6, 1) }); break; // MC 휘두르기 (SweepAttackParticle): 카메라를 보는 그림 8프레임 · 4틱, R.drawSweeps 가 그림 (리소스팩 particle/sweep_0~7, 없으면 그린 그림) · n = 반 크기
+      case 'sweep': add({ sw: 1, life: 4, max: 4, s: n || 1, c: rand(.6, 1), yw: typeof col === 'number' ? col : undefined }); break; // MC 휘두르기 (SweepAttackParticle): 8프레임 · 4틱, R.drawSweeps 가 그림 (리소스팩 particle/sweep_0~7, 없으면 그린 그림) · n = 반 크기 · col 자리 = 휘두른 사람 yaw (그 방향을 보고 서 있는 판, 없으면 카메라를 봄)
       case 'explosion': for (let i = 0; i < 18; i++) add({ x: x + rand(-1, 1), y: y + rand(-.5, 1), z: z + rand(-1, 1), vx: rand(-.1, .1), vy: rand(0, .1), vz: rand(-.1, .1), col: [.85, .85, .85].map(c => c * rand(.7, 1)), life: randi(10, 22), s: rand(.15, .35) }); break;
       case 'poof': for (let i = 0; i < (n || 8); i++) add({ x: x + rand(-.4, .4), y: y + rand(-.3, .3), z: z + rand(-.4, .4), vx: rand(-.05, .05), vy: rand(0, .08), vz: rand(-.05, .05), col: [.95, .95, .95], life: 16, s: .1 }); break;
       case 'burn': for (let i = 0; i < (n || 2); i++) add({ x: x + rand(-.32, .32), y: y + rand(0, 1.7), z: z + rand(-.32, .32), vy: rand(.03, .07), col: [1, rand(.45, .75), .08], life: randi(8, 14), s: rand(.06, .1) }); break; // on fire (lava, fire aspect …)

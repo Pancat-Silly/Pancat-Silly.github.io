@@ -260,9 +260,10 @@ const R = {
   },
   drawSweeps(alpha) {
     let L = null; for (const p of G.parts) if (p.sw) (L || (L = [])).push(p); if (!L) return;
-    const sb = this.bs, cy = this.cam.yaw, f = lookVec(cy, this.cam.pitch), r = { x: -Math.cos(cy), y: 0, z: -Math.sin(cy) }, u = { x: r.y * f.z - r.z * f.y, y: r.z * f.x - r.x * f.z, z: r.x * f.y - r.y * f.x }, tex = this.sweepTex();
+    const sb = this.bs, cy = this.cam.yaw, f = lookVec(cy, this.cam.pitch), rc = { x: -Math.cos(cy), y: 0, z: -Math.sin(cy) }, uc = { x: rc.y * f.z - rc.z * f.y, y: rc.z * f.x - rc.x * f.z, z: rc.x * f.y - rc.y * f.x }, tex = this.sweepTex(); // rc · uc = 카메라를 보는 판
     sb.reset(); sb.am = 1;
     for (const p of L) {
+      let r = rc, u = uc; if (p.yw !== undefined) { const g = lookVec(p.yw, 0); r = { x: -Math.cos(p.yw), y: 0, z: -Math.sin(p.yw) }; u = { x: r.y * g.z - r.z * g.y, y: r.z * g.x - r.x * g.z, z: r.x * g.y - r.y * g.x }; } // 휘두른 사람이 보는 방향에 수직으로 선 판 (옆에서 보면 비스듬히)
       const fr = clamp(Math.floor((p.max - p.life + alpha) / p.max * 8), 0, 7), s = p.s, P = (a, b) => [p.x + r.x * a * s + u.x * b * s, p.y + u.y * b * s, p.z + r.z * a * s + u.z * b * s], q = [P(-1, -1), P(1, -1), P(1, 1), P(-1, 1)], u0 = fr / 8, u1 = (fr + 1) / 8, c = [p.c, p.c, p.c];
       sb.quadUV(q[0], q[1], q[2], q[3], u0, 0, u1, 1, c); sb.quadUV(q[1], q[0], q[3], q[2], u1, 0, u0, 1, c);
     }

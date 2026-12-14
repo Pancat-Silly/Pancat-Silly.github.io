@@ -51,7 +51,7 @@ Object.assign(SK, {
   gcPunch(p) {
     const f = lookVec(p.yaw, 0), ey = p.y + p.eye;
     const list = otherTargets(p, 3).filter(t => { const dx = t.x - p.x, dz = t.z - p.z, l = Math.hypot(dx, dz) || .001; return (dx * f.x + dz * f.z) / l > .3 && Math.hypot(dx, dz) <= 3 + t.w / 2 && Math.abs(t.y + t.h / 2 - ey) < 2.6; });
-    G.sound('swing_', p); SK.np('sweep', p.x + f.x, p.y + p.h * .5, p.z + f.z); // 마크 휘두르기와 똑같이: 보는 방향 1칸 앞 · 몸 가운데 높이 (Player.sweepAttack) · 모두에게
+    G.sound('swing_', p); SK.vfx(['p', 'sweep', p.x + f.x, p.y + p.h * .5, p.z + f.z, 1, p.yaw]); // 마크 휘두르기와 똑같이: 보는 방향 1칸 앞 · 몸 가운데 높이 (Player.sweepAttack) · 모두에게
     if (!list.length) return true; // 헛손질도 쿨타임 (결과물은 0.8초 쿨 없이 연타됐음)
     for (const t of list) {
       const dd = Math.min(3, dist3(p, t)), dmg = Math.round((SK.GC_PUNCH_MIN + (SK.GC_PUNCH_MAX - SK.GC_PUNCH_MIN) * (1 - dd / 3)) * 10) / 10;
