@@ -20,6 +20,7 @@ const JOB_PASSIVE = {
   jemwenti: [['💜', '영혼 폭발', '적을 처치하면 그 자리 5칸 안 적에게 3 피해 + 내 모든 능력 쿨타임 2초 감소']],
   yuntomman: [['💣', '자폭 타이머', '30초 뒤 자폭해요 (12칸, 10 피해 × 폭탄 배수) · 적을 때리면 +1초, 처치하면 +10초'], ['🛡️', '마지막 3초', '자폭 3초 전부터 무적 · 받는 피해를 되돌려요'], ['🌀', '마학 2008', '맞을 때 (남은 체력 비율 × 50%) 확률로 그 피해를 안 받아요']],
   susu: [['🔺', '삼각형의 무게중심', '각도가 줄수록 받는 피해가 줄어요: (180 − 각도) ÷ 5 % (최대 36%)'], ['⏳', '사격 잠김', '부활하고 3초 동안은 쏠 수 없어요'], ['😵', '전투불능', '각도가 0°가 되면 5초 동안 몸이 회색이 되고 못 움직이고 못 뛰어요 (둘러보기만) · 그동안은 절반 조각기만 쓸 수 있고, 끝나면 180°로 돌아와요']],
+  gudayun_chayeongju: [['🎭', '두 인격', '처음엔 차영주 모드 · 여기스터디스왑교육원으로 구다윤 모드와 바꿔요 · 다른 사람 머리 위에 지금 인격 이름이 떠요'], ['🔒', '집중', '곁눈질로 기를 모으는 동안 · 경영학 후유증 동안은 다른 능력을 못 써요']],
   jeongyeon: [['🎭', '두 얼굴', '홀수번째 목숨(1·3·5…)은 뱅학도령, 짝수번째 목숨(2·4·6…)은 꼬깔모를 쓴 정연집합으로 바뀌어요 · 부활할 때 핫바도 그 모습의 능력으로 바뀌어요']],
 };
 const JOB_EXTRA = { // items a job gets while playing (능력 정보 → 얻는 아이템)
@@ -117,7 +118,7 @@ Object.assign(UI, {
     if (!DEMO.on) { try { R.frame(0, 0); bg.width = 480; bg.height = Math.max(1, Math.round(480 * cv.height / Math.max(1, cv.width))); bg.getContext('2d').drawImage(cv, 0, 0, bg.width, bg.height); } catch (e) { } } // the canvas moves into the demo box: keep a still picture of what was behind
     $('jiT').innerHTML = '<i>' + esc(J.icon) + '</i> ' + esc(J.name) + this.jobTags(J);
     const row = (iid, kind, extra) => { const D = ITEMS[iid]; if (!D) return ''; const can = play.includes(iid), chips = [kind && '<em class="k">' + kind + '</em>', D.dmg && D.dmg > 1 && '<em>⚔ 피해 ' + D.dmg + '</em>', D.cd && '<em>⏱ ' + D.cd + '초</em>', D.consume && '<em>1회용</em>'].filter(Boolean).join('');
-      return '<' + (can ? 'button' : 'div') + ' class="jir' + (extra ? ' x' : '') + '" data-id="' + esc(iid) + '"><span class="ic">' + ART.iconHTML(iid) + '</span><span class="tx"><b>' + esc(D.name) + chips + '</b>' + (D.lore ? '<span>' + esc(D.lore) + '</span>' : '') + '</span>' + (can ? '<span class="pl">▶</span>' : '') + '</' + (can ? 'button' : 'div') + '>'; };
+      return '<' + (can ? 'button' : 'div') + ' class="jir' + (extra ? ' x' : '') + '" data-id="' + esc(iid) + '"><span class="ic">' + ART.iconHTML(iid) + '</span><span class="tx"><b>' + itemNameHTML(iid) + chips + '</b>' + (D.lore ? '<span>' + esc(D.lore) + '</span>' : '') + '</span>' + (can ? '<span class="pl">▶</span>' : '') + '</' + (can ? 'button' : 'div') + '>'; };
     const GR = J.groups, kit = GR ? GR.flatMap(g => g.ids) : J.kit.filter(Boolean).map(k => k[0]), ex = (JOB_EXTRA[id] || []).filter(i => ITEMS[i] && !kit.includes(i)); let first = true;
     const kitRow = i => { const D = ITEMS[i]; if (!D) return ''; const w = !D.use || (D.dmg && D.use === 'skill'); const k = w && D.dmg ? (first ? '주 무기' : '무기') : D.use === 'skill' ? '능력' : D.use ? '무기' : '아이템'; if (w && D.dmg) first = false; return row(i, k); };
     const pasRows = L => L.map(([ic, n, d]) => '<div class="jir"><span class="ic">' + esc(ic) + '</span><span class="tx"><b>' + esc(n) + '<em class="k">패시브</em></b><span>' + esc(d) + '</span></span></div>').join('');
@@ -126,7 +127,7 @@ Object.assign(UI, {
     const A = { iron: '철 갑옷', chain: '사슬 갑옷', leather: '가죽 갑옷' }; $('jiMeta').innerHTML = ['❤️ 체력 ' + (J.maxHp || 20), J.armor && '🛡️ ' + (A[J.armor] || '갑옷'), J.boots && '👢 다이아 부츠', J.speedMul && J.speedMul !== 1 && '💨 이동 속도 ' + Math.round(J.speedMul * 100) + '%'].filter(Boolean).map(t => '<span>' + t + '</span>').join('');
     el.classList.remove('hide'); $('jiList').scrollTop = 0; this.jiSndUI(); $('jiDemo').classList.toggle('none', !play.length);
     for (const b of $('jiList').querySelectorAll('button.jir')) b.onclick = () => { AU.init(); DEMO.go(play.indexOf(b.dataset.id)); };
-    DEMO.start($('jiDemo'), id, iid => { const D = ITEMS[iid]; $('jiCap').innerHTML = ART.iconHTML(iid) + ' ' + esc(D.name); for (const r of $('jiList').querySelectorAll('.jir')) r.classList.toggle('on', r.dataset.id === iid); });
+    DEMO.start($('jiDemo'), id, iid => { const D = ITEMS[iid]; $('jiCap').innerHTML = ART.iconHTML(iid) + ' ' + itemNameHTML(iid); for (const r of $('jiList').querySelectorAll('.jir')) r.classList.toggle('on', r.dataset.id === iid); });
   },
   jiSndUI() { $('jiSnd').textContent = DEMO.snd ? '🔊' : '🔇'; },
   jobInfoClose() { DEMO.stop(); $('jobInfo').classList.add('hide'); },

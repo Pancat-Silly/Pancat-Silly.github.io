@@ -296,7 +296,7 @@ const ITEM_ART = {
   sr_sword: { l: [['item/iron_sword']], h: 1 }, sr_pig: { l: [['item/porkchop']] }, sr_laser: { l: [['item/amethyst_shard']] }, sr_domain: { l: [['item/nether_star']] },
   sstaff: { l: [['item/blaze_rod']], h: 1 }, dogs: { l: [['item/bone']] }, fangl: { l: [['item/totem_of_undying']] }, rzone: { l: [['item/glowstone_dust']] }, fangc: { l: [['item/echo_shard']] }, drug: POT(0x8932B8),
 };
-const TEX_EXTRA = []; // js/jobs/<직업>.js 가 push: 리소스팩과 같이 받는 텍스처 경로 ('block/iron_block' …) → PACK.data.itex[경로]
+const TEX_EXTRA = [0, 1, 2, 3, 4, 5, 6, 7].map(i => 'particle/sweep_' + i); // MC 휘두르기 그림 (R.drawSweeps) + // js/jobs/<직업>.js 가 push: 리소스팩과 같이 받는 텍스처 경로 ('block/iron_block' …) → PACK.data.itex[경로]
 const ITEM_TEX_PATHS = () => [...new Set(Object.values(ITEM_ART).flatMap(a => a.cube ? a.cube : a.l.map(l => l[0])).concat(['block/fire_0', 'entity/allay/allay'], TEX_EXTRA))]; // TEX_EXTRA: textures a job draws by itself (정연도령 철집 …) // + the burning-screen fire strip (UI.fireOv), 젬웬티 allay model (R.allayTex)
 // 360's 3 / 6 / 0 are white banners with blue banner patterns (applied in order) - drawn here, no texture needed
 const BANNER_PAT = {

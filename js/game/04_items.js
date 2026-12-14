@@ -36,6 +36,8 @@ const BUILTIN_JOBS = [];
 const JOB_HOOK = {};
 const DRAW_HOOKS = []; // 직업 월드 그리기: js/jobs/<직업>.js 가 push((b, alpha) => …) — 10_render.js R.frame 이 불투명 배치에 그림 (정연집합 백학 공격 머리 …)
 const CAM_HOOKS = []; // 직업 카메라: js/jobs/<직업>.js 가 push((eye, yaw, pitch, alpha) => null | {eye, yaw, pitch, self}) — 10_render.js R.frame 이 부름 (정연도령 컷씬 …)
+// 아이템 이름 HTML: ITEMS.<id>.hl = 이름 안에서 능력의 목적을 나타내는 말 → 굵게 강조 (여기스터디<b>스왑</b>교육원). 핫바 위 이름 · 능력 정보에 씀
+function itemNameHTML(id) { const D = ITEMS[id]; if (!D) return ''; const n = esc(D.name), h = D.hl && esc(D.hl); return h && n.includes(h) ? n.replace(h, '<strong class="hl">' + h + '</strong>') : n; }
 function jobHook(p, ev, ...a) { const H = JOB_HOOK[p.job], f = H && H[ev]; if (f) f(p, ...a); }
-const JOB_ORDER = ['rusher', 'policer', 'spider', '360', 'ice_wizard', 'randomizer', 'suno', 'mefab3', 'slime', 'viggle', 'summoner', 'seryong', 'ai', 'bilcorner', 'dude', 'dude_new', 'jemwenti', 'yuntomman', 'susu', 'jeongyeon'];
+const JOB_ORDER = ['rusher', 'policer', 'spider', '360', 'ice_wizard', 'randomizer', 'suno', 'mefab3', 'slime', 'viggle', 'summoner', 'seryong', 'ai', 'bilcorner', 'dude', 'dude_new', 'jemwenti', 'yuntomman', 'susu', 'jeongyeon', 'gudayun_chayeongju'];
 function mkSlot(id, count = 1) { return { id, count }; }

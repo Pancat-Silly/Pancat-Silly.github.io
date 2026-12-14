@@ -93,7 +93,8 @@ const DEMO = {
   // 직업마다 장면 전에 갖출 조건 (go 에서 플레이어를 만든 바로 뒤)
   PRE: {
     jeongyeon(me, b, C) { if (C.jy) me.jyForce = 'jy'; SK.jyApply(me); }, // 목숨 모드 (C.jy = 정연집합) · 핫바 · 갈증 · 돈
-    susu(me) { me.st.angle = 180; me.st.lock = 0; }, // 부활 직후 3초 사격 잠김 없이
+    susu(me) { me.st.angle = 180; me.st.lock = 0; },
+    gudayun_chayeongju(me, b, C) { me.st.gcInit = 1; me.st.mode = 'cha'; if (C.gu) SK.gcSwap(me); }, // C.gu = 구다윤 모드로 시작 // 부활 직후 3초 사격 잠김 없이
   },
   SCENE: {
     // 러셔 · 폴리셔 · 스파이더 · 360
@@ -153,6 +154,14 @@ const DEMO = {
     jy_baekhak: { d: 5, n: 100, jy: 1, f: t => { DEMO.aim(); if (t % 8 === 4 && t < 60) DEMO.use('jy_baekhak'); } },
     jy_jump: { d: 4.5, n: 90, jy: 1, f: t => { DEMO.aim(); if (t === 16) DEMO.use('jy_jump'); } },
     jy_cinema: { d: 9, n: 150, f: t => { DEMO.aim(); if (t === 16) DEMO.use('jy_cinema'); if (t > 20 && t < 110) G.bots[0].inp.f = 1; } },
+    // 구다윤&차영주
+    cyj_punch: { d: 2.2, n: 80, f: t => { DEMO.aim(); if (t === 14 || t === 34 || t === 54) DEMO.use('cyj_punch'); } },
+    cyj_glance: { d: 5, n: 150, f: t => { DEMO.aim(); if (t === 12 || t === 62) DEMO.use('cyj_glance'); } }, // 모으기 → 다시 눌러 풀기 → 끌려옴
+    cyj_dash: { d: 4.5, n: 70, f: t => { DEMO.aim(); if (t === 16) DEMO.use('cyj_dash'); } },
+    gdy_beam: { d: 22, n: 110, gu: 1, f: t => { DEMO.aim(.35, .55); if (t === 16) DEMO.use('gdy_beam'); G.me.inp.sneak = t > 40; if (t === 70) DEMO.use('gdy_beam'); } },
+    gdy_scholar: { d: 14, n: 110, gu: 1, f: t => { DEMO.aim(.35, .55); if (t === 14) DEMO.use('gdy_scholar'); if (t === 40 || t === 70) DEMO.use('gdy_beam'); } },
+    gdy_mgmt: { d: 3, n: 150, gu: 1, f: t => { DEMO.aim(); if (t === 14) DEMO.use('gdy_mgmt'); DEMO.foeHit(); } },
+    gc_swap: { d: 6, n: 100, f: t => { DEMO.aim(); if (t === 16 || t === 64) DEMO.use('gc_swap'); } },
     ss_half: { d: 6, n: 90, f: t => { DEMO.aim(); if (t === 10) DEMO.use('ss_shot'); if (t === 40) DEMO.use('ss_half'); } },
   },
   direct() { // stands in for UI.applyInput while the demo steps

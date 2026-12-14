@@ -427,3 +427,9 @@ body.mobile #hvPop{bottom:auto;top:60px;right:6px;font-size:11px}
 #dvHud{position:absolute;left:max(10px,env(safe-area-inset-left));top:calc(max(8px,env(safe-area-inset-top)) + 92px);z-index:3;max-width:min(44vw,420px);pointer-events:none}#dvHud.hide{display:none}.dvhb{display:flex;gap:4px;flex-wrap:wrap}.dvhb button{pointer-events:auto;background:rgba(0,0,0,.6);border:2px solid #777;color:#fff;font:inherit;font-size:12px;padding:5px 8px;cursor:pointer}.dvhb button:hover{border-color:#fff}.dvhb b{color:#ffe066;margin-right:5px}
 #dvHudL div{margin-top:4px;background:rgba(0,0,0,.6);padding:3px 7px;font-size:12px;width:fit-content;overflow-wrap:anywhere}#dvHudL .error{background:rgba(120,20,10,.85)}#dvHudL .warn{background:rgba(90,66,0,.85)}
 @media(pointer:coarse){.dvhb b{display:none}.dvhb button{padding:8px 10px}}
+
+/* 직업 조준 확대 (구다윤 웅크리기): 가장자리 어두운 조준경 · 10_render.js #scopeOv */
+#scopeOv{position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .15s;background:radial-gradient(circle at 50% 50%,transparent 0,transparent 36vmin,rgba(0,0,0,.55) 38vmin,rgba(0,0,0,.93) 44vmin)}#scopeOv.on{opacity:1}
+#scopeOv::before,#scopeOv::after{content:'';position:absolute;left:50%;top:50%;background:rgba(255,255,255,.35)}#scopeOv::before{width:36vmin;height:1px;transform:translate(-50%,-50%)}#scopeOv::after{width:1px;height:36vmin;transform:translate(-50%,-50%)}
+.tag s .jb.gc{font-size:15px;font-weight:bold;letter-spacing:1px}.jb.gc.cha{color:#ff7070;border:1px solid #e44}.jb.gc.gu{color:#80e4ff;border:1px solid #3bd}
+.hl{font-weight:900;font-size:inherit;color:#ffd84a;text-decoration:underline;text-underline-offset:2px}

@@ -247,6 +247,27 @@ const R = {
     }
     sb.am = 1; sb.reset(); this.gfx.bind();
   },
+  // MC 휘두르기 (G.particles 'sweep', p.sw): 카메라를 보는 네모에 8프레임 그림 · 리소스팩 particle/sweep_0~7, 없으면 sweepTex 가 그린 것
+  sweepTex() {
+    const I = (PACK.on && PACK.data && PACK.data.itex) || {}, B = I['particle/sweep_0'] || 0; if (this._swB === B && this._swT) return this._swT; this._swB = B;
+    const cv = document.createElement('canvas'); cv.width = 128; cv.height = 16; const g = cv.getContext('2d'), up = () => { if (this._swT) this.gfx.gl.deleteTexture(this._swT); this._swT = this.gfx.makeTex(cv); this.gfx.bind(); };
+    for (let f = 0; f < 8; f++) { const h = Math.min(1, (f + 1) / 5), t0 = Math.max(0, h - .6), fade = f < 5 ? 1 : (8 - f) / 3.5; // 왼쪽에서 오른쪽으로 그어지는 초승달 (머리는 밝고 꼬리는 흐림)
+      for (let i = 0; i <= 40; i++) { const t = i / 40; if (t < t0 || t > h) continue; const a = Math.PI * (1.08 + .84 * t), x = f * 16 + 8 + Math.cos(a) * 7.2, y = 12.5 + Math.sin(a) * 6.5, k = fade * (.35 + .65 * (t - t0) / Math.max(.01, h - t0));
+        g.fillStyle = 'rgba(255,255,255,' + k.toFixed(2) + ')'; g.fillRect(Math.round(x), Math.round(y), 1, 2); g.fillStyle = 'rgba(205,205,205,' + (k * .55).toFixed(2) + ')'; g.fillRect(Math.round(x), Math.round(y) + 2, 1, 1); } }
+    up();
+    if (B) Promise.all([...Array(8)].map((_, i) => I['particle/sweep_' + i] ? createImageBitmap(I['particle/sweep_' + i]) : null)).then(ims => { if (this._swB !== B || ims.some(m => !m)) return; g.clearRect(0, 0, 128, 16); g.imageSmoothingEnabled = false; ims.forEach((m, i) => g.drawImage(m, i * 16, 0, 16, 16)); up(); }, () => { });
+    return this._swT;
+  },
+  drawSweeps(alpha) {
+    let L = null; for (const p of G.parts) if (p.sw) (L || (L = [])).push(p); if (!L) return;
+    const sb = this.bs, cy = this.cam.yaw, f = lookVec(cy, this.cam.pitch), r = { x: -Math.cos(cy), y: 0, z: -Math.sin(cy) }, u = { x: r.y * f.z - r.z * f.y, y: r.z * f.x - r.x * f.z, z: r.x * f.y - r.y * f.x }, tex = this.sweepTex();
+    sb.reset(); sb.am = 1;
+    for (const p of L) {
+      const fr = clamp(Math.floor((p.max - p.life + alpha) / p.max * 8), 0, 7), s = p.s, P = (a, b) => [p.x + r.x * a * s + u.x * b * s, p.y + u.y * b * s, p.z + r.z * a * s + u.z * b * s], q = [P(-1, -1), P(1, -1), P(1, 1), P(-1, 1)], u0 = fr / 8, u1 = (fr + 1) / 8, c = [p.c, p.c, p.c];
+      sb.quadUV(q[0], q[1], q[2], q[3], u0, 0, u1, 1, c); sb.quadUV(q[1], q[0], q[3], q[2], u1, 0, u0, 1, c);
+    }
+    this.gfx.bind(tex); this.gfx.drawBatch(sb); this.gfx.bind(); sb.reset();
+  },
   // 젬웬티's allays: the MC AllayModel. Texture = vanilla entity/allay/allay (resource pack), else a drawn one
   allayTex() {
     const B = (PACK.on && PACK.data && PACK.data.itex && PACK.data.itex['entity/allay/allay']) || 0; if (this._alB === B) return this._alT; this._alB = B;
@@ -350,7 +371,8 @@ const R = {
     this.camSelf = false; if (!this.demoCam && G.phase === 'game' && me) for (const f of CAM_HOOKS) { const c = f(eye, yaw, pitch, alpha); if (c) { eye = c.eye; yaw = c.yaw; pitch = c.pitch; roll = 0; this.camSelf = c.self !== false; break; } } // 직업 카메라 (정연도령 컷씬 …): {eye, yaw, pitch, self(내 몸 그리기)}
     const cut = this.cutCam(eye, yaw, pitch); if (cut) { eye = cut.eye; yaw = cut.yaw; pitch = cut.pitch; roll = 0; }
     G.camPos = eye; this.cam = { eye, yaw, pitch }; G.dogLoops();
-    let fov = this.fov; if (me && G.phase === 'game') { const f = clamp(me.moveSpeed() / me.baseSpd, .5, 3); this.fovS = lerp(this.fovS || 1, me.sprinting ? 1.1 * (1 + (f - 1) * .25) : 1 + (f - 1) * .25, .15); fov *= this.fovS; if (me.drawT > 0) fov *= 1 - .15 * Math.min(1, me.drawT / 20); }
+    let fov = this.fov; if (me && G.phase === 'game') { const f = clamp(me.moveSpeed() / me.baseSpd, .5, 3); this.fovS = lerp(this.fovS || 1, me.sprinting ? 1.1 * (1 + (f - 1) * .25) : 1 + (f - 1) * .25, .15); fov *= this.fovS; if (me.drawT > 0) fov *= 1 - .15 * Math.min(1, me.drawT / 20); const ZH = JOB_HOOK[me.job]; this.zoomS = lerp(this.zoomS || 1, (ZH && ZH.zoom && me.alive && !me.spectator && ZH.zoom(me)) || 1, .25); fov *= this.zoomS; } else this.zoomS = 1;
+    { const on = this.zoomS < .8 && !this.demoCam; if (on !== !!this._scope) { this._scope = on; let el = $('scopeOv'); if (!el) { el = document.createElement('div'); el.id = 'scopeOv'; const a = $('app'); a.insertBefore(el, a.children[1] || null); /* 게임 화면 바로 위 · HUD 아래 */ } el.classList.toggle('on', on); } } // 조준경 테두리 (마크 망원경처럼 가장자리 어둡게) // 직업 조준 확대: JOB_HOOK.<id>.zoom(me) → 시야 배수
     this.cam.fov = fov; this.cam.asp = W / H;
     const proj = M4.persp(fov * D2R, W / H, .05, 400); const d = lookVec(yaw, pitch);
     const up = { x: Math.sin(roll) * Math.cos(yaw), y: Math.cos(roll), z: Math.sin(roll) * Math.sin(yaw) };
@@ -381,11 +403,11 @@ const R = {
     for (const f of G.fangs) { const tt = G.tick + alpha; if (tt < f.at) continue; const k = clamp(Math.min((tt - f.at) / 3, (f.end - tt) / 3), 0, 1); if (k > 0) this.drawFang(b, f, k); }
     for (const dr of G.drops) { const t = (G.tick + alpha) * .1; let m = M4.T(M4.id(), dr.x, dr.y + .15 + Math.sin(t) * .05, dr.z); m = M4.RY(m, t); b.box(m, -.12, -.12, -.12, .12, .12, .12, [.45, .85, .35]); }
     for (const c of G.chains) { const tip = Math.min(c.l === undefined ? 20 : c.l, c.t <= 10 ? 2 * c.t : 20 - 2 * (c.t - 10)); for (let s = 0; s <= tip; s += .8) { let m = M4.T(M4.id(), c.o.x + c.d.x * s, c.o.y + c.d.y * s, c.o.z + c.d.z * s); m = M4.RY(m, -yawTo(c.d.x, c.d.z) + (s * 1.3 % 2 > 1 ? Math.PI / 2 : 0)); b.box(m, -.04, -.12, -.2, .04, .12, .2, [.35, .37, .42]); } }
-    for (const p of G.parts) b.cube(p.x, p.y, p.z, p.s * (p.life < 5 ? p.life / 5 : 1), p.col, 0);
+    for (const p of G.parts) if (!p.sw) b.cube(p.x, p.y, p.z, p.s * (p.life < 5 ? p.life / 5 : 1), p.col, 0);
     for (const f of DRAW_HOOKS) f(b, alpha);
     gfx.drawBatch(b); this.flushPics(); this.drawFrogs();
     // transparent
-    gl.enable(gl.BLEND); if (G.jvis.size) this.drawAllays(alpha); gl.depthMask(false); this.drawSeongjin(alpha); gfx.drawChunks('t', eye); if (MOD.sprites.length) this.drawSprites(alpha);
+    gl.enable(gl.BLEND); if (G.jvis.size) this.drawAllays(alpha); gl.depthMask(false); this.drawSeongjin(alpha); gfx.drawChunks('t', eye); if (MOD.sprites.length) this.drawSprites(alpha); this.drawSweeps(alpha);
     for (const v of G.vigs) if (v.t < 45 + VIG_N) { const F = [[0, 1], [-1, 0], [0, -1], [1, 0]][v.d]; const L = [-F[1], F[0]];
       for (let kk = 0; kk <= Math.min(VIG_N - 1, v.t); kk++) { if (v.t >= 45 + kk) continue; const fw = kk + 1; const cx = v.x + F[0] * fw + .5, cz = v.z + F[1] * fw + .5; const hx = Math.abs(L[0]) * (VIG_W + .5) + Math.abs(F[0]) * .5, hz = Math.abs(L[1]) * (VIG_W + .5) + Math.abs(F[1]) * .5; bt.box(null, cx - hx, v.y - 20, cz - hz, cx + hx, v.y + 21, cz + hz, [1, .1, .1], 21, -1, .28, false); } }
     gfx.drawBatch(bt); bt.reset();

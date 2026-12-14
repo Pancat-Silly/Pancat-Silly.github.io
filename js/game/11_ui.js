@@ -6,7 +6,7 @@ const JOB_CATS = [
   ['orig', '오리지널', '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"><path d="M12 2 21 7v10l-9 5-9-5V7z"/><path d="M3 7l9 5 9-5M12 12v10"/></svg>'],
   ['new', 'New', '<svg viewBox="0 0 24 24" fill="#fff"><path d="M12 1.5l2.6 6.9 6.9 2.6-6.9 2.6L12 20.5l-2.6-6.9L2.5 11l6.9-2.6zM19.5 16l1 2.5 2.5 1-2.5 1-1 2.5-1-2.5-2.5-1 2.5-1z"/></svg>'],
 ];
-const DEV_JOBS = new Set(['seryong', 'ai', 'dude', 'dude_new', 'jemwenti', 'yuntomman', 'susu', 'jeongyeon']); // shown under the 개발중 divider
+const DEV_JOBS = new Set(['seryong', 'ai', 'dude', 'dude_new', 'jemwenti', 'yuntomman', 'susu', 'jeongyeon', 'gudayun_chayeongju']); // shown under the 개발중 divider
 const MCC = { '0': '#000', '1': '#00A', '2': '#0A0', '3': '#0AA', '4': '#A00', '5': '#A0A', '6': '#FA0', '7': '#AAA', '8': '#555', '9': '#55F', 'a': '#5F5', 'b': '#5FF', 'c': '#F55', 'd': '#F5F', 'e': '#FF5', 'f': '#FFF' };
 function esc(s) { return String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]); }
 function mcfmt(s, user) {
@@ -439,7 +439,7 @@ const UI = {
       el.children[3].style.display = s && s.dur !== undefined ? 'block' : 'none'; if (s && s.dur !== undefined) { const f = s.dur / s.max; el.children[3].firstChild.style.width = f * 100 + '%'; el.children[3].firstChild.style.background = f > .5 ? '#3f3' : f > .2 ? '#fd2' : '#f33'; }
     }
     const off = $('offhand'); const oi = me.off ? ART.iconHTML(me.off.id) : ''; off.style.visibility = me.off ? 'visible' : 'hidden'; if (off._ic !== oi) { off._ic = oi; off.firstChild.innerHTML = oi; }
-    const sd = me.inv[me.sel]; const sn = sd ? ITEMS[sd.id].name : ''; if (sn !== this._sn) { this._sn = sn; this._snT = now; $('itemname').textContent = sn; } $('itemname').style.opacity = now - this._snT < 1500 ? 1 : Math.max(0, 1 - (now - this._snT - 1500) / 500);
+    const sd = me.inv[me.sel]; const sn = sd ? ITEMS[sd.id].name : ''; if (sn !== this._sn) { this._sn = sn; this._snT = now; $('itemname').innerHTML = sd ? itemNameHTML(sd.id) : ''; } $('itemname').style.opacity = now - this._snT < 1500 ? 1 : Math.max(0, 1 - (now - this._snT - 1500) / 500);
     this.equip = Math.max(0, (this.equip || 0) - dt / 150);
     // armed abilities: persistent actionbar (other messages still show first, then it comes back)
     const armed = me.job === 'bilcorner' && !me.spectator ? (me.st.awaken ? '§6쉰팝 모드 §f· 팔로워 : ' + (me.st.fol || 0) + ' 명' : (me.st.follow100 ? '§c' : '§f') + '팔로워 : ' + (me.st.fol || 0) + ' 명') : me.st.spinArmed ? '§d360도 회전 활성화됨' : me.st.grabArmed ? '§a그랩 폭발 활성화됨' : null;
@@ -577,7 +577,7 @@ const UI = {
     $('chatbar').addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Escape') this.closeChat(); });
     this.bindTouch();
   },
-  look(dx, dy, k) { const me = G.me; if (!me || me.st.pulled || me.st.frz > G.tick) return; me.yaw += dx * k * this.sens; me.pitch = clamp(me.pitch + dy * k * this.sens, -Math.PI / 2 + .01, Math.PI / 2 - .01); },
+  look(dx, dy, k) { const me = G.me; if (!me || me.st.pulled || me.st.frz > G.tick) return; const zs = this.sens * (R.zoomS || 1); me.yaw += dx * k * zs; me.pitch = clamp(me.pitch + dy * k * zs, -Math.PI / 2 + .01, Math.PI / 2 - .01); },
   openChat() { if (NET.mode === 'off') { this.chat('§7(연습 모드에서는 채팅이 혼자 보여요)'); } this.chatOpen = true; document.body.classList.add('chatting'); $('chatbar').classList.remove('hide'); $('chatin').value = ''; try { $('chatin').focus({ preventScroll: true }); } catch (e) { $('chatin').focus(); } if (document.exitPointerLock) document.exitPointerLock(); this.keys = {}; },
   closeChat() { if (!this.chatOpen) return; this.chatOpen = false; document.body.classList.remove('chatting'); $('chatbar').classList.add('hide'); $('chatin').blur(); if (!this.mobile && G.phase === 'game') this.lock(); },
   sendChat() { if (!G.me) return this.closeChat(); const m = $('chatin').value.trim().slice(0, 120); if (m) { NET.emit({ k: 'chat', m }); this.chat('<' + G.nameOf(G.me.id) + '§f> ' + m, true); } this.closeChat(); },
