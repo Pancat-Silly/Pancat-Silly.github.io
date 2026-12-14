@@ -38,7 +38,7 @@ const UI = {
     $('nick').value = this.name; $('skinName').value = this.skinName || ''; $('room').value = this.room; $('sens').value = this.sens; $('pFov').value = R.fov; $('fovv').textContent = R.fov; $('vol').value = this.vol; $('vSfx').value = AU.vSfx; $('vAb').value = AU.vAb;
     this.buildMenu(); this.bindInput(); this.buildHotbar(); this.layout();
     { const sb = $('specBar'), f = e => { const t = e.target.closest('[data-si]'); if (!t) return; e.preventDefault(); e.stopPropagation(); this.specJump(+t.dataset.si); }; sb.addEventListener('pointerdown', f); }
-    setInterval(() => { if (G.phase === 'menu' && this.menuDirty) { this.menuDirty = false; this.refreshMenu(); } }, 300);
+    setInterval(() => { if (G.phase === 'menu' && this.menuDirty) { this.menuDirty = false; this.refreshMenu(); } this.votePop(); }, 300);
     NET.onChange = () => { this.menuDirty = true; };
   },
   modeUI() { this.modeSync(); this.menuDirty = true; },
@@ -181,9 +181,11 @@ const UI = {
   },
   takenJobs() {
     const t = {}; if (!G.uniq) return t; // host allowed duplicate jobs
+    // 아레나(경기장)에 있는 사람만 능력을 차지함: 로비에서 고른 건 봇전용일 수도 있어서 안 셈. 둘 다 아레나에 있으면 먼저 고른 사람 (같으면 id 작은 쪽)
+    const meIn = G.phase === 'game' && !G.practice;
     for (const r of G.remotes.values()) {
-      if (!r.job || !r.ph) continue;
-      if (r.job === this.job && r.ph !== 'game') { const rt = r.jt || 0, mt = this.jobT || 0; const mine = mt && (mt < rt || (mt === rt && G.nid < r.id)); if (mine) continue; }
+      if (!r.job || r.ph !== 'game') continue;
+      if (meIn && r.job === this.job) { const rt = r.jt || 0, mt = this.jobT || 0; const mine = mt && (mt < rt || (mt === rt && G.nid < r.id)); if (mine) continue; }
       t[r.job] = r.name;
     }
     return t;
@@ -191,14 +193,46 @@ const UI = {
   refreshMenu() {
     document.querySelectorAll('.persona').forEach(b => b.classList.toggle('sel', +b.dataset.i === this.persona));
     const taken = NET.mode !== 'off' ? this.takenJobs() : {};
-    { const tk = this.job && taken[this.job]; if (tk && G.phase === 'menu') { this.toast('<b>' + esc(tk) + '</b> 님이 먼저 ' + esc(JOBS[this.job].name) + '을(를) 골라서 🎲 랜덤으로 바뀌었어요'); this.job = this.jobSel = null; } }
     if (this.JP) { const k = JSON.stringify(taken) + this.jobIds.length; if (k !== this._jpK) { this._jpK = k; this.jobPickDraw(); } }
     $('netstat').textContent = NET.status; this.modeSync();
-    const list = [...G.remotes.values()]; $('plist').innerHTML = list.length ? list.map(r => '<div>' + mcfmt('§x' + PERSONAS[r.persona].color + '■ ') + esc(r.name) + ' <small>' + (r.job ? JOBS[r.job] ? JOBS[r.job].icon + ' ' + esc(JOBS[r.job].name) : '' : '🎲 랜덤') + ' · ' + (r.ph === 'game' ? '경기 중' : '로비') + '</small></div>').join('') : '<small>아직 같은 방에 아무도 없어요. 이 페이지를 공유한 사람이 같은 방 코드로 들어오면 여기에 표시돼요.</small>';
+    this.plistDraw();
     this.homeUI(); if (this.pgNow === 'bot' && this.botJobs) this.renderBotSetup();
   },
-  async connect() { if (!DEV.on && !SITE.p2pNow()) { NET.disconnect(); NET.status = '🔒 P2P 멀티플레이 꺼짐 · ⚙️ 설정에서 켤 수 있어요 (연습 모드는 가능)'; this.menuDirty = true; return; } if (DEV.on) { NET.disconnect(); NET.status = '🛠 개발 도구: 오프라인 (연습 모드만)'; this.menuDirty = true; return; } NET.status = '연결 중…'; this.menuDirty = true; G.remotes.clear(); G.rmobs.clear(); await NET.connect(this.room); this.menuDirty = true; },
+  // 멀티플레이 설정 → 접속 상태: 나 포함 모든 사람 + 핑 + 방장 이전 투표
+  plistDraw() {
+    const el = $('plist'), list = [...G.remotes.values()], on = NET.mode !== 'off' && NET.online; if (!on && !list.length) { el.innerHTML = ''; return; }
+    const V = G.voteInfo(), jb = j => j ? JOBS[j] ? JOBS[j].icon + ' ' + esc(JOBS[j].name) : '' : '🎲 랜덤';
+    const rows = [{ id: G.nid, name: this.name, persona: this.persona, job: this.job, ph: G.phase === 'game' && !G.practice ? 'game' : 'menu', me: 1, H: G.isHost(), pg: NET.pingMe() }, ...list.map(r => ({ id: r.id, name: r.name, persona: r.persona, job: r.job, ph: r.ph, H: G.isRemoteHost(r), pg: NET.pingOf(r.peer) }))];
+    el.innerHTML = rows.map(r => { const vs = (V.tally[r.id] || []).length, mine = G.myVote && G.myVote[0] === r.id, canV = V.can && !r.H && !G.isHost();
+      return '<div class="prow' + (r.me ? ' me' : '') + '">' + mcfmt('§x' + PERSONAS[r.persona].color + '■ ') + (r.H ? '👑 ' : '') + '<b>' + esc(r.name) + '</b>' + (r.me ? ' <small>(나)</small>' : '') + ' <small>' + jb(r.job) + ' · ' + (r.ph === 'game' ? '경기 중' : '로비') + '</small> ' + NET.pingHTML(r.pg)
+        + (canV ? '<button class="mcbtn pvote' + (mine ? ' on' : '') + '" data-vote="' + esc(r.id) + '" title="' + (mine ? '투표 취소' : (r.me ? '나를' : esc(r.name) + ' 님을') + ' 방장으로 투표') + '">👑 ' + (mine ? '투표함' : '투표') + (vs ? ' ' + vs + '/' + V.need : '') + '</button>' : '') + '</div>'; }).join('')
+      + (!list.length ? '<small>아직 같은 방에 아무도 없어요. 이 페이지를 공유한 사람이 같은 방 코드로 들어오면 여기에 표시돼요.</small>'
+        : '<small class="pvnote">' + (V.can ? (G.isHost() ? '👑 내가 방장이에요 · 방장이 잠수면 다른 사람들이 투표로 방장을 넘길 수 있어요' : '방장이 잠수면 👑 투표 · 방장을 뺀 ' + (V.n - 1) + '명 중 ' + V.need + '명이 같은 사람을 찍으면 방장이 넘어가요 (' + G.VOTE_MS / 1000 + '초 동안 유효)') : '방장 이전 투표는 ' + G.VOTE_MIN + '명 이상일 때 할 수 있어요') + '</small>');
+    for (const b of el.querySelectorAll('[data-vote]')) b.onclick = () => { AU.init(); AU.sfx('click'); G.vote(b.dataset.vote); this.plistDraw(); };
+  },
+  // 투표가 열려 있으면 오른쪽 아래 작은 알림 (로비 · 경기 중, 사용자 요청: 거슬리지 않게)
+  votePop() {
+    let el = $('hvPop'); const V = NET.mode !== 'off' ? G.voteInfo() : null, ids = V ? Object.keys(V.tally) : [];
+    if (!V || !V.can || !ids.length) { if (el) el.classList.add('hide'); return; }
+    if (!el) { el = document.createElement('div'); el.id = 'hvPop'; el.className = 'hide'; document.body.appendChild(el); el.onclick = e => { const b = e.target.closest('[data-vote]'); if (!b) return; AU.init(); AU.sfx('click'); G.vote(b.dataset.vote); el._k = null; this.votePop(); }; }
+    const tgt = ids.sort((a, b) => V.tally[b].length - V.tally[a].length)[0], L = V.tally[tgt], left = Math.max(0, Math.ceil((G.VOTE_MS - (Date.now() - Math.min(...L.map(x => x[1])))) / 1000));
+    const mine = G.myVote && G.myVote[0] === tgt, can = !G.isHost() && !mine, locked = !!document.pointerLockElement;
+    const k = tgt + L.length + V.need + left + mine + can + locked + G.phase; el.classList.remove('hide'); if (k === el._k) return; el._k = k;
+    el.innerHTML = '<span class="hvt">👑 방장 이전 투표</span><span class="hvb"><b>' + esc(tgt === G.nid ? '나' : G.plainName(tgt)) + '</b> ' + L.length + '/' + V.need + '표 · ' + left + '초</span>'
+      + (mine ? '<small>✔ 투표했어요</small>' : !can ? '<small>' + (G.isHost() ? '내가 방장이에요' : '') + '</small>' : locked ? '<small>' + (this.mobile ? '☰' : 'Esc') + ' → 호스트 설정에서 투표</small>' : '<button class="mcbtn" data-vote="' + esc(tgt) + '">찬성</button>');
+  },
+  // ESC → 호스트 설정 → 방장 이전 투표 (경기 중에도)
+  voteDraw() {
+    const el = this.voteBox; if (!el) return; const V = G.voteInfo(), rows = [{ id: G.nid, name: this.name, me: 1, H: G.isHost(), pg: NET.pingMe() }, ...[...G.remotes.values()].map(r => ({ id: r.id, name: r.name, H: G.isRemoteHost(r), pg: NET.pingOf(r.peer) }))];
+    const k = rows.map(r => r.id + r.H + (V.tally[r.id] || []).length + r.pg).join() + (G.myVote && G.myVote[0]) + V.can; if (k === el._k) return; el._k = k;
+    el.innerHTML = '<p>' + (!V.can ? '방장 이전 투표는 ' + G.VOTE_MIN + '명 이상 있는 방에서만 할 수 있어요' : G.isHost() ? '👑 지금 내가 방장이에요' : '방장이 잠수면 새 방장으로 할 사람을 찍어요 · 방장을 뺀 ' + (V.n - 1) + '명 중 ' + V.need + '명이 같은 사람을 찍으면 넘어가요') + '</p>'
+      + rows.map(r => { const vs = (V.tally[r.id] || []).length, mine = G.myVote && G.myVote[0] === r.id, ok = V.can && !r.H && !G.isHost();
+        return '<button class="mcbtn' + (mine ? ' on' : '') + (ok ? '' : ' dis') + '" data-vote="' + esc(r.id) + '">' + (r.H ? '👑 ' : '') + esc(r.name) + (r.me ? ' (나)' : '') + (r.H ? ' · 방장' : vs ? ' · ' + vs + '/' + V.need + '표' : '') + (mine ? ' · ✔ 투표함' : '') + ' ' + NET.pingHTML(r.pg) + '</button>'; }).join('');
+    for (const b of el.querySelectorAll('[data-vote]')) b.onclick = () => { if (b.classList.contains('dis')) return; AU.sfx('click'); G.vote(b.dataset.vote); el._k = null; this.voteDraw(); };
+  },
+  async connect() { if (!DEV.on && !SITE.p2pNow()) { NET.disconnect(); NET.status = '🔒 P2P 멀티플레이 꺼짐 · ⚙️ 설정에서 켤 수 있어요 (연습 모드는 가능)'; this.menuDirty = true; return; } if (DEV.on) { NET.disconnect(); NET.status = '🛠 개발 도구: 오프라인 (연습 모드만)'; this.menuDirty = true; return; } NET.status = '연결 중…'; this.menuDirty = true; G.hov = G.myVote = null; G.remotes.clear(); G.rmobs.clear(); await NET.connect(this.room); this.menuDirty = true; },
   enter(practice, botJobs) {
+    if (!practice && this.job && NET.mode !== 'off' && this.takenJobs()[this.job]) { this.toast('이미 <b>' + esc(this.takenJobs()[this.job]) + '</b> 님이 쓰고 있는 능력이에요 · 능력을 바꿔 주세요 (한 능력당 1명)'); this.menuDirty = true; return; }
     document.body.classList.toggle('practice', !!practice || DEV.on);
     if (!this.job || !JOBS[this.job]) { this.job = this.randomJob(); this.jobT = Date.now(); } /* 🎲 랜덤 */ if (this.JP) this.jobPickClose(); AU.init(); this.name = ($('nick').value || this.name).slice(0, 16); this.save();
     if (!this.jobT) this.jobT = Date.now();
@@ -261,7 +295,8 @@ const UI = {
     this.PAGES = {
       // [게임으로 돌아가기] / [게임 시작] / [관전하기][능력 바꾸기] / [호스트 설정][설정] / [로비로 돌아가기] (사용자 배치)
       main: { t: '게임 메뉴', up: null, el: [[$('pResume'), 'pfull'], [$('pStart'), 'pfull'], specB, jobNav, nav('호스트 설정...', 'match', 'gameonly'), nav('설정...', 'set'), [$('pLobby'), 'pfull']] },
-      match: { t: '호스트 설정', up: 'main', el: [byIn('pMode'), byIn('pUniq'), byIn('pGod'), byIn('pNoAI'), byIn('pNoCd')] },
+      match: { t: '호스트 설정', up: 'main', el: [byIn('pMode'), byIn('pUniq'), byIn('pGod'), byIn('pNoAI'), byIn('pNoCd'), [this.voteNav = nav('👑 방장 이전 투표...', 'vote'), 'pfull']] },
+      vote: { t: '방장 이전 투표', up: 'match', el: [[this.voteBox = Object.assign(document.createElement('div'), { id: 'pVote' }), 'pfull']] },
       set: { t: '설정', up: 'main', el: [[$('pView'), 'pfull'], byIn('pP2P'), nav('볼륨 설정...', 'sound'), nav('화면 설정...', 'video'), nav('조작 설정...', 'ctrl'), nav('리소스팩...', 'pack'), nav('조작법 · 규칙...', 'help'), [$('pDeskX'), 'pfull gameonly']] },
       pack: { t: '리소스팩', up: 'set', el: [[$('packBox'), 'pfull']] },
       help: { t: '조작법 · 규칙', up: 'set', el: [[$('helpBox'), 'pfull']] },
@@ -277,6 +312,7 @@ const UI = {
     const top = document.body.classList.contains('setmenu') ? 'set' : 'main'; $('pClose').classList.toggle('phide', pg === 'main'); $('pClose').textContent = '완료'; this.mcRefresh(); const g = document.querySelector('#pause .pgrid'); if (g) g.scrollTop = 0; },
   mcRefresh() { for (const lb of document.querySelectorAll('#pause .mcw')) if (lb._mcShow) lb._mcShow(); this.kbShow();
     const v = $('pView'); if (v) v.textContent = '시점: ' + ['1인칭', '3인칭 (뒤)', '3인칭 (앞)'][R.third | 0];
+    if (this.voteBox && this.pg === 'vote') this.voteDraw();
     const jn = this.pjNav; if (jn) { jn.classList.toggle('dis', !!G.match); jn.textContent = G.match ? '능력 바꾸기 (경기 중에는 못 바꿔요)' : '능력 바꾸기...'; jn.title = G.match ? '경기 시작 전(사망 수를 세지 않는 동안)에만 바꿀 수 있어요' : ''; }
     { const st = $('pStart'), host = G.isHost(), end = G.match && !G.practice, hostGo = !G.match && !G.practice && host; if (st) { st.classList.toggle('hostgo', hostGo); st.classList.toggle('dis', !G.practice && !host); st.innerHTML = end ? (host ? '<span class="hgi">👑</span> 게임 종료 <span class="hgi">■</span>' : '게임 종료 (방장만)') : hostGo ? '<span class="hgi">👑</span> 게임 시작 <span class="hgi">▶</span>' : !G.practice && !host ? '게임 시작 (방장만)' : '게임 시작'; st.title = end ? '경기를 끝내고 자유대전 모드로 돌아가요 (탈락·관전하던 사람도 다시 참가)' : hostGo ? '방장인 내가 눌러서 모두의 경기를 시작해요 (사망 수 초기화 · 이후 능력 변경 불가)' : ''; } } // 방장에게 게임 시작/종료 강조
     const sb = this.specBtn, me = G.me; if (sb && me) { const out = G.match && (me.deaths >= 11 || me.lateSpec); sb.textContent = me.spectator ? (out ? (me.lateSpec ? '관전 중 (경기 끝나면 참가)' : '관전 중 (탈락)') : '관전 끝내기') : '관전하기'; sb.classList.toggle('dis', !!(me.spectator && out)); }
@@ -434,6 +470,7 @@ const UI = {
     // tags (hp above head)
     this.tags();
     if (this.tabOpen) this.drawTab();
+    if (this.paused && this.pg === 'vote') this.voteDraw();
     if (this.debug) $('debug').textContent = `XYZ: ${(me.x + MAPDATA.origin[0]).toFixed(2)} / ${(me.y + MAPDATA.origin[1]).toFixed(2)} / ${(me.z + MAPDATA.origin[2]).toFixed(2)}  fps ${this.fps | 0}  ent ${G.players().length + G.mobs.length + G.rmobs.size}`;
   },
   tags() {
@@ -455,8 +492,8 @@ const UI = {
     for (let i = n; i < this.tagPool.length; i++) this.tagPool[i].style.display = 'none';
   },
   drawTab() {
-    const rows = G.players().map(p => ({ n: p.name, pe: p.persona, j: p.job, d: p.deaths, k: G.kills[p.id] || 0, sp: p.spectator, me: p === G.me, pg: p.peer ? NET.pingOf(p.peer) : null, H: p === G.me ? G.isHost() : !!p.H })); const nl = G.practice ? '' : NET.netLine();
-    $('tab').innerHTML = '<div class="th">4중인격 PvP' + (G.match ? ' · 경기 중' : ' · 자유 대전') + '</div>' + (nl ? '<div class="th" style="font-size:.85em;opacity:.85">' + esc(nl) + '</div>' : '') + '<table><tr><th>플레이어</th><th>직업</th><th>처치</th><th>사망</th></tr>' + rows.map(r => '<tr' + (r.me ? ' class="me"' : '') + '><td>' + mcfmt('§x' + PERSONAS[r.pe].color + '[' + PERSONAS[r.pe].name + '] §f') + (r.H && NET.mode !== 'off' && !G.practice ? '👑 ' : '') + esc(r.n) + (r.sp ? ' <small>(관전)</small>' : '') + (r.pg != null ? ' <small style="opacity:.7">' + r.pg + 'ms</small>' : '') + '</td><td>' + (JOBS[r.j] ? JOBS[r.j].name : '') + '</td><td>' + r.k + '</td><td>' + r.d + '</td></tr>').join('') + '</table>';
+    const rows = G.players().map(p => ({ n: p.name, pe: p.persona, j: p.job, d: p.deaths, k: G.kills[p.id] || 0, sp: p.spectator, me: p === G.me, pg: p === G.me ? NET.pingMe() : p.peer ? NET.pingOf(p.peer) : null, H: p === G.me ? G.isHost() : G.isRemoteHost(p) })); const png = NET.mode !== 'off' && !G.practice; const nl = G.practice ? '' : NET.netLine();
+    $('tab').innerHTML = '<div class="th">4중인격 PvP' + (G.match ? ' · 경기 중' : ' · 자유 대전') + '</div>' + (nl ? '<div class="th" style="font-size:.85em;opacity:.85">' + esc(nl) + '</div>' : '') + '<table><tr><th>플레이어</th><th>직업</th><th>처치</th><th>사망</th>' + (png ? '<th>핑</th>' : '') + '</tr>' + rows.map(r => '<tr' + (r.me ? ' class="me"' : '') + '><td>' + mcfmt('§x' + PERSONAS[r.pe].color + '[' + PERSONAS[r.pe].name + '] §f') + (r.H && NET.mode !== 'off' && !G.practice ? '👑 ' : '') + esc(r.n) + (r.sp ? ' <small>(관전)</small>' : '') + '</td><td>' + (JOBS[r.j] ? JOBS[r.j].name : '') + '</td><td>' + r.k + '</td><td>' + r.d + '</td>' + (png ? '<td>' + NET.pingHTML(r.pg) + '</td>' : '') + '</tr>').join('') + '</table>';
   },
   setSpawn() { const me = G.me; if (!me || !me.onPad) return; me.pad = PAD_ORDER.indexOf(me.onPad); this.chat('§a' + PAD_KO[me.onPad] + ' 패드에 스폰포인트를 설정했습니다'); AU.sfx('levelup', null, .5); },
   atkOpt() { return this.mobile && this.assist ? this.ASSIST : {}; },

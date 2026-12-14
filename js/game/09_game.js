@@ -28,8 +28,38 @@ const G = {
   roomArr() { return [this.ffa ? 1 : 0, this.modeT, this.uniq ? 1 : 0]; },
   // host: P2P host peer; otherwise whoever has been connected the longest; offline / practice: me
   isHost() {
-    if (this.practice || NET.mode === 'off') return true; if (NET.mode === 'p2p') return NET.isHost;
+    if (this.practice || NET.mode === 'off') return true; const ov = this.hostOv(); if (ov) return ov === this.nid; if (NET.mode === 'p2p') return NET.isHost;
     for (const r of this.remotes.values()) if (r.hs && (r.hs < this.since || (r.hs === this.since && r.id < this.nid))) return false; return true;
+  },
+  // ---------- 방장 이전 투표 (3명 이상): 방장이 잠수면 나머지가 투표해서 다른 사람에게 방장을 넘김 ----------
+  // hov = [새 방장 nid, 시각]: presence ho 로 퍼지고 더 새 것을 따름. 새 방장이 나가면 원래 규칙(P2P 방장 · 가장 오래 있던 사람)으로 돌아감.
+  // 투표 = 내 presence hv [대상 nid, 시각] (VOTE_MS 동안 유효). 방장을 뺀 사람 중 과반이 같은 사람을 찍으면 넘어감 (모두가 같은 계산 → 같은 결과)
+  hov: null, myVote: null, VOTE_MS: 90000, VOTE_MIN: 3,
+  hostOv() { const o = this.hov; if (!o || NET.mode === 'off' || this.practice) return null; if (o[0] === this.nid) return o[0]; for (const r of this.remotes.values()) if (r.id === o[0]) return o[0]; return null; },
+  isRemoteHost(r) { const ov = this.hostOv(); return ov ? r.id === ov : !!r.H; },
+  hostNid() { if (this.isHost()) return this.nid; for (const r of this.remotes.values()) if (this.isRemoteHost(r)) return r.id; return null; },
+  voteInfo() { // { n: 방 인원, need, host, tally: {nid: [투표한 nid…]}, can: 투표할 수 있나 }
+    const now = Date.now(), host = this.hostNid(), all = [{ id: this.nid, hv: this.myVote }, ...[...this.remotes.values()].map(r => ({ id: r.id, hv: r.hv }))], ids = new Set(all.map(a => a.id));
+    const n = all.length, need = Math.floor((n - 1) / 2) + 1, tally = {};
+    for (const a of all) { const v = a.hv; if (a.id === host || !Array.isArray(v) || !ids.has(v[0]) || v[0] === host || now - v[1] > this.VOTE_MS || now - v[1] < -5000) continue; (tally[v[0]] = tally[v[0]] || []).push([a.id, v[1]]); }
+    return { n, need, host, tally, can: NET.mode !== 'off' && !this.practice && n >= this.VOTE_MIN };
+  },
+  vote(tgt) { // 다시 누르면 취소
+    if (this.myVote && this.myVote[0] === tgt) { this.myVote = null; UI.menuDirty = true; return; }
+    const V = this.voteInfo(); if (!V.can || tgt === V.host || this.isHost()) return; this.myVote = [tgt, Date.now()]; UI.menuDirty = true; this.voteTick();
+    const k = (V.tally[tgt] || []).length + 1; UI.chat('§e' + (tgt === this.nid ? '나를' : this.plainName(tgt) + ' 님을') + ' 방장으로 투표했어요 §7(' + k + '/' + V.need + ')');
+  },
+  plainName(id) { if (id === this.nid) return UI.name; for (const r of this.remotes.values()) if (r.id === id) return r.name; return '?'; },
+  voteTick() {
+    if (this.myVote && Date.now() - this.myVote[1] > this.VOTE_MS) { this.myVote = null; UI.menuDirty = true; }
+    const V = this.voteInfo(); if (!V.can) return;
+    for (const tgt in V.tally) { const L = V.tally[tgt]; if (L.length < V.need) continue; const t = Math.max(...L.map(x => x[1])); this.setHov([tgt, t]); break; }
+  },
+  setHov(o) {
+    if (!Array.isArray(o) || typeof o[0] !== 'string' || typeof o[1] !== 'number') return; const h = this.hov; if (h && (h[1] > o[1] || (h[1] === o[1] && h[0] >= o[0]))) return;
+    this.hov = [o[0], o[1]]; if (this.myVote && this.myVote[1] <= o[1]) this.myVote = null; UI.menuDirty = true; if (NET.mode === 'p2p' && NET.online) NET.p2pStatus();
+    if (Date.now() - o[1] < 30000) UI.chat('§a👑 투표로 ' + (o[0] === this.nid ? '내가' : this.plainName(o[0]) + ' 님이') + ' 새 방장이 됐어요'); if (o[0] === this.nid) UI.modeSync();
+    if (UI.mcRefresh && UI.paused) UI.mcRefresh();
   },
   teamOf(id) {
     if (!id) return null; const p = this.players().find(p => p.id === id); if (p) return this.ffa ? p.id : p.persona;
@@ -177,15 +207,17 @@ const G = {
       case 'chat': UI.chat('<' + this.nameOf(from) + '§f> ' + String(ev.m).slice(0, 120), true); break;
     }
   },
+  presHost(pres) { const ov = this.hostOv(); return ov ? pres.nid === ov : !!pres.H; },
   onPresence(peer, pres, first) {
-    if (pres.fm && pres.H && !this.isHost() && (pres.fm[0] !== (this.ffa ? 1 : 0) || pres.fm[2] !== (this.uniq ? 1 : 0))) this.setMode(pres.fm[0], pres.fm[1], pres.fm[2]); // follow the host's room settings
+    const ph = this.presHost(pres); if (pres.ho) this.setHov(pres.ho);
+    if (pres.fm && ph && !this.isHost() && (pres.fm[0] !== (this.ffa ? 1 : 0) || pres.fm[2] !== (this.uniq ? 1 : 0))) this.setMode(pres.fm[0], pres.fm[1], pres.fm[2]); // follow the host's room settings
     if (pres.uj) UPJ.onPresence(pres);
-    if (pres.H && !this.practice && this.phase === 'game' && this.me) { // 방장의 경기 상태를 따름: 경기 중에 들어온 사람 = 관전, 경기가 끝났는데 못 들은 사람 = 자유대전
+    if (ph && !this.practice && this.phase === 'game' && this.me) { // 방장의 경기 상태를 따름: 경기 중에 들어온 사람 = 관전, 경기가 끝났는데 못 들은 사람 = 자유대전
       if (pres.mt && !this.match && !this.winCut && Date.now() > this.endGrace) this.lateJoin(pres); else if (pres.mt === 0 && this.match && !this.winCut && !this.isHost()) this.endMatch(false);
       if (pres.mt && this.match && pres.mtT !== undefined) { const t0 = Date.now() - pres.mtT; if (Math.abs(t0 - this.matchT0) > 1500) this.matchT0 = t0; } } // 경기 타이머는 방장 것을 따름
     let r = this.remotes.get(peer);
     if (!r) { r = new Remote(peer, pres); this.remotes.set(peer, r); }
-    else { const was = r.ph; r.upd(pres); if (was !== 'game' && r.ph === 'game' && this.phase === 'game') UI.chat('§e' + r.name + ' 님이 아레나에 들어왔습니다'); }
+    else { const was = r.ph, hv0 = r.hv && r.hv.join(); r.upd(pres); if (r.hv && r.hv.join() !== hv0 && Date.now() - r.hv[1] < 10000) { const V = this.voteInfo(), k = (V.tally[r.hv[0]] || []).length; if (V.can && k) UI.chat('§e' + r.name + ' 님이 ' + (r.hv[0] === r.id ? '자기를' : r.hv[0] === this.nid ? '나를' : this.plainName(r.hv[0]) + ' 님을') + ' 방장으로 투표했어요 §7(' + k + '/' + V.need + ') · ' + (this.phase === 'game' ? '메뉴 → 호스트 설정' : '멀티플레이 설정') + '에서 투표'); } if (was !== 'game' && r.ph === 'game' && this.phase === 'game') UI.chat('§e' + r.name + ' 님이 아레나에 들어왔습니다'); }
     // remote mobs
     const keep = new Set();
     for (const m of (r.ph === 'game' ? r.mobs : [])) {
@@ -406,7 +438,7 @@ const G = {
   },
   // ---------- presence ----------
   buildPresence() {
-    const me = this.me; const o = { fm: this.roomArr(), H: this.isHost() ? 1 : 0, mt: this.phase === 'game' && !this.practice ? (this.match ? 1 : 0) : undefined, mtT: this.match && this.isHost() ? Date.now() - this.matchT0 : undefined, uj: this.isHost() && UPJ.files.size ? UPJ.list() : undefined, hs: this.since, nid: this.nid, n: UI.name, sk: UI.skinName || '', pe: UI.persona, j: UI.job, jt: UI.job ? (UI.jobT || 0) : 0, ph: this.phase };
+    const me = this.me; const o = { fm: this.roomArr(), H: this.isHost() ? 1 : 0, mt: this.phase === 'game' && !this.practice ? (this.match ? 1 : 0) : undefined, mtT: this.match && this.isHost() ? Date.now() - this.matchT0 : undefined, uj: this.isHost() && UPJ.files.size ? UPJ.list() : undefined, hs: this.since, nid: this.nid, n: UI.name, sk: UI.skinName || '', pe: UI.persona, j: UI.job, jt: UI.job ? (UI.jobT || 0) : 0, ph: this.phase, ho: this.hov || undefined, hv: this.myVote || undefined };
     if (this.phase === 'game' && me) {
       let fl = 0; if (me.sneaking) fl |= 1; if (me.blocking) fl |= 2; if (me.eff('glowing')) fl |= 4; if (me.hurtTime > 5) fl |= 8; if (me.spectator) fl |= 16; if (me.sprinting) fl |= 32; if (me.fire > 0) fl |= 64; if (G.tick < (me.prot || 0)) fl |= 128; if (me.st.rewind) fl |= 256; if (!me.alive) fl |= 512; if (me.lateSpec) fl |= 1024;
       o.s = [r1(me.x), r1(me.y), r1(me.z), r1(me.yaw), r1(me.pitch), r1(me.hp), me.maxHp(), fl, me.swing % 100, me.inv[me.sel] ? me.inv[me.sel].id : 0, r1(me.scale), me.off ? me.off.id : 0, me.armorType || 0, me.drawT];
@@ -460,6 +492,7 @@ const G = {
     }
     for (const p of this.parts) { p.x += p.vx; p.y += p.vy; p.z += p.vz; p.vy -= p.g; p.vx *= .92; p.vz *= .92; p.life--; }
     this.parts = this.parts.filter(p => p.life > 0);
+    if (this.tick % 10 === 0 && NET.mode !== 'off') this.voteTick();
     if (NET.mode !== 'off') NET.send(this.buildPresence());
     NET.tickTimeouts();
   },

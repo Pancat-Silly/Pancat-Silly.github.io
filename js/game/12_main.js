@@ -22,7 +22,7 @@ async function APVP_BOOT() {
   };
   requestAnimationFrame(frame);
   // keep the connection alive when the page is throttled/backgrounded (rAF paused)
-  setInterval(() => { if (performance.now() - (G.lastStep || 0) > 400) { try { if (NET.mode !== 'off') NET.send(G.buildPresence()); NET.tickTimeouts(); } catch (e) { } } }, 500);
+  setInterval(() => { if (performance.now() - (G.lastStep || 0) > 400) { try { if (NET.mode !== 'off') { G.voteTick(); NET.send(G.buildPresence()); } NET.tickTimeouts(); } catch (e) { } } }, 500);
   window.__G = G;
   await BOOT(100, '준비 완료!'); const bo = $('boot'); if (bo) { bo.classList.add('done'); setTimeout(() => bo.remove(), 450); }
 }

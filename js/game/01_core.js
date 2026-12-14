@@ -234,7 +234,11 @@ async function PRELOAD(urls, prog) {   // prog(받은 개수, 전체) — 실패
     try { const r = await fetch(new URL(u, document.baseURI)); if (r.ok) PRE_BYTES[u] = await r.arrayBuffer(); } catch (e) { }
     prog(++n, urls.length);
   } };
-  await Promise.all([1, 2, 3, 4, 5, 6].map(one));
+  // 부팅 화면 아래 '백그라운드에서 받으면서 시작하기' (사용자 요청): 누르면 안 기다리고 들어가고, 남은 파일은 계속 받음 (못 받은 건 sndBytes가 그때 받음)
+  const all = Promise.all([1, 2, 3, 4, 5, 6].map(one)), bg = document.getElementById('bootBg');
+  if (!bg || !urls.length) { await all; return; }
+  bg.classList.remove('hide'); await Promise.race([all, new Promise(r => { bg.onclick = () => { bg.disabled = true; bg.textContent = '남은 에셋은 백그라운드에서 받을게요'; r(); }; })]);
+  if (!bg.disabled) bg.classList.add('hide');
 }
 function sndBytes(v) {
   if (PRE_BYTES[v]) return Promise.resolve(PRE_BYTES[v].slice(0));   // decodeAudioData가 버퍼를 떼어 가니 복사본

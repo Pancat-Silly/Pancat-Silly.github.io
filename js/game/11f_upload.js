@@ -45,7 +45,7 @@ const UPJ = {
   // presence: only the host advertises (max 8 files)
   list() { const L = []; for (const [h, f] of this.files) if (f.ok) L.push([h, f.name.slice(0, 40)]); return L.slice(-8); },
   onPresence(pres) {
-    if (!pres.H || !Array.isArray(pres.uj)) return;
+    if (!G.presHost(pres) || !Array.isArray(pres.uj)) return;
     for (const e of pres.uj) { const h = e && e[0]; if (typeof h === 'string' && !this.files.has(h) && !this.busy.has(h)) this.want(h); }
   },
   want(h) { const p = this.parts[h] || (this.parts[h] = { n: 0, got: [], cnt: 0, t: 0 }); const now = performance.now(); if (now - p.t < 5000) return; p.t = now; NET.blob({ want: h }); },

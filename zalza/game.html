@@ -79,6 +79,8 @@
   #zPre b i { font-style: normal; color: #ff6b6b; } #zPre b u { text-decoration: none; color: #6fa8ff; }
   #zPreBar { height: 10px; border-radius: 999px; background: #ffffff22; overflow: hidden; }
   #zPreBar div { height: 100%; width: 0; background: linear-gradient(90deg, #ff6b6b, #6fa8ff); border-radius: 999px; transition: width .15s; }
+  #zPreBg { margin-top: 18px; padding: 8px 16px; font: inherit; font-size: 14px; color: #fff; background: #ffffff14; border: 1px solid #ffffff44; border-radius: 999px; cursor: pointer; }
+  #zPreBg:hover { background: #ffffff26; border-color: #fff; }
   #zPreMsg { display: flex; justify-content: space-between; margin-top: 10px; font-size: 14px; opacity: .8; }
   #scr-menu .stage img { height: 440px; max-width: 420px; object-fit: contain; -webkit-user-drag: none; }
   #menuDancer { cursor: pointer; transition: transform .08s; }
@@ -804,7 +806,7 @@
       <button class="btn primary" id="nhClose">확인</button>
     </div>
   </div>
-  <div id="zPre"><div class="in"><b><i>빡</i><u>따</u><i>빡</i></b><div id="zPreBar"><div></div></div><div id="zPreMsg"><span>에셋 받는 중…</span><span></span></div></div></div>
+  <div id="zPre"><div class="in"><b><i>빡</i><u>따</u><i>빡</i></b><div id="zPreBar"><div></div></div><div id="zPreMsg"><span>에셋 받는 중…</span><span></span></div><button id="zPreBg" type="button">⏩ 백그라운드에서 받으면서 바로 시작하기</button></div></div>
   <div id="toast"></div>
 </div>
 
@@ -877,7 +879,7 @@
 const $ = id => document.getElementById(id);
 
 // 사이트 버전 (tools/bump_version.py가 커밋마다 채움): 채보·가사를 받을 때 ?v= 로 붙여 옛날 캐시를 안 씀
-const ZALZA_VER = '2026.12.13-11-1';
+const ZALZA_VER = '2026.12.14-1-1';
 const withVer = u => ZALZA_VER ? u + (u.includes("?") ? "&" : "?") + "v=" + ZALZA_VER : u;
 // ================= 저장 =================
 const store = {
@@ -926,6 +928,8 @@ async function zPreload() {
   const L = ZPRE_LIST(), N = L.length, bar = document.querySelector("#zPreBar div"), msg = document.querySelectorAll("#zPreMsg span");
   let n = 0; const prog = () => { bar.style.width = (100 * n / N) + "%"; msg[1].textContent = n + " / " + N; };
   prog();
+  const bg = $("zPreBg"), hide = () => { if (!ZPRE.on) return; ZPRE.on = false; const el = $("zPre"); el.classList.add("done"); setTimeout(() => el.remove(), 400); };
+  bg.onclick = hide; // 백그라운드에서 받으면서 바로 시작 (사용자 요청): 화면만 닫고 받기는 계속 · 못 받은 소리는 loadBuffer가 그때 받음
   const one = async ([k, u]) => {
     try {
       if (k === "snd") { const r = await fetch(u); if (r.ok) ZPRE.bytes[preKey(u)] = await r.arrayBuffer(); }
@@ -937,7 +941,7 @@ async function zPreload() {
   };
   const q = L.slice(); await Promise.all([1, 2, 3, 4, 5, 6].map(async () => { for (let x; (x = q.shift());) await one(x); }));
   msg[0].textContent = "준비 완료!";
-  ZPRE.on = false; const el = $("zPre"); el.classList.add("done"); setTimeout(() => el.remove(), 400);
+  hide();
 }
 window.addEventListener("keydown", e => { if (ZPRE.on) { e.preventDefault(); e.stopImmediatePropagation(); } }, true);   // 받는 중엔 입력 막음
 
@@ -2957,11 +2961,11 @@ $("calFirstClose").addEventListener("click", () => ($("calFirst").hidden = true)
 requestAnimationFrame(frame);
 </script>
 <!-- 팬클럽 (베타): 개구리 모델(팔꿈치 관절) + 게임 -->
-<script src="fanclub/frog.js?v=2026.12.13-11-1"></script>
-<script src="fanclub/fanclub.js?v=2026.12.13-11-1"></script>
+<script src="fanclub/frog.js?v=2026.12.14-1-1"></script>
+<script src="fanclub/fanclub.js?v=2026.12.14-1-1"></script>
 <!-- 듀드 통역 (베타) -->
-<script src="alien/alien.js?v=2026.12.13-11-1"></script>
+<script src="alien/alien.js?v=2026.12.14-1-1"></script>
 <!-- 채보 제작기: 범용 게임 채보 (이벤트 1~9 · 텍스트) -->
-<script src="gen.js?v=2026.12.13-11-1"></script>
-<script src="scene.js?v=2026.12.13-11-1"></script>
-<script src="tut.js?v=2026.12.13-11-1"></script>
+<script src="gen.js?v=2026.12.14-1-1"></script>
+<script src="scene.js?v=2026.12.14-1-1"></script>
+<script src="tut.js?v=2026.12.14-1-1"></script>

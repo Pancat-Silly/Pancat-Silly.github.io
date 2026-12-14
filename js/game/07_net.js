@@ -92,7 +92,7 @@ const NET = {
   },
   retryHost(gen) { this.hostConn = null; this.busy = true; this.set('방장이 나가서 다시 연결 중…', false); setTimeout(() => this.tryHost(gen), 400 + Math.random() * 1600); },
   p2pFail(gen) { this.busy = true; this.set('⚠ P2P 서버에 연결하지 못했어요. 다시 시도 중…', false); setTimeout(() => this.tryHost(gen), 4000); },
-  p2pStatus() { const n = this.countPeers(); this.set('🟢 온라인(P2P' + (this.isHost ? '·방장' : '') + ') · 방 ' + this.rc + ' · 나 포함 ' + (n + 1) + '명', true); },
+  p2pStatus() { const n = this.countPeers(); let gh = this.isHost; try { if (APP !== 'rbs') gh = G.isHost(); } catch (e) { } this.set('🟢 온라인(P2P' + (gh ? '·방장' : this.isHost ? '·중계' : '') + ') · 방 ' + this.rc + ' · 나 포함 ' + (n + 1) + '명', true); },
   disconnect() {
     this.gen++;
     if (this.room && this.room.leave && !this.filter) { try { const p = this.room.leave(); if (p && p.catch) p.catch(() => { }); } catch (e) { } }
@@ -152,13 +152,22 @@ const NET = {
     if (this.isHost) { for (const c of this.conns.values()) if (c.open) { try { c.send({ ping: now }); } catch (e) { } } }
     else if (this.hostConn && this.hostConn.open) { try { this.hostConn.send({ ping: now }); } catch (e) { } }
   },
+  // 핑 숫자 (ms, 모르면 null): 나 = 방장(중계)까지 왕복, 다른 사람 = 그 사람이 알린 값
+  pingMe() { return this.mode !== 'p2p' ? null : this.isHost ? 0 : this.rtt == null ? null : Math.round(this.rtt); },
+  // 핑 표시 (색 막대): 같은 브라우저 탭끼리면 '로컬', 실시간 방(artifact)은 잴 수 없음
+  pingHTML(ms) {
+    if (this.mode === 'bc') return '<span class="png" style="color:#9cf">로컬</span>'; if (this.mode !== 'p2p') return '<span class="png" style="color:#888">-</span>';
+    if (ms == null) return '<span class="png" style="color:#aaa">재는 중…</span>';
+    const c = ms < 80 ? '#5f5' : ms < 160 ? '#ee5' : ms < 300 ? '#fa4' : '#f55', b = ms < 80 ? 4 : ms < 160 ? 3 : ms < 300 ? 2 : 1;
+    return '<span class="png" style="color:' + c + '">' + '▂▄▆█'.split('').map((x, i) => '<i style="opacity:' + (i < b ? 1 : .2) + '">' + x + '</i>').join('') + ' ' + ms + 'ms</span>';
+  },
   rttAvg(old, v) { return old == null ? v : old * .7 + v * .3; },
   // 방장 이름 (게임의 방장 = presence H): 나면 '나'
-  hostName() { if (this.mode === 'off') return ''; try { if (NG().isHost()) return '나'; } catch (e) { } for (const p of this.peers.values()) if (p.pres && p.pres.H) return p.pres.n || '플레이어'; return '?'; },
+  hostName() { if (this.mode === 'off') return ''; try { if (NG().isHost()) return '나'; } catch (e) { } const g = NG(); for (const p of this.peers.values()) if (p.pres && (g.presHost ? g.presHost(p.pres) : p.pres.H)) return p.pres.n || '플레이어'; return '?'; },
   // 다른 사람의 핑 (presence pg)
   pingOf(peer) { const p = this.peers.get(peer); const v = p && p.pres ? p.pres.pg : undefined; return typeof v === 'number' && v >= 0 ? v : null; },
   // 내 핑 글자
-  myPing() { if (this.mode === 'bc') return '같은 브라우저'; if (this.mode !== 'p2p') return ''; if (this.isHost) return '0ms (P2P 방장)'; return this.rtt == null ? '재는 중…' : Math.round(this.rtt) + 'ms'; },
+  myPing() { if (this.mode === 'bc') return '같은 브라우저'; if (this.mode !== 'p2p') return ''; if (this.isHost) return '0ms (P2P 중계)'; return this.rtt == null ? '재는 중…' : Math.round(this.rtt) + 'ms'; },
   netLine() { if (this.mode === 'off' || !this.online) return ''; const h = this.hostName(), pg = this.myPing(); return '👑 방장: ' + h + (pg ? ' · 📶 핑 ' + pg : ''); },
   onBlob(d) { if (d && d.nv) { this.newVer(d.nv, false); return; } NB(d); },
   // 새 버전: 누군가(나 포함) 새 버전 알림을 받으면 같은 방 모두에게 알리고 5초 뒤 다 같이 새로고침
@@ -201,7 +210,7 @@ const NET = {
 class Remote {
   constructor(peer, pres) { this.peer = peer; this.id = pres.nid; this.kind = 'player'; this.local = false; this.buf = []; this.x = 0; this.y = 0; this.z = 0; this.yaw = 0; this.pitch = 0; this.trail = []; this.alive = true; this.dist = 0; this.upd(pres); }
   upd(p) {
-    this.name = p.n || '플레이어'; this.skin = p.sk || ''; this.persona = p.pe | 0; this.job = p.j; this.jt = p.jt || 0; this.ph = p.ph; if (p.hs) this.hs = p.hs; this.H = p.H | 0; this.deaths = p.d | 0; this.mobs = Array.isArray(p.m) ? p.m : [];
+    this.name = p.n || '플레이어'; this.skin = p.sk || ''; this.persona = p.pe | 0; this.job = p.j; this.jt = p.jt || 0; this.ph = p.ph; this.hv = Array.isArray(p.hv) ? p.hv : null; if (p.hs) this.hs = p.hs; this.H = p.H | 0; this.deaths = p.d | 0; this.mobs = Array.isArray(p.m) ? p.m : [];
     const s = p.s; if (!s) return;
     this.buf.push({ t: performance.now(), x: s[0], y: s[1], z: s[2], yaw: s[3], pitch: s[4] }); if (this.buf.length > 20) this.buf.shift();
     this.hp = s[5]; this.maxHp = s[6]; this.flags = s[7]; this.swingN = s[8]; this.heldId = s[9]; this.scale = s[10] || 1; this.offId = s[11]; this.armorType = s[12] || null; this.drawT = s[13] || 0;

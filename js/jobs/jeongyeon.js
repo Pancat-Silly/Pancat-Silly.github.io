@@ -74,7 +74,7 @@ Object.assign(SK, {
     p.inv = new Array(9).fill(null); M.kit.forEach((k, i) => { if (k) p.inv[i] = mkSlot(k[0], k[1] || 1); }); if (p.sel > 8) p.sel = 0;
     p.st.modHp = (M.maxHp || 20) - (JOBS.jeongyeon.maxHp || 20); p.hp = p.maxHp(); p.updAttr();
     SK.jv(p, { m: id }); // 꼬깔콘 · 모드 표시를 모두에게
-    SK.title(p, M.color + M.name, '§7' + ((p.deaths | 0) + 1) + '번째 목숨');
+    if (p === G.me) UI.title('', M.color + M.name + ' §7· ' + ((p.deaths | 0) % 2 ? '짝수' : '홀수') + ' 목숨', { fi: 5, st: 30, fo: 10 }); // 간단하게 한 줄 (사용자 요청)
     if (SK.jyMine(p)) SK.jyUiClose();
   },
   jyWon(n) { n = Math.max(0, Math.round(n / 1000) * 1000); const m = Math.floor(n / 10000), r = n % 10000; return (m ? m + '만' : '') + (r ? (m ? ' ' : '') + (r / 1000) + '천' : '') + (n ? '원' : '0원'); },
@@ -189,7 +189,7 @@ Object.assign(SK, {
   jyCrane(p) {
     G.sound('jy_crane_potion', p); p.addEff('speed', 1, 6);
     for (let i = 0; i < 4; i++) G.after(i * 4, () => SK.np('dust', p.x, p.y + .4 + i * .5, p.z, 8, [1, 1, 1]));
-    SK.title(p, '§f백학이의 기운', '§b신속 II §f6초'); return true;
+    return true; // title 없음 (사용자 요청)
   },
   // ---------- 미래로 영화관: 레이저 → 맞은 사람 3초 얼림 ----------
   jyCinema(p) {
