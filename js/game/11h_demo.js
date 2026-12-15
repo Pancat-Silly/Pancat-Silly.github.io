@@ -158,7 +158,7 @@ const DEMO = {
     cyj_punch: { d: 2.2, n: 80, f: t => { DEMO.aim(); if (t === 14 || t === 34 || t === 54) DEMO.use('cyj_punch'); } },
     cyj_glance: { d: 5, n: 150, f: t => { DEMO.aim(); if (t === 12 || t === 62) DEMO.use('cyj_glance'); } }, // 모으기 → 다시 눌러 풀기 → 끌려옴
     cyj_dash: { d: 4.5, n: 70, f: t => { DEMO.aim(); if (t === 16) DEMO.use('cyj_dash'); } },
-    gdy_beam: { d: 22, n: 110, gu: 1, f: t => { DEMO.aim(.35, .55); if (t === 16) DEMO.use('gdy_beam'); G.me.inp.sneak = t > 40; if (t === 70) DEMO.use('gdy_beam'); } },
+    gdy_beam: { d: 15, n: 110, gu: 1, f: t => { DEMO.aim(.35, .55); if (t === 16 || t === 60) DEMO.use('gdy_beam'); } }, // 뒷벽이 z 35 라 허수아비는 18칸 안에 (22칸이면 벽 뒤라 안 보였음)
     gdy_scholar: { d: 14, n: 110, gu: 1, f: t => { DEMO.aim(.35, .55); if (t === 14) DEMO.use('gdy_scholar'); if (t === 40 || t === 70) DEMO.use('gdy_beam'); } },
     gdy_mgmt: { d: 3, n: 150, gu: 1, f: t => { DEMO.aim(); if (t === 14) DEMO.use('gdy_mgmt'); DEMO.foeHit(); } },
     gc_swap: { d: 6, n: 100, f: t => { DEMO.aim(); if (t === 16 || t === 64) DEMO.use('gc_swap'); } },
