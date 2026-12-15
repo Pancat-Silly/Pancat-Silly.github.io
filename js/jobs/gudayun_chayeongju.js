@@ -98,7 +98,7 @@ Object.assign(SK, {
         if (Math.hypot(cx - d.x * pr, cy - d.y * pr, cz - d.z * pr) < 1 && pr < bp) { best = t; bp = pr; }
       }
       const len = best ? bp : maxD, end = { x: e.x + d.x * len, y: e.y + d.y * len, z: e.z + d.z * len };
-      SK.vfx(['l', e.x + d.x * .6, e.y - .1 + d.y * .6, e.z + d.z * .6, end.x, end.y, end.z, [.4, .9, 1], .35, 'mcrod']);
+      SK.vfx(['l', e.x + d.x * .6, e.y - .1 + d.y * .6, e.z + d.z * .6, end.x, end.y, end.z, [.4, .9, 1], .35]);
       G.emitAndApply({ k: 'jev', j: 'gudayun_chayeongju', y: 'zap', by: p.id, p: [r1(end.x), r1(end.y), r1(end.z)], d: r1(len) }); // 바로 꽂히는 빔도 거리만큼 올라가는 음
       if (best) { const dmg = SK.gcBeamDmg(dist3(p, best)); SK.deal(best, dmg, p, 'magic', .5, e); SK.np('mcspark', best.x, best.y + 1, best.z, 18, SK.GC_BEAM); SK.gcBar(p, '§b관통 빔! §f' + dmg + ' 피해'); }
       else SK.gcBar(p, '§7관통 빔이 빗나갔습니다');
@@ -180,20 +180,12 @@ JOB_HOOK.gudayun_chayeongju = {
   zoom(p) { return SK.gcMode(p) === 'gu' && p.sneaking ? .3 : 1; }, // 약 3.3배 (마크 망원경은 10배라 PvP엔 너무 큼) · 감도도 같이 낮아짐 (UI.look) · 조준경 테두리 #scopeOv
 };
 
-// 구다윤 총알 (모든 클라이언트): 멀리 갈수록 커지는 하늘색 총알 + 흰 심 + 꼬리, 3틱(5.4칸)마다 한 음씩 올라감
+// 구다윤 빔 총알 (모든 클라이언트, 사용자 요청): 살짝 큰 단순한 사각형 하나 + 작은 네모 꼬리 · 3틱(5.4칸)마다 한 음씩 올라감
 VBOLT_TICK.gcShot = b => {
-  const sp = Math.hypot(b.vx, b.vy, b.vz), d = b.age * sp;
-  for (let i = 0; i < b.n; i++) G.particles('mcrod', b.x - b.vx * i / b.n, b.y - b.vy * i / b.n, b.z - b.vz * i / b.n, 1, i % 2 ? [1, 1, 1] : b.col);
-  if (b.age % 3 === 1) SK.gcNote(b.id.slice(0, b.id.lastIndexOf(':v')), { x: b.x, y: b.y, z: b.z }, d);
+  if (b.age > 1) for (let i = 1; i <= 3; i++) G.particles('dust', b.x - b.vx * i / 3, b.y - b.vy * i / 3, b.z - b.vz * i / 3, 1, b.col);
+  if (b.age % 3 === 1) SK.gcNote(b.id.slice(0, b.id.lastIndexOf(':v')), { x: b.x, y: b.y, z: b.z }, b.age * Math.hypot(b.vx, b.vy, b.vz));
 };
-DRAW_HOOKS.push((b, alpha) => {
-  for (const v of G.vbolts) {
-    if (v.s !== 'gcShot' || v.age < 1) continue; const sp = Math.hypot(v.vx, v.vy, v.vz) || 1, k = Math.min(1, v.age * sp / SK.GC_BEAM_FULL), w = .1 + k * .12, q = 1 - alpha;
-    let m = M4.T(M4.id(), v.x - v.vx * q, v.y - v.vy * q, v.z - v.vz * q); m = M4.RY(m, -yawTo(v.vx, v.vz)); m = M4.RX(m, -Math.asin(clamp(v.vy / sp, -1, 1)));
-    const B = (x, z0, z1, c) => b.box(m, -x, -x, z0, x, x, z1, c, 0, -1, 1, false), hot = [lerp(.15, 1, k), lerp(.75, .85, k), lerp(1, .2, k)]; // 하늘색 → 최대 피해에 가까울수록 노란색
-    B(w, -.28, .28, hot); B(w * .62, -.42, .42, [1, 1, 1]); B(w * .55, .42, 1.1 + k * .8, hot); B(w * .25, 1.1 + k * .8, 2 + k * 1.4, hot); // 몸 · 흰 앞뒤 · 가늘어지는 꼬리 (뒤쪽 = +z)
-  }
-});
+DRAW_HOOKS.push((b, alpha) => { const q = 1 - alpha; for (const v of G.vbolts) if (v.s === 'gcShot' && v.age > 0) b.cube(v.x - v.vx * q, v.y - v.vy * q, v.z - v.vz * q, .17, v.col); });
 
 BOT_JOB.gudayun_chayeongju = (b, I, ai, t, dist) => {
   if (SK.gcMode(b) === 'cha') {
