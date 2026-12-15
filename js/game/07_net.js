@@ -154,16 +154,16 @@ const NET = {
   },
   // 핑 숫자 (ms, 모르면 null): 나 = 방장(중계)까지 왕복, 다른 사람 = 그 사람이 알린 값
   pingMe() { return this.mode !== 'p2p' ? null : this.isHost ? 0 : this.rtt == null ? null : Math.round(this.rtt); },
-  // 핑 아이콘 (자체 제작 픽셀 그림, 마크 Tab 목록처럼 안테나 막대 5칸): n = 켜진 칸 0~5 (0 = 아직 모름), 글꼴과 상관없이 모든 기기에서 같은 모양
+  // 핑 아이콘 (자체 제작 픽셀 그림, 마크 Tab 목록처럼 안테나 막대 4칸): n = 켜진 칸 0~4 (0 = 아직 모름), 글꼴과 상관없이 모든 기기에서 같은 모양
   pingIcon(n, c) {
-    let s = ''; for (let i = 0; i < 5; i++) { const h = 2 + i * 1.5 | 0, x = i * 3, y = 8 - h, on = i < n; s += '<path fill="#000" fill-opacity=".55" d="M' + (x + 1) + ' ' + (y + 1) + 'h2v' + h + 'h-2z"/><path fill="' + (on ? c : '#666') + '" d="M' + x + ' ' + y + 'h2v' + h + 'h-2z"/>' + (on ? '<path fill="#fff" fill-opacity=".55" d="M' + x + ' ' + y + 'h1v1h-1z"/>' : ''); }
-    return '<svg class="pgi" viewBox="0 0 15 9" shape-rendering="crispEdges" aria-hidden="true">' + s + '</svg>';
+    let s = ''; for (let i = 0; i < 4; i++) { const h = 3 + i * 3, x = i * 4, y = 12 - h, on = i < n; s += '<path fill="#000" fill-opacity=".55" d="M' + (x + 1) + ' ' + (y + 1) + 'h3v' + h + 'h-3z"/><path fill="' + (on ? c : '#666') + '" d="M' + x + ' ' + y + 'h3v' + h + 'h-3z"/>'; } // 높이 3 · 6 · 9 · 12 (한 칸에 3씩)
+    return '<svg class="pgi" viewBox="0 0 16 13" shape-rendering="crispEdges" aria-hidden="true">' + s + '</svg>';
   },
   // 핑 표시 (아이콘 + 숫자): 같은 브라우저 탭끼리면 '로컬', 실시간 방(artifact)은 잴 수 없음
   pingHTML(ms) {
     if (this.mode === 'bc') return '<span class="png" style="color:#9cf">로컬</span>'; if (this.mode !== 'p2p') return '<span class="png" style="color:#888">-</span>';
     if (ms == null) return '<span class="png" style="color:#aaa">' + this.pingIcon(0) + ' 재는 중…</span>';
-    const c = ms < 80 ? '#5f5' : ms < 160 ? '#ee5' : ms < 300 ? '#fa4' : '#f55', b = ms < 80 ? 5 : ms < 160 ? 4 : ms < 300 ? 3 : ms < 600 ? 2 : 1;
+    const c = ms < 80 ? '#5f5' : ms < 160 ? '#ee5' : ms < 300 ? '#fa4' : '#f55', b = ms < 80 ? 4 : ms < 160 ? 3 : ms < 300 ? 2 : 1;
     return '<span class="png" style="color:' + c + '">' + this.pingIcon(b, c) + ' ' + ms + 'ms</span>';
   },
   rttAvg(old, v) { return old == null ? v : old * .7 + v * .3; },

@@ -390,7 +390,7 @@ const G = {
   },
   // ---------- particles ----------
   particles(type, x, y, z, n, col) {
-    const P = this.parts; if (P.length > 700) return;
+    const P = this.parts; if (P.length > 700) return; if (MCP_ALT[type] && !R.mcpOn()) type = MCP_ALT[type]; // 마크 파티클은 리소스팩을 켠 사람만
     const add = (o) => P.push(Object.assign({ x, y, z, vx: 0, vy: 0, vz: 0, life: 20, max: 0, s: .06, g: 0, col: [1, 1, 1], a: 1 }, o));
     switch (type) {
       case 'hit': for (let i = 0; i < (n || 3); i++) add({ vx: rand(-.1, .1), vy: rand(0, .15), vz: rand(-.1, .1), col: [.7, .05, .05], g: .02, life: 12, s: .05 }); break;

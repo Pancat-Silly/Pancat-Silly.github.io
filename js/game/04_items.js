@@ -34,6 +34,7 @@ const BUILTIN_JOBS = [];
 // 직업별 이벤트 훅: js/jobs/<직업>.js 가 JOB_HOOK.<id> = { tick(p), hit(p, t, dmg), hurt(p, a, src), kill(p, victim, pos), death(p), respawn(p) } 로 넣는다
 // (모드 API의 tick/hit/hurt/kill/death/respawn과 같은 자리에서 불림: 05_player.js, 09_game.js)
 const JOB_HOOK = {};
+const VBOLT_TICK = {}; // 투사체 모양별 매 틱 (꼬리 · 나는 소리): js/jobs/<직업>.js 가 VBOLT_TICK.<shape> = b => … (b = G.vbolts 의 것, 모든 클라이언트에서 돎)
 const DRAW_HOOKS = []; // 직업 월드 그리기: js/jobs/<직업>.js 가 push((b, alpha) => …) — 10_render.js R.frame 이 불투명 배치에 그림 (정연집합 백학 공격 머리 …)
 const CAM_HOOKS = []; // 직업 카메라: js/jobs/<직업>.js 가 push((eye, yaw, pitch, alpha) => null | {eye, yaw, pitch, self}) — 10_render.js R.frame 이 부름 (정연도령 컷씬 …)
 // 아이템 이름 HTML: ITEMS.<id>.hl = 이름 안에서 능력의 목적을 나타내는 말 → 굵게 강조 (여기스터디<b>스왑</b>교육원). 핫바 위 이름 · 능력 정보에 씀

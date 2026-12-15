@@ -96,7 +96,7 @@ const SK = {
   vboltEnd(id) { if (id) G.emitAndApply({ k: 'vbx', id }); },
   vboltTick() {
     const W = G.world;
-    for (const b of G.vbolts) { b.age++; for (let s = 0; s < 4 && !b.dead; s++) { b.vy -= b.g / 4; b.x += b.vx / 4; b.y += b.vy / 4; b.z += b.vz / 4; if (W.solidAt(b.x, b.y, b.z)) b.dead = true; } if (b.age > b.life) b.dead = true; if (!b.dead) { if (b.s && b.s.startsWith('mc')) for (let i = 0; i < b.n; i++) G.particles(b.s, b.x - b.vx * i / b.n, b.y - b.vy * i / b.n, b.z - b.vz * i / b.n, 1, b.col); /* 마크 파티클 꼬리 (한 틱에 지나온 길을 고르게) */ else G.particles('dust', b.x, b.y, b.z, b.n, b.col); } }
+    for (const b of G.vbolts) { b.age++; for (let s = 0; s < 4 && !b.dead; s++) { b.vy -= b.g / 4; b.x += b.vx / 4; b.y += b.vy / 4; b.z += b.vz / 4; if (W.solidAt(b.x, b.y, b.z)) b.dead = true; } if (b.age > b.life) b.dead = true; if (!b.dead) { if (VBOLT_TICK[b.s]) VBOLT_TICK[b.s](b); else if (b.s && b.s.startsWith('mc')) for (let i = 0; i < b.n; i++) G.particles(b.s, b.x - b.vx * i / b.n, b.y - b.vy * i / b.n, b.z - b.vz * i / b.n, 1, b.col); /* 마크 파티클 꼬리 (한 틱에 지나온 길을 고르게) */ else G.particles('dust', b.x, b.y, b.z, b.n, b.col); } }
     G.vbolts = G.vbolts.filter(b => !b.dead);
   },
   // simple magic projectile, simulated by the owner's client (everyone sees its trail: SK.vbolt): o = { speed, gravity, size, life (ticks), damage, type, kb, color, trail, pierce, onHit(t, pos), shape }

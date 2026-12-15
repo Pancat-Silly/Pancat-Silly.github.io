@@ -80,6 +80,7 @@ const AU = {
       case 'firework': noise(2500, 1, 'highpass', .002, .4, .9); break;
       case 'fizz': noise(4000, 1, 'highpass', .01, .4, .5); break;
       case 'splat': noise(400, 1, 'lowpass', .005, .2, .9); tone(120, 'sine', .005, .15, .3, 60); break;
+      case 'pling': tone(370, 'triangle', .003, .28, .45); tone(740, 'sine', .003, .18, .2); break; // 소리 블록 (리소스팩 없을 때)
       case 'leap': noise(1100, .8, 'bandpass', .03, .25, .6, .7); tone(220, 'triangle', .01, .2, .2, 420); break; // 염소 멀리뛰기 (리소스팩 없을 때)
       case 'macehit': noise(260, .8, 'lowpass', .003, .35, 1.4); tone(95, 'sine', .003, .3, .6, 45); noise(2600, 3, 'bandpass', .002, .12, .4); break; // 철퇴 내리찍기
       case 'smash': noise(200, .7, 'lowpass', .003, .5, 1.6); tone(80, 'sine', .003, .4, .7, 40); break;

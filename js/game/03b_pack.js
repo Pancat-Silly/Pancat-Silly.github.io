@@ -22,6 +22,7 @@ const PACK_SFX = {
   glass: ['block.glass.break', ['random/glass']], hat: ['block.note_block.hat', ['note/hat']], hurt: ['entity.player.hurt', ['damage/hit']],
   levelup: ['entity.player.levelup', ['random/levelup']], pop: ['entity.item.pickup', ['random/pop']], reel: ['entity.fishing_bobber.retrieve', ['entity/bobber/retrieve']],
   shield: ['item.shield.block', ['item/shield/block']], shieldbreak: ['item.shield.break', ['random/break']], smash: ['item.mace.smash_ground_heavy', ['item/mace/smash_ground_heavy']],
+  pling: ['block.note_block.pling', ['note/pling']], // 구다윤 빔: 날아갈수록 올라가는 음
   leap: ['entity.goat.long_jump', ['mob/goat/jump']], macehit: ['item.mace.smash_ground', ['item/mace/smash_ground']], // 정연도령 점프 공격 (뛰어오름 · 내리찍음)
   spider: ['entity.spider.hurt', ['mob/spider/say']], wolfhurt: ['entity.wolf.hurt', ['mob/wolf/hurt']], splat: ['entity.slime.squish', ['mob/slime/big']],
   hit: ['entity.player.attack.strong', ['entity/player/attack/strong']], bigfall: ['entity.player.big_fall', ['damage/fallbig']], smallfall: ['entity.player.small_fall', ['damage/fallsmall']],
@@ -289,8 +290,9 @@ const PACK = {
 };
 
 // ===================== item art: original item models (from the server's /give commands) =====================
-// 마크 파티클 그림 (G.particles 'mc', R.drawMcParts): 종류 -> 프레임 수 (0 = 한 장짜리, 이름에 번호 없음). 리소스팩 particle/<이름>[_번호], 없으면 R.mcpTex 가 그린 것
+// 마크 파티클 그림 (G.particles 'mc', R.drawMcParts): 종류 -> 프레임 수 (0 = 한 장짜리, 이름에 번호 없음). 리소스팩 particle/<이름>[_번호]. 리소스팩을 안 켠 사람에게는 MCP_ALT(예전 네모 조각)로 보임
 const MCP = { generic: 8, effect: 8, spell: 8, glitter: 8, spark: 8, critical_hit: 0, enchanted_hit: 0, angry: 0, glint: 0 };
+const MCP_ALT = { mccrit: 'crit', mcmagic: 'dust', mcrod: 'dust', mcspark: 'crit', mccloud: 'poof', mcspell: 'dust', mceffect: 'dust', mcangry: 'spit', mchappy: 'glow', mctotem: 'totem', mcportal: 'glow' };
 const MCP_TEX = () => Object.entries(MCP).flatMap(([k, n]) => n ? [...Array(n)].map((_, i) => 'particle/' + k + '_' + i) : ['particle/' + k]);
 // l: texture layers [path, tint] (bottom first), h: handheld (held diagonally like tools), cube: [side, top] block item
 const POT = (c, b = 'item/potion') => ({ l: [['item/potion_overlay', c], [b]] });

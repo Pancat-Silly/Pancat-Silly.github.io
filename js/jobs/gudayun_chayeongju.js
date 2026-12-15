@@ -9,7 +9,7 @@ JOBS.gudayun_chayeongju = { name: '구다윤&차영주', icon: '🎭', desc: '�
   demo: [...GC_CHA, ...GC_GU, 'gc_swap'],
   groups: [
     { t: '👊 차영주 모드 · 처음 모습', ids: GC_CHA, pas: [['🛡️', '단단한 몸', '차영주 모드인 동안 늘 저항 II']] },
-    { t: '🔆 구다윤 모드', ids: GC_GU, pas: [['👟', '가벼운 몸', '구다윤 모드인 동안 늘 신속 I · 점프 강화 I'], ['🎯', '조준', '웅크리면 화면이 확대되고 빔 사거리가 45칸 → 63칸']] },
+    { t: '🔆 구다윤 모드', ids: GC_GU, pas: [['👟', '가벼운 몸', '구다윤 모드인 동안 늘 신속 I · 점프 강화 I'], ['🎯', '조준', '웅크리면 화면이 확대돼요']] },
     { t: '🔄 공동 스킬', ids: ['gc_swap'] },
   ] };
 
@@ -19,7 +19,7 @@ Object.assign(ITEMS, {
   cyj_glance: { name: '곁눈질', icon: '👀', use: 'skill', cd: 15, group: 'cyj_glance', cast: 'gcGlance', lore: '[차영주] 최대 5초 기 모으기 (구속 III · 저항 II · 다른 능력 못 씀) → 풀리면 6칸 안 적이 모은 시간만큼 도발 (나에게 끌려옴) · 모으는 중 다시 누르면 일찍 풀림 · 쿨타임은 풀 때부터' },
   cyj_dash: { name: '차라리 영을 주지', icon: '💨', use: 'skill', cd: 6, group: 'cyj_dash', cast: 'gcDash', lore: '[차영주] 앞으로 3칸 대쉬 · 도착한 곳 2칸 안 적 1초 스턴' },
   // 구다윤
-  gdy_beam: { name: '여기스터디사이버평생빔', hl: '빔', aim: true, icon: '🔆', use: 'skill', atk: true, cd: 1.5, group: 'gdy_beam', cast: 'gcBeam', lore: '[구다윤] 기본 공격 (왼클릭 · 우클릭) · 빔 발사 · 멀리서 맞힐수록 강함 (2~10 피해, 35칸에서 최대) · 웅크리면 조준 (화면 확대 · 사거리 45 → 63칸)' },
+  gdy_beam: { name: '여기스터디사이버평생빔', hl: '빔', aim: true, icon: '🔆', use: 'skill', atk: true, cd: 1.5, group: 'gdy_beam', cast: 'gcBeam', lore: '[구다윤] 기본 공격 (왼클릭 · 우클릭) · 빔 발사 · 멀리서 맞힐수록 강함 (2~10 피해, 35칸에서 최대) · 웅크리면 조준 (화면 확대) · 사거리 45칸' },
   gdy_scholar: { name: '장학금 혜택', icon: '🎓', use: 'skill', cd: 20, group: 'gdy_scholar', cast: 'gcScholar', lore: '[구다윤] 모든 적 3초 발광 · 5초 동안 빔이 벽을 뚫고 바로 꽂힘' },
   gdy_mgmt: { name: '경영학 67%', icon: '📊', use: 'skill', cd: 20, group: 'gdy_mgmt', cast: 'gcMgmt', lore: '[구다윤] 2초 동안 신속 II + 무적 → 그 뒤 3초 구속 III · 능력 봉인' },
   // 공동
@@ -89,8 +89,8 @@ Object.assign(SK, {
   },
   // ---------- 구다윤 ----------
   gcBeam(p) {
-    const e = { x: p.x, y: p.y + p.eye, z: p.z }, d = lookVec(p.yaw, p.pitch), maxD = p.sneaking ? 63 : 45;
-    SK.nsyn({ wave: 'sawtooth', freq: 900, to: 300, dur: .25, vol: .4 }, p);
+    const e = { x: p.x, y: p.y + p.eye, z: p.z }, d = lookVec(p.yaw, p.pitch), maxD = 45; // 웅크려도 사거리는 그대로 (사용자 요청)
+    G.sound('bow_', p, undefined, .6);
     if (G.tick < (p.st.scholarEnd || 0)) { // 장학금 혜택 중: 벽을 뚫는 즉발 빔 (조준선과 적 몸 사이 거리)
       let best = null, bp = 1e9;
       for (const t of otherTargets(p, maxD + 2)) for (const h of [.3, .9, 1.5]) { // 발 · 몸통 · 머리 높이
@@ -99,14 +99,17 @@ Object.assign(SK, {
       }
       const len = best ? bp : maxD, end = { x: e.x + d.x * len, y: e.y + d.y * len, z: e.z + d.z * len };
       SK.vfx(['l', e.x + d.x * .6, e.y - .1 + d.y * .6, e.z + d.z * .6, end.x, end.y, end.z, [.4, .9, 1], .35, 'mcrod']);
+      G.emitAndApply({ k: 'jev', j: 'gudayun_chayeongju', y: 'zap', by: p.id, p: [r1(end.x), r1(end.y), r1(end.z)], d: r1(len) }); // 바로 꽂히는 빔도 거리만큼 올라가는 음
       if (best) { const dmg = SK.gcBeamDmg(dist3(p, best)); SK.deal(best, dmg, p, 'magic', .5, e); SK.np('mcspark', best.x, best.y + 1, best.z, 18, SK.GC_BEAM); SK.gcBar(p, '§b관통 빔! §f' + dmg + ' 피해'); }
       else SK.gcBar(p, '§7관통 빔이 빗나갔습니다');
       return true;
     }
-    SK.bolt(p, { speed: 1.8, gravity: 0, size: .35, life: Math.round(maxD / 36 * 20), color: SK.GC_BEAM, trail: 5, shape: 'mcrod',
+    SK.bolt(p, { speed: 1.8, gravity: 0, size: .35, life: Math.round(maxD / 36 * 20), color: SK.GC_BEAM, trail: 5, shape: 'gcShot',
       onHit(t, pos) { const dmg = SK.gcBeamDmg(dist3(e, pos)); SK.deal(t, dmg, p, 'magic', .5, e); SK.np('mcspark', pos.x, pos.y, pos.z, 18, SK.GC_BEAM); SK.gcBar(p, '§b빔 적중! §f' + dmg + ' 피해'); } });
     return true;
   },
+  // 빔 소리 (브롤스타즈 파이퍼처럼, 사용자 요청): 멀리 갈수록 = 피해가 셀수록 높은 음. 35칸에서 가장 높음. 쏜 사람은 늘 또렷하게, 다른 사람은 총알 자리에서
+  gcNote(by, pos, d) { const k = Math.min(1, d / SK.GC_BEAM_FULL), mine = G.me && by === G.me.id; AU.sfx('pling', mine ? null : pos, mine ? .3 + k * .2 : .9, Math.pow(2, -.75 + k * 1.75)); },
   gcScholar(p) {
     if (SK.gcLocked(p)) return false;
     let n = 0; for (const t of otherTargets(p)) if (t.kind !== 'mob') { SK.effOn(t, 'glowing', 0, 3); n++; }
@@ -163,8 +166,8 @@ JOB_HOOK.gudayun_chayeongju = {
       if (now >= ta.until) st.taunt = null;
       else if (now % 4 === 0) for (const t of ta.list) { if (!t.alive || t.kind === 'mob' || t.spectator) continue; if (dist3(p, t) > 2.5) { SK.gcPull(t, p, .45); if (now % 8 === 0) SK.np('mcangry', t.x, t.y + 2, t.z, 1); } }
     }
-    if (mode === 'gu' && p.sneaking && now % 10 === 0 && !g) SK.gcBar(p, '§b조준 중 (사거리 증가)');
   },
+  ev(ev) { if (ev.y === 'zap') { const n = Math.max(1, Math.round(ev.d / 5.4)); for (let i = 0; i < n; i++) G.after(i, () => SK.gcNote(ev.by, { x: ev.p[0], y: ev.p[1], z: ev.p[2] }, i * 5.4)); } },
   respawn(p) { p.st.mode = 'cha'; SK.gcKit(p, 'cha'); /* 구다윤 모드로 죽어도 핫바까지 차영주로 (예전엔 구다윤 아이템이 남아 스왑하면 중복됐음) */ p.st.gcInit = 1; SK.gcSync(p); },
   // 모든 클라이언트: 기 모으는 원 · 경영학 무적 반짝임
   vis(e, s, age, now) {
@@ -176,6 +179,21 @@ JOB_HOOK.gudayun_chayeongju = {
   // 구다윤 웅크려 조준: 화면 확대
   zoom(p) { return SK.gcMode(p) === 'gu' && p.sneaking ? .3 : 1; }, // 약 3.3배 (마크 망원경은 10배라 PvP엔 너무 큼) · 감도도 같이 낮아짐 (UI.look) · 조준경 테두리 #scopeOv
 };
+
+// 구다윤 총알 (모든 클라이언트): 멀리 갈수록 커지는 하늘색 총알 + 흰 심 + 꼬리, 3틱(5.4칸)마다 한 음씩 올라감
+VBOLT_TICK.gcShot = b => {
+  const sp = Math.hypot(b.vx, b.vy, b.vz), d = b.age * sp;
+  for (let i = 0; i < b.n; i++) G.particles('mcrod', b.x - b.vx * i / b.n, b.y - b.vy * i / b.n, b.z - b.vz * i / b.n, 1, i % 2 ? [1, 1, 1] : b.col);
+  if (b.age % 3 === 1) SK.gcNote(b.id.slice(0, b.id.lastIndexOf(':v')), { x: b.x, y: b.y, z: b.z }, d);
+};
+DRAW_HOOKS.push((b, alpha) => {
+  for (const v of G.vbolts) {
+    if (v.s !== 'gcShot' || v.age < 1) continue; const sp = Math.hypot(v.vx, v.vy, v.vz) || 1, k = Math.min(1, v.age * sp / SK.GC_BEAM_FULL), w = .1 + k * .12, q = 1 - alpha;
+    let m = M4.T(M4.id(), v.x - v.vx * q, v.y - v.vy * q, v.z - v.vz * q); m = M4.RY(m, -yawTo(v.vx, v.vz)); m = M4.RX(m, -Math.asin(clamp(v.vy / sp, -1, 1)));
+    const B = (x, z0, z1, c) => b.box(m, -x, -x, z0, x, x, z1, c, 0, -1, 1, false), hot = [lerp(.15, 1, k), lerp(.75, .85, k), lerp(1, .2, k)]; // 하늘색 → 최대 피해에 가까울수록 노란색
+    B(w, -.28, .28, hot); B(w * .62, -.42, .42, [1, 1, 1]); B(w * .55, .42, 1.1 + k * .8, hot); B(w * .25, 1.1 + k * .8, 2 + k * 1.4, hot); // 몸 · 흰 앞뒤 · 가늘어지는 꼬리 (뒤쪽 = +z)
+  }
+});
 
 BOT_JOB.gudayun_chayeongju = (b, I, ai, t, dist) => {
   if (SK.gcMode(b) === 'cha') {
