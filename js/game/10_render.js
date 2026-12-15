@@ -269,6 +269,37 @@ const R = {
     }
     this.gfx.bind(tex); this.gfx.drawBatch(sb); this.gfx.bind(); sb.reset();
   },
+  // 마크 파티클 (p.mc = MCP 종류): 카메라를 보는 8×8 픽셀 그림 + 색. 아틀라스 한 장 = 가로 8프레임 × 세로 종류 (한 장짜리는 첫 칸)
+  mcpTex() {
+    const I = (PACK.on && PACK.data && PACK.data.itex) || {}, B = I['particle/glitter_0'] || 0, N = Object.values(I).length; if (this._mpB === B && this._mpN === N && this._mpT) return this._mpT; this._mpB = B; this._mpN = N;
+    const K = Object.keys(MCP), cv = document.createElement('canvas'); cv.width = 64; cv.height = 128; const g = cv.getContext('2d'), up = () => { if (this._mpT) this.gfx.gl.deleteTexture(this._mpT); this._mpT = this.gfx.makeTex(cv); this.gfx.bind(); };
+    const art = (k, f, rows, pal) => rows.forEach((r, y) => [...r].forEach((c, x) => { if (pal[c]) { g.fillStyle = pal[c]; g.fillRect(f * 8 + x, K.indexOf(k) * 8 + y, 1, 1); } })), W = { '#': '#fff', '+': '#c8c8c8', '-': '#8c8c8c' };
+    const disc = (k, f, r) => { for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) { const d = Math.hypot(x - 3.5, y - 3.5); if (d < r) { g.fillStyle = d < r - 1 ? '#fff' : '#d2d2d2'; g.fillRect(f * 8 + x, K.indexOf(k) * 8 + y, 1, 1); } } }; // 둥근 연기
+    const star = (k, f, r, diag) => { for (let y = 0; y < 7; y++) for (let x = 0; x < 7; x++) { const a = Math.abs(x - 3), b = Math.abs(y - 3), on = a + b === 0 || (a === 0 || b === 0) && a + b <= r || diag && a === b && a < r; if (on) { g.fillStyle = a + b <= 1 ? '#fff' : '#cfcfcf'; g.fillRect(f * 8 + x, K.indexOf(k) * 8 + y, 1, 1); } } }; // 반짝이
+    const swirl = ['..###...', '.#...#..', '#..#..#.', '#.#.#.#.', '#.#...#.', '.#..##..', '..##....', '........'];
+    for (let f = 0; f < 8; f++) { // 프레임 0 = 사라지기 직전, 7 = 막 생김 (바닐라와 같은 순서)
+      disc('generic', f, 1 + f * .43); star('glitter', f, f / 2.3, f > 4); star('spark', f, f / 2.6, f > 5); star('spell', f, f / 2.4, f % 2);
+      art('effect', f, swirl.map((r, y) => [...r].map((c, x) => Math.hypot(x - 3, y - 3) <= 1 + f * .5 ? c : '.').join('')), W); }
+    art('critical_hit', 0, ['........', '..#..#..', '.###+#..', '..####+.', '.+####..', '..#+###.', '..#..#..', '........'], W);
+    art('enchanted_hit', 0, ['...#....', '.#.#.#..', '..###...', '#######.', '..###...', '.#.#.#..', '...#....', '........'], W);
+    art('angry', 0, ['..d.....', '.drd.dd.', 'drrrdrrd', 'drarrrrd', '.drraard', 'drrrrrd.', 'drdddrd.', '.d...d..'], { d: '#3a0f0a', r: '#8b2a1e', a: '#e0573f' });
+    art('glint', 0, ['...g....', '...g....', '..gGg...', 'ggGWGgg.', '..gGg...', '...g....', '...g....', '........'], { g: '#1f9e2c', G: '#5fe36a', W: '#d8ffd8' });
+    up();
+    const L = []; K.forEach((k, r) => { for (let f = 0; f < (MCP[k] || 1); f++) { const b = I['particle/' + k + (MCP[k] ? '_' + f : '')]; if (b) L.push(createImageBitmap(b).then(m => [m, f, r], () => null)); } });
+    if (L.length) Promise.all(L).then(ims => { if (this._mpB !== B || this._mpN !== N) return; g.imageSmoothingEnabled = false; for (const m of ims) if (m) { g.clearRect(m[1] * 8, m[2] * 8, 8, 8); g.drawImage(m[0], 0, 0, m[0].width, Math.min(m[0].width, m[0].height), m[1] * 8, m[2] * 8, 8, 8); } up(); });
+    return this._mpT;
+  },
+  drawMcParts(alpha) {
+    let L = null; for (const p of G.parts) if (p.mc) (L || (L = [])).push(p); if (!L) return;
+    const sb = this.bs, cy = this.cam.yaw, f = lookVec(cy, this.cam.pitch), r = { x: -Math.cos(cy), y: 0, z: -Math.sin(cy) }, u = { x: r.y * f.z - r.z * f.y, y: r.z * f.x - r.x * f.z, z: r.x * f.y - r.y * f.x }, K = this._mpK || (this._mpK = Object.fromEntries(Object.keys(MCP).map((k, i) => [k, i]))), tex = this.mcpTex(), e0 = this.cam.eye;
+    sb.reset(); sb.am = 1;
+    for (const p of L) {
+      if (!p.max) p.max = p.life; const n = MCP[p.mc], row = K[p.mc], fr = !n ? 0 : p.st ? p.max % 8 : clamp(Math.floor(p.life / p.max * n), 0, n - 1), s = p.s * (n && !p.st ? 1 : clamp(p.life / p.max * 3, 0, 1)) * clamp((dist3(p, e0) - .6) / 1.2, 0, 1); if (s < .004) continue; // 내 눈앞에 있는 건 작게 (1인칭에서 화면을 가리지 않게) · 프레임은 7 → 0 (바닐라 SpriteSet) · st = 고른 프레임 그대로
+      const x = p.x + p.vx * alpha, y = p.y + p.vy * alpha, z = p.z + p.vz * alpha, P = (a, b) => [x + r.x * a * s + u.x * b * s, y + u.y * b * s, z + r.z * a * s + u.z * b * s], a = P(-1, -1), b = P(1, -1), c = P(1, 1), d = P(-1, 1), u0 = fr / 8, u1 = u0 + 1 / 8, v0 = row / 16, v1 = v0 + 1 / 16;
+      sb.quadUV(a, b, c, d, u0, v0, u1, v1, p.col); sb.quadUV(b, a, d, c, u1, v0, u0, v1, p.col);
+    }
+    this.gfx.bind(tex); this.gfx.drawBatch(sb); this.gfx.bind(); sb.reset();
+  },
   // 젬웬티's allays: the MC AllayModel. Texture = vanilla entity/allay/allay (resource pack), else a drawn one
   allayTex() {
     const B = (PACK.on && PACK.data && PACK.data.itex && PACK.data.itex['entity/allay/allay']) || 0; if (this._alB === B) return this._alT; this._alB = B;
@@ -404,11 +435,11 @@ const R = {
     for (const f of G.fangs) { const tt = G.tick + alpha; if (tt < f.at) continue; const k = clamp(Math.min((tt - f.at) / 3, (f.end - tt) / 3), 0, 1); if (k > 0) this.drawFang(b, f, k); }
     for (const dr of G.drops) { const t = (G.tick + alpha) * .1; let m = M4.T(M4.id(), dr.x, dr.y + .15 + Math.sin(t) * .05, dr.z); m = M4.RY(m, t); b.box(m, -.12, -.12, -.12, .12, .12, .12, [.45, .85, .35]); }
     for (const c of G.chains) { const tip = Math.min(c.l === undefined ? 20 : c.l, c.t <= 10 ? 2 * c.t : 20 - 2 * (c.t - 10)); for (let s = 0; s <= tip; s += .8) { let m = M4.T(M4.id(), c.o.x + c.d.x * s, c.o.y + c.d.y * s, c.o.z + c.d.z * s); m = M4.RY(m, -yawTo(c.d.x, c.d.z) + (s * 1.3 % 2 > 1 ? Math.PI / 2 : 0)); b.box(m, -.04, -.12, -.2, .04, .12, .2, [.35, .37, .42]); } }
-    for (const p of G.parts) if (!p.sw) b.cube(p.x, p.y, p.z, p.s * (p.life < 5 ? p.life / 5 : 1), p.col, 0);
+    for (const p of G.parts) if (!p.sw && !p.mc) b.cube(p.x, p.y, p.z, p.s * (p.life < 5 ? p.life / 5 : 1), p.col, 0);
     for (const f of DRAW_HOOKS) f(b, alpha);
     gfx.drawBatch(b); this.flushPics(); this.drawFrogs();
     // transparent
-    gl.enable(gl.BLEND); if (G.jvis.size) this.drawAllays(alpha); gl.depthMask(false); this.drawSeongjin(alpha); gfx.drawChunks('t', eye); if (MOD.sprites.length) this.drawSprites(alpha); this.drawSweeps(alpha);
+    gl.enable(gl.BLEND); if (G.jvis.size) this.drawAllays(alpha); gl.depthMask(false); this.drawSeongjin(alpha); gfx.drawChunks('t', eye); if (MOD.sprites.length) this.drawSprites(alpha); this.drawSweeps(alpha); this.drawMcParts(alpha);
     for (const v of G.vigs) if (v.t < 45 + VIG_N) { const F = [[0, 1], [-1, 0], [0, -1], [1, 0]][v.d]; const L = [-F[1], F[0]];
       for (let kk = 0; kk <= Math.min(VIG_N - 1, v.t); kk++) { if (v.t >= 45 + kk) continue; const fw = kk + 1; const cx = v.x + F[0] * fw + .5, cz = v.z + F[1] * fw + .5; const hx = Math.abs(L[0]) * (VIG_W + .5) + Math.abs(F[0]) * .5, hz = Math.abs(L[1]) * (VIG_W + .5) + Math.abs(F[1]) * .5; bt.box(null, cx - hx, v.y - 20, cz - hz, cx + hx, v.y + 21, cz + hz, [1, .1, .1], 21, -1, .28, false); } }
     gfx.drawBatch(bt); bt.reset();

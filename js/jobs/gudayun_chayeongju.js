@@ -55,7 +55,7 @@ Object.assign(SK, {
     if (!list.length) return true; // 헛손질도 쿨타임 (결과물은 0.8초 쿨 없이 연타됐음)
     for (const t of list) {
       const dd = Math.min(3, dist3(p, t)), dmg = Math.round((SK.GC_PUNCH_MIN + (SK.GC_PUNCH_MAX - SK.GC_PUNCH_MIN) * (1 - dd / 3)) * 10) / 10;
-      SK.deal(t, dmg, p, 'melee', .6); G.fx('crit', t.x, t.y + 1, t.z);
+      SK.deal(t, dmg, p, 'melee', .6); G.fx('mccrit', t.x, t.y + 1, t.z);
     }
     G.sound('hit_', p); return true;
   },
@@ -69,20 +69,20 @@ Object.assign(SK, {
   gcRelease(p) {
     const st = p.st, g = st.glance; if (!g) return; st.glance = null; SK.gcSync(p);
     const secs = Math.min(5, (G.tick - g.start) / 20); p.clearEff('slowness'); p.setCd('cyj_glance', 15);
-    SK.nr(p.x, p.y + .1, p.z, SK.GC_R_GLANCE, [.5, .7, 1], 32); G.sound('anvil_', p);
+    SK.vfx(['r', p.x, p.y + .2, p.z, SK.GC_R_GLANCE, [.5, .7, 1], 40, 'mcspell'], ['r', p.x, p.y + .2, p.z, SK.GC_R_GLANCE / 2, [.5, .7, 1], 20, 'mcspell'], ['p', 'mcmagic', p.x, p.y + 1.2, p.z, 16]); G.sound('anvil_', p);
     if (secs < .3) { SK.gcBar(p, '§7기가 흩어졌습니다'); return; }
     const list = otherTargets(p, SK.GC_R_GLANCE).filter(t => t.kind !== 'mob');
     st.taunt = { list, until: G.tick + Math.round(secs * 20) };
     SK.gcBar(p, '§b곁눈질! §f' + list.length + '명 도발 (' + secs.toFixed(1) + '초)');
-    for (const t of list) SK.vfx(['p', 'spit', t.x, t.y + 1.5, t.z, 6], ['l', p.x, p.y + 1.2, p.z, t.x, t.y + 1.2, t.z, SK.GC_BLUE, .5]); // 끌려가는 줄
+    for (const t of list) SK.vfx(['p', 'mcangry', t.x, t.y + 2, t.z, 4], ['l', p.x, p.y + 1.2, p.z, t.x, t.y + 1.2, t.z, SK.GC_BLUE, .5, 'mcmagic']); // 끌려가는 줄
   },
   gcDash(p) {
     if (SK.gcLocked(p)) return false;
     const fx = p.x, fz = p.z; SK.blink(p, 3); G.sound('swing_', p);
-    SK.vfx(['l', fx, p.y + .6, fz, p.x, p.y + .6, p.z, [.95, .95, .95], .35], ['p', 'poof', p.x, p.y + .5, p.z, 8]);
+    SK.vfx(['p', 'mccloud', fx, p.y + .4, fz, 8], ['p', 'mccloud', (fx + p.x) / 2, p.y + .4, (fz + p.z) / 2, 6], ['p', 'mccloud', p.x, p.y + .4, p.z, 10]);
     G.after(2, () => {
       if (!p.alive) return; const list = otherTargets(p, 2).filter(t => t.kind !== 'mob');
-      for (const t of list) { SK.effOn(t, 'slowness', 9, 1); SK.effOn(t, 'weakness', 4, 1); SK.effOn(t, 'glowing', 0, 1); G.fx('crit', t.x, t.y + 1.2, t.z); } // 스턴 = 결과물 api.stun 그대로
+      for (const t of list) { SK.effOn(t, 'slowness', 9, 1); SK.effOn(t, 'weakness', 4, 1); SK.effOn(t, 'glowing', 0, 1); SK.vfx(['p', 'mccrit', t.x, t.y + 1.2, t.z, 10], ['r', t.x, t.y + 2.1, t.z, .45, [1, .9, .35], 8, 'mcspell']); } // 스턴 = 결과물 api.stun 그대로
       if (list.length) { G.sound('anvil_', p); SK.gcBar(p, '§e스턴! §f' + list.length + '명'); }
     });
     return true;
@@ -98,19 +98,19 @@ Object.assign(SK, {
         if (Math.hypot(cx - d.x * pr, cy - d.y * pr, cz - d.z * pr) < 1 && pr < bp) { best = t; bp = pr; }
       }
       const len = best ? bp : maxD, end = { x: e.x + d.x * len, y: e.y + d.y * len, z: e.z + d.z * len };
-      SK.vfx(['l', e.x + d.x * .6, e.y - .1 + d.y * .6, e.z + d.z * .6, end.x, end.y, end.z, [.4, .9, 1], .4]);
-      if (best) { const dmg = SK.gcBeamDmg(dist3(p, best)); SK.deal(best, dmg, p, 'magic', .5, e); G.fx('crit', best.x, best.y + 1, best.z); SK.gcBar(p, '§b관통 빔! §f' + dmg + ' 피해'); }
+      SK.vfx(['l', e.x + d.x * .6, e.y - .1 + d.y * .6, e.z + d.z * .6, end.x, end.y, end.z, [.4, .9, 1], .35, 'mcrod']);
+      if (best) { const dmg = SK.gcBeamDmg(dist3(p, best)); SK.deal(best, dmg, p, 'magic', .5, e); SK.np('mcspark', best.x, best.y + 1, best.z, 18, SK.GC_BEAM); SK.gcBar(p, '§b관통 빔! §f' + dmg + ' 피해'); }
       else SK.gcBar(p, '§7관통 빔이 빗나갔습니다');
       return true;
     }
-    SK.bolt(p, { speed: 1.8, gravity: 0, size: .35, life: Math.round(maxD / 36 * 20), color: SK.GC_BEAM, trail: 3,
-      onHit(t, pos) { const dmg = SK.gcBeamDmg(dist3(e, pos)); SK.deal(t, dmg, p, 'magic', .5, e); G.fx('crit', pos.x, pos.y, pos.z); SK.gcBar(p, '§b빔 적중! §f' + dmg + ' 피해'); } });
+    SK.bolt(p, { speed: 1.8, gravity: 0, size: .35, life: Math.round(maxD / 36 * 20), color: SK.GC_BEAM, trail: 5, shape: 'mcrod',
+      onHit(t, pos) { const dmg = SK.gcBeamDmg(dist3(e, pos)); SK.deal(t, dmg, p, 'magic', .5, e); SK.np('mcspark', pos.x, pos.y, pos.z, 18, SK.GC_BEAM); SK.gcBar(p, '§b빔 적중! §f' + dmg + ' 피해'); } });
     return true;
   },
   gcScholar(p) {
     if (SK.gcLocked(p)) return false;
     let n = 0; for (const t of otherTargets(p)) if (t.kind !== 'mob') { SK.effOn(t, 'glowing', 0, 3); n++; }
-    p.st.scholarEnd = G.tick + SK.GC_PIERCE_T; G.sound('levelup_', p);
+    p.st.scholarEnd = G.tick + SK.GC_PIERCE_T; G.sound('levelup_', p); SK.np('mchappy', p.x, p.y + 1, p.z, 18);
     SK.title(p, '§6장학금 혜택!', '§7' + SK.GC_PIERCE_T / 20 + '초 동안 빔이 벽을 통과합니다'); SK.gcBar(p, '§e발광 ' + n + '명');
     return true;
   },
@@ -118,22 +118,27 @@ Object.assign(SK, {
     if (SK.gcLocked(p)) return false;
     const st = p.st, id = G.tick + ':' + Math.random(); st.bmId = id; st.bmEnd = G.tick + 100; st.bmInv = G.tick + 40;
     p.addEff('speed', 1, 2); p.addEff('resistance', 4, 2); // 저항 V = 받는 피해 -100%
-    G.sound('shield_', p); SK.gcBar(p, '§a경영학 67%! §f2초 무적'); SK.gcSync(p);
+    G.sound('shield_', p); SK.np('mctotem', p.x, p.y + 1, p.z, 30); SK.gcBar(p, '§a경영학 67%! §f2초 무적'); SK.gcSync(p);
     G.after(40, () => {
       if (!p.alive || st.bmId !== id) return;
-      p.addEff('slowness', 2, 3); st.lockUntil = G.tick + 60; SK.gcSync(p); SK.gcBar(p, '§c후유증... 3초간 스킬 봉인');
+      p.addEff('slowness', 2, 3); st.lockUntil = G.tick + 60; SK.gcSync(p); SK.np('mceffect', p.x, p.y + 1, p.z, 14, [.35, .42, .5]); SK.gcBar(p, '§c후유증... 3초간 스킬 봉인');
     });
     return true;
+  },
+  // 핫바를 그 모드 능력으로 맞춤: 두 모드 능력을 모두 걷어 내고 1~3번 칸(다른 게 있으면 빈칸)에 → 몇 번을 불러도 중복되지 않음
+  gcKit(p, mode) {
+    const all = [...GC_CHA, ...GC_GU], at = []; p.inv.forEach((s, i) => { if (s && all.includes(s.id)) { p.inv[i] = null; at.push(i); } });
+    (mode === 'cha' ? GC_CHA : GC_GU).forEach((id, i) => { let k = at[i]; if (k === undefined) k = !p.inv[i] ? i : p.inv.findIndex(s => !s); if (k >= 0) p.inv[k] = mkSlot(id, 1); });
   },
   // ---------- 공동: 모드 전환 (1~3번 능력을 그 자리에서 바꿈) ----------
   gcSwap(p) {
     if (SK.gcRunning(p)) { SK.gcBar(p, '§c스킬이 진행 중이라 스왑할 수 없습니다'); return false; }
-    const mode = SK.gcMode(p), from = mode === 'cha' ? GC_CHA : GC_GU, to = mode === 'cha' ? GC_GU : GC_CHA;
-    from.forEach((id, i) => { let k = p.inv.findIndex(s => s && s.id === id); if (k < 0) k = p.inv.findIndex(s => !s); if (k >= 0) p.inv[k] = mkSlot(to[i], 1); });
+    const mode = SK.gcMode(p), to = mode === 'cha' ? GC_GU : GC_CHA;
+    SK.gcKit(p, mode === 'cha' ? 'gu' : 'cha');
     for (const id of to.slice(1)) p.setCd(id, Math.max(3, p.cdLeft(id) / 20)); // 기본 공격(첫 번째)은 빼고 3초
     if (mode === 'cha') p.clearEff('resistance'); else { p.clearEff('speed'); p.clearEff('jump_boost'); }
     p.st.mode = mode === 'cha' ? 'gu' : 'cha'; SK.gcSync(p);
-    G.sound('chain_', p); G.fx('totem', p.x, p.y + 1, p.z);
+    G.sound('chain_', p); SK.np('mcportal', p.x, p.y + 1, p.z, 40);
     SK.title(p, p.st.mode === 'cha' ? '§c차영주' : '§b구다윤', '§7모드 전환');
     return true;
   },
@@ -156,15 +161,15 @@ JOB_HOOK.gudayun_chayeongju = {
     const ta = st.taunt; // 곁눈질 뒤 도발: 적을 내 쪽으로 끌어당김
     if (ta) {
       if (now >= ta.until) st.taunt = null;
-      else if (now % 4 === 0) for (const t of ta.list) { if (!t.alive || t.kind === 'mob' || t.spectator) continue; if (dist3(p, t) > 2.5) { SK.gcPull(t, p, .45); if (now % 8 === 0) SK.np('spit', t.x, t.y + 1.5, t.z, 1); } }
+      else if (now % 4 === 0) for (const t of ta.list) { if (!t.alive || t.kind === 'mob' || t.spectator) continue; if (dist3(p, t) > 2.5) { SK.gcPull(t, p, .45); if (now % 8 === 0) SK.np('mcangry', t.x, t.y + 2, t.z, 1); } }
     }
     if (mode === 'gu' && p.sneaking && now % 10 === 0 && !g) SK.gcBar(p, '§b조준 중 (사거리 증가)');
   },
-  respawn(p) { p.st.mode = 'cha'; p.st.gcInit = 1; SK.gcSync(p); },
+  respawn(p) { p.st.mode = 'cha'; SK.gcKit(p, 'cha'); /* 구다윤 모드로 죽어도 핫바까지 차영주로 (예전엔 구다윤 아이템이 남아 스왑하면 중복됐음) */ p.st.gcInit = 1; SK.gcSync(p); },
   // 모든 클라이언트: 기 모으는 원 · 경영학 무적 반짝임
   vis(e, s, age, now) {
-    if (s.g && now % 5 === 0) { SK.srRing(e.x, e.y + .1, e.z, SK.GC_R_GLANCE, SK.GC_BLUE, 20); G.particles('glow', e.x, e.y + 1, e.z); }
-    if (s.b && age < s.b && now % 3 === 0) G.particles('totem', e.x, e.y + 1, e.z, 1);
+    if (s.g && now % 5 === 0) { SK.srRing(e.x, e.y + .1, e.z, SK.GC_R_GLANCE, SK.GC_BLUE, 20, 'mcspell'); G.particles('mcportal', e.x, e.y + 1, e.z, 4); }
+    if (s.b && age < s.b && now % 3 === 0) G.particles('mctotem', e.x, e.y + 1, e.z, 3);
   },
   // 머리 위 지금 인격 이름 (다른 사람에게만, 사용자 요청: 사진 대신 글자 · 본인은 안 보임)
   badge(e, s, age, tg, self) { if (self || tg !== e || !s) return ''; return s.m === 'gu' ? '<span class="jb gc gu">구다윤</span>' : '<span class="jb gc cha">차영주</span>'; },

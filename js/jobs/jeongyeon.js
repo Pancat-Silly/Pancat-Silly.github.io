@@ -21,7 +21,7 @@ Object.assign(ITEMS, {
   jy_money: { name: '돈 얻기', icon: '💰', use: 'skill', cd: 12, group: 'jy_money', cast: 'jyMoney', lore: '화면에 나온 철집을 클릭 · 터치 연타로 부수면 철이 쏟아지고 50만원 ± 5만원 · 돈은 살아 있는 동안만 (액션바)' },
   jy_lotto: { name: '복권 긁기', icon: '🎟️', use: 'skill', cd: 4, group: 'jy_lotto', cast: 'jyLotto', lore: '100만원을 내고 3인칭으로 복권을 긁어요 (2초) · 꽝 · 신속 · 재생 · 힘 · 저항 · 최대 체력 · 잭팟 300만원 · 버프는 죽기 전까지, 같은 게 또 나오면 1단계 더 높게' },
   jy_crane: { name: '백학이의 기운', icon: '🧪', use: 'skill', cd: 25, group: 'jy_crane', cast: 'jyCrane', lore: '마시면 신속 II 6초' },
-  jy_cone: { name: '꼬깔콘', icon: '🔺', dmg: 6, spd: 1.6, sword: true, hide3p: true, col: [.93, .17, .2], lore: '(정연집합) 기본 공격 · 철 검과 같은 피해 · 맞은 사람 화면에 꼬깔모 사진' },
+  jy_cone: { name: '꼬깔콘', icon: '🔺', dmg: 5, spd: 1.6, sword: true, hide3p: true, col: [.93, .17, .2], lore: '(정연집합) 기본 공격 · 5 피해 · 맞은 사람 화면에 꼬깔모 사진' },
   jy_jump: { name: '점프 공격', icon: '⤵️', use: 'skill', cd: 6, group: 'jy_jump', cast: 'jyJump', lore: '(정연집합) 앞으로 5칸까지 뛰어올라 땅에 내리찍어요 · 5칸 안에 적이 있으면 그 적에게 뛰어들어요 · 내리찍은 곳 주위 2.5칸에 6 피해 + 밀침' },
   jy_baekhak: { name: '백학 공격', aim: true, icon: '🟦', use: 'skill', col: [.07, .17, .68], cd: 0, group: 'jy_baekhak', cast: 'jyBaekhak', holdThrow: 4, lore: '(정연집합) 쿨타임 없음 · 꾹 누르면(오른쪽 클릭 · 모바일은 화면 길게) 마크 눈덩이처럼 0.2초마다 계속 던져요 · 정연이 머리를 눈덩이처럼 던져요 · 1 피해 + 약한 밀침 · 맞은 사람 화면에 사진이 반투명하게 떠요' },
   jy_cinema: { name: '미래로 영화관', aim: true, icon: '🎬', use: 'skill', cd: 18, group: 'jy_cinema', cast: 'jyCinema', lore: '앞으로 레이저 (40칸) · 맞은 사람은 그 자세 그대로 3초 동안 멈추고, 위에서 자기 자신을 내려다봐요' },
@@ -165,7 +165,7 @@ Object.assign(SK, {
     }
     const D = Math.hypot(tx - p.x, tz - p.z), T = Math.round(7 + D * 1.1);
     p.st.leap = { t0: G.tick, T, sx: p.x, sy: p.y, sz: p.z, tx, ty, tz, h: 1.6 + D * .25, tg: tgt && tgt.id };
-    SK.nsyn({ wave: 'triangle', freq: 260, to: 700, dur: .22, vol: .3 }, p); SK.np('dust', p.x, p.y + .1, p.z, 10, [.85, .85, .85]);
+    G.sound('leap_', p); SK.np('dust', p.x, p.y + .1, p.z, 10, [.85, .85, .85]);
     if (tgt && p.local) p.yaw = yawTo(tx - p.x, tz - p.z);
     return true;
   },
@@ -178,7 +178,7 @@ Object.assign(SK, {
   },
   jyLand(p) {
     const L = p.st.leap; if (!L) return; p.st.leap = null; p.vx *= .2; p.vz *= .2; p.fallDist = 0;
-    SK.jyFx(p, 'slam', { p: [r1(p.x), r1(p.y), r1(p.z)] }); SK.nsyn({ wave: 'sine', freq: 150, to: 40, dur: .35, vol: .6 }, p);
+    SK.jyFx(p, 'slam', { p: [r1(p.x), r1(p.y), r1(p.z)] }); G.sound('macehit_', p); // 마크 효과음: 뛰기 = 염소 멀리뛰기, 내리찍기 = 철퇴
     for (const t of otherTargets(p, SK.JY_JUMP_AOE + 2)) if (Math.hypot(t.x - p.x, t.z - p.z) <= SK.JY_JUMP_AOE + t.w / 2 && Math.abs(t.y - p.y) < 2.2 && !G.sameTeam(t.id, p.id)) {
       const pic = SK.jyCanPic(p, t); SK.deal(t, SK.JY_JUMP_DMG, p, 'melee', SK.JY_JUMP_KB, { x: p.x, z: p.z }); if (pic) SK.jyFx(p, 'pic', { t: t.id, n: 1 });
     }

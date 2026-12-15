@@ -22,6 +22,7 @@ const PACK_SFX = {
   glass: ['block.glass.break', ['random/glass']], hat: ['block.note_block.hat', ['note/hat']], hurt: ['entity.player.hurt', ['damage/hit']],
   levelup: ['entity.player.levelup', ['random/levelup']], pop: ['entity.item.pickup', ['random/pop']], reel: ['entity.fishing_bobber.retrieve', ['entity/bobber/retrieve']],
   shield: ['item.shield.block', ['item/shield/block']], shieldbreak: ['item.shield.break', ['random/break']], smash: ['item.mace.smash_ground_heavy', ['item/mace/smash_ground_heavy']],
+  leap: ['entity.goat.long_jump', ['mob/goat/jump']], macehit: ['item.mace.smash_ground', ['item/mace/smash_ground']], // 정연도령 점프 공격 (뛰어오름 · 내리찍음)
   spider: ['entity.spider.hurt', ['mob/spider/say']], wolfhurt: ['entity.wolf.hurt', ['mob/wolf/hurt']], splat: ['entity.slime.squish', ['mob/slime/big']],
   hit: ['entity.player.attack.strong', ['entity/player/attack/strong']], bigfall: ['entity.player.big_fall', ['damage/fallbig']], smallfall: ['entity.player.small_fall', ['damage/fallsmall']],
   atk_strong: ['entity.player.attack.strong', ['entity/player/attack/strong']], atk_weak: ['entity.player.attack.weak', ['entity/player/attack/weak']],
@@ -166,6 +167,20 @@ const PACK = {
     if (path.startsWith('sounds')) { const mj = await this.mojangIndex(); if (mj && mj[path]) { const d = await this.fetchBuf(mj[path]); if (d) return d; } }
     return null;
   },
+  sndPaths(sj, k) { // 효과음 키 -> 받을 파일 경로들 (sounds.json, 없으면 어림한 파일 이름)
+    const [ev, stems] = PACK_SFX[k], L = [];
+    const e = sj && sj[ev]; if (e && e.sounds) for (const s of e.sounds) { const nm = typeof s === 'string' ? s : (s.type === 'event' ? null : s.name); if (nm) L.push('sounds/' + nm.replace(/^minecraft:/, '') + '.ogg'); }
+    if (!L.length) for (const st of stems) { L.push('sounds/' + st + '.ogg'); for (let i = 1; i <= 4; i++) L.push('sounds/' + st + i + '.ogg'); }
+    return L.slice(0, 6);
+  },
+  // 리소스팩을 받은 뒤에 새로 생긴 효과음(PACK_SFX): 한 번 받아서 저장 (접속마다 한 번만 시도)
+  async ensureSnd() {
+    if (this._sndT || !this.data) return; this._sndT = true; const D = this.data, S = D.snd || (D.snd = {}), ks = Object.keys(PACK_SFX).filter(k => !S[k]); if (!ks.length) return;
+    let sj = null; const b = await MCPACK.get('sounds.json'); if (b) try { sj = JSON.parse(new TextDecoder().decode(b)); } catch (e) { }
+    const L = ks.flatMap(k => this.sndPaths(sj, k).map(f => [k, f])); await PKUP.plan(L.map(x => x[1])); let n = 0;
+    await Promise.all(L.map(async ([k, f]) => { const d = await MCPACK.get(f); if (d) { (S[k] || (S[k] = [])).push(d); n++; } }));
+    if (n && this.data === D) { D.ns = (D.ns || 0) + n; try { await IDB.set('pack', D); } catch (e) { } await this.decode(); }
+  },
   async download(auto) { // auto === true: 게임에 들어갈 때 알아서 받는 것 -> PKUP 팝업
     if (this.busy) return; this.busy = true; AU.init(); UI.packStatus('리소스팩 준비 중…'); const get = p => MCPACK.get(p);
     try {
@@ -176,10 +191,7 @@ const PACK = {
       for (const n of names) jobs.push(async () => { const d = await get('textures/block/' + n + '.png'); if (d) { tex[n] = new Blob([d], { type: 'image/png' }); nt++; } });
       const itex = {}; for (const pth of ITEM_TEX_PATHS()) jobs.push(async () => { const d = await get('textures/' + pth + '.png'); if (d) { itex[pth] = new Blob([d], { type: 'image/png' }); nt++; } });
       for (const k in PACK_SFX) {
-        const [ev, stems] = PACK_SFX[k]; let L = [];
-        const e = sj && sj[ev]; if (e && e.sounds) for (const s of e.sounds) { const nm = typeof s === 'string' ? s : (s.type === 'event' ? null : s.name); if (nm) L.push('sounds/' + nm.replace(/^minecraft:/, '') + '.ogg'); }
-        if (!L.length) for (const st of stems) { L.push('sounds/' + st + '.ogg'); for (let i = 1; i <= 4; i++) L.push('sounds/' + st + i + '.ogg'); }
-        for (const f of L.slice(0, 6)) if (paths.push(f)) jobs.push(async () => { const d = await get(f); if (d) { (snd[k] || (snd[k] = [])).push(d); ns++; } });
+        for (const f of this.sndPaths(sj, k)) if (paths.push(f)) jobs.push(async () => { const d = await get(f); if (d) { (snd[k] || (snd[k] = [])).push(d); ns++; } });
       }
       if (auto === true) await PKUP.plan(paths);
       let done = 0; const total = jobs.length; let q = 0;
@@ -232,7 +244,7 @@ const PACK = {
     gfx.refreshAtlas();
     if (!this.orig) { this.orig = {}; for (const id in PACK_BLOCKS) { const B = BL[id]; this.orig[id] = { tile: B.tile, tileTop: B.tileTop, col: B.col }; } }
     for (const id in PACK_BLOCKS) { const v = [].concat(PACK_BLOCKS[id]); const B = BL[id]; if (slot[v[0]] === undefined) continue; B.tile = slot[v[0]]; if (v[1] && slot[v[1]] !== undefined) B.tileTop = slot[v[1]]; B.col = [1, 1, 1]; }
-    this.remesh(); await this.decode(); setTimeout(() => this.ensure(), 500);
+    this.remesh(); await this.decode(); setTimeout(() => this.ensure().then(() => this.ensureSnd()).catch(() => { }), 500);
   },
   async buildArt(g, next) {
     const T = this.data.itex || {}; const img = {}; for (const k in T) try { img[k] = await createImageBitmap(T[k]); } catch (e) { }
@@ -277,6 +289,9 @@ const PACK = {
 };
 
 // ===================== item art: original item models (from the server's /give commands) =====================
+// 마크 파티클 그림 (G.particles 'mc', R.drawMcParts): 종류 -> 프레임 수 (0 = 한 장짜리, 이름에 번호 없음). 리소스팩 particle/<이름>[_번호], 없으면 R.mcpTex 가 그린 것
+const MCP = { generic: 8, effect: 8, spell: 8, glitter: 8, spark: 8, critical_hit: 0, enchanted_hit: 0, angry: 0, glint: 0 };
+const MCP_TEX = () => Object.entries(MCP).flatMap(([k, n]) => n ? [...Array(n)].map((_, i) => 'particle/' + k + '_' + i) : ['particle/' + k]);
 // l: texture layers [path, tint] (bottom first), h: handheld (held diagonally like tools), cube: [side, top] block item
 const POT = (c, b = 'item/potion') => ({ l: [['item/potion_overlay', c], [b]] });
 const ITEM_ART = {
@@ -296,7 +311,7 @@ const ITEM_ART = {
   sr_sword: { l: [['item/iron_sword']], h: 1 }, sr_pig: { l: [['item/porkchop']] }, sr_laser: { l: [['item/amethyst_shard']] }, sr_domain: { l: [['item/nether_star']] },
   sstaff: { l: [['item/blaze_rod']], h: 1 }, dogs: { l: [['item/bone']] }, fangl: { l: [['item/totem_of_undying']] }, rzone: { l: [['item/glowstone_dust']] }, fangc: { l: [['item/echo_shard']] }, drug: POT(0x8932B8),
 };
-const TEX_EXTRA = [0, 1, 2, 3, 4, 5, 6, 7].map(i => 'particle/sweep_' + i); // MC 휘두르기 그림 (R.drawSweeps) + // js/jobs/<직업>.js 가 push: 리소스팩과 같이 받는 텍스처 경로 ('block/iron_block' …) → PACK.data.itex[경로]
+const TEX_EXTRA = [0, 1, 2, 3, 4, 5, 6, 7].map(i => 'particle/sweep_' + i).concat(MCP_TEX()); // MC 휘두르기 그림 (R.drawSweeps) + // js/jobs/<직업>.js 가 push: 리소스팩과 같이 받는 텍스처 경로 ('block/iron_block' …) → PACK.data.itex[경로]
 const ITEM_TEX_PATHS = () => [...new Set(Object.values(ITEM_ART).flatMap(a => a.cube ? a.cube : a.l.map(l => l[0])).concat(['block/fire_0', 'entity/allay/allay'], TEX_EXTRA))]; // TEX_EXTRA: textures a job draws by itself (정연도령 철집 …) // + the burning-screen fire strip (UI.fireOv), 젬웬티 allay model (R.allayTex)
 // 360's 3 / 6 / 0 are white banners with blue banner patterns (applied in order) - drawn here, no texture needed
 const BANNER_PAT = {

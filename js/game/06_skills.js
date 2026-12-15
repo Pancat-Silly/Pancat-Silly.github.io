@@ -39,8 +39,8 @@ const SK = {
   canSee(a, t) { const e = { x: a.x, y: a.y + a.eye, z: a.z }, c = { x: t.x, y: t.y + t.h * .6, z: t.z }, d = dist3(e, c) || 1; return !G.world.ray(e, { x: (c.x - e.x) / d, y: (c.y - e.y) / d, z: (c.z - e.z) / d }, d); },
   aimTarget(p, max) { const o = { x: p.x, y: p.y + p.eye, z: p.z }, d = lookVec(p.yaw, p.pitch); const wall = G.world.ray(o, d, max, B => B.solid); const lim = wall ? wall.t : max; let best = null, bt = lim;
     for (const t of otherTargets(p, max + 2)) { const hw = t.w / 2 + .1; const h = rayAABB(o, d, { x0: t.x - hw, y0: t.y, z0: t.z - hw, x1: t.x + hw, y1: t.y + t.h, z1: t.z + hw }); if (h !== null && h < bt) { bt = h; best = t; } } return best; },
-  srRing(x, y, z, r, col, n) { for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2; G.particles('dust', x + Math.cos(a) * r, y, z + Math.sin(a) * r, 1, col); } },
-  srLine(a, b, col, step) { const L = dist3(a, b); for (let s = 0; s <= L; s += step) { const k = L ? s / L : 0; G.particles('dust', a.x + (b.x - a.x) * k, a.y + (b.y - a.y) * k, a.z + (b.z - a.z) * k, 1, col); } },
+  srRing(x, y, z, r, col, n, type) { for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2; G.particles(type || 'dust', x + Math.cos(a) * r, y, z + Math.sin(a) * r, 1, col); } },
+  srLine(a, b, col, step, type) { const L = dist3(a, b); for (let s = 0; s <= L; s += step) { const k = L ? s / L : 0; G.particles(type || 'dust', a.x + (b.x - a.x) * k, a.y + (b.y - a.y) * k, a.z + (b.z - a.z) * k, 1, col); } },
   // ---------- shared helpers (same behavior as the dev tool's mod API, for jobs ported from dev-tool results) ----------
   // damage t from entity `by`, knocked away from `from` (or the attacker); type 'melee' | 'magic' | 'explosion' | 'fire'
   deal(t, amt, by, type = 'magic', kb = 0, from) {
@@ -71,9 +71,9 @@ const SK = {
     return k;
   },
   // ---------- effects everyone sees (G.emitAndApply → every client draws the same thing) ----------
-  // one-shot: ops ['p', type, x, y, z, n, col] particles · ['l', ax, ay, az, bx, by, bz, col, step] line · ['r', x, y, z, r, col, n] ring
+  // one-shot: ops ['p', type, x, y, z, n, col] particles · ['l', ax, ay, az, bx, by, bz, col, step, type] line · ['r', x, y, z, r, col, n, type] ring (type = 파티클 종류, 없으면 dust)
   vfx(...ops) { G.emitAndApply({ k: 'jfx', o: ops.map(o => o.map(v => typeof v === 'number' ? r1(v) : v)) }); },
-  vfxRun(ops) { for (const o of ops || []) { if (o[0] === 'p') G.particles(o[1], o[2], o[3], o[4], o[5], o[6]); else if (o[0] === 'l') SK.srLine({ x: o[1], y: o[2], z: o[3] }, { x: o[4], y: o[5], z: o[6] }, o[7], o[8] || .4); else if (o[0] === 'r') SK.srRing(o[1], o[2], o[3], o[4], o[5], o[6] || 24); } },
+  vfxRun(ops) { for (const o of ops || []) { if (o[0] === 'p') G.particles(o[1], o[2], o[3], o[4], o[5], o[6]); else if (o[0] === 'l') SK.srLine({ x: o[1], y: o[2], z: o[3] }, { x: o[4], y: o[5], z: o[6] }, o[7], o[8] || .4, o[9]); else if (o[0] === 'r') SK.srRing(o[1], o[2], o[3], o[4], o[5], o[6] || 24, o[7]); } },
   np(type, x, y, z, n, col) { SK.vfx(['p', type, x, y, z, n, col]); },
   nl(a, b, col, step) { SK.vfx(['l', a.x, a.y, a.z, b.x, b.y, b.z, col, step]); },
   nr(x, y, z, r, col, n) { SK.vfx(['r', x, y, z, r, col, n]); },
@@ -96,7 +96,7 @@ const SK = {
   vboltEnd(id) { if (id) G.emitAndApply({ k: 'vbx', id }); },
   vboltTick() {
     const W = G.world;
-    for (const b of G.vbolts) { b.age++; for (let s = 0; s < 4 && !b.dead; s++) { b.vy -= b.g / 4; b.x += b.vx / 4; b.y += b.vy / 4; b.z += b.vz / 4; if (W.solidAt(b.x, b.y, b.z)) b.dead = true; } if (b.age > b.life) b.dead = true; if (!b.dead) G.particles('dust', b.x, b.y, b.z, b.n, b.col); }
+    for (const b of G.vbolts) { b.age++; for (let s = 0; s < 4 && !b.dead; s++) { b.vy -= b.g / 4; b.x += b.vx / 4; b.y += b.vy / 4; b.z += b.vz / 4; if (W.solidAt(b.x, b.y, b.z)) b.dead = true; } if (b.age > b.life) b.dead = true; if (!b.dead) { if (b.s && b.s.startsWith('mc')) for (let i = 0; i < b.n; i++) G.particles(b.s, b.x - b.vx * i / b.n, b.y - b.vy * i / b.n, b.z - b.vz * i / b.n, 1, b.col); /* 마크 파티클 꼬리 (한 틱에 지나온 길을 고르게) */ else G.particles('dust', b.x, b.y, b.z, b.n, b.col); } }
     G.vbolts = G.vbolts.filter(b => !b.dead);
   },
   // simple magic projectile, simulated by the owner's client (everyone sees its trail: SK.vbolt): o = { speed, gravity, size, life (ticks), damage, type, kb, color, trail, pierce, onHit(t, pos), shape }
