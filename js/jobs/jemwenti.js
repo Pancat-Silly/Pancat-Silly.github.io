@@ -44,7 +44,7 @@ Object.assign(SK, {
   // 마법 그림자: 직선 투사체 2 피해, 맞히면 표식 +1 · 쿨타임 -2초 · 알레이 추가타. 쓸 때 내 디버프 제거
   jwShadow(p) {
     for (const n of ['slowness', 'weakness', 'poison', 'glowing']) p.clearEff(n);
-    SK.nsyn({ wave: 'sawtooth', freq: 420, to: 140, dur: .25, vol: .4 }, p);
+    SK.mcs('shadow', p);
     SK.bolt(p, { speed: 1.3, gravity: 0, size: .35, life: 60, damage: 2, type: 'magic', kb: .3, color: [.45, .1, .7], trail: 3,
       onHit(t, pos) { SK.np('dust', pos.x, pos.y, pos.z, 8, [.45, .1, .7]); p.setCd('jw_shadow', Math.max(0, p.cdLeft('jw_shadow') / 20 - 2)); SK.jwMark(p, t); SK.jwAllayStrike(p, t); } });
     return true;
@@ -55,7 +55,7 @@ Object.assign(SK, {
     if (!list.length) { p.actionbar && p.actionbar('§7표식이 있는 적이 없습니다'); return false; }
     let total = 0; for (const m of list) total += m.n; const lv = Math.min(SK.JW_MAX_MARK, total);
     p.addEff('strength', lv - 1, 5); p.st.marks = {}; p.st.blasts = list.map(m => ({ id: m.t.id, until: now + 60, x: m.n >= SK.JW_MAX_MARK })); SK.jwSync(p);
-    SK.nsyn({ wave: 'sine', freq: 200, to: 90, dur: .4, vol: .5 }, p); SK.title(p, '§5그림자 폭발', '§f힘 ' + lv + ' · 표식 ' + total + '개');
+    SK.mcs('doom', p); SK.title(p, '§5그림자 폭발', '§f힘 ' + lv + ' · 표식 ' + total + '개');
     for (const m of list) {
       const t = m.t; let lx = t.x, lz = t.z;
       if (t.kind !== 'mob') SK.effOn(t, 'glowing', 0, 3);
@@ -78,7 +78,7 @@ Object.assign(SK, {
   },
   jwUlt(p) {
     const now = G.tick; p.st.allay = { since: now, until: now + 300, hp: 40, next: 0, hits: [] }; SK.jwSync(p);
-    SK.nsyn({ wave: 'sine', freq: 300, to: 120, dur: .6, vol: .5 }, p); const ops = [['r', p.x, p.y + .1, p.z, 2, SK.JW_ALLAY, 24]];
+    SK.mcs('allay', p); const ops = [['r', p.x, p.y + .1, p.z, 2, SK.JW_ALLAY, 24]];
     for (let i = 0; i < SK.JW_ALLAY_N; i++) { const q = SK.jwAllayPos(p, i, now); ops.push(['p', 'dust', q.x, q.y, q.z, 8, SK.JW_ALLAY]); } SK.vfx(...ops);
     SK.title(p, '§b유령님 한턴해요!', '§7알레이 ' + SK.JW_ALLAY_N + '마리 소환');
     return true;
@@ -129,7 +129,7 @@ JOB_HOOK.jemwenti = {
     pos = pos || victim || p; if (victim && p.st.marks) delete p.st.marks[victim.id];
     const ops = [['r', pos.x, pos.y + .1, pos.z, 5, [.5, .2, .8], 32], ['p', 'dust', pos.x, pos.y + 1, pos.z, 16, [.5, .2, .8]]];
     for (const t of SK.near(p, pos.x, pos.y, pos.z, 5)) { SK.deal(t, 3, p, 'magic'); ops.push(['p', 'dust', t.x, t.y + 1, t.z, 6, [.5, .2, .8]]); }
-    SK.vfx(...ops); SK.nsyn({ wave: 'triangle', freq: 500, to: 150, dur: .4, vol: .4 }, p);
+    SK.vfx(...ops); SK.mcs('soulburst', pos);
     for (const id of SK.JW_SKILLS) { const c = p.cdLeft(id) / 20; if (c > 0) p.setCd(id, Math.max(0, c - 2)); }
     p.actionbar && p.actionbar('§d영혼 폭발! §7쿨타임 -2초');
   },

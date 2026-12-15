@@ -81,7 +81,7 @@ JOB_HOOK.yuntomman = {
       if (!st.inv) { st.inv = true; SK.ytSync(p); p.addEff('resistance', 4, 1); SK.title(p, '§6무적!', '§c곧 폭발합니다'); } else if (now % 4 === 0) p.addEff('resistance', 4, 1);
     } else if (st.inv) { st.inv = false; SK.ytSync(p); p.clearEff('resistance'); } // 공격으로 시간이 늘어 3초 밖으로 나가면 무적 해제
     // 남은 시간 · 능력 상태는 badge 가 본인 화면(#jobHud)과 다른 사람 머리 위에 늘 보여 줌
-    if (left <= 100 && left % 20 === 0) { SK.nsyn({ wave: 'square', freq: 880, dur: .08, vol: .4 }, p); SK.nr(p.x, p.y + .1, p.z, 2, [1, .2, .1], 16); }
+    if (left <= 100 && left % 20 === 0) { SK.mcs('count', p, [12, 7, 5, 4, 2, 0][Math.round(left / 20)]); SK.nr(p.x, p.y + .1, p.z, 2, [1, .2, .1], 16); }
   },
   // 기본 무기: 잃은 체력이 많을수록 강해짐 (3 + 잃은 체력 × 0.8, 최대 12) + 자해 4 + 자폭 시간 +1초
   hit(p, t) {
@@ -97,7 +97,7 @@ JOB_HOOK.yuntomman = {
     if (p.st.inv && !p.st.dying) { p.heal(amount); return; }
     if (!src || src.by == null) return;
     const chance = clamp((p.hp + amount) / p.maxHp(), 0, 1) * 50;
-    if (Math.random() * 100 < chance) { p.heal(amount); G.fx('poof', p.x, p.y + 1, p.z); G.fx('totem', p.x, p.y + 1.5, p.z); p.actionbar && p.actionbar('§b마학 2008 §f회피!'); SK.nsyn({ wave: 'sine', freq: 600, to: 1200, dur: .12, vol: .3 }, p); }
+    if (Math.random() * 100 < chance) { p.heal(amount); G.fx('poof', p.x, p.y + 1, p.z); G.fx('totem', p.x, p.y + 1.5, p.z); p.actionbar && p.actionbar('§b마학 2008 §f회피!'); SK.mcs('dodge', p); }
   },
   kill(p) { if (p.st.dying) return; p.st.boomAt = (p.st.boomAt || G.tick) + 200; SK.ytSync(p); p.actionbar && p.actionbar('§a처치! §f자폭 타이머 +10초'); }, // 적을 처치하면 자폭 타이머 +10초
   // every client: flames while charging (윤톰맨!), totem sparks while invincible (3 s before the blast)

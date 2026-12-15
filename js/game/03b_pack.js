@@ -23,6 +23,9 @@ const PACK_SFX = {
   levelup: ['entity.player.levelup', ['random/levelup']], pop: ['entity.item.pickup', ['random/pop']], reel: ['entity.fishing_bobber.retrieve', ['entity/bobber/retrieve']],
   shield: ['item.shield.block', ['item/shield/block']], shieldbreak: ['item.shield.break', ['random/break']], smash: ['item.mace.smash_ground_heavy', ['item/mace/smash_ground_heavy']],
   pling: ['block.note_block.pling', ['note/pling']], // 구다윤 빔: 날아갈수록 올라가는 음
+  nbell: ['block.note_block.bell', ['note/bell']], nchime: ['block.note_block.chime', ['note/icechime']], nflute: ['block.note_block.flute', ['note/flute']], nxylo: ['block.note_block.xylophone', ['note/xylobone']], nbit: ['block.note_block.bit', ['note/bit']], // 직업 능력 소리 (SK.MCS)
+  teleport: ['entity.enderman.teleport', ['mob/endermen/portal']], evoke: ['entity.evoker.cast_spell', ['mob/evocation_illager/cast']], evokeprep: ['entity.evoker.prepare_summon', ['mob/evocation_illager/prepare_summon']],
+  beacon: ['block.beacon.activate', ['block/beacon/activate']], amethyst: ['block.amethyst_block.chime', ['block/amethyst/shimmer']], soul: ['particle.soul_escape', ['enchant/soulspeed/soulspeed']],
   leap: ['entity.goat.long_jump', ['mob/goat/jump']], macehit: ['item.mace.smash_ground', ['item/mace/smash_ground']], // 정연도령 점프 공격 (뛰어오름 · 내리찍음)
   spider: ['entity.spider.hurt', ['mob/spider/say']], wolfhurt: ['entity.wolf.hurt', ['mob/wolf/hurt']], splat: ['entity.slime.squish', ['mob/slime/big']],
   hit: ['entity.player.attack.strong', ['entity/player/attack/strong']], bigfall: ['entity.player.big_fall', ['damage/fallbig']], smallfall: ['entity.player.small_fall', ['damage/fallsmall']],
@@ -31,6 +34,8 @@ const PACK_SFX = {
   st_stone: ['block.stone.step', ['step/stone']], st_wood: ['block.wood.step', ['step/wood']], st_snow: ['block.powder_snow.step', ['block/powder_snow/step']],
   chainplace: ['block.chain.place', ['block/chain/break']], st_ladder: ['block.ladder.step', ['step/ladder']], st_metal: ['block.chain.step', ['block/chain/step']],
 };
+// 원본 파일이 작게 녹음된 소리를 다른 효과음과 비슷한 크기로 (리소스팩 소리에만)
+const PACK_GAIN = { nbell: 2.5, nbit: 3, nchime: 3, nflute: 2, nxylo: 1.8, beacon: 2.5, soul: 5, amethyst: 12 };
 // footstep group per block id (MC SoundType)
 const STEP_OF = id => { const B = BL[id]; if (!B || !B.solid && !B.snow) return null; if (B.snow) return 'st_snow'; if (B.ladder) return 'st_ladder'; if (id >= 48) return 'st_metal'; if (id === 18 || (id >= 16 && id <= 17) || id === 35) return 'st_wood'; return 'st_stone'; };
 
@@ -285,15 +290,18 @@ const PACK = {
     if (!this.on || !AU.ctx) return false; const L = this.bufs[kind]; if (!L || !L.length) return false;
     const g0 = AU.gainFor(pos, vol, 16); if (g0 <= 0.01) return true;
     const c = AU.ctx, s = c.createBufferSource(); s.buffer = L[Math.random() * L.length | 0]; s.playbackRate.value = pitch * (kind.startsWith('st_') || kind === 'hurt' || kind === 'spider' || kind === 'wolfhurt' ? .9 + Math.random() * .2 : 1);
-    const g = c.createGain(); g.gain.value = g0; s.connect(g); g.connect(AU.sfxBus || AU.master); s.start(); return true;
+    const g = c.createGain(); g.gain.value = g0 * (PACK_GAIN[kind] || 1); s.connect(g); g.connect(AU.sfxBus || AU.master); s.start(); return true;
   },
 };
 
 // ===================== item art: original item models (from the server's /give commands) =====================
 // 마크 파티클 그림 (G.particles 'mc', R.drawMcParts): 종류 -> 프레임 수 (0 = 한 장짜리, 이름에 번호 없음). 리소스팩 particle/<이름>[_번호]. 리소스팩을 안 켠 사람에게는 MCP_ALT(예전 네모 조각)로 보임
-const MCP = { generic: 8, effect: 8, spell: 8, glitter: 8, spark: 8, critical_hit: 0, enchanted_hit: 0, angry: 0, glint: 0 };
+const MCP = { generic: 8, effect: 8, spell: 8, glitter: 8, spark: 8, critical_hit: 0, enchanted_hit: 0, angry: 0, glint: 0, flame: 0, heart: 0, damage: 0, glow: 0, explosion: 16, c_ice: 4, c_slime: 4, c_block: 4 };
+const MCP_SRC = { c_ice: 'block/blue_ice', c_slime: 'item/slime_ball', c_block: 'block/stone' }; // 부스러기: 블록 · 아이템 그림에서 4×4 조각을 잘라 씀 (마크 블록 부서지는 파티클처럼)
+// 직업들이 쓰는 예전 종류 → 리소스팩을 켰을 때 대신 나올 마크 파티클 (G.particles 가 바꿈 → 모든 직업 · 커스텀 직업에 한꺼번에 적용, 사용자 요청). 리소스팩이 없을 때의 네모 조각은 원래 모양 그대로 (사용자 요청). 'sq' = 늘 네모 조각 (구다윤 빔)
+const MCP_UP = { dust: 'mcdust', crit: 'mccrit', poof: 'mccloud', totem: 'mctotem', explosion: 'mcboom', flame: 'mcfire', burn: 'mcburn', heart: 'mcheart', hit: 'mchurt', glow: 'mcglow', red: 'mcred', spit: 'mcspit', slime: 'mcslime', ice: 'mcice', block: 'mcblock', suck: 'mcsuck', potion: 'mcpotion' };
 const MCP_ALT = { mccrit: 'crit', mcmagic: 'dust', mcrod: 'dust', mcspark: 'crit', mccloud: 'poof', mcspell: 'dust', mceffect: 'dust', mcangry: 'spit', mchappy: 'glow', mctotem: 'totem', mcportal: 'glow' };
-const MCP_TEX = () => Object.entries(MCP).flatMap(([k, n]) => n ? [...Array(n)].map((_, i) => 'particle/' + k + '_' + i) : ['particle/' + k]);
+const MCP_TEX = () => Object.entries(MCP).flatMap(([k, n]) => MCP_SRC[k] ? [MCP_SRC[k]] : n ? [...Array(n)].map((_, i) => 'particle/' + k + '_' + i) : ['particle/' + k]);
 // l: texture layers [path, tint] (bottom first), h: handheld (held diagonally like tools), cube: [side, top] block item
 const POT = (c, b = 'item/potion') => ({ l: [['item/potion_overlay', c], [b]] });
 const ITEM_ART = {

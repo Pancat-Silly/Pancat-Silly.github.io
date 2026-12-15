@@ -64,7 +64,7 @@ Object.assign(SK, {
   gcGlance(p) {
     if (p.st.glance) { SK.gcRelease(p); return 'nocd'; }
     if (SK.gcLocked(p)) return false;
-    p.st.glance = { start: G.tick }; SK.gcSync(p); G.sound('levelup_', p); SK.gcBar(p, '§b기를 모으는 중... (다시 누르면 풀림)');
+    p.st.glance = { start: G.tick }; SK.gcSync(p); SK.mcs('charge', p); SK.gcBar(p, '§b기를 모으는 중... (다시 누르면 풀림)');
     return 'nocd'; // 쿨타임은 기를 풀 때 시작
   },
   // 곁눈질 풀기 (5초 다 참 / 다시 눌러 일찍) → 6칸 안 적이 모은 시간만큼 도발
@@ -101,7 +101,7 @@ Object.assign(SK, {
       }
       const len = best ? bp : maxD, end = { x: e.x + d.x * len, y: e.y + d.y * len, z: e.z + d.z * len };
       { const n = Math.max(1, Math.ceil(len / 5)), at = s => [e.x + d.x * s, e.y - .1 * (1 - s / len) + d.y * s, e.z + d.z * s]; // 5칸씩 나눠 거리(피해)별 색
-        SK.vfx(...Array.from({ length: n }, (_, i) => ['l', ...at(Math.min(len, i ? len * i / n : .6)), ...at(len * (i + 1) / n), SK.gcBeamCol(len * (i + 1) / n), .35])); }
+        SK.vfx(...Array.from({ length: n }, (_, i) => ['l', ...at(Math.min(len, i ? len * i / n : .6)), ...at(len * (i + 1) / n), SK.gcBeamCol(len * (i + 1) / n), .35, 'sq'])); }
       G.emitAndApply({ k: 'jev', j: 'gudayun_chayeongju', y: 'zap', by: p.id, p: [r1(end.x), r1(end.y), r1(end.z)], d: r1(len) }); // 바로 꽂히는 빔도 거리만큼 올라가는 음
       if (best) { const dmg = SK.gcBeamDmg(dist3(p, best)); SK.deal(best, dmg, p, 'magic', .5, e); SK.np('mcspark', best.x, best.y + 1, best.z, 18, SK.gcBeamCol(dist3(p, best))); SK.gcBar(p, '§b관통 빔! §f' + dmg + ' 피해'); }
       else SK.gcBar(p, '§7관통 빔이 빗나갔습니다');
@@ -116,7 +116,7 @@ Object.assign(SK, {
   gcScholar(p) {
     if (SK.gcLocked(p)) return false;
     let n = 0; for (const t of otherTargets(p)) if (t.kind !== 'mob') { SK.effOn(t, 'glowing', 0, 3); n++; }
-    p.st.scholarEnd = G.tick + SK.GC_PIERCE_T; G.sound('levelup_', p); SK.np('mchappy', p.x, p.y + 1, p.z, 18);
+    p.st.scholarEnd = G.tick + SK.GC_PIERCE_T; SK.mcs('scholar', p); SK.np('mchappy', p.x, p.y + 1, p.z, 18);
     SK.title(p, '§6장학금 혜택!', '§7' + SK.GC_PIERCE_T / 20 + '초 동안 빔이 벽을 통과합니다'); SK.gcBar(p, '§e발광 ' + n + '명');
     return true;
   },
@@ -124,7 +124,7 @@ Object.assign(SK, {
     if (SK.gcLocked(p)) return false;
     const st = p.st, id = G.tick + ':' + Math.random(); st.bmId = id; st.bmEnd = G.tick + 100; st.bmInv = G.tick + 40;
     p.addEff('speed', 1, 2); p.addEff('resistance', 4, 2); // 저항 V = 받는 피해 -100%
-    G.sound('shield_', p); SK.np('mctotem', p.x, p.y + 1, p.z, 30); SK.gcBar(p, '§a경영학 67%! §f2초 무적'); SK.gcSync(p);
+    SK.mcs('guard', p); SK.np('mctotem', p.x, p.y + 1, p.z, 30); SK.gcBar(p, '§a경영학 67%! §f2초 무적'); SK.gcSync(p);
     G.after(40, () => {
       if (!p.alive || st.bmId !== id) return;
       p.addEff('slowness', 2, 3); st.lockUntil = G.tick + 60; SK.gcSync(p); SK.np('mceffect', p.x, p.y + 1, p.z, 14, [.35, .42, .5]); SK.gcBar(p, '§c후유증... 3초간 스킬 봉인');
@@ -144,7 +144,7 @@ Object.assign(SK, {
     for (const id of to.slice(1)) p.setCd(id, Math.max(3, p.cdLeft(id) / 20)); // 기본 공격(첫 번째)은 빼고 3초
     if (mode === 'cha') p.clearEff('resistance'); else { p.clearEff('speed'); p.clearEff('jump_boost'); }
     p.st.mode = mode === 'cha' ? 'gu' : 'cha'; SK.gcSync(p);
-    G.sound('chain_', p); SK.np('mcportal', p.x, p.y + 1, p.z, 40);
+    SK.mcs('swap', p); SK.np('mcportal', p.x, p.y + 1, p.z, 40);
     SK.title(p, p.st.mode === 'cha' ? '§c차영주' : '§b구다윤', '§7모드 전환');
     return true;
   },
@@ -186,7 +186,7 @@ JOB_HOOK.gudayun_chayeongju = {
 // 구다윤 빔 총알 (모든 클라이언트, 사용자 요청): 살짝 큰 단순한 사각형 하나 + 작은 네모 꼬리 · 색은 피해에 따라(gcBeamCol), 크기는 최대 피해에서 +20% · 3틱(5.4칸)마다 한 음씩 올라감
 VBOLT_TICK.gcShot = b => {
   const sp = Math.hypot(b.vx, b.vy, b.vz), d = b.age * sp; b.col = SK.gcBeamCol(d);
-  if (b.age > 1) for (let i = 1; i <= 3; i++) G.particles('dust', b.x - b.vx * i / 3, b.y - b.vy * i / 3, b.z - b.vz * i / 3, 1, SK.gcBeamCol(d - sp * i / 3));
+  if (b.age > 1) for (let i = 1; i <= 3; i++) G.particles('sq', b.x - b.vx * i / 3, b.y - b.vy * i / 3, b.z - b.vz * i / 3, 1, SK.gcBeamCol(d - sp * i / 3));
   if (b.age % 3 === 1) SK.gcNote(b.id.slice(0, b.id.lastIndexOf(':v')), { x: b.x, y: b.y, z: b.z }, d);
 };
 DRAW_HOOKS.push((b, alpha) => { const q = 1 - alpha; for (const v of G.vbolts) if (v.s === 'gcShot' && v.age > 0) b.cube(v.x - v.vx * q, v.y - v.vy * q, v.z - v.vz * q, .17 * (1 + .2 * Math.min(1, v.age * Math.hypot(v.vx, v.vy, v.vz) / SK.GC_BEAM_FULL)), v.col); });

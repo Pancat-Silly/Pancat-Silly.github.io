@@ -70,12 +70,12 @@ Object.assign(SK, {
     const tier = st.angle >= 180 ? 3 : st.angle >= 120 ? 2 : 1; let dmg = 6;
     if (p.sneaking && p.hp > 1) { SK.deal(p, Math.min(3, p.hp - 1), p, 'magic'); dmg += 2; G.fx('red', p.x, p.y + 1, p.z); bar('§c자해 강화 §f피해 +2'); } // 웅크린 채로 쓰면 나에게 3 피해, 대신 피해 +2
     st.angle = Math.max(0, st.angle - 60); SK.ssSync(p);
-    if (tier === 3) { SK.nsyn({ wave: 'sawtooth', freq: 1200, to: 600, dur: .15, vol: .4 }, p); SK.ssLaser(p, dmg); }
+    if (tier === 3) { SK.mcs('tri3', p); SK.ssLaser(p, dmg); }
     else {
       const d = lookVec(p.yaw, p.pitch); st.bolts = st.bolts || [];
       const b = { x: p.x + d.x * .5, y: p.y + p.eye - .2 + d.y * .5, z: p.z + d.z * .5, dx: d.x, dy: d.y, dz: d.z, age: 0, dmg, homing: tier === 2 }; st.bolts.push(b);
       b.vid = SK.vbolt(p, b, { x: d.x * SK.SS_BOLT_SPEED, y: d.y * SK.SS_BOLT_SPEED, z: d.z * SK.SS_BOLT_SPEED }, SK.SS_CYAN, 3, SK.SS_BOLT_LIFE + 1);
-      SK.nsyn({ wave: 'triangle', freq: 700, to: 1100, dur: .15, vol: .4 }, p);
+      SK.mcs(tier === 2 ? 'tri2' : 'tri1', p);
     }
     SK.ssCheck(p); return true;
   },
@@ -88,14 +88,14 @@ Object.assign(SK, {
     st.angle = Math.max(0, st.angle - 60); SK.ssSync(p);
     if (tier === 3) { p.addEff('speed', 1, 2); p.addEff('regeneration', 1, 2); } else p.addEff('speed', 0, 2); // 투명화 2는 게임에 없는 효과
     SK.vfx(...SK.ssTri(fx, fy + .1, fz, 1.3, SK.SS_CYAN), ...SK.ssTri(p.x, p.y + .1, p.z, 1.3, SK.SS_CYAN), ['p', 'dust', p.x, p.y + 1, p.z, 8, SK.SS_CYAN]);
-    SK.nsyn({ wave: 'sine', freq: 500, to: 1200, dur: .2, vol: .4 }, p); SK.ssCheck(p); return true;
+    SK.mcs('trileap', p); SK.ssCheck(p); return true;
   },
   ssHalf(p) {
     if (p.hp < 6) { p.actionbar && p.actionbar('§c체력이 6 이상이어야 사용할 수 있습니다'); return false; }
     const cost = p.maxHp() * .5; if (p.maxHp() - cost < 4) { p.actionbar && p.actionbar('§c최대 체력이 너무 낮아 사용할 수 없습니다'); return false; }
     SK.addMaxHp(p, -cost); const excess = p.hp - p.maxHp(); if (excess > 0) SK.deal(p, excess, p, 'magic'); // 최대 체력의 절반만큼 최대 체력 감소
     p.st.angle = 180; SK.ssSync(p); SK.ssCheck(p);
-    SK.np('dust', p.x, p.y + 1, p.z, 12, SK.SS_CYAN); SK.nsyn({ wave: 'triangle', freq: 300, to: 900, dur: .3, vol: .4 }, p);
+    SK.np('dust', p.x, p.y + 1, p.z, 12, SK.SS_CYAN); SK.mcs('half', p);
     p.actionbar && p.actionbar('§b절반 조각기 §c최대 체력 -' + cost.toFixed(1) + ' §f각도 180°'); return true;
   },
   ssUlt(p) {
@@ -103,7 +103,7 @@ Object.assign(SK, {
     if (st.down) { p.actionbar && p.actionbar('§c전투불능 중에는 사용할 수 없습니다'); return false; }
     if (st.angle <= 0) { p.actionbar && p.actionbar('§c각도가 없습니다'); return false; }
     const list = otherTargets(p, 40); if (!list.length) { p.actionbar && p.actionbar('§7주변에 적이 없습니다'); return false; }
-    SK.nsyn({ wave: 'sawtooth', freq: 200, to: 800, dur: .5, vol: .5 }, p); const ops = [...SK.ssTri(p.x, p.y + .1, p.z, 2.5, SK.SS_CYAN), ...SK.ssTri(p.x, p.y + 2.2, p.z, 1.5, SK.SS_CYAN)];
+    SK.mcs('illu', p); const ops = [...SK.ssTri(p.x, p.y + .1, p.z, 2.5, SK.SS_CYAN), ...SK.ssTri(p.x, p.y + 2.2, p.z, 1.5, SK.SS_CYAN)];
     let n = 0;
     for (const t of list) { // 피할 수 없는 투사체: 벽과 상관없이 즉시 명중
       ops.push(['l', p.x, p.y + 1.5, p.z, t.x, t.y + 1, t.z, SK.SS_CYAN, .6], ['p', 'dust', t.x, t.y + 1, t.z, 8, SK.SS_CYAN]); SK.deal(t, 4, p, 'magic');

@@ -270,23 +270,25 @@ const R = {
     this.gfx.bind(tex); this.gfx.drawBatch(sb); this.gfx.bind(); sb.reset();
   },
   // 리소스팩을 켠 사람만 마크 파티클이 보임 (사용자 요청) · 아니면 G.particles 가 MCP_ALT 의 네모 조각으로 바꿈
-  mcpOn() { return !!(PACK.on && PACK.data && PACK.data.itex && PACK.data.itex['particle/glitter_0']); },
-  // 마크 파티클 (p.mc = MCP 종류): 카메라를 보는 8×8 픽셀 그림 + 색. 아틀라스 한 장 = 가로 8프레임 × 세로 종류 (한 장짜리는 첫 칸)
+  mcpOn() { return !!(PACK.on && PACK.data && PACK.data.itex && PACK.data.itex['particle/glitter_0'] && PACK.data.itex['particle/explosion_15']); },
+  // 수노 되감기 길 점 (리소스팩을 켜면 레드스톤 가루 그림)
+  redDot(bt, x, y, z) { if (this.mcpOn()) (this._mcx || (this._mcx = [])).push({ x, y, z, vx: 0, vy: 0, vz: 0, mc: 'generic', fr: 6, max: 1, life: 1, s: .1, col: [1, .1, .1] }); else bt.cube(x, y, z, .06, [1, .1, .1], 0, .9); },
+  // 마크 파티클 (p.mc = MCP 종류): 카메라를 보는 픽셀 그림 + 색. 아틀라스 한 장(512²) = 32px 칸, 가로 16프레임 × 세로 종류 (한 장짜리는 첫 칸)
   mcpTex() {
     const I = (PACK.on && PACK.data && PACK.data.itex) || {}, B = I['particle/glitter_0'] || 0, N = Object.values(I).length; if (this._mpB === B && this._mpN === N && this._mpT) return this._mpT; this._mpB = B; this._mpN = N;
-    const K = Object.keys(MCP), cv = document.createElement('canvas'); cv.width = 64; cv.height = 128; const g = cv.getContext('2d'), up = () => { if (this._mpT) this.gfx.gl.deleteTexture(this._mpT); this._mpT = this.gfx.makeTex(cv); this.gfx.bind(); };
+    const K = Object.keys(MCP), cv = document.createElement('canvas'); cv.width = cv.height = 512; const g = cv.getContext('2d'), up = () => { if (this._mpT) this.gfx.gl.deleteTexture(this._mpT); this._mpT = this.gfx.makeTex(cv); this.gfx.bind(); };
     up();
-    const L = []; K.forEach((k, r) => { for (let f = 0; f < (MCP[k] || 1); f++) { const b = I['particle/' + k + (MCP[k] ? '_' + f : '')]; if (b) L.push(createImageBitmap(b).then(m => [m, f, r], () => null)); } });
-    if (L.length) Promise.all(L).then(ims => { if (this._mpB !== B || this._mpN !== N) return; g.imageSmoothingEnabled = false; for (const m of ims) if (m) { g.clearRect(m[1] * 8, m[2] * 8, 8, 8); g.drawImage(m[0], 0, 0, m[0].width, Math.min(m[0].width, m[0].height), m[1] * 8, m[2] * 8, 8, 8); } up(); });
+    const L = []; K.forEach((k, r) => { for (let f = 0; f < (MCP[k] || 1); f++) { const b = I[MCP_SRC[k] || 'particle/' + k + (MCP[k] ? '_' + f : '')]; if (b) L.push(createImageBitmap(b).then(m => [m, f, r], () => null)); } });
+    if (L.length) Promise.all(L).then(ims => { if (this._mpB !== B || this._mpN !== N) return; g.imageSmoothingEnabled = false; for (const m of ims) if (m) { const [im, f, r] = m, w = im.width, h = Math.min(w, im.height), X = f * 32, Y = r * 32, c = w / 16; if (MCP_SRC[K[r]]) g.drawImage(im, (f % 2 ? 8 : 4) * c, (f > 1 ? 8 : 4) * c, 4 * c, 4 * c, X, Y, 32, 32); else g.drawImage(im, 0, 0, w, h, X, Y, 32, 32); } up(); });
     return this._mpT;
   },
   drawMcParts(alpha) {
-    let L = null; for (const p of G.parts) if (p.mc) (L || (L = [])).push(p); if (!L) return;
+    let L = null; for (const p of G.parts) if (p.mc) (L || (L = [])).push(p); if (this._mcx) { L = (L || []).concat(this._mcx); this._mcx = null; } if (!L) return;
     const sb = this.bs, cy = this.cam.yaw, f = lookVec(cy, this.cam.pitch), r = { x: -Math.cos(cy), y: 0, z: -Math.sin(cy) }, u = { x: r.y * f.z - r.z * f.y, y: r.z * f.x - r.x * f.z, z: r.x * f.y - r.y * f.x }, K = this._mpK || (this._mpK = Object.fromEntries(Object.keys(MCP).map((k, i) => [k, i]))), tex = this.mcpTex(), e0 = this.cam.eye;
     sb.reset(); sb.am = 1;
     for (const p of L) {
-      if (!p.max) p.max = p.life; const n = MCP[p.mc], row = K[p.mc], fr = !n ? 0 : p.st ? p.max % 8 : clamp(Math.floor(p.life / p.max * n), 0, n - 1), s = p.s * (n && !p.st ? 1 : clamp(p.life / p.max * 3, 0, 1)) * clamp((dist3(p, e0) - .6) / 1.2, 0, 1); if (s < .004) continue; // 내 눈앞에 있는 건 작게 (1인칭에서 화면을 가리지 않게) · 프레임은 7 → 0 (바닐라 SpriteSet) · st = 고른 프레임 그대로
-      const x = p.x + p.vx * alpha, y = p.y + p.vy * alpha, z = p.z + p.vz * alpha, P = (a, b) => [x + r.x * a * s + u.x * b * s, y + u.y * b * s, z + r.z * a * s + u.z * b * s], a = P(-1, -1), b = P(1, -1), c = P(1, 1), d = P(-1, 1), u0 = fr / 8, u1 = u0 + 1 / 8, v0 = row / 16, v1 = v0 + 1 / 16;
+      if (!p.max) p.max = p.life; const n = MCP[p.mc], row = K[p.mc], f0 = !n ? 0 : p.fr !== undefined ? p.fr : p.st ? p.max % n : clamp(Math.floor(p.life / p.max * n), 0, n - 1), fr = p.fw ? n - 1 - f0 : f0, s = p.s * (n && !p.st ? 1 : clamp(p.life / p.max * 3, 0, 1)) * clamp((dist3(p, e0) - .6) / 1.2, 0, 1); if (s < .004) continue; // 내 눈앞에 있는 건 작게 (1인칭에서 화면을 가리지 않게) · 프레임은 7 → 0 (바닐라 SpriteSet) · st = 고른 프레임 그대로 · fw = 0 → 끝 차례 (폭발)
+      const x = p.x + p.vx * alpha, y = p.y + p.vy * alpha, z = p.z + p.vz * alpha, P = (a, b) => [x + r.x * a * s + u.x * b * s, y + u.y * b * s, z + r.z * a * s + u.z * b * s], a = P(-1, -1), b = P(1, -1), c = P(1, 1), d = P(-1, 1), u0 = fr / 16, u1 = u0 + 1 / 16, v0 = row / 16, v1 = v0 + 1 / 16;
       sb.quadUV(a, b, c, d, u0, v0, u1, v1, p.col); sb.quadUV(b, a, d, c, u1, v0, u0, v1, p.col);
     }
     this.gfx.bind(tex); this.gfx.drawBatch(sb); this.gfx.bind(); sb.reset();
@@ -409,7 +411,7 @@ const R = {
     const b = this.bo; b.reset(); const bg = this.bg; bg.reset(); const bt = this.bt; bt.reset();
     for (const p of G.players()) {
       if (p.spectator) continue; // !alive (shot by the 권총, waiting for the 컷씬 to end) is still drawn: visually not dead yet
-      if (p === me && !this.third && !this.camSelf && !G.dancers.has(me.id) && !G.cut && !G.winCut) { if (p.job === 'suno' && p.st.rewind) { const r = p.st.rewind, i0 = r.path.length - 1 - 2 * r.k, i1 = Math.max(0, r.path.length - 65); for (let i = i0; i >= i1; i -= 3) { const q = r.path[i]; bt.cube(q[0], q[1] + .1, q[2], .06, [1, .1, .1], 0, .9); } } continue; }
+      if (p === me && !this.third && !this.camSelf && !G.dancers.has(me.id) && !G.cut && !G.winCut) { if (p.job === 'suno' && p.st.rewind) { const r = p.st.rewind, i0 = r.path.length - 1 - 2 * r.k, i1 = Math.max(0, r.path.length - 65); for (let i = i0; i >= i1; i -= 3) { const q = r.path[i]; this.redDot(bt, q[0], q[1] + .1, q[2]); } } continue; }
       if (!G.winCut && (p.local ? G.tick < (p.prot || 0) : p.protF) && !(G.cut && (p.id === G.cut.by || p.id === G.cut.tid)) && (performance.now() / 120 | 0) % 2) continue; // spawn-protection blink (not for the two in the 권총 컷씬)
       if (p.ghostT > performance.now()) { (this.ghostQ || (this.ghostQ = [])).push(p); continue; } // 반투명 + 점선 테두리 (정연도령 미래로 영화관)
       const sk = SKIN.get(p.skin);
@@ -417,8 +419,8 @@ const R = {
       else this.drawPlayer(b, p, alpha);
       const glow = p.local ? p.eff('glowing') : p.glowing; if (glow && p !== me) this.drawPlayer(b, p, alpha, bg);
       if (p.job === 'suno') { // path shown only while 공부좀 하고옴 is rewinding
-        if (p.local && p.st.rewind) { const r = p.st.rewind, i0 = r.path.length - 1 - 2 * r.k, i1 = Math.max(0, r.path.length - 65); for (let i = i0; i >= i1; i -= 3) { const q = r.path[i]; bt.cube(q[0], q[1] + .1, q[2], .06, [1, .1, .1], 0, .9); } }
-        else if (!p.local && p.rewindF && p.trail) for (let i = 0; i < p.trail.length; i += 2) { const q = p.trail[i]; bt.cube(q[0], q[1], q[2], .06, [1, .1, .1], 0, .9); }
+        if (p.local && p.st.rewind) { const r = p.st.rewind, i0 = r.path.length - 1 - 2 * r.k, i1 = Math.max(0, r.path.length - 65); for (let i = i0; i >= i1; i -= 3) { const q = r.path[i]; this.redDot(bt, q[0], q[1] + .1, q[2]); } }
+        else if (!p.local && p.rewindF && p.trail) for (let i = 0; i < p.trail.length; i += 2) { const q = p.trail[i]; this.redDot(bt, q[0], q[1], q[2]); }
       }
     }
     for (const m of G.mobs) this.drawMob(b, m, alpha); for (const m of G.rmobs.values()) this.drawMob(b, m, alpha);

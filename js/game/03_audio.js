@@ -62,7 +62,7 @@ const AU = {
       case 'hurt': tone(320, 'square', .005, .12, .25, 160); noise(700, 1, 'bandpass', .003, .1, .6); break;
       case 'swing': noise(1800, .7, 'bandpass', .02, .12, .35, .8); break;
       case 'hat': noise(9000 * pitch, 2, 'highpass', .001, .05, .9); break;
-      case 'bass': tone(90 * 1, 'triangle', .005, .25, .6); break;
+      case 'bass': tone(90 * pitch, 'triangle', .005, .25, .6); break;
       case 'anvil': tone(880, 'square', .002, .4, .2); tone(1320, 'square', .002, .3, .15); noise(3000, 3, 'bandpass', .002, .2, .7); break;
       case 'glass': for (let i = 0; i < 3; i++) noise(4000 + i * 1500, 6, 'bandpass', .002 + i * .02, .12, .8); break;
       case 'explode': noise(300, .5, 'lowpass', .005, 1.0, 1.6, .5); tone(60, 'sine', .005, .6, .6, 30); break;
@@ -81,6 +81,17 @@ const AU = {
       case 'fizz': noise(4000, 1, 'highpass', .01, .4, .5); break;
       case 'splat': noise(400, 1, 'lowpass', .005, .2, .9); tone(120, 'sine', .005, .15, .3, 60); break;
       case 'pling': tone(370, 'triangle', .003, .28, .45); tone(740, 'sine', .003, .18, .2); break; // 소리 블록 (리소스팩 없을 때)
+      case 'nbell': tone(1480, 'sine', .002, .5, .35); tone(2960, 'sine', .002, .2, .1); break;
+      case 'nchime': tone(1480, 'triangle', .002, .6, .25); tone(4440, 'sine', .002, .25, .06); break;
+      case 'nflute': tone(740, 'sine', .03, .25, .35); break;
+      case 'nxylo': tone(1480, 'triangle', .001, .12, .4); noise(3000, 4, 'bandpass', .001, .03, .2); break;
+      case 'nbit': tone(370, 'square', .002, .2, .15); break;
+      case 'teleport': tone(500, 'sine', .01, .3, .35, 1000); tone(760, 'triangle', .01, .25, .15, 380); break;
+      case 'evoke': tone(330, 'triangle', .03, .4, .3, 220); noise(1600, 2, 'bandpass', .03, .3, .3); break;
+      case 'evokeprep': tone(150, 'triangle', .1, .9, .35, 300); noise(700, 1, 'bandpass', .1, .8, .3, .6); break;
+      case 'beacon': tone(220, 'sine', .15, 1, .35, 440); tone(330, 'sine', .15, 1, .2, 660); break;
+      case 'amethyst': for (const f of [1200, 1800, 2700]) tone(f, 'sine', .004, .5, .15); break;
+      case 'soul': noise(900, 3, 'bandpass', .05, .5, .5, .7); tone(420, 'sine', .05, .5, .12, 260); break;
       case 'leap': noise(1100, .8, 'bandpass', .03, .25, .6, .7); tone(220, 'triangle', .01, .2, .2, 420); break; // 염소 멀리뛰기 (리소스팩 없을 때)
       case 'macehit': noise(260, .8, 'lowpass', .003, .35, 1.4); tone(95, 'sine', .003, .3, .6, 45); noise(2600, 3, 'bandpass', .002, .12, .4); break; // 철퇴 내리찍기
       case 'smash': noise(200, .7, 'lowpass', .003, .5, 1.6); tone(80, 'sine', .003, .4, .7, 40); break;

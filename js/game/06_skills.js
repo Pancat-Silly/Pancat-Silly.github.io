@@ -77,6 +77,18 @@ const SK = {
   np(type, x, y, z, n, col) { SK.vfx(['p', type, x, y, z, n, col]); },
   nl(a, b, col, step) { SK.vfx(['l', a.x, a.y, a.z, b.x, b.y, b.z, col, step]); },
   nr(x, y, z, r, col, n) { SK.vfx(['r', x, y, z, r, col, n]); },
+  // 마크식 능력 소리 (사용자 요청, 소리 블록 가락 + 바닐라 효과음): 이름 → [[틱, 소리(PACK_SFX), 반음, 크기], …]. 모두에게 들림. tr = 전체를 옮길 반음
+  MCS: {
+    shadow: [[0, 'evoke', 4, .5], [0, 'nbit', 0, .5], [2, 'nbit', -5, .5]], doom: [[0, 'evokeprep', 0, .5], [0, 'bass', 0, .9], [4, 'bass', -3, .9], [8, 'bass', -6, .9]],
+    allay: [[0, 'evokeprep', 5, .4], [0, 'nchime', 0, .6], [2, 'nchime', 4, .6], [4, 'nchime', 7, .6], [6, 'nchime', 12, .7]], soulburst: [[0, 'soul', 0, .6], [0, 'nflute', 7, .6], [2, 'nflute', 3, .6], [4, 'nflute', 0, .6]],
+    toss: [[0, 'bow', -14, .5]], cine: [[0, 'nbit', 12, .5], [1, 'nbit', 7, .5], [2, 'nbit', 0, .5], [2, 'amethyst', 0, .5]], // 눈덩이 던지기 (마크도 활 소리를 낮게 튼 것) · 레이저
+    tri1: [[0, 'nxylo', 0, .7], [1, 'nxylo', 7, .7]], tri2: [[0, 'nxylo', 0, .7], [1, 'nxylo', 4, .7], [2, 'nxylo', 7, .7]], tri3: [[0, 'pling', 12, .7], [1, 'pling', 7, .7], [2, 'pling', 4, .7], [0, 'firework', 5, .4]], // 삼각형: 각도가 클수록 음이 많음
+    trileap: [[0, 'teleport', 0, .6], [1, 'nxylo', 7, .6], [2, 'nxylo', 12, .6]], half: [[0, 'glass', 2, .5], [1, 'nchime', 0, .6], [3, 'nchime', 4, .6], [5, 'nchime', 7, .6]], illu: [[0, 'beacon', 4, .6], [0, 'pling', 0, .7], [2, 'pling', 4, .7], [4, 'pling', 7, .7], [6, 'pling', 12, .8], [6, 'bass', 0, .9]],
+    count: [[0, 'pling', 0, .7], [0, 'hat', 0, .6]], dodge: [[0, 'nchime', 7, .6], [1, 'nchime', 12, .6]],
+    charge: [[0, 'nbell', 0, .5], [3, 'nbell', 2, .5], [6, 'nbell', 4, .6], [9, 'nbell', 7, .6]], scholar: [[0, 'nbell', 0, .6], [2, 'nbell', 4, .6], [4, 'nbell', 7, .6], [6, 'nbell', 12, .8]], guard: [[0, 'shield', 0, .8], [0, 'beacon', 5, .5], [2, 'nchime', 7, .6]], swap: [[0, 'teleport', 0, .7], [1, 'nxylo', 0, .5], [3, 'nxylo', 5, .5]],
+  },
+  mcs(name, at, tr) { G.emitAndApply({ k: 'mcs', n: name, t: tr || undefined, p: [r1(at.x), r1(at.y), r1(at.z)] }); },
+  mcsPlay(ev) { const L = SK.MCS[ev.n]; if (!L || !ev.p) return; const pos = { x: ev.p[0], y: ev.p[1], z: ev.p[2] }; for (const [t, k, n, v] of L) { const f = () => AU.sfx(k, pos, v, Math.pow(2, (n + (ev.t || 0)) / 12)); if (t) G.after(t, f); else f(); } },
   nsyn(d, at) { G.emitAndApply({ k: 'syn', d, p: at ? [r1(at.x), r1(at.y), r1(at.z)] : 0 }); }, // AU.synth heard by everyone nearby
   // lasting visuals of one player (allays circling, gauge orbs …): s = small state, null = off. Every client calls JOB_HOOK[job].vis(e, s, age, tick) each tick
   // (s holds durations in ticks from now: age = ticks since it was sent). Cleared on death.

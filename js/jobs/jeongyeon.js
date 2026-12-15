@@ -146,7 +146,7 @@ Object.assign(SK, {
   },
   // ---------- (정연집합) 백학 공격: 스킨 머리를 눈덩이처럼 던짐 (모두에게 머리 모양: DRAW_HOOKS) ----------
   jyBaekhak(p) {
-    SK.nsyn({ wave: 'triangle', freq: 520, to: 180, dur: .16, vol: .3 }, p); // 휙
+    SK.mcs('toss', p); // 휙
     SK.bolt(p, { speed: 1.5, gravity: .03, size: .3, life: 60, damage: SK.JY_BK_DMG, type: 'magic', kb: SK.JY_BK_KB, color: [.83, .82, .36], trail: 1, shape: 'jyHead',
       onHit: (t, pos) => { SK.np('dust', pos.x, pos.y, pos.z, 8, [.07, .17, .68]); if (SK.jyCanPic(p, t)) { const n = 2 + (p.st.bkN | 0) % 4; p.st.bkN = (p.st.bkN | 0) + 1; SK.jyFx(p, 'pic', { t: t.id, n }); } } });
     return true;
@@ -197,7 +197,7 @@ Object.assign(SK, {
     for (const q of otherTargets(p, 42)) { const h = rayAABB(o, d, q, L, .15); if (h !== null) { L = h; t = q; } } // 레이저에 처음 닿는 대상
     const e = { x: o.x + d.x * L, y: o.y + d.y * L, z: o.z + d.z * L }; o.y -= .15;
     SK.vfx(['l', o.x + d.x * .6, o.y + d.y * .6, o.z + d.z * .6, e.x, e.y, e.z, [1, .85, .25], .25], ['p', 'glow', e.x, e.y, e.z, 8, [1, .85, .25]]);
-    SK.nsyn({ wave: 'square', freq: 1400, to: 300, dur: .25, vol: .35 }, p);
+    SK.mcs('cine', p);
     if (t && t.kind !== 'mob' && !(t.local ? G.tick < (t.prot || 0) : t.protF)) SK.jyFx(p, 'frz', { t: t.id });
     return true;
   },

@@ -180,6 +180,7 @@ const G = {
       case 'vb': this.vbolts = this.vbolts.filter(b => b.id !== ev.id); this.vbolts.push({ id: ev.id, x: ev.p[0], y: ev.p[1], z: ev.p[2], vx: ev.v[0], vy: ev.v[1], vz: ev.v[2], g: ev.g || 0, col: ev.c, n: ev.n || 2, life: ev.l || 60, age: 0, s: ev.s }); break;
       case 'vbu': { const b = this.vbolts.find(b => b.id === ev.id); if (b) { b.x = ev.p[0]; b.y = ev.p[1]; b.z = ev.p[2]; b.vx = ev.v[0]; b.vy = ev.v[1]; b.vz = ev.v[2]; } break; }
       case 'vbx': this.vbolts = this.vbolts.filter(b => b.id !== ev.id); break;
+      case 'mcs': SK.mcsPlay(ev); break;
       case 'syn': AU.synth(ev.d || {}, ev.p ? { x: ev.p[0], y: ev.p[1], z: ev.p[2] } : null); break;
       case 'srpig': this.pigs.push({ x: ev.x, y: ev.y, z: ev.z, by: ev.by, yaw: ev.yaw || 0, t0: this.tick }); break;
       case 'srbeam': SK.srLine({ x: ev.a[0], y: ev.a[1], z: ev.a[2] }, { x: ev.b[0], y: ev.b[1], z: ev.b[2] }, ev.c || [1, .15, .15], .3); this.particles('glow', ev.b[0], ev.b[1], ev.b[2]); break;
@@ -390,7 +391,7 @@ const G = {
   },
   // ---------- particles ----------
   particles(type, x, y, z, n, col) {
-    const P = this.parts; if (P.length > 700) return; if (MCP_ALT[type] && !R.mcpOn()) type = MCP_ALT[type]; // 마크 파티클은 리소스팩을 켠 사람만
+    const P = this.parts; if (P.length > 700) return; type = (R.mcpOn() ? MCP_UP : MCP_ALT)[type] || type; // 마크 파티클은 리소스팩을 켠 사람만 (아니면 예전 네모 조각)
     const add = (o) => P.push(Object.assign({ x, y, z, vx: 0, vy: 0, vz: 0, life: 20, max: 0, s: .06, g: 0, col: [1, 1, 1], a: 1 }, o));
     switch (type) {
       case 'hit': for (let i = 0; i < (n || 3); i++) add({ vx: rand(-.1, .1), vy: rand(0, .15), vz: rand(-.1, .1), col: [.7, .05, .05], g: .02, life: 12, s: .05 }); break;
@@ -406,8 +407,26 @@ const G = {
       case 'mceffect': for (let i = 0; i < (n || 6); i++) add({ mc: 'effect', x: x + rand(-.4, .4), y: y + rand(-.6, .6), z: z + rand(-.4, .4), vy: rand(.02, .07), col: col || [1, 1, 1], life: randi(14, 24), s: rand(.1, .15) }); break; // 물약 효과
       case 'mcangry': for (let i = 0; i < (n || 3); i++) add({ mc: 'angry', x: x + rand(-.4, .4), y: y + rand(-.1, .3), z: z + rand(-.4, .4), vy: .02, life: 20, s: .2 }); break; // 화난 주민
       case 'mchappy': for (let i = 0; i < (n || 8); i++) add({ mc: 'glint', x: x + rand(-.6, .6), y: y + rand(-.8, .9), z: z + rand(-.6, .6), vy: rand(0, .02), col: col || [1, 1, 1], life: randi(14, 26), s: rand(.09, .14) }); break; // 기쁜 주민
-      case 'mctotem': for (let i = 0; i < (n || 30); i++) add({ mc: 'glitter', x: x + rand(-.3, .3), y: y + rand(-.6, .6), z: z + rand(-.3, .3), vx: rand(-.25, .25), vy: rand(.05, .4), vz: rand(-.25, .25), g: .02, col: Math.random() < .25 ? [rand(.6, .8), rand(.6, .9), rand(0, .2)] : [rand(.1, .3), rand(.4, .7), rand(0, .2)], life: randi(20, 34), s: rand(.1, .15) }); break; // 불사의 토템
+      case 'mctotem': for (let i = 0; i < (n || 22); i++) add({ mc: 'glitter', x: x + rand(-.3, .3), y: y + rand(-.6, .6), z: z + rand(-.3, .3), vx: rand(-.25, .25), vy: rand(.05, .4), vz: rand(-.25, .25), g: .02, col: Math.random() < .25 ? [rand(.6, .8), rand(.6, .9), rand(0, .2)] : [rand(.1, .3), rand(.4, .7), rand(0, .2)], life: randi(20, 34), s: rand(.1, .15) }); break; // 불사의 토템
       case 'mcportal': for (let i = 0; i < (n || 30); i++) { const c = rand(.4, 1), a = Math.random() * 6.283, r = rand(.5, 1.3), L = randi(12, 22), k = .08 / (1 - Math.pow(.92, L)); add({ mc: 'generic', st: 1, x: x + Math.cos(a) * r, y: y + rand(-.9, .9), z: z + Math.sin(a) * r, vx: -Math.cos(a) * r * k, vy: rand(-.02, .02), vz: -Math.sin(a) * r * k, col: [c * .9, c * .3, c], life: L, s: rand(.07, .13) }); } break; // 네더 · 엔더 포탈 (안쪽으로 빨려 듦)
+      case 'mcdust': for (let i = 0; i < (n || 1); i++) { const k = rand(.75, 1), c = col || [1, 1, 1]; add({ mc: 'generic', x: x + rand(-.08, .08), y: y + rand(-.08, .08), z: z + rand(-.08, .08), vx: rand(-.01, .01), vy: rand(0, .02), vz: rand(-.01, .01), col: [c[0] * k, c[1] * k, c[2] * k], life: randi(10, 18), s: rand(.08, .13) }); } break; // 색 가루 (레드스톤)
+      case 'mcred': this.particles('dust', x, y, z, n || 5, [1, .1, .1]); break;
+      case 'mcboom': // 폭발: 큰 폭발 그림 여러 개 + 연기
+        for (let i = 0; i < 7; i++) { const c = rand(.6, 1); add({ mc: 'explosion', fw: 1, x: x + rand(-1, 1), y: y + rand(-.5, 1), z: z + rand(-1, 1), col: [c, c, c], life: randi(6, 10), s: rand(.6, 1.1) }); }
+        for (let i = 0; i < 12; i++) { const c = rand(.7, 1); add({ mc: 'generic', x: x + rand(-.8, .8), y: y + rand(-.4, .8), z: z + rand(-.8, .8), vx: rand(-.14, .14), vy: rand(0, .12), vz: rand(-.14, .14), col: [c, c, c], life: randi(12, 24), s: rand(.14, .26) }); } break;
+      case 'mcfire': // 불꽃 + 연기
+        for (let i = 0; i < 14; i++) add({ mc: 'flame', x: x + rand(-1, 1), y: y + rand(0, .4), z: z + rand(-1, 1), vx: rand(-.02, .02), vy: rand(.02, .08), vz: rand(-.02, .02), life: randi(12, 22), s: rand(.1, .16) });
+        for (let i = 0; i < 5; i++) { const c = rand(.1, .3); add({ mc: 'generic', x: x + rand(-.9, .9), y: y + rand(.1, .6), z: z + rand(-.9, .9), vy: rand(.03, .08), col: [c, c, c], life: randi(12, 24), s: rand(.1, .18) }); } break;
+      case 'mcheart': for (let i = 0; i < Math.min(8, n || 4); i++) add({ mc: 'heart', x: x + rand(-.5, .5), y: y + rand(-.1, .3), z: z + rand(-.5, .5), vy: .04, life: randi(14, 20), s: rand(.13, .18) }); break;
+      case 'mcburn': for (let i = 0; i < (n || 2); i++) { const sm = Math.random() < .3, c = rand(.1, .3); add({ mc: sm ? 'generic' : 'flame', x: x + rand(-.32, .32), y: y + rand(0, 1.7), z: z + rand(-.32, .32), vy: rand(.03, .07), col: sm ? [c, c, c] : [1, 1, 1], life: randi(8, 14), s: rand(.08, .13) }); } break; // 몸에 붙은 불
+      case 'mchurt': for (let i = 0; i < (n || 3); i++) add({ mc: 'damage', vx: rand(-.12, .12), vy: rand(.05, .18), vz: rand(-.12, .12), g: .02, life: randi(10, 16), s: rand(.09, .13) }); break; // 피해 (어두운 하트)
+      case 'mcglow': for (let i = 0; i < Math.min(20, n || 3); i++) add({ mc: 'glow', x: x + rand(-.3, .3), y: y + rand(-.4, .4), z: z + rand(-.3, .3), vx: rand(-.02, .02), vy: rand(0, .03), vz: rand(-.02, .02), col: col || [1, 1, .6], life: randi(10, 18), s: rand(.08, .14) }); break;
+      case 'mcspit': for (let i = 0; i < (n || 8); i++) add({ mc: 'generic', vx: rand(-.1, .1), vy: rand(0, .1), vz: rand(-.1, .1), col: [.95, .95, .9], life: randi(10, 16), s: rand(.09, .15), g: .02 }); break; // 라마 침
+      case 'mcslime': for (let i = 0; i < 16; i++) add({ mc: 'c_slime', st: 1, x: x + rand(-1.5, 1.5), y: y + rand(-.5, .5), z: z + rand(-1.5, 1.5), vy: rand(0, .2), g: .04, life: randi(12, 20), s: rand(.07, .12) }); break;
+      case 'mcice': for (let i = 0; i < (n || 6); i++) add({ mc: 'c_ice', st: 1, x: x + rand(-.4, .4), y: y + rand(-.4, .4), z: z + rand(-.4, .4), vx: rand(-.1, .1), vy: rand(0, .2), vz: rand(-.1, .1), g: .04, life: randi(14, 22), s: rand(.06, .11) }); break;
+      case 'mcblock': for (let i = 0; i < Math.max(3, n || 0); i++) add({ mc: 'c_block', st: 1, x: x + rand(-.3, .3), y: y + rand(-.1, .3), z: z + rand(-.3, .3), vx: rand(-.15, .15), vy: rand(0, .3), vz: rand(-.15, .15), g: .05, col: col || [1, 1, 1], life: randi(14, 24), s: rand(.07, .12) }); break;
+      case 'mcsuck': for (let i = 0; i < 40; i++) { const a = Math.random() * Math.PI * 2, r = rand(2, 7.5), L = randi(12, 18), k = .08 / (1 - Math.pow(.92, L)), c = rand(.4, 1); add({ mc: 'generic', st: 1, x: x + Math.cos(a) * r, y: y + rand(-.5, 1.5), z: z + Math.sin(a) * r, vx: -Math.cos(a) * r * k, vz: -Math.sin(a) * r * k, col: [c * .9, c * .3, c], life: L, s: rand(.1, .17) }); } break; // 포탈처럼 안으로 빨려 듦
+      case 'mcpotion': for (let i = 0; i < 22; i++) { const a = Math.random() * Math.PI * 2, r = rand(.2, 2.5), k = rand(.75, 1), c = col || [.55, .12, .2]; add({ mc: i % 3 ? 'spell' : 'effect', x: x + Math.cos(a) * r, y: y + rand(0, .8), z: z + Math.sin(a) * r, vy: rand(.02, .1), col: [c[0] * k, c[1] * k, c[2] * k], life: randi(14, 24), s: rand(.11, .17) }); } break; // 투척 물약 깨짐
       case 'explosion': for (let i = 0; i < 18; i++) add({ x: x + rand(-1, 1), y: y + rand(-.5, 1), z: z + rand(-1, 1), vx: rand(-.1, .1), vy: rand(0, .1), vz: rand(-.1, .1), col: [.85, .85, .85].map(c => c * rand(.7, 1)), life: randi(10, 22), s: rand(.15, .35) }); break;
       case 'poof': for (let i = 0; i < (n || 8); i++) add({ x: x + rand(-.4, .4), y: y + rand(-.3, .3), z: z + rand(-.4, .4), vx: rand(-.05, .05), vy: rand(0, .08), vz: rand(-.05, .05), col: [.95, .95, .95], life: 16, s: .1 }); break;
       case 'burn': for (let i = 0; i < (n || 2); i++) add({ x: x + rand(-.32, .32), y: y + rand(0, 1.7), z: z + rand(-.32, .32), vy: rand(.03, .07), col: [1, rand(.45, .75), .08], life: randi(8, 14), s: rand(.06, .1) }); break; // on fire (lava, fire aspect …)
@@ -419,7 +438,7 @@ const G = {
       case 'spit': for (let i = 0; i < 8; i++) add({ vx: rand(-.1, .1), vy: rand(0, .1), vz: rand(-.1, .1), col: [.95, .95, .9], life: 12, s: .06, g: .02 }); break;
       case 'block': add({ vx: rand(-.15, .15), vy: rand(0, .3), vz: rand(-.15, .15), g: .05, col: col || [.6, .6, .6], life: 20, s: .12 }); break;
       case 'glow': add({ col: [1, 1, .6], life: 10, s: .04 }); break;
-      case 'dust': for (let i = 0; i < (n || 1); i++) add({ x: x + rand(-.08, .08), y: y + rand(-.08, .08), z: z + rand(-.08, .08), vx: rand(-.01, .01), vy: rand(0, .02), vz: rand(-.01, .01), col: col || [1, 1, 1], life: 12, s: .07 }); break;
+      case 'sq': case 'dust': for (let i = 0; i < (n || 1); i++) add({ x: x + rand(-.08, .08), y: y + rand(-.08, .08), z: z + rand(-.08, .08), vx: rand(-.01, .01), vy: rand(0, .02), vz: rand(-.01, .01), col: col || [1, 1, 1], life: 12, s: .07 }); break;
       case 'totem': for (let i = 0; i < 40; i++) add({ x: x + rand(-.5, .5), y: y + rand(-.5, 1), z: z + rand(-.5, .5), vx: rand(-.25, .25), vy: rand(.1, .45), vz: rand(-.25, .25), g: .02, col: Math.random() < .5 ? [.95, .85, .2] : [.4, .9, .3], life: randi(20, 35), s: .08 }); break;
       case 'suck': for (let i = 0; i < 30; i++) { const a = Math.random() * Math.PI * 2, r = rand(2, 7.5); add({ x: x + Math.cos(a) * r, y: y + rand(-.5, 1.5), z: z + Math.sin(a) * r, vx: -Math.cos(a) * r / 12, vz: -Math.sin(a) * r / 12, col: [.25, .05, .35], life: 12, s: .1 }); } break;
       case 'potion': for (let i = 0; i < 10; i++) { const a = Math.random() * Math.PI * 2, r = rand(.2, 2.5); add({ x: x + Math.cos(a) * r, y: y + rand(0, .8), z: z + Math.sin(a) * r, vy: rand(.02, .1), col: [.45, .05, .1].map(c => c * rand(.8, 1.4)), life: randi(14, 24), s: .09 }); } break;
