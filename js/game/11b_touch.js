@@ -105,7 +105,7 @@ const TCTL = {
         // holdThrow 아이템(정연집합 백학 공격): 화면을 길게 누르고 있으면 계속 던짐 (끌어서 겨눠도 됨)
         const hT = () => { const me = G.me, it = me && me.inv[me.sel] && ITEMS[me.inv[me.sel].id]; return it && it.holdThrow; };
         clearTimeout(thT); throwing = false; const pid = e.pointerId;
-        thT = setTimeout(function rep() { const n = hT(); if (lookId !== pid || !n) { throwing = false; return; } throwing = true; G.me.usePress(); thT = setTimeout(rep, n * 50); }, 250);
+        thT = setTimeout(function rep() { const n = hT(); if (lookId !== pid || !n) { throwing = false; return; } throwing = true; thT = setTimeout(rep, G.me.usePress() === 'used' ? n * 50 : 50); }, 250);
         if (this.scheme === 'pe') holdT = setTimeout(() => { if (lookId !== null && lmove < 14 && G.me && !throwing) { holding = true; T.use = true; G.me.usePress(); UI.tapMark(lx, ly); } }, 300);
       }
     });

@@ -231,6 +231,12 @@ body.mobile #actionbar{bottom:128px}
 #siteVerNote .svb{display:flex;gap:8px;justify-content:center}#siteVerNote button{padding:7px 16px;font-size:14px;cursor:pointer;color:#fff;background:#6f6f6f;border:2px solid;border-color:#aaa #333 #333 #aaa}#siteVerNote .svy{background:#2f7d32;border-color:#6c6 #1b4d1d #1b4d1d #6c6}
 .sitever{color:#aaa}
 body.apvpcut #hud{display:none!important}
+/* 데스캠 (10b_dcam.js): HUD는 투명하게만 (손가락을 대고 있던 터치 버튼이 눌린 채로 남지 않게) */
+body.apvpdcam #hud{opacity:0!important}
+#dcam{position:absolute;inset:0;pointer-events:none;color:#fff;text-align:center;text-shadow:2px 2px 0 #000;overflow:hidden;word-break:keep-all}#dcam.hide{display:none}
+#dcam .dcb{position:absolute;left:0;right:0;top:0;min-height:11%;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:8px 12px;box-sizing:border-box}#dcam .dcb.lo{top:auto;bottom:0}
+#dcam .dct{font-size:clamp(16px,2.6vw,24px)}#dcam .dct small{font-size:.75em;color:#ddd}#dcam .dcw{font-size:clamp(12px,1.7vw,16px);color:#ffd75e}#dcam .dck{font-size:clamp(12px,1.7vw,16px);color:#ccc}
+#dcam .dcp{position:absolute;left:0;top:0;height:3px;background:#ff5a4a}#dcam .dcn{position:absolute;left:0;top:0;font-size:15px;font-weight:bold;color:#ff5a4a}
 /* 바탕화면 폴더 (안드로이드식): 아이콘 = 안에 든 앱 2x2 미리보기, 누르면 둥근 사각형이 아이콘에서 커져 나와 앱을 보여 줌 */
 .dkfold .dkimg{background:rgba(38,46,62,.5);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);padding:7px}
 .dkfgrid{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;gap:3px;width:100%;height:100%}
@@ -379,6 +385,7 @@ body.mobile #hvPop{bottom:auto;top:60px;right:6px;font-size:11px}
 .apdh{font-weight:normal;font-size:15px;color:#222;margin-top:4px}
 .apdp{position:relative;height:16px;background:#555;border:1px solid #222}.apdp i{position:absolute;left:0;top:0;bottom:0;background:#5a9;transition:width .15s}.apdp em{position:relative;display:block;text-align:center;font:normal 11px/16px system-ui,sans-serif;color:#fff;text-shadow:1px 1px 0 #000;font-style:normal}
 .apdp.bad i{background:#a44}
+#roomPop.hide{display:none}#roomPop .apw{gap:12px;padding:14px;word-break:keep-all}#roomPop p b{font-weight:bold}.rpf{display:flex;flex-direction:column;gap:4px;font-size:14px;color:#222}.rpf select{width:100%;box-sizing:border-box;padding:10px;font:inherit;font-size:15px;color:#fff;background:#6f6f6f;border:2px solid;border-color:#aaa #333 #333 #aaa}/* 방 설정 팝업 (11g_lobby.js roomPopTick) */
 .pkup{z-index:210000}.pkup .apw{gap:12px;padding:14px;word-break:keep-all}.pkup p b{font-weight:bold}/* 게임에 들어갈 때 리소스팩 새로 받기 팝업 (PKUP), 부팅 화면 위 */
 .apdb{display:flex;gap:6px}.apdb button{flex:1;background:#6f6f6f;border:2px solid;border-color:#aaa #333 #333 #aaa;color:#fff;font-size:15px;padding:9px;cursor:pointer;text-shadow:1px 1px 0 #333}.apdb button:hover{background:#7f86c0}.apdb button.on{background:#3d8a3d}
 /* ---------- 개발 도구 (#mgDev, 11i_devtool.js): 왼쪽 단계 · 가운데 내용 · 오른쪽 로그 ---------- */

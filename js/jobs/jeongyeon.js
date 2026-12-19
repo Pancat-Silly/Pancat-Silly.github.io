@@ -23,7 +23,7 @@ Object.assign(ITEMS, {
   jy_crane: { name: '백학이의 기운', icon: '🧪', use: 'skill', cd: 25, group: 'jy_crane', cast: 'jyCrane', lore: '마시면 신속 II 6초' },
   jy_cone: { name: '꼬깔콘', icon: '🔺', dmg: 5, spd: 1.6, sword: true, hide3p: true, col: [.93, .17, .2], lore: '(정연집합) 기본 공격 · 5 피해 · 맞은 사람 화면에 꼬깔모 사진' },
   jy_jump: { name: '점프 공격', icon: '⤵️', use: 'skill', cd: 6, group: 'jy_jump', cast: 'jyJump', lore: '(정연집합) 앞으로 5칸까지 뛰어올라 땅에 내리찍어요 · 5칸 안에 적이 있으면 그 적에게 뛰어들어요 · 내리찍은 곳 주위 2.5칸에 6 피해 + 밀침' },
-  jy_baekhak: { name: '백학 공격', aim: true, icon: '🟦', use: 'skill', col: [.07, .17, .68], cd: 0, group: 'jy_baekhak', cast: 'jyBaekhak', holdThrow: 4, lore: '(정연집합) 쿨타임 없음 · 꾹 누르면(오른쪽 클릭 · 모바일은 화면 길게) 마크 눈덩이처럼 0.2초마다 계속 던져요 · 정연이 머리를 눈덩이처럼 던져요 · 1 피해 + 약한 밀침 · 맞은 사람 화면에 사진이 반투명하게 떠요' },
+  jy_baekhak: { name: '백학 공격', aim: true, icon: '🟦', use: 'skill', col: [.07, .17, .68], cd: 0, group: 'jy_baekhak', cast: 'jyBaekhak', holdThrow: 4, lore: '(정연집합) 쿨타임 없음 · 꾹 누르면(오른쪽 클릭 · 모바일은 화면 길게) 마크 눈덩이처럼 0.2초마다 계속 던져요 (연타해도 같은 속도) · 정연이 머리를 눈덩이처럼 던져요 · 1 피해 + 약한 밀침 · 맞은 사람 화면에 사진이 반투명하게 떠요' },
   jy_cinema: { name: '미래로 영화관', aim: true, icon: '🎬', use: 'skill', cd: 18, group: 'jy_cinema', cast: 'jyCinema', lore: '앞으로 레이저 (40칸) · 맞은 사람은 그 자세 그대로 3초 동안 멈추고, 위에서 자기 자신을 내려다봐요' },
 });
 Object.assign(ITEM_ART, {

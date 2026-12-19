@@ -23,7 +23,7 @@ const G = {
   entity(id) { if (!id) return null; for (const p of this.players()) if (p.id === id) return p; for (const m of this.mobs) if (m.id === id) return m; return this.rmobs.get(id) || null; },
   // room settings, decided by the room host (방장): ffa = 개인전 (everyone is an enemy) / 팀전 (same persona = allies),
   // uniq = 직업당 1명 (first pick wins) / 여러 명 가능
-  ffa: false, uniq: true, modeT: 0, since: Date.now(),
+  ffa: false, uniq: false, modeT: 0, since: Date.now(),
   setMode(ffa, t, uniq) { this.ffa = !!ffa; if (uniq !== undefined) this.uniq = !!uniq; this.modeT = t || Date.now(); UI.modeUI(); },
   roomArr() { return [this.ffa ? 1 : 0, this.modeT, this.uniq ? 1 : 0]; },
   // host: P2P host peer; otherwise whoever has been connected the longest; offline / practice: me
@@ -471,7 +471,7 @@ const G = {
   buildPresence() {
     const me = this.me; const o = { fm: this.roomArr(), H: this.isHost() ? 1 : 0, mt: this.phase === 'game' && !this.practice ? (this.match ? 1 : 0) : undefined, mtT: this.match && this.isHost() ? Date.now() - this.matchT0 : undefined, uj: this.isHost() && UPJ.files.size ? UPJ.list() : undefined, hs: this.since, nid: this.nid, n: UI.name, sk: UI.skinName || '', pe: UI.persona, j: UI.job, jt: UI.job ? (UI.jobT || 0) : 0, ph: this.phase, ho: this.hov || undefined, hv: this.myVote || undefined };
     if (this.phase === 'game' && me) {
-      let fl = 0; if (me.sneaking) fl |= 1; if (me.blocking) fl |= 2; if (me.eff('glowing')) fl |= 4; if (me.hurtTime > 5) fl |= 8; if (me.spectator) fl |= 16; if (me.sprinting) fl |= 32; if (me.fire > 0) fl |= 64; if (G.tick < (me.prot || 0)) fl |= 128; if (me.st.rewind) fl |= 256; if (!me.alive) fl |= 512; if (me.lateSpec) fl |= 1024;
+      let fl = 0; if (me.sneaking) fl |= 1; if (me.blocking) fl |= 2; if (me.eff('glowing')) fl |= 4; if (me.hurtTime > 5) fl |= 8; if (me.spectator) fl |= 16; if (me.sprinting) fl |= 32; if (me.fire > 0) fl |= 64; if (G.tick < (me.prot || 0)) fl |= 128; if (me.st.rewind) fl |= 256; if (!me.alive) fl |= 512; if (me.lateSpec) fl |= 1024; if (me.st.dc && !me.alive) fl |= 2048;
       o.s = [r1(me.x), r1(me.y), r1(me.z), r1(me.yaw), r1(me.pitch), r1(me.hp), me.maxHp(), fl, me.swing % 100, me.inv[me.sel] ? me.inv[me.sel].id : 0, r1(me.scale), me.off ? me.off.id : 0, me.armorType || 0, me.drawT];
       o.d = me.deaths; o.m = this.mobs.filter(m => m.alive).slice(0, 48).map(m => [+m.id.split(':m')[1], MOB_TYPES.indexOf(m.type), r1(m.x), r1(m.y), r1(m.z), r1(m.yaw), m.hurtTime > 5 ? 1 : 0]);
     }
@@ -484,6 +484,7 @@ const G = {
     this.iceTick();
     const due = this.timers.filter(t => t.at <= this.tick); this.timers = this.timers.filter(t => t.at > this.tick);
     for (const t of due) { try { t.fn(); } catch (e) { console.error(e); } }
+    DCAM.tick();
     if (this.phase === 'game' && this.me) {
       UI.applyInput(this.me);
       if (this.winCut) { for (const p of [this.me, ...this.bots]) Object.assign(p.inp, { f: 0, s: 0, jump: false, sneak: false, sprint: false, use: false }); } // 승리 컷씬: 제자리에서 춤만
@@ -520,6 +521,7 @@ const G = {
       // suno trails / low hp
       for (const p of this.players()) if (p.job === 'suno' && !p.local && !p.spectator && !p.rewindF && this.tick % 2 === 0) { p.trail = p.trail || []; p.trail.push([p.x, p.y + .1, p.z]); if (p.trail.length > 40) p.trail.shift(); }
       if (this.tick % 20 === 0) this.checkWin();
+      if (!DEMO._in) DCAM.rec();
     }
     for (const p of this.parts) { p.x += p.vx; p.y += p.vy; p.z += p.vz; p.vy -= p.g; p.vx *= .92; p.vz *= .92; p.life--; }
     this.parts = this.parts.filter(p => p.life > 0);

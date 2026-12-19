@@ -38,15 +38,15 @@ const UI = {
     $('nick').value = this.name; $('skinName').value = this.skinName || ''; $('room').value = this.room; $('sens').value = this.sens; $('pFov').value = R.fov; $('fovv').textContent = R.fov; $('vol').value = this.vol; $('vSfx').value = AU.vSfx; $('vAb').value = AU.vAb;
     this.buildMenu(); this.bindInput(); this.buildHotbar(); this.layout();
     { const sb = $('specBar'), f = e => { const t = e.target.closest('[data-si]'); if (!t) return; e.preventDefault(); e.stopPropagation(); this.specJump(+t.dataset.si); }; sb.addEventListener('pointerdown', f); }
-    setInterval(() => { if (G.phase === 'menu' && this.menuDirty) { this.menuDirty = false; this.refreshMenu(); } this.votePop(); }, 300);
+    setInterval(() => { if (G.phase === 'menu' && this.menuDirty) { this.menuDirty = false; this.refreshMenu(); } this.votePop(); this.roomPopTick(); }, 300);
     NET.onChange = () => { this.menuDirty = true; };
   },
   modeUI() { this.modeSync(); this.menuDirty = true; },
   upStatus() { const el = $('upList'); if (!el) return; const L = [...UPJ.files.values()].filter(f => f.ok); el.textContent = L.length ? '업로드된 직업: ' + L.map(f => f.name).join(', ') : ''; },
   modeSync() {
     const host = G.isHost(); { const u = $('upBtn'); if (u) u.classList.toggle('dis', NET.mode !== 'off' && !host); }
-    for (const k of ['mode', 'pMode']) { const el = $(k); if (el) { el.value = G.ffa ? 'ffa' : 'team'; el.disabled = !host; } }
-    for (const k of ['uniq', 'pUniq']) { const el = $(k); if (el) { el.value = G.uniq ? '1' : '0'; el.disabled = !host; } }
+    for (const k of ['mode', 'pMode', 'rpMode']) { const el = $(k); if (el) { el.value = G.ffa ? 'ffa' : 'team'; el.disabled = !host; } }
+    for (const k of ['uniq', 'pUniq', 'rpUniq']) { const el = $(k); if (el) { el.value = G.uniq ? '1' : '0'; el.disabled = !host; } }
     for (const k of ['roomNote', 'pRoomNote']) { const el = $(k); if (el) el.textContent = host ? '👑 방장: 내가 정해요' : '방장만 바꿀 수 있어요'; }
   },
   pickRoom(ffa, uniq) {
@@ -145,8 +145,8 @@ const UI = {
     $('room').onchange = e => { this.room = e.target.value.trim().toLowerCase() || 'main'; this.save(); this.connect(); };
     this.bindBotSetup();
     $('sens').oninput = e => { this.sens = +e.target.value; this.save(); };
-    for (const k of ['mode', 'pMode']) $(k).onchange = e => this.pickRoom(e.target.value === 'ffa', G.uniq);
-    for (const k of ['uniq', 'pUniq']) $(k).onchange = e => this.pickRoom(G.ffa, e.target.value === '1');
+    for (const k of ['mode', 'pMode', 'rpMode']) $(k).onchange = e => this.pickRoom(e.target.value === 'ffa', G.uniq);
+    for (const k of ['uniq', 'pUniq', 'rpUniq']) $(k).onchange = e => this.pickRoom(G.ffa, e.target.value === '1');
     $('upFile').onchange = async e => { const f = e.target.files[0]; e.target.value = ''; await UPJ.upload(f); this.refreshMenu(); };
     $('pGod').onchange = e => this.setTest('god', e.target.checked); $('pNoAI').onchange = e => this.setTest('noai', e.target.checked); $('pNoCd').onchange = e => this.setTest('nocd', e.target.checked);
     $('pFov').oninput = e => { R.fov = +e.target.value; $('fovv').textContent = R.fov; this.save(); };
@@ -477,7 +477,7 @@ const UI = {
     let n = 0; const wrap = $('tags');
     for (const p of G.players()) { // job above every head; hp + bar with the 체력 표시 setting
       const spH = p.spectator && G.me && G.me.spectator; // 관전자끼리는 관전자 이름표도 보임 (머리 위)
-      if (p === G.me || (p.spectator && !spH)) continue; const sc = p.scale || 1; const hp = p.local ? p.hp : p.hp; const mx = p.local ? p.maxHp() : p.maxHp;
+      if (p === G.me || (p.spectator && !spH) || p.dcF) continue; const sc = p.scale || 1; const hp = p.local ? p.hp : p.hp; const mx = p.local ? p.maxHp() : p.maxHp;
       const pr = R.project(p.x, p.y + (spH ? 2.05 * sc : p.h + .35 * sc), p.z); if (!pr || pr.d > 48) continue;
       const glow = p.local ? p.eff('glowing') : p.glowing;
       if (!glow) { const e = G.camPos; const d = { x: p.x - e.x, y: p.y + p.h - e.y, z: p.z - e.z }; const l = Math.hypot(d.x, d.y, d.z); if (G.world.ray(e, { x: d.x / l, y: d.y / l, z: d.z / l }, l - .3)) continue; }

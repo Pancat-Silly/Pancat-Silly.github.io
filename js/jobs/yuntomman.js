@@ -7,7 +7,7 @@ SOUNDS['윤톰맨'] = 'sounds/jobs/yuntomman/윤톰맨.mp3'; // 사용자가 보
 Object.assign(ITEMS, {
   yt_blast: { name: '폭발', icon: '💥', dmg: 1, spd: .6, sword: true, col: [.75, .75, .8], lore: '다칠수록 세져요: 3 + 잃은 체력×0.8 피해 (최대 12) · 대신 나도 4 피해 · 적을 때리면 자폭 시간 +1초' },
   yt_surprise: { name: '서프라이즈', icon: '🎁', use: 'skill', cd: 12, group: 'yt_surprise', cast: 'ytSurprise', lore: '40칸 안 모든 적에게 방어 무시 3 피해 + 위치 표시 · 맞히면 자폭 시간 +1초' },
-  yt_bomb: { name: '폭탄 설치', icon: '🧨', use: 'skill', cd: 20, group: 'yt_bomb', cast: 'ytBomb', lore: '나에게 3 피해 · 대신 내 모든 능력 피해 +30% (최대 3번, 죽으면 사라져요)' },
+  yt_bomb: { name: '폭탄 설치', icon: '🧨', use: 'skill', cd: 20, group: 'yt_bomb', cast: 'ytBomb', lore: '나에게 3 피해 · 대신 내 모든 능력 피해 +30% (최대 3번, 죽으면 사라져요) · 설치한 만큼 TNT가 몸 주위를 떠다녀요' },
   yt_ult: { name: '윤톰맨!', aim: true, icon: '🦞', use: 'skill', cd: 45, group: 'yt_ult', cast: 'ytUlt', lore: '자폭까지 10초로 줄이고 적에게 돌격 (가까울수록 빨라져요) · 닿으면 최대 체력 40% 피해, 상대 체력이 절반 미만이면 바로 처치 · 그 뒤 나도 죽어요' },
 });
 Object.assign(ITEM_ART, {
@@ -102,6 +102,8 @@ JOB_HOOK.yuntomman = {
   kill(p) { if (p.st.dying) return; p.st.boomAt = (p.st.boomAt || G.tick) + 200; SK.ytSync(p); p.actionbar && p.actionbar('§a처치! §f자폭 타이머 +10초'); }, // 적을 처치하면 자폭 타이머 +10초
   // every client: flames while charging (윤톰맨!), totem sparks while invincible (3 s before the blast)
   vis(e, s, age, now) { if (s.ch && now % 2 === 0) G.particles('flame', e.x, e.y + .4, e.z); if (s.inv && now % 4 === 0) G.particles('totem', e.x, e.y + 1, e.z); },
+  // 자폭 3초 전부터 몸이 크리퍼 · TNT처럼 하얗게 번쩍 (모든 클라이언트, 10_render flashOf). 마지막 1초는 더 빠르게
+  flash(e) { const v = G.jvis.get(e.id); if (!v || v.j !== 'yuntomman') return 0; const l = v.s.L - (G.tick - v.t0); return l > 60 || l < 0 ? 0 : Math.floor(l / (l > 20 ? 5 : 2)) % 2 ? .75 : 0; },
   // 자폭 시간 · 지금 능력: 본인은 핫바 위 큰 칸, 다른 사람은 머리 위 한 줄 (모든 클라이언트 · jv 상태로)
   badge(e, s, age, tg, self) {
     if (tg !== e) return ''; const left = Math.max(0, s.L - age), sec = Math.ceil(left / 20), dmg = Math.round(SK.ytBlastDmg(e, s.b) * 10) / 10, cls = 'jb yt' + (s.inv ? ' inv' : sec <= 5 ? ' low' : '');
@@ -115,6 +117,20 @@ JOB_HOOK.yuntomman = {
   },
   respawn(p) { p.st.boomAt = G.tick + SK.YT_BOOM_T; p.st.bombs = 0; SK.ytSync(p); p.actionbar && p.actionbar('§c윤톰맨 §7- 30초 뒤 자폭합니다'); },
 };
+
+// 폭탄 설치: 설치한 수(최대 3)만큼 TNT가 몸 주위를 둥둥 떠다니며 돎 (마리오카트 바나나처럼, 모든 클라이언트). 몸이 번쩍일 때 같이 번쩍
+DRAW_HOOKS.push((b, alpha) => {
+  for (const [id, v] of G.jvis) {
+    const n = v.j === 'yuntomman' && v.s.b; if (!n) continue; const e = G.entity(id); if (!e || e.alive === false || e.spectator) continue;
+    const L = e.local, x = L ? lerp(e.px, e.x, alpha) : e.x, y = L ? lerp(e.py, e.y, alpha) : e.y, z = L ? lerp(e.pz, e.z, alpha) : e.z, t = G.tick + alpha, A = ART.get('yt_blast'), fl = R.flashOf(e);
+    for (let i = 0; i < n; i++) {
+      const a = t * .11 + i * Math.PI * 2 / n; let m = M4.T(M4.id(), x + Math.cos(a) * 1.1, y + .78 + Math.sin(t * .13 + i * 2.1) * .12, z + Math.sin(a) * 1.1); m = M4.RY(m, -a);
+      if (fl) b.box(m, -.19, 0, -.19, .19, .38, .19, [1, 1, 1], 0, -1, 1, false);
+      else if (A && A.cube) R.drawArt(b, M4.S(m, 1.35, 1.35, 1.35), A);
+      else { b.box(m, -.19, 0, -.19, .19, .38, .19, [.86, .2, .14]); b.box(m, -.195, .13, -.195, .195, .25, .195, [.93, .93, .9]); for (const s of [-.09, .05]) b.box(m, s, .16, -.2, s + .04, .22, .2, [.12, .12, .12]); b.box(m, -.02, .38, -.02, .02, .44, .02, [.25, .22, .2]); }
+    }
+  }
+});
 
 BOT_JOB.yuntomman = (b, I, ai, t, dist) => {
   if (dist < 40) botUse(b, 'yt_surprise'); if ((b.st.bombs || 0) < 3 && b.hp > 9) botUse(b, 'yt_bomb'); if (dist < 15 && t.hp / SK.maxHpOf(t) < .5) botUse(b, 'yt_ult');

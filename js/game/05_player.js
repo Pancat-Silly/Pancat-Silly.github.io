@@ -85,6 +85,7 @@ class Player {
   tick() {
     this.px = this.x; this.py = this.y; this.pz = this.z;
     if (this.spectator) { this.hurtTime = 0; this.specMove(); return; }
+    if (this.st.dc && !this.alive) { this.vx = this.vy = this.vz = 0; return; } // 데스캠을 보는 중: 부활을 기다림 (10b_dcam.js)
     this.updAttr();
     if (this.job === 'dude') this.addEff('jump_boost', 1, 11);
     this.tickEff();
@@ -225,6 +226,7 @@ class Player {
     return { t: best };
   }
   attack(opt = {}) {
+    if (!this.alive) return;
     if (this.st.dance || this.st.cutUntil > G.tick || this.st.frz > G.tick || G.winCut) return;
     { const AH = JOB_HOOK[this.job]; if (AH && AH.attack && AH.attack(this, opt)) return; } // 직업이 왼클릭을 대신 씀 (정연도령 노래 · 철집 부수기)
     if (this.spectator || !this.alive || this.st.rewind) return;
@@ -267,6 +269,7 @@ class Player {
     const slot = this.inv[this.sel]; const D = slot ? ITEMS[slot.id] : null;
     if (D && D.use === 'skill') {
       if (this.cdLeft(D.group) > 0 || (this.st.dance && D.cast !== 'dance') || this.st.cutUntil > G.tick || this.st.frz > G.tick) return;
+      if (D.holdThrow) { if (G.tick - this.htAt < D.holdThrow) return; this.htAt = G.tick; } // 꾹 누르든 빠르게 여러 번 누르든 같은 간격 (정연집합 백학 공격)
       const ok = SK[D.cast](this, slot); if (ok === false) { if (this.st.aiSteal) SK.aiAfterUse(this, slot, ok); return; } this.prot = 0;
       if (this.job === 'bilcorner' && SK.BIL_SKILLS.has(D.cast)) SK.addFollowers(this);
       if (D.cd && ok !== 'nocd') this.setCd(D.group, D.cd);
@@ -347,8 +350,9 @@ class Player {
     SK.onDeath(this); jobHook(this, 'death'); if (MOD.defs[this.job]) MOD.fire(this, 'death');
     this.effects = {}; this.fire = 0; this.vx = this.vy = this.vz = 0; this.fallDist = 0; this.lastAtk = null; this.blockT = 0; this.drawT = 0; this.st = {};
     this.updAttr();
-    if (G.match && this.deaths >= 11) { this.spectator = true; this.outSpec = true; this.alive = true; this.hp = this.maxHp(); if (this === G.me) UI.title('§c탈락', '관전자 모드로 전환되었습니다'); G.checkWin(); return; }
+    if (G.match && this.deaths >= 11) { this.spectator = true; this.outSpec = true; this.alive = true; this.hp = this.maxHp(); if (this === G.me) { UI.title('§c탈락', '관전자 모드로 전환되었습니다'); if (!(hold > 0)) DCAM.start(this, killer, src, false); } G.checkWin(); return; }
     if (hold > 0) { this.alive = false; this.st.cutUntil = G.tick + hold; G.after(hold, () => { if (!this.alive && !this.spectator) this.respawn(); }); return; }
+    if (this === G.me && DCAM.start(this, killer, src, true)) { this.alive = false; this.st.dc = 1; return; } // 데스캠이 끝나거나 건너뛰면 부활
     this.respawn();
   }
   refillV4() { const s = this.inv.find(s => s && s.id === 'v4'); if (s) s.count = 3; else this.addItem('v4', 3); }

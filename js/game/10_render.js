@@ -49,6 +49,8 @@ const R = {
     if (sb && sk) { sb.skinBox(m, -4, -4, -4, 4, 4, 4, 0, 0, 8, 8, 8, [1, 1, 1]); sb.skinBox(m, -4.5, -4.5, -4.5, 4.5, 4.5, 4.5, 32, 0, 8, 8, 8, [1, 1, 1]); }
     else { b.box(m, -4, -4, -4, 4, 4, 4, [.8, .6, .45], 0, 16); b.box(m, -4.2, 2, -4.2, 4.2, 4.3, 4.2, [.3, .2, .1]); }
   },
+  // JOB_HOOK.<id>.flash(e) → 0~1: 몸 전체가 하얗게 번쩍 (마크 크리퍼 · TNT처럼), 모든 클라이언트. 스킨은 uTint로 섞음
+  flashOf(e) { const H = JOB_HOOK[e.job]; return H && H.flash && H.flash(e) || 0; },
   drawPlayer(b, e, alpha, glowB, sb, sk) {
     const x = e.local ? lerp(e.px, e.x, alpha) : e.x, y = e.local ? lerp(e.py, e.y, alpha) : e.y, z = e.local ? lerp(e.pz, e.z, alpha) : e.z;
     const sc = e.scale || 1; const k = sc * 0.9375 / 16;
@@ -57,7 +59,8 @@ const R = {
     const at = e.armorType; const ac = at ? ARMOR[at][2] : null; if (ac) { shirt = ac; pants = ac.map(c => c * .9); helm = ac; boots = ac; }
     if (job === 'rusher') boots = [.35, .9, .9];
     const hurt = e.hurtTime > 0, JG = JOB_HOOK[job], gray = !!(JG && JG.gray && JG.gray(e)); // JOB_HOOK.<id>.gray(e): 몸 전체를 회색으로 (수수 전투불능, 모든 클라이언트)
-    const tint = c => { if (hurt) c = [Math.min(1, c[0] * .6 + .5), c[1] * .5, c[2] * .5]; if (gray) { const l = (c[0] * .3 + c[1] * .59 + c[2] * .11) * .35 + .28; c = [l, l, l]; } return c; };
+    const fl = this.flashOf(e); // 하얗게 번쩍 (윤톰맨 자폭 직전)
+    const tint = c => { if (hurt) c = [Math.min(1, c[0] * .6 + .5), c[1] * .5, c[2] * .5]; if (gray) { const l = (c[0] * .3 + c[1] * .59 + c[2] * .11) * .35 + .28; c = [l, l, l]; } if (fl) c = c.map(v => v + (1 - v) * fl); return c; };
     const sneak = e.sneaking; const swingP = e.swingT > 0 ? 1 - e.swingT / 6 : 0;
     // MC WalkAnimationState (once per frame per entity)
     if (e._af !== this.frameN && !(e.frzT > performance.now())) { // e.frzT: 얼린 동안은 걷는 자세도 그대로
@@ -110,7 +113,7 @@ const R = {
     let hm = M4.T(bm, 0, 12, 0); if (sneak) hm = M4.RX(hm, -.5); hm = D ? DANCE.rot(hm, D.head) : M4.RX(hm, e.pitch); if (fall || e.cutJerk) hm = M4.RX(hm, -.6 * fall - (e.cutJerk || 0));
     if (S) { part(hm, -4, 0, -4, 4, 8, 4, [0, 0], [32, 0, .5]); if (helm) armor(hm, -4.7, 4.2, -4.7, 4.7, 8.8, 4.7, helm); }
     else if (glowB) glowB.box(hm, -4, 0, -4, 4, 8, 4, [1, 1, 1]);
-    else { b.box(hm, -4, 0, -4, 4, 8, 4, tint([.8, .6, .45]), 0, 16); b.box(hm, -4.2, 6, -4.2, 4.2, 8.3, 4.2, tint(helm || [.3, .2, .1])); if (!helm) b.box(hm, -4.2, 5, -4.2, 4.2, 8.3, -2, tint([.3, .2, .1])); }
+    else { b.box(hm, -4, 0, -4, 4, 8, 4, tint([.8, .6, .45]), 0, fl ? -1 : 16); b.box(hm, -4.2, 6, -4.2, 4.2, 8.3, 4.2, tint(helm || [.3, .2, .1])); if (!helm) b.box(hm, -4.2, 5, -4.2, 4.2, 8.3, -2, tint([.3, .2, .1])); }
     const JH = JOB_HOOK[job]; if (JH && JH.head && !glowB) JH.head(b, hm, e, tint); // 직업 머리 장식 (정연집합 꼬깔콘 …), 모든 클라이언트
   },
   // dude 댄스 frogs: Frog Marauder mesh (js/data/frog.js, tools/mkfrog.py), skinned to 6 parts (2 parts per vertex) posed by the shared DANCE clips
@@ -393,7 +396,7 @@ const R = {
       const wc = G.winCut, t = (performance.now() - wc.t0) / 1000, a = t * .32 + .6, c = { x: wc.c.x, y: wc.c.y + 1.1, z: wc.c.z }; let rr = 8 - Math.min(3, t * .45);
       const dir = { x: Math.cos(a), y: .38, z: Math.sin(a) }, L = Math.hypot(dir.x, dir.y, dir.z), u = { x: dir.x / L, y: dir.y / L, z: dir.z / L }, h = G.world.ray(c, u, rr); if (h) rr = Math.max(1.2, h.t - .3);
       eye = { x: c.x + u.x * rr, y: c.y + u.y * rr, z: c.z + u.z * rr }; yaw = yawTo(c.x - eye.x, c.z - eye.z); pitch = Math.atan2(eye.y - c.y, Math.hypot(c.x - eye.x, c.z - eye.z)); roll = 0; }
-    this.camSelf = false; if (!this.demoCam && G.phase === 'game' && me) for (const f of CAM_HOOKS) { const c = f(eye, yaw, pitch, alpha); if (c) { eye = c.eye; yaw = c.yaw; pitch = c.pitch; roll = 0; this.camSelf = c.self !== false; break; } } // 직업 카메라 (정연도령 컷씬 …): {eye, yaw, pitch, self(내 몸 그리기)}
+    this.camSelf = false; if (!this.demoCam && G.phase === 'game' && me) if (!this.replay) for (const f of CAM_HOOKS) { const c = f(eye, yaw, pitch, alpha); if (c) { eye = c.eye; yaw = c.yaw; pitch = c.pitch; roll = 0; this.camSelf = c.self !== false; break; } } // 직업 카메라 (정연도령 컷씬 …): {eye, yaw, pitch, self(내 몸 그리기)}
     const cut = this.cutCam(eye, yaw, pitch); if (cut) { eye = cut.eye; yaw = cut.yaw; pitch = cut.pitch; roll = 0; }
     G.camPos = eye; this.cam = { eye, yaw, pitch }; G.dogLoops();
     let fov = this.fov; if (me && G.phase === 'game') { const f = clamp(me.moveSpeed() / me.baseSpd, .5, 3); this.fovS = lerp(this.fovS || 1, me.sprinting ? 1.1 * (1 + (f - 1) * .25) : 1 + (f - 1) * .25, .15); fov *= this.fovS; if (me.drawT > 0) fov *= 1 - .15 * Math.min(1, me.drawT / 20); const ZH = JOB_HOOK[me.job]; this.zoomS = lerp(this.zoomS || 1, (ZH && ZH.zoom && !this.demoCam && me.alive && !me.spectator && ZH.zoom(me)) || 1, .25); fov *= this.zoomS; } else this.zoomS = 1;
@@ -410,12 +413,12 @@ const R = {
     // dynamic opaque
     const b = this.bo; b.reset(); const bg = this.bg; bg.reset(); const bt = this.bt; bt.reset();
     for (const p of G.players()) {
-      if (p.spectator) continue; // !alive (shot by the 권총, waiting for the 컷씬 to end) is still drawn: visually not dead yet
+      if (p.spectator || (p.local ? p.st.dc && !p.alive : p.dcF)) continue; // (dc: 데스캠을 보는 중) !alive (shot by the 권총, waiting for the 컷씬 to end) is still drawn: visually not dead yet
       if (p === me && !this.third && !this.camSelf && !G.dancers.has(me.id) && !G.cut && !G.winCut) { if (p.job === 'suno' && p.st.rewind) { const r = p.st.rewind, i0 = r.path.length - 1 - 2 * r.k, i1 = Math.max(0, r.path.length - 65); for (let i = i0; i >= i1; i -= 3) { const q = r.path[i]; this.redDot(bt, q[0], q[1] + .1, q[2]); } } continue; }
       if (!G.winCut && (p.local ? G.tick < (p.prot || 0) : p.protF) && !(G.cut && (p.id === G.cut.by || p.id === G.cut.tid)) && (performance.now() / 120 | 0) % 2) continue; // spawn-protection blink (not for the two in the 권총 컷씬)
       if (p.ghostT > performance.now()) { (this.ghostQ || (this.ghostQ = [])).push(p); continue; } // 반투명 + 점선 테두리 (정연도령 미래로 영화관)
       const sk = SKIN.get(p.skin);
-      if (sk) { this.bs.reset(); this.drawPlayer(b, p, alpha, null, this.bs, sk); gfx.bind(sk.tex); gfx.drawBatch(this.bs); gfx.bind(); }
+      if (sk) { const fl = this.flashOf(p); this.bs.reset(); this.drawPlayer(b, p, alpha, null, this.bs, sk); gfx.bind(sk.tex); if (fl) gl.uniform4f(gfx.u.uTint, 1, 1, 1, fl); gfx.drawBatch(this.bs); if (fl) gl.uniform4f(gfx.u.uTint, 0, 0, 0, 0); gfx.bind(); }
       else this.drawPlayer(b, p, alpha);
       const glow = p.local ? p.eff('glowing') : p.glowing; if (glow && p !== me) this.drawPlayer(b, p, alpha, bg);
       if (p.job === 'suno') { // path shown only while 공부좀 하고옴 is rewinding
@@ -467,7 +470,7 @@ const R = {
     if (G.phase === 'game' && me && !this.third && !this.camSelf && !me.spectator && !G.dancers.has(me.id) && !G.cut && !G.winCut) {
       gl.clear(gl.DEPTH_BUFFER_BIT); const bv = this.bv; bv.reset();
       const vproj = M4.persp(70 * D2R, W / H, .01, 10); const vview = M4.lookAt({ x: 0, y: 0, z: 0 }, { x: 0, y: 0, z: 1 }, { x: 0, y: 1, z: 0 });
-      gfx.setU(M4.mul(vproj, vview), { x: 0, y: 0, z: 0 }, 100, 200);
+      gfx.setU(M4.mul(vproj, vview), { x: 0, y: 0, z: 0 }, 100, 200); { const fl = this.flashOf(me); if (fl) gl.uniform4f(gfx.u.uTint, 1, 1, 1, fl); } // 내 손도 번쩍
       const sw = me.swingT > 0 ? Math.sin((1 - me.swingT / 6) * Math.PI) : 0; const bobx = Math.sin(this.bobP || 0) * .03 * (this.bobA || 0), boby = -Math.abs(Math.cos(this.bobP || 0)) * .03 * (this.bobA || 0);
       const id = me.inv[me.sel] ? me.inv[me.sel].id : null;
       let m = M4.T(M4.id(), -.42 + bobx - sw * .1, -.48 + boby + sw * .1, .7 + sw * .1);

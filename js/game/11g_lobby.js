@@ -32,7 +32,22 @@ Object.assign(UI, {
   PG: { home: 'mgHome', multi: 'mgMulti', join: 'mgJoin', bot: 'botSetup', dev: 'mgDev' }, pgNow: 'home',
   page(k) { this.pgNow = k; for (const n in this.PG) $(this.PG[n]).classList.toggle('hide', n !== k); this.menuDirty = true; this.refreshMenu(); },
   toast(html) { const t = $('mToast'); if (!t) return; t.innerHTML = html; t.classList.add('on'); clearTimeout(this._mtT); this._mtT = setTimeout(() => t.classList.remove('on'), 4500); },
+  // ---------- 방 설정 팝업: 아무도 없는 방에 처음 들어와 방장이 됐고 첫 화면에 있으면 한 번 (같은 방 코드는 한 번만, 다른 화면에 있으면 안 뜸) ----------
+  _rpDone: new Set(), _rpGen: -1, _rpAt: 0,
+  roomPopTick() {
+    const el = $('roomPop'), open = !el.classList.contains('hide');
+    if (open) { if (!G.isHost() || G.phase !== 'menu' || NET.mode === 'off') this.roomPopClose(); return; }
+    if (DEV.on || NET.mode === 'off' || !NET.online || this._rpGen === NET.gen) { if (!NET.online) this._rpAt = 0; return; }
+    if (!this._rpAt) this._rpAt = Date.now(); if (NET.mode !== 'p2p' && Date.now() - this._rpAt < 1500) return; // 같은 브라우저 탭 · 방: 먼저 와 있는 사람이 보일 시간
+    const hid = id => { const x = $(id); return !x || x.classList.contains('hide'); };
+    const no = !G.isHost() || G.remotes.size || this._rpDone.has(NET.rc) || G.phase !== 'menu' || this.pgNow !== 'home' || !hid('jobPick') || !hid('jobInfo') || !hid('pause');
+    if (no) { this._rpGen = NET.gen; this._rpAt = 0; this._rpDone.add(NET.rc); return; }
+    if ($('boot') || $('apDl') || $('pkUp') || $('sitePatch') || $('askBox') || !hid('newJobPop')) return; // 먼저 뜬 창이 닫히면
+    this._rpGen = NET.gen; this._rpAt = 0; this._rpDone.add(NET.rc); this.modeSync(); $('rpRoom').textContent = NET.rc; el.classList.remove('hide');
+  },
+  roomPopClose() { $('roomPop').classList.add('hide'); this.menuDirty = true; },
   bindLobby() {
+    $('rpOk').onclick = () => { AU.init(); AU.sfx('click'); this.roomPopClose(); };
     const click = (id, fn) => { $(id).onclick = () => { AU.init(); AU.sfx('click'); fn(); }; };
     click('btnMulti', () => this.page('multi')); click('btnPractice', () => this.botSetup(true)); click('btnDev', () => this.page('dev'));
     click('btnPlay', () => this.page('join')); click('jnGo', () => this.enter(false)); click('jnChg', () => this.pickMine()); click('btnJob', () => this.pickMine());
@@ -44,6 +59,7 @@ Object.assign(UI, {
     addEventListener('keydown', e => {
       if (e.code !== 'Escape' && e.code !== 'Enter') return; if (typeof DESK !== 'undefined' && DESK.hidden()) return;
       const info = !$('jobInfo').classList.contains('hide'), pick = !$('jobPick').classList.contains('hide'); if (document.getElementById('askBox') || !$('newJobPop').classList.contains('hide')) return;
+      if (!$('roomPop').classList.contains('hide')) { e.preventDefault(); e.stopImmediatePropagation(); if (!e.repeat) { AU.sfx('click'); this.roomPopClose(); } return; }
       if (info || pick) { e.preventDefault(); e.stopImmediatePropagation(); if (e.repeat) return; AU.sfx('click'); if (e.code === 'Enter') this.jobPickDone(); else if (info) this.jobInfoClose(); else this.jobPickClose(); return; }
       if (e.code === 'Escape' && G.phase === 'menu' && $('pause').classList.contains('hide') && this.pgNow !== 'home') { if (/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) { e.target.blur(); return; } AU.sfx('click'); if (DEV.T) { DEV.tutEnd(); return; } this.page('home'); }
     }, true);
