@@ -96,18 +96,19 @@ const R = {
     // arms (slim skins: 3px)
     const slim = S && sk.slim, aw = slim ? 3 : 4, ao = slim ? 5.5 : 6;
     const heldId = e.local ? (e.inv[e.sel] ? e.inv[e.sel].id : null) : e.heldId; const offId = e.local ? (e.off ? e.off.id : null) : e.offId;
-    const aiming = e.drawT > 0;
+    const aiming = e.drawT > 0, cArm = e.cutArm !== undefined ? e.cutArm : G.cut && G.cut.by === e.id ? this.cutArmK() : -1; // 권총 컷씬: 쏘는 사람은 총 든 오른손만 앞으로 서서히 올림
     for (const sd of [-1, 1]) {
       let m = M4.T(bm, sd * ao, 10, 0);
       let ax = -sd * armA; if (sd === -1 && swingP > 0) ax -= Math.sin(swingP * Math.PI) * 1.4; if (aiming) ax = -Math.PI / 2 - e.pitch;
       if (sd === 1 && e.blocking) ax = -.9; if (fall) ax = -fall * 2.3 + sd * .15;
       { const JA = JOB_HOOK[job]; if (JA && JA.arm) { const v = JA.arm(e, sd, ax); if (v !== undefined) ax = v; } } // 직업 팔 동작 (정연도령 복권 긁기 …), 모든 클라이언트
+      if (cArm >= 0) ax = sd < 0 ? lerp(0, -Math.PI / 2 + e.pitch, cArm) - (e.cutKick || 0) : 0;
       m = D ? DANCE.rot(m, sd < 0 ? D.rarm : D.larm) : M4.RX(m, ax);
       part(m, -aw / 2, -10, -2, aw / 2, 2, 2, sd < 0 ? [40, 16] : [32, 48], sd < 0 ? [40, 32] : [48, 48], skin);
       if (ac) armor(m, -aw / 2 - .6, -3, -2.6, aw / 2 + .6, 2.6, 2.6, ac);
       { const JA = JOB_HOOK[job]; if (JA && JA.armDraw && !glowB) JA.armDraw(b, m, e, sd, tint); } // 직업 팔 장식 (정연집합 손 꼬깔모 …), 모든 클라이언트
-      const iid = sd === -1 ? heldId : offId;
-      if (iid && (!glowB || e.cutWhite) && ITEMS[iid] && !(ITEMS[iid].hide3p && JOB_HOOK[job] && JOB_HOOK[job].armDraw)) { let im = M4.T(m, 0, -9, 1); im = M4.S(im, 16 / .9375, 16 / .9375, 16 / .9375); im = M4.RX(im, Math.PI / 2 * (ITEMS[iid].use === 'shield' ? 0 : 1)); if (ITEMS[iid].use === 'shield') im = M4.RY(im, Math.PI / 2); this.drawItem(b, im, iid, false, e.drawT || 0); }
+      const iid = sd === -1 ? (cArm >= 0 ? 'pistol' : heldId) : offId; if (e.cutArm && sd < 0) { const q = M4.T(m, 0, -14, 3); this.cutMuz = [q[12], q[13], q[14]]; } // 총구 자리
+      if (iid && (!glowB || e.cutWhite) && ITEMS[iid] && !(ITEMS[iid].hide3p && JOB_HOOK[job] && JOB_HOOK[job].armDraw)) { let im = M4.T(m, 0, -9, 1); im = M4.S(im, 16 / .9375, 16 / .9375, 16 / .9375); im = M4.RX(im, Math.PI / 2 * (ITEMS[iid].use === 'shield' ? 0 : 1)); if (ITEMS[iid].use === 'shield') im = M4.RY(im, Math.PI / 2); this.drawItem(b, im, iid, false, cArm >= 0 ? 0 : e.drawT || 0); }
     }
     // head
     let hm = M4.T(bm, 0, 12, 0); if (sneak) hm = M4.RX(hm, -.5); hm = D ? DANCE.rot(hm, D.head) : M4.RX(hm, e.pitch); if (fall || e.cutJerk) hm = M4.RX(hm, -.6 * fall - (e.cutJerk || 0));
@@ -155,7 +156,8 @@ const R = {
     flush();
   },
   // 권총 컷씬 (G.cut, shooter + target only): 0) camera eases (easeOutCubic) from where it was to the side of the two, midway, both in view
-  // 1) black  2) soft red background, only the two players + the bullet in white, the target slowly falls on its back
+  // while the shooter slowly raises the gun hand (cutArmK)  1) black  2) soft red background, the shot: only the two players + the bullet in white (cutDraw)
+  cutArmK() { const k = clamp((performance.now() - G.cut.t0) / 1000 / SK.CUT_T[0], 0, 1); return k * k * (3 - 2 * k); },
   cutCam(eye, yaw, pitch) {
     const C = G.cut; document.body.classList.toggle('apvpcut', !!C); if (!C) return null;
     const T = SK.CUT_T, t = (performance.now() - C.t0) / 1000; if (t >= T[0] + T[1] + T[2]) { G.cut = null; document.body.classList.remove('apvpcut'); return null; }
@@ -184,14 +186,20 @@ const R = {
     const gl = this.gfx.gl, C = G.cut;
     if (cut.ph === 1) { gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); return; }
     gl.clearColor(.72, .13, .15, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); // soft red
-    const k = cut.k, hitK = .3, sm = x => x * x * (3 - 2 * x), fall = sm(clamp((k - hitK + .02) / (1 - hitK), 0, 1));
+    // 배경이 빨개지는 순간 발사: 총알이 머리를 통과해 뒤로 빠져나가고, 맞은 사람은 쓰러지는 동작의 가운데 부분을 0.25배속으로 (사용자 요청)
+    const T2 = SK.CUT_T[2], s = cut.k * T2, sm = x => x * x * (3 - 2 * x), part = s * .25 / SK.CUT_FALL, fall = sm(clamp(.5 - T2 * .125 / SK.CUT_FALL + part, 0, 1));
     const proxy = (id, P, o) => { const src = G.entity(id) || {}; return Object.assign(Object.create(src), { id: 'cut:' + id, local: false, x: P[0], y: P[1], z: P[2], yaw: P[3], pitch: 0, walkA: 0, walkP: 0, _af: this.frameN, hurtTime: 0, swingT: 0, sneaking: false, blocking: false, scale: src.scale || 1, armorType: null, offId: null, heldId: null, drawT: 0, cutWhite: 1 }, o); };
-    const A = proxy(C.by, C.a, { drawT: 10, heldId: 'pistol' }), B = proxy(C.tid, C.b, { cutFall: fall, cutJerk: k > hitK ? .35 * Math.max(0, 1 - (k - hitK) * 6) : 0 });
+    const f = lookVec(C.a[3], 0), h = { x: C.b[0] + f.x * .35, y: C.b[1] + 1.6, z: C.b[2] + f.z * .35 }, L = Math.hypot(h.x - C.a[0], h.z - C.a[2]) || 1; // h = 쓰러지기 시작한 머리 가운데
+    const aim = -Math.atan2(h.y - C.a[1] - 1.3, L), kick = Math.min(1, s / .05) * Math.exp(-s * 3.2) * .4; // 겨눈 각도 · 반동
+    const A = proxy(C.by, C.a, { heldId: 'pistol', pitch: aim, cutArm: 1, cutKick: kick }), B = proxy(C.tid, C.b, { cutFall: fall, cutJerk: .45 * Math.exp(-s * 1.5) });
     const w = this.bg; w.reset(); this.drawPlayer(w, A, alpha, w); this.drawPlayer(w, B, alpha, w);
-    // bullet: from the muzzle to the target's head, then impact streaks
-    const f = lookVec(C.a[3], 0), m0 = { x: C.a[0] + f.x * 1.05, y: C.a[1] + 1.38, z: C.a[2] + f.z * 1.05 }, h = { x: C.b[0], y: C.b[1] + 1.6, z: C.b[2] }, bk = sm(clamp(k / hitK, 0, 1));
-    if (k < hitK + .05) { const bx = lerp(m0.x, h.x, bk), by = lerp(m0.y, h.y, bk), bz = lerp(m0.z, h.z, bk); let bm = M4.T(M4.id(), bx, by, bz); bm = M4.RY(bm, -C.a[3]); w.box(bm, -.04, -.04, -.12, .04, .04, .12, [1, 1, 1]); }
-    if (k > hitK && k < hitK + .45) { const s = (k - hitK) / .45; for (let i = 0; i < 7; i++) { const a = i / 7 * Math.PI * 2 + .3; let sm2 = M4.T(M4.id(), h.x, h.y, h.z); sm2 = M4.RY(sm2, -C.a[3] + Math.PI / 2); sm2 = M4.RX(sm2, a); const r0 = .35 + s * .5; w.box(sm2, -.02, r0, -.02, .02, r0 + .3 * (1 - s) + .05, .02, [1, 1, 1]); } }
+    // 총알: 총구 -> 머리(0.05초) -> 느리게 통과해서 뒤로
+    if (!C.m0) C.m0 = this.cutMuz; const m0 = C.m0, dx = h.x - m0[0], dy = h.y - m0[1], dz = h.z - m0[2], l = Math.hypot(dx, dy, dz) || 1, d = s < .05 ? (l - .3) * s / .05 : l - .3 + (s - .05) * 1.7;
+    const line = M4.RX(M4.RY(M4.T(M4.id(), m0[0], m0[1], m0[2]), -yawTo(dx, dz)), -Math.atan2(dy, Math.hypot(dx, dz))); // +z = 날아가는 쪽
+    w.box(line, -.05, -.05, d - .13, .05, .05, d + .13, [1, 1, 1]); w.box(line, -.028, -.028, d + .13, .028, .028, d + .2, [1, 1, 1]);
+    const tr = .022 * Math.max(0, 1 - s / .8); if (tr > .002) w.box(line, -tr, -tr, 0, tr, tr, d - .13, [1, 1, 1]); // 지나간 자국
+    if (s < .22) { const r = .34 * (1 - s / .22); for (let i = 0; i < 6; i++) { const q = M4.RX(M4.RY(line, i % 2 ? .6 : 0), (i - 2.5) * .42); w.box(q, -.03, -.03, .04, .03, .03, .04 + r * (i % 2 ? .7 : 1), [1, 1, 1]); } } // 총구 불꽃
+    if (s > .1) { const u = s - .1; for (let i = 0; i < 9; i++) { const a = i * 2.4, v = .5 + (i * 37 % 10) / 12, z = l + .28 + u * v * 1.1, r = .05 + u * v * .55, q = M4.T(line, Math.cos(a) * r, Math.sin(a) * r - u * u * .15, z), e = .045 * (1 - u / T2 * .6); w.box(q, -e, -e, -e, e, e, e, [1, 1, 1]); } } // 머리 뒤로 튀는 조각
     gl.uniform1f(this.gfx.u.uFlat, 2); gl.uniform4f(this.gfx.u.uTint, 1, 1, 1, 1); this.gfx.drawBatch(w); gl.uniform1f(this.gfx.u.uFlat, 0); gl.uniform4f(this.gfx.u.uTint, 0, 0, 0, 0); w.reset();
   },
   drawDog(b, m, x, y, z) {
