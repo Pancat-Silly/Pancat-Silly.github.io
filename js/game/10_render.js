@@ -270,7 +270,7 @@ const R = {
     return this._swT;
   },
   drawSweeps(alpha) {
-    let L = null; for (const p of G.parts) if (p.sw) (L || (L = [])).push(p); if (!L) return;
+    let L = null; for (const p of G.cut ? [] : G.parts) if (p.sw) (L || (L = [])).push(p); if (!L) return;
     const sb = this.bs, cy = this.cam.yaw, f = lookVec(cy, this.cam.pitch), rc = { x: -Math.cos(cy), y: 0, z: -Math.sin(cy) }, uc = { x: rc.y * f.z - rc.z * f.y, y: rc.z * f.x - rc.x * f.z, z: rc.x * f.y - rc.y * f.x }, tex = this.sweepTex(); // rc · uc = 카메라를 보는 판
     sb.reset(); sb.am = 1;
     for (const p of L) {
@@ -294,7 +294,7 @@ const R = {
     return this._mpT;
   },
   drawMcParts(alpha) {
-    let L = null; for (const p of G.parts) if (p.mc) (L || (L = [])).push(p); if (this._mcx) { L = (L || []).concat(this._mcx); this._mcx = null; } if (!L) return;
+    let L = null; for (const p of G.cut ? [] : G.parts) if (p.mc) (L || (L = [])).push(p); if (this._mcx) { L = (L || []).concat(this._mcx); this._mcx = null; } if (!L) return;
     const sb = this.bs, cy = this.cam.yaw, f = lookVec(cy, this.cam.pitch), r = { x: -Math.cos(cy), y: 0, z: -Math.sin(cy) }, u = { x: r.y * f.z - r.z * f.y, y: r.z * f.x - r.x * f.z, z: r.x * f.y - r.y * f.x }, K = this._mpK || (this._mpK = Object.fromEntries(Object.keys(MCP).map((k, i) => [k, i]))), tex = this.mcpTex(), e0 = this.cam.eye;
     sb.reset(); sb.am = 1;
     for (const p of L) {
@@ -416,7 +416,7 @@ const R = {
     this.vp = vp; this.W = W; this.H = H;
     gl.clearColor(gfx.sky[0], gfx.sky[1], gfx.sky[2], 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     gfx.setU(vp, eye, 70, 160);
-    if (cut && cut.ph > 1) return this.cutDraw(cut, alpha);
+    if (cut && cut.ph) return this.cutDraw(cut, alpha);
     gl.disable(gl.BLEND); gl.depthMask(true); gfx.drawChunks('o', eye);
     // dynamic opaque
     const b = this.bo; b.reset(); const bg = this.bg; bg.reset(); const bt = this.bt; bt.reset();
@@ -439,7 +439,7 @@ const R = {
     for (const f of G.fangs) { const tt = G.tick + alpha; if (tt < f.at) continue; const k = clamp(Math.min((tt - f.at) / 3, (f.end - tt) / 3), 0, 1); if (k > 0) this.drawFang(b, f, k); }
     for (const dr of G.drops) { const t = (G.tick + alpha) * .1; let m = M4.T(M4.id(), dr.x, dr.y + .15 + Math.sin(t) * .05, dr.z); m = M4.RY(m, t); b.box(m, -.12, -.12, -.12, .12, .12, .12, [.45, .85, .35]); }
     for (const c of G.chains) { const tip = Math.min(c.l === undefined ? 20 : c.l, c.t <= 10 ? 2 * c.t : 20 - 2 * (c.t - 10)); for (let s = 0; s <= tip; s += .8) { let m = M4.T(M4.id(), c.o.x + c.d.x * s, c.o.y + c.d.y * s, c.o.z + c.d.z * s); m = M4.RY(m, -yawTo(c.d.x, c.d.z) + (s * 1.3 % 2 > 1 ? Math.PI / 2 : 0)); b.box(m, -.04, -.12, -.2, .04, .12, .2, [.35, .37, .42]); } }
-    for (const p of G.parts) if (!p.sw && !p.mc) b.cube(p.x, p.y, p.z, p.s * (p.life < 5 ? p.life / 5 : 1), p.col, 0);
+    if (!G.cut) /* 권총 컷씬에서는 총알 궤적 같은 파티클을 숨김 */ for (const p of G.parts) if (!p.sw && !p.mc) b.cube(p.x, p.y, p.z, p.s * (p.life < 5 ? p.life / 5 : 1), p.col, 0);
     for (const f of DRAW_HOOKS) f(b, alpha);
     gfx.drawBatch(b); this.flushPics(); this.drawFrogs();
     // transparent

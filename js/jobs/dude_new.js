@@ -44,8 +44,8 @@ Object.assign(SK, {
   },
   // ---------- dude New: 권총 ----------
   // one bullet, hitscan in a straight line (aim time doesn't matter). Hitting a player starts the 컷씬 for the shooter and the target
-  // (G.cut, R.cutFrame: camera eases to the side while the shooter raises the gun hand 0.977s -> black 0.088s -> red 1.167s: the shot, bullet through the head, the middle of the fall at 0.25x), then the target dies.
-  CUT_T: [0.977, 0.088, 1.167], CUT_FALL: .6, // CUT_FALL = 쓰러지는 동작 전체 길이(초, 원래 속도). 빨간 화면에서는 가운데만 0.25배속
+  // (G.cut, R.cutFrame: camera eases to the side while the shooter raises the gun hand 0.977s -> black 0.5s -> red 1.167s: the shot, bullet through the head, the middle of the fall at 0.25x), then the target dies.
+  CUT_T: [0.977, 0.5, 1.167], /* 효과음 dudeshot의 무음 구간(0.5초로 늘린 것)과 맞춤 */ CUT_FALL: .6, // CUT_FALL = 쓰러지는 동작 전체 길이(초, 원래 속도). 빨간 화면에서는 가운데만 0.25배속
   gunFire(p) {
     if (p.count('dude_bullet') < 1) return; p.take('dude_bullet', 1);
     if (p.st.aiSteal && p.st.aiSteal.ids.pistol !== undefined) SK.aiAfterUse(p, p.inv.find(s => s && s.id === 'pistol'), true); // Ai: stolen 권총 is one-use
