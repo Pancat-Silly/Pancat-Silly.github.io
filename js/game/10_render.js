@@ -368,7 +368,7 @@ const R = {
     const dpr = Math.min(window.devicePixelRatio || 1, UI.mobile ? 1.5 : 2) * (UI.resScale || 1);
     const W = Math.floor(cv.clientWidth * dpr), H = Math.floor(cv.clientHeight * dpr); if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
     gl.viewport(0, 0, W, H);
-    this.rebuild(G.phase === 'game' ? 6 : 99);
+    if (!this.replay) this.rebuild(G.phase === 'game' ? 6 : 99); // (데스캠은 자기 지형을 따로 만듦)
     for (const r of G.remotes.values()) r.interp();
     { const now = performance.now(); for (const [id, o] of G.rmobs) if (o.seen && now - o.seen > 4000) G.rmobs.delete(id); }
     for (const o of G.rmobs.values()) { o.x = lerp(o.x, o.tx, .35); o.y = lerp(o.y, o.ty, .35); o.z = lerp(o.z, o.tz, .35); if (o.hurtTime > 0) o.hurtTime--; }

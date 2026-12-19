@@ -125,7 +125,7 @@ class World {
   inB(x, y, z) { return x >= 0 && y >= 0 && z >= 0 && x < this.sx && y < this.sy && z < this.sz; }
   get(x, y, z) { if (!this.inB(x, y, z)) return 0; return this.b[(y * this.sz + z) * this.sx + x]; }
   set(x, y, z, v) {
-    if (!this.inB(x, y, z)) return; const i = (y * this.sz + z) * this.sx + x; if (this.b[i] === v) return; this.b[i] = v;
+    if (!this.inB(x, y, z)) return; const i = (y * this.sz + z) * this.sx + x; if (this.b[i] === v) return; if (this.log) this.log.push([i, this.b[i], v]); /* 데스캠이 죽을 당시 지형을 되살림 (DCAM) */ this.b[i] = v;
     for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) for (let dz = -1; dz <= 1; dz++) {
       const X = x + dx, Y = y + dy, Z = z + dz; if (!this.inB(X, Y, Z)) continue;
       this.dirty.add(((Y / CH | 0) * this.cz + (Z / CH | 0)) * this.cx + (X / CH | 0));
