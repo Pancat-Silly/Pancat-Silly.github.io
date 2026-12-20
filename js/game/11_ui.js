@@ -442,7 +442,7 @@ const UI = {
     const sd = me.inv[me.sel]; const sn = sd ? ITEMS[sd.id].name : ''; if (sn !== this._sn) { this._sn = sn; this._snT = now; $('itemname').innerHTML = sd ? itemNameHTML(sd.id) : ''; } $('itemname').style.opacity = now - this._snT < 1500 ? 1 : Math.max(0, 1 - (now - this._snT - 1500) / 500);
     this.equip = Math.max(0, (this.equip || 0) - dt / 150);
     // armed abilities: persistent actionbar (other messages still show first, then it comes back)
-    const armed = me.job === 'bilcorner' && !me.spectator ? (me.st.awaken ? '§6쉰팝 모드 §f· 팔로워 : ' + (me.st.fol || 0) + ' 명' : (me.st.follow100 ? '§c' : '§f') + '팔로워 : ' + (me.st.fol || 0) + ' 명') : me.st.spinArmed ? '§d360도 회전 활성화됨' : me.st.grabArmed ? '§a그랩 폭발 활성화됨' : null;
+    const armed = me.job === 'bilcorner' && !me.spectator ? (me.st.awaken ? '§6쉰팝 모드 §f· 팔로워 : ' + (me.st.fol || 0) + ' 명' : (me.st.follow100 ? '§c' : '§f') + '팔로워 : ' + (me.st.fol || 0) + ' 명') : me.st.spinArmed ? '§d360도 회전 활성화됨' : me.st.grabArmed ? '§a그랩 폭발 활성화됨' : !me.spectator && !me.st.dance && (me.job === 'dude_new' || me.frogs || me.frogF) ? SK.dfBar(me) : null;
     if (armed && (this._abArmed || !this.abS || now - this.abS > 1800)) { if (this._abTxt !== armed || !this._abArmed) { $('actionbar').innerHTML = mcfmt(armed); this._abTxt = armed; } this.abS = now; this._abArmed = true; }
     else if (!armed) this._abArmed = false;
     // attack indicator

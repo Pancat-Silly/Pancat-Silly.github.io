@@ -20,7 +20,7 @@ class Player {
   giveKit(first) {
     const J = JOBS[this.job]; this.inv = new Array(9).fill(null); this.off = J.off ? mkSlot(J.off) : null;
     J.kit.forEach((k, i) => { if (k) this.inv[i] = mkSlot(k[0], k[1] || 1); });
-    this.armorType = J.armor || null; this.bootsBonus = 0; this.st = {}; this.gotShield = false;
+    this.armorType = J.armor || null; this.bootsBonus = 0; this.st = {}; this.gotShield = false; this.frogs = this.frogF = 0; /* dude New 개구리 */
     if (first !== false) this.roundItems();
   }
   roundItems() { // items given once per round
@@ -31,6 +31,7 @@ class Player {
     const D = ITEMS[id];
     if (D.use === 'shield' && !this.off) { this.off = mkSlot(id); this.off.dur = 25; this.off.max = 25; return true; }
     if (D.stack || id === 'runsuno') for (const s of this.inv) if (s && s.id === id) { s.count += n; return true; }
+    if (D.slot !== undefined && !this.inv[D.slot]) { this.inv[D.slot] = mkSlot(id, n); return true; } // 정해진 칸 (dude New 탄피 · 팔라듐 · 총알 …)
     for (let i = 0; i < 9; i++) if (!this.inv[i]) { this.inv[i] = mkSlot(id, n); return true; }
     return false;
   }

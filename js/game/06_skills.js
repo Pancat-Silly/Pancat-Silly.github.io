@@ -7,6 +7,7 @@ const SK = {
   // ---------- generic (직업별 능력은 js/jobs/<직업>.js 가 Object.assign(SK, {...}) 로 넣는다) ----------
   passive(p) {
     if (p.st.dance) SK.danceTick(p);
+    if ((p.frogF || p.st.dfB) && p.alive && !p.spectator) SK.dfTick(p); // dude New 낚시 · 크레이트 버프 (Ai가 훔쳐도)
     if (p.job === 'bilcorner') SK.bilTick(p);
     if (p.st.trailUntil > G.tick) SK.trailTick(p);
     if (p.st.droneUp && p.vy <= 0) { p.st.droneUp = false; if (p.st.spinArmed) SK.spinStart(p); }
@@ -79,6 +80,7 @@ const SK = {
   nr(x, y, z, r, col, n) { SK.vfx(['r', x, y, z, r, col, n]); },
   // 마크식 능력 소리 (사용자 요청, 소리 블록 가락 + 바닐라 효과음): 이름 → [[틱, 소리(PACK_SFX), 반음, 크기], …]. 모두에게 들림. tr = 전체를 옮길 반음
   MCS: {
+    dfdig: [[0, 'poof', 0, .4], [2, 'hat', -5, .5]], dffound: [[0, 'nbell', 7, .6], [2, 'nbell', 12, .7]], dfcast: [[0, 'bow', -14, .5]], dfcatch: [[0, 'hat', 5, .4], [0, 'bow', -18, .35]], dfmake: [[0, 'nbit', 0, .5], [2, 'nbell', 5, .6], [4, 'nbell', 12, .6]], // dude New 개구리
     shadow: [[0, 'evoke', 4, .5], [0, 'nbit', 0, .5], [2, 'nbit', -5, .5]], doom: [[0, 'evokeprep', 0, .5], [0, 'bass', 0, .9], [4, 'bass', -3, .9], [8, 'bass', -6, .9]],
     allay: [[0, 'evokeprep', 5, .4], [0, 'nchime', 0, .6], [2, 'nchime', 4, .6], [4, 'nchime', 7, .6], [6, 'nchime', 12, .7]], soulburst: [[0, 'soul', 0, .6], [0, 'nflute', 7, .6], [2, 'nflute', 3, .6], [4, 'nflute', 0, .6]],
     toss: [[0, 'bow', -14, .5]], cine: [[0, 'nbit', 12, .5], [1, 'nbit', 7, .5], [2, 'nbit', 0, .5], [2, 'amethyst', 0, .5]], // 눈덩이 던지기 (마크도 활 소리를 낮게 튼 것) · 레이저

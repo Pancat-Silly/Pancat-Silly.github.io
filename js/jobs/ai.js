@@ -10,7 +10,7 @@ Object.assign(ITEMS, {
 
 Object.assign(SK, {
   // ai 안경: 40-block harmless beam (aim assist ~10°); steals every ability of the player hit as one-use items
-  AI_BASE: new Set(['iron_sword', 'dia_sword', 'bow', 'arrow', 'shield', 'ai_prompt', 'ai_glasses', 'big_data']),
+  AI_BASE: new Set(['iron_sword', 'dia_sword', 'bow', 'arrow', 'shield', 'ai_prompt', 'ai_glasses', 'big_data', 'jinju_crate', 'casing', 'palladium']),
   aiGlasses(p) {
     if (p.st.aiSteal) return false;
     const eye = { x: p.x, y: p.y + p.eye, z: p.z }, d = lookVec(p.yaw, p.pitch); const wall = G.world.ray(eye, d, 40, B => B.solid); const lim = wall ? wall.t : 40;

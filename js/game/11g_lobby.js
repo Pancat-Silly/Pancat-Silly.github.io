@@ -16,7 +16,7 @@ const JOB_PASSIVE = {
   ai: [['👓', '1회용 능력', '훔친 능력은 죽으면 사라지고 ai 안경이 돌아와요']],
   bilcorner: [['📱', '팔로워', '1초마다 1~2명, 능력을 쓸 때마다 팔로워가 늘어요'], ['💀', '팔로워 100명', '100명이 되면 매초 피해 2 (방어 무시) · 그 상태로 죽으면 50% 확률로 쉰팝 각성: 체력 가득, 최대 체력 12, 발광 · 힘 · 신속, 오징어튀김이 더 세게로 바뀌어요']],
   dude: [['🐸', '개구리 다리', '늘 점프 강화 II · 체력 40']],
-  dude_new: [['❤️', '튼튼한 몸', '체력 40']],
+  dude_new: [['❤️', '튼튼한 몸', '체력 40'], ['🐸', '모은 개구리', '춤으로 모은 개구리와 낚시 중인 개구리는 핫바 위에 보이고 죽어도 남아요 · 크레이트 버프는 죽으면 사라져요']],
   jemwenti: [['💜', '영혼 폭발', '적을 처치하면 그 자리 5칸 안 적에게 3 피해 + 내 모든 능력 쿨타임 2초 감소']],
   yuntomman: [['💣', '자폭 타이머', '30초 뒤 자폭해요 (12칸, 10 피해 × 폭탄 배수) · 적을 때리면 +1초, 처치하면 +10초'], ['🛡️', '마지막 3초', '자폭 3초 전부터 무적 · 받는 피해를 되돌려요'], ['🌀', '마학 2008', '맞을 때 (남은 체력 비율 × 50%) 확률로 그 피해를 안 받아요']],
   susu: [['🔺', '삼각형의 무게중심', '각도가 줄수록 받는 피해가 줄어요: (180 − 각도) ÷ 5 % (최대 36%)'], ['⏳', '사격 잠김', '부활하고 3초 동안은 쏠 수 없어요'], ['😵', '전투불능', '각도가 0°가 되면 5초 동안 몸이 회색이 되고 못 움직이고 못 뛰어요 (둘러보기만) · 그동안은 절반 조각기만 쓸 수 있고, 끝나면 180°로 돌아와요']],
@@ -25,7 +25,7 @@ const JOB_PASSIVE = {
 };
 const JOB_EXTRA = { // items a job gets while playing (능력 정보 → 얻는 아이템)
   randomizer: ['baghak', 'arrow', 'pot_res', 'pot_spd', 'shield', 'dia_sword'], suno: ['v4', 'runsuno'], slime: ['slimeball'], bilcorner: ['harder'],
-  dude: ['crate', 'pot_heal', 'pot_turtle', 'pot_fire', 'pot_swift', 'aglet', 'boots'], dude_new: ['dude_bullet'], 
+  dude: ['crate', 'pot_heal', 'pot_turtle', 'pot_fire', 'pot_swift', 'aglet', 'boots'], dude_new: ['jinju_crate', 'dude_bullet', 'casing', 'palladium'], 
 };
 Object.assign(UI, {
   // ---------- pages ----------
