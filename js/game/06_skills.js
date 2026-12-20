@@ -7,7 +7,7 @@ const SK = {
   // ---------- generic (직업별 능력은 js/jobs/<직업>.js 가 Object.assign(SK, {...}) 로 넣는다) ----------
   passive(p) {
     if (p.st.dance) SK.danceTick(p);
-    if ((p.frogF || p.st.dfB) && p.alive && !p.spectator) SK.dfTick(p); // dude New 낚시 · 크레이트 버프 (Ai가 훔쳐도)
+    if ((p.frogF || p.st.dfB || p.st.dfQ) && p.alive && !p.spectator) SK.dfTick(p); // dude New 낚시 · 크레이트 버프 (Ai가 훔쳐도)
     if (p.job === 'bilcorner') SK.bilTick(p);
     if (p.st.trailUntil > G.tick) SK.trailTick(p);
     if (p.st.droneUp && p.vy <= 0) { p.st.droneUp = false; if (p.st.spinArmed) SK.spinStart(p); }

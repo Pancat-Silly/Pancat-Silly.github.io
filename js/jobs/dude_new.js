@@ -9,9 +9,9 @@ SOUNDS.jinju_crate = 'sounds/jobs/dude_new/jinju_crate.mp3'; // 사용자가 보
 Object.assign(ITEMS, {
   dance: { name: '댄스', icon: '🕺', use: 'skill', cd: 15, group: 'dance', cast: 'dance', col: [.35, .75, .3], lore: '누르면 제자리 춤(못 움직임) · 1초마다 개구리가 하나씩 모여요 · 다시 누르면 그만두고 모인 개구리를 데려와요 · 개구리는 탄피 찾기와 낚시 시키기에 써요' },
   pistol: { name: '권총', icon: '🔫', use: 'gun', col: [.22, .22, .25], lore: '총알이 있을 때 꾹 눌러 조준(느려짐), 떼면 일직선으로 발사 · 플레이어를 맞히면 컷씬과 함께 바로 처치' },
-  df_find: { name: '땅에 떨어진 탄피 찾기', hl: '탄피 찾기', icon: '🔍', use: 'skill', cd: .25, group: 'df_find', cast: 'dfFind', col: [.8, .62, .3], lore: '개구리를 보내 한 마리마다 10% 확률로 탄피를 찾아요 · 이어서 쓸 때마다 1마리 → 10% → 25% → 50% → 전부를 보내요 · 웅크리고 쓰면 1마리씩만 · 보낸 개구리는 사라져요' },
-  df_fish: { name: '낚시 시키기', hl: '낚시', icon: '🎣', use: 'skill', cd: .25, group: 'df_fish', cast: 'dfFish', col: [.3, .55, .9], lore: '개구리를 낚시 보내요 · 3초마다 다 같이 낚고 한 마리마다 20% 확률로 진주나무 크레이트 · 낚시 보낸 개구리는 사라지지 않고 계속 낚아요 · 이어서 쓸 때마다 1마리 → 10% → 25% → 50% → 전부 · 웅크리고 쓰면 1마리씩만' },
-  jinju_crate: { name: '진주나무 크레이트', icon: '📦', use: 'skill', cd: 2, group: 'jinju_crate', cast: 'dfCrate', consume: true, stack: true, slot: 5, col: [.9, .85, .8], lore: '열면 신속 · 힘 · 체력 증가 · 회복 중 하나 (죽기 전까지, 같은 게 또 나오면 1단계 더 높게) · 10% 확률로 팔라듐' },
+  df_find: { name: '땅에 떨어진 탄피 찾기', hl: '탄피 찾기', icon: '🔍', use: 'skill', cd: .25, group: 'df_find', cast: 'dfFind', col: [.8, .62, .3], lore: '개구리를 보내 한 마리마다 10% 확률로 탄피를 찾아요 · 쓸 때마다 보낼 개구리가 1마리 → 10% → 25% → 50% → 전부로 늘어요 (웅크리고 쓰면 1마리씩 더) · 3초 동안 안 쓰면 그만큼 보내요 · 보낸 개구리는 사라져요' },
+  df_fish: { name: '낚시 시키기', hl: '낚시', icon: '🎣', use: 'skill', cd: .25, group: 'df_fish', cast: 'dfFish', col: [.3, .55, .9], lore: '개구리를 낚시 보내요 · 3초마다 다 같이 낚고 한 마리마다 5% 확률로 진주나무 크레이트 · 낚시 보낸 개구리는 사라지지 않고 계속 낚아요 · 쓸 때마다 보낼 개구리가 1마리 → 10% → 25% → 50% → 전부로 늘어요 (웅크리고 쓰면 1마리씩 더) · 3초 동안 안 쓰면 그만큼 보내요' },
+  jinju_crate: { name: '진주나무 크레이트', icon: '📦', use: 'skill', cd: 2, group: 'jinju_crate', cast: 'dfCrate', consume: true, stack: true, slot: 5, col: [.9, .85, .8], lore: '가지고 있는 크레이트를 한꺼번에 전부 열어요 · 하나마다 신속 · 힘 · 체력 증가 · 회복 중 하나 (죽기 전까지, 같은 게 또 나오면 1단계 더 높게) · 10% 확률로 팔라듐' },
   dude_bullet: { name: '총알', icon: '🔸', stack: true, slot: 6, col: [.85, .7, .3], lore: '권총 총알 · 탄피 1개 + 팔라듐 1개로 만들어요' },
   casing: { name: '탄피', icon: '🟤', use: 'skill', group: 'df_make', cast: 'dfMake', stack: true, slot: 7, col: [.78, .58, .25], lore: '팔라듐이 있을 때 사용하면 탄피 1개 + 팔라듐 1개로 총알 1개를 만들어요 · 웅크리고 쓰면 만들 수 있는 만큼 전부' },
   palladium: { name: '팔라듐', icon: '🟧', use: 'skill', group: 'df_make', cast: 'dfMake', stack: true, slot: 8, col: [.95, .45, .25], lore: '탄피가 있을 때 사용하면 탄피 1개 + 팔라듐 1개로 총알 1개를 만들어요 · 웅크리고 쓰면 만들 수 있는 만큼 전부' },
@@ -29,11 +29,11 @@ Object.assign(SK, {
   // toggle: dance in place (no moving / attacking, other skills locked) to the song while a frog joins every second;
   // stopping keeps the frogs (p.frogs) for 탄피 찾기 / 낚시 시키기. Everyone sees it through 'dance' / 'dfrog' events (G.dancers, R.drawFrogs).
   // p.frogs 모아 둔 개구리 · p.frogF 낚시 중인 개구리 · p.frogT 다음에 낚는 틱 (죽어도 그대로, 킷을 새로 받으면 0: Player.giveKit)
-  DF_FIND: .1, DF_FISH: .2, DF_FISH_T: 60, DF_STEP: [0, .1, .25, .5, 1], DF_STEP_T: 100, // 마리당 탄피 확률 · 크레이트 확률 · 낚는 간격(틱) · 이어서 쓸 때 보내는 비율 (0 = 1마리) · 이만큼(틱) 안 쓰면 다시 1마리부터
+  DF_FIND: .1, DF_FISH: .05, DF_FISH_T: 60, DF_STEP: [0, .1, .25, .5, 1], DF_STEP_T: 60, // 마리당 탄피 확률 · 크레이트 확률 · 낚는 간격(틱) · 쓸 때마다 늘어나는 보낼 개구리 비율 (0 = 1마리) · 마지막으로 쓰고 이만큼(틱) 지나면 보냄
   DF_OPEN_T: 30, // 크레이트를 여는 시간(틱, "진주나무 크레이트" 소리가 끝날 때)
   DF_CRATE: [ // 크레이트 결과 (w = 뽑힐 비율 %), 버프는 예전 댄스 버프 종류
     { w: 30, t: '신속', c: '§b', eff: 'speed' }, { w: 20, t: '힘', c: '§c', eff: 'strength' }, { w: 30, t: '체력 증가', c: '§e', eff: 'health_boost' },
-    { w: 10, t: '회복 +6', c: '§d', heal: 6 }, { w: 10, t: '팔라듐', c: '§6', item: 'palladium' },
+    { w: 10, t: '회복', c: '§d', heal: 6 }, { w: 10, t: '팔라듐', c: '§6', item: 'palladium' },
   ],
   dance(p) {
     if (p.st.dance) return SK.danceEnd(p, true);
@@ -59,45 +59,58 @@ Object.assign(SK, {
     if (d.n) AU.sfx('levelup', p); p.setCd('dance', ITEMS.dance.cd); return 'nocd';
   },
   // ---------- dude New: 개구리 쓰기 ----------
-  dfSend(p, key) { // 보낼 개구리 수: 이어서 쓸 때마다 DF_STEP 순서(지금 있는 개구리 기준, 올림), 웅크리면 늘 1마리 (순서는 그대로). 봇 · Ai가 훔친 1회용은 전부
-    const n = p.frogs || 0; if (n < 1) { p.actionbar('§c모은 개구리가 없어요 §7댄스로 개구리를 모아요'); return 0; }
-    if (p.isBot || p.st.aiSteal) { p.frogs = 0; return n; } if (p.sneaking) { p.frogs = n - 1; return 1; }
-    const A = p.st.dfS || (p.st.dfS = {}), S = A[key] && G.tick - A[key].t < SK.DF_STEP_T ? A[key] : (A[key] = { i: 0 }), k = Math.max(1, Math.ceil(n * SK.DF_STEP[S.i] - 1e-9));
-    p.frogs = n - k; S.i = p.frogs ? (S.i + 1) % SK.DF_STEP.length : 0; S.t = G.tick; return k;
+  // 쓸 때마다 보낼 개구리 수(p.st.dfQ[key] = { n, i, t })만 늘리고, 마지막으로 쓴 지 3초가 지나면 dfTick 이 그 수만큼 한 번에 보냄 (사용자 요청). 개구리는 보낼 때 빠짐 (보내기 전에 죽으면 그대로 남음)
+  // 일반 = 지금 개구리의 DF_STEP 비율(올림, 적어도 1마리는 늘어남) · 웅크리면 +1마리. 봇 · Ai가 훔친 1회용은 바로 전부
+  DF_GO: { find: 'dfFindGo', fish: 'dfFishGo' },
+  dfAdd(p, key) {
+    const Q = p.st.dfQ || (p.st.dfQ = {}), other = Q[key === 'find' ? 'fish' : 'find'], max = (p.frogs || 0) - (other ? other.n : 0);
+    if (max < 1) { p.actionbar(p.frogs ? '§c남은 개구리가 없어요 §7모두 다른 곳에 보낼 예정이에요' : '§c모은 개구리가 없어요 §7댄스로 개구리를 모아요'); return false; }
+    if (p.isBot || p.st.aiSteal) { SK[SK.DF_GO[key]](p, max); p.frogs -= max; return true; }
+    const q = Q[key] || (Q[key] = { n: 0, i: 0 });
+    if (p.sneaking) q.n = Math.min(max, q.n + 1); else { q.n = Math.min(max, Math.max(q.n + 1, Math.ceil(max * SK.DF_STEP[q.i] - 1e-9))); q.i = Math.min(q.i + 1, SK.DF_STEP.length - 1); }
+    q.t = G.tick + SK.DF_STEP_T; if (p === G.me) AU.sfx('hat', p, .6, .8 + q.n / max * .6);
+    p.actionbar(SK.dfBar(p)); if (p === G.me && !DEMO._in) UI.abS = 0; return true; // abS 0 = 늘 보이는 줄로 바로 돌아가 남은 초가 계속 바뀜
   },
-  dfNext(p, key) { const S = p.st.dfS && p.st.dfS[key]; return p.frogs && S && S.i && !p.sneaking ? ' §7(다음: ' + (S.i === SK.DF_STEP.length - 1 ? '전부' : SK.DF_STEP[S.i] * 100 + '%') + ')' : ''; },
-  dfFind(p) {
-    const n = SK.dfSend(p, 'find'); if (!n) return false; let c = 0; for (let i = 0; i < n; i++) if (Math.random() < SK.DF_FIND) c++;
+  dfFind(p) { return SK.dfAdd(p, 'find'); },
+  dfFish(p) { return SK.dfAdd(p, 'fish'); },
+  dfFindGo(p, n) {
+    let c = 0; for (let i = 0; i < n; i++) if (Math.random() < SK.DF_FIND) c++;
     const ops = []; for (let i = 0; i < Math.min(n, 12); i++) { const a = Math.random() * 6.283, r = rand(.8, 2.6), x = p.x + Math.cos(a) * r, z = p.z + Math.sin(a) * r, y = SK.fangY(x, p.y + 1, z); if (y !== null && Math.abs(y - p.y) < 3) ops.push(['p', 'dust', x, y + .15, z, 4, [.45, .75, .3]], ['p', 'poof', x, y + .2, z, 2]); }
     if (c) { ops.push(['p', 'dust', p.x, p.y + 1.2, p.z, 12, [.95, .75, .3]]); p.addItem('casing', c); }
     if (ops.length) SK.vfx(...ops); SK.mcs(c ? 'dffound' : 'dfdig', p);
-    const T = '개구리 ' + n + '마리'; if (c) p.msg('§6[탄피 찾기] §f' + T + ' → §6탄피 ' + c + '개'); p.actionbar((c ? '§6' + T + '가 탄피 ' + c + '개를 찾았어요!' : '§7' + T + '가 탄피를 못 찾았어요') + SK.dfNext(p, 'find')); return true;
+    const T = '개구리 ' + n + '마리'; if (c) p.msg('§6[탄피 찾기] §f' + T + ' → §6탄피 ' + c + '개'); p.actionbar(c ? '§6' + T + '가 탄피 ' + c + '개를 찾았어요!' : '§7' + T + '가 탄피를 못 찾았어요');
   },
-  dfFish(p) { // 개구리나 연못은 안 그리고 액션바에 '낚시 중' 수만 보여 줌 (사용자 요청)
-    const n = SK.dfSend(p, 'fish'); if (!n) return false;
+  dfFishGo(p, n) { // 개구리나 연못은 안 그리고 액션바에 '낚시 중' 수만 보여 줌 (사용자 요청)
     if (!p.frogF) { p.frogT = G.tick + SK.DF_FISH_T; p.frogC = false; }
-    p.frogF = (p.frogF || 0) + n; SK.mcs('dfcast', p); p.actionbar('§b개구리 ' + n + '마리를 낚시 보냈어요' + SK.dfNext(p, 'fish')); return true;
+    p.frogF = (p.frogF || 0) + n; SK.mcs('dfcast', p); p.actionbar('§b개구리 ' + n + '마리를 낚시 보냈어요');
   },
-  dfTick(p) { // SK.passive 가 매 틱: 3초마다 낚시 중인 개구리가 다 같이 낚음 (안 사라지고 계속) · 크레이트 버프 유지
+  dfTick(p) { // SK.passive 가 매 틱: 3초마다 낚시 중인 개구리가 다 같이 낚음 (안 사라지고 계속) · 크레이트 버프 유지 · 모아 둔 보낼 개구리 보내기
+    const Q = p.st.dfQ; if (Q) for (const k in Q) if (G.tick >= Q[k].t) { const n = Math.min(Q[k].n, p.frogs || 0); delete Q[k]; if (n > 0) { p.frogs -= n; SK[SK.DF_GO[k]](p, n); } }
     if (p.frogF > 0 && G.tick >= p.frogT) {
       p.frogT = G.tick + SK.DF_FISH_T; p.frogC = true; let c = 0; for (let i = 0; i < p.frogF; i++) if (Math.random() < SK.DF_FISH) c++;
       if (c) { p.addItem('jinju_crate', c); SK.mcs('dffound', p); p.msg('§b[낚시] §f개구리 ' + p.frogF + '마리 → §e진주나무 크레이트 ' + c + '개'); }
     }
     const B = p.st.dfB; if (B && G.tick % 20 === 0) for (const n in B) { const e = p.effects[n], a = B[n]; if (!e || e.t < 200 || e.amp < a) p.addEff(n, Math.max(a, e && e.t > 0 ? e.amp : a), e && e.amp > a && e.t > 0 ? e.t / 20 : 1e5); } // 다른 효과에 덮여도 다시 영구로 (정연도령 복권과 같음)
   },
-  dfBar(p) { // 핫바 위에 늘 보이는 두 줄 (UI 'armed'): 모은 개구리 / 낚시 중 + 그랩 차징과 같은 그래프 (1초에 한 칸, 낚는 순간 잠깐 꽉 참)
+  dfBar(p) { // 핫바 위에 늘 보이는 줄 (UI 'armed'): 모은 개구리 / 보낼 개구리 (있을 때만) / 낚시 중 + 그랩 차징과 같은 그래프 (1초에 한 칸, 낚는 순간 잠깐 꽉 참)
     const e = SK.DF_FISH_T - (p.frogT - G.tick), n = p.frogC && e < 8 ? 3 : clamp(Math.floor(e / SK.DF_FISH_T * 3), 0, 3);
-    return '§a🐸 개구리 ' + (p.frogs || 0) + '마리' + (p.frogF ? '\n§b🎣 낚시 중 ' + p.frogF + '마리 §f: §a' + '▒'.repeat(n) + '§c' + '▒'.repeat(3 - n) : '');
+    return '§a🐸 개구리 ' + (p.frogs || 0) + '마리' + ['find', 'fish'].map(k => { const q = p.st.dfQ && p.st.dfQ[k]; return q ? '\n§e' + (k === 'find' ? '🔍 탄피 찾기' : '🎣 낚시') + '에 보낼 개구리 ' + q.n + '마리 §7(' + Math.max(1, Math.ceil((q.t - G.tick) / 20)) + '초 뒤 출발)' : ''; }).join('') + (p.frogF ? '\n§b🎣 낚시 중 ' + p.frogF + '마리 §f: §a' + '▒'.repeat(n) + '§c' + '▒'.repeat(3 - n) : '');
   },
-  dfCrate(p) {
-    const st = p.st, L = SK.DF_CRATE; let x = Math.random() * L.reduce((a, r) => a + r.w, 0), R = L[0]; for (const r of L) if ((x -= r.w) < 0) { R = r; break; }
+  dfCrate(p, slot) { // 가진 크레이트를 전부 한 번에 염 (사용자 요청)
+    const st = p.st, L = SK.DF_CRATE, W = L.reduce((a, r) => a + r.w, 0), n = Math.max(1, slot ? slot.count : 1), N = L.map(() => 0); if (slot) slot.count = 1; // 마지막 1개는 usePress 가 뺌 (consume)
+    for (let i = 0; i < n; i++) { let x = Math.random() * W, j = L.findIndex(r => (x -= r.w) < 0); N[Math.max(0, j)]++; }
     G.sound('jinju_crate', p, 24); SK.np('dust', p.x, p.y + 1.2, p.z, 8, [.95, .9, .8]);
     G.after(SK.DF_OPEN_T, () => {
-      if (p.st !== st) { p.addItem('jinju_crate', 1); return; } // 여는 중에 죽으면 크레이트를 돌려줌
-      let t = R.t, sub = '죽기 전까지';
-      if (R.eff) { const B = st.dfB || (st.dfB = {}), a = B[R.eff] === undefined ? 0 : Math.min(9, B[R.eff] + 1), up = B[R.eff] !== undefined; B[R.eff] = a; p.addEff(R.eff, a, 1e5); t += ' ' + ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'][a]; if (up) sub += ' · 한 단계 더 높아졌어요'; if (R.eff === 'health_boost') p.heal(4); }
-      else if (R.heal) { p.heal(R.heal); sub = '체력을 바로 회복했어요'; } else { p.addItem(R.item, 1); sub = '탄피와 합치면 총알이 돼요'; }
-      SK.title(p, R.c + t, '§f' + sub); p.msg('§e[진주나무 크레이트] ' + R.c + t); G.fx('totem', p.x, p.y + 1, p.z);
+      if (p.st !== st) { p.addItem('jinju_crate', n); return; } // 여는 중에 죽으면 크레이트를 돌려줌
+      const out = []; let sub = '';
+      L.forEach((R, j) => {
+        const k = N[j]; if (!k) return; let t = R.t;
+        if (R.eff) { const B = st.dfB || (st.dfB = {}), up = B[R.eff] !== undefined, a = Math.min(9, (up ? B[R.eff] : -1) + k); B[R.eff] = a; p.addEff(R.eff, a, 1e5); t += ' ' + ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'][a]; sub = '죽기 전까지' + (up ? ' · 더 높아졌어요' : ''); if (R.eff === 'health_boost') p.heal(4 * k); }
+        else if (R.heal) { p.heal(R.heal * k); t = '회복 +' + R.heal * k; sub = '체력을 바로 회복했어요'; } else { p.addItem(R.item, k); if (n > 1) t += ' ' + k + '개'; sub = '탄피와 합치면 총알이 돼요'; }
+        out.push(R.c + t);
+      });
+      const all = out.join('§7 · '); if (n > 1) SK.title(p, '§e크레이트 ' + n + '개', all); else SK.title(p, all, '§f' + sub);
+      p.msg('§e[진주나무 크레이트' + (n > 1 ? ' ' + n + '개' : '') + '] ' + all); G.fx('totem', p.x, p.y + 1, p.z);
     });
     return true;
   },
