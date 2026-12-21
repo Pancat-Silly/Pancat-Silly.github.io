@@ -35,6 +35,11 @@ const DEMO = {
       NET.mode = net; Object.assign(R, r); R.gfx.chunks = ch; AU.play = play; AU.ctx = ctx; this._in = false;
     }
   },
+  // 장면 설명 한 줄 (C.say = [[틱, 글], …]) · 내 능력의 지금 상태(지하 시간 · 보호막 …)
+  hud() {
+    if (!this.box) return; const put = (k, h) => { let el = this[k]; if (!el || el.parentNode !== this.box) { el = this[k] = document.createElement('div'); el.className = k; this.box.appendChild(el); } if (el._h !== h) { el._h = h; el.innerHTML = h; el.style.display = h ? '' : 'none'; } };
+    const S = this.C.say || [], n = S.filter(q => q[0] <= this.t).length; put('dmsay', n ? (S.length > 1 ? '<i>' + n + '/' + S.length + '</i>' : '') + esc(S[n - 1][1]) : ''); put('dmme', G.me.alive && !G.cut ? SK.jobBadges(G.me, true) : '');
+  },
   // ---------- open / close ----------
   itemsOf(job) { const J = JOBS[job]; return J && J.demo ? J.demo.filter(id => ITEMS[id]) : J ? [...J.kit.filter(Boolean).map(k => k[0]).filter(id => ITEMS[id] && (ITEMS[id].dmg || ITEMS[id].use)), ...(J.off ? [J.off] : [])] : []; },
   start(box, job, onItem) {
@@ -44,7 +49,7 @@ const DEMO = {
   },
   stop() {
     if (!this.on) return; this.on = false; this.run(() => { SK.onDeath(G.me); G.dancers.clear(); }); this.hush();
-    const a = $('app'); a.insertBefore($('cv'), a.firstChild); for (const e of this.box.querySelectorAll('.modscr')) e.remove(); for (const f of this.fx) f.el.remove(); this.fx = []; document.body.classList.remove('apvpcut'); if (this.hpEl) { this.hpEl.remove(); this.hpEl = null; } this.box = null;
+    const a = $('app'); a.insertBefore($('cv'), a.firstChild); for (const e of this.box.querySelectorAll('.modscr')) e.remove(); for (const f of this.fx) f.el.remove(); this.fx = []; document.body.classList.remove('apvpcut'); if (this.hpEl) { this.hpEl.remove(); this.hpEl = null; } for (const k of ['dmsay', 'dmme']) if (this[k]) { this[k].remove(); this[k] = null; } this.box = null;
   },
   hush() { for (const s of this.srcs) try { s.stop(); } catch (e) { } this.srcs = []; AU.endLoops(); },
   setSnd(v) { this.snd = !!v; if (!v) this.hush(); },
@@ -94,7 +99,7 @@ const DEMO = {
   PRE: {
     jeongyeon(me, b, C) { if (C.jy) me.jyForce = 'jy'; SK.jyApply(me); }, // 목숨 모드 (C.jy = 정연집합) · 핫바 · 갈증 · 돈
     susu(me) { me.st.angle = 180; me.st.lock = 0; },
-    mole_bonchan(me, b, C) { if (C.under) SK.mbEnter(me); }, // C.under = 지하에서 시작
+    mole_bonchan(me, b, C) { MB_TRAIL.length = 0; if (C.under) SK.mbEnter(me); }, // C.under = 지하에서 시작
     gudayun_chayeongju(me, b, C) { me.st.gcInit = 1; me.st.mode = 'cha'; if (C.gu) SK.gcSwap(me); }, // C.gu = 구다윤 모드로 시작 // 부활 직후 3초 사격 잠김 없이
   },
   SCENE: {
@@ -169,14 +174,14 @@ const DEMO = {
     gdy_mgmt: { d: 3, n: 150, gu: 1, f: t => { DEMO.aim(); if (t === 14) DEMO.use('gdy_mgmt'); DEMO.foeHit(); } },
     gc_swap: { d: 6, n: 100, f: t => { DEMO.aim(); if (t === 16 || t === 64) DEMO.use('gc_swap'); } },
     // 두더지본찬
-    mole_slash: { d: 2.4, n: 90, f: t => { DEMO.aim(); if (t === 14) DEMO.use('mole_slash'); } },
-    mole_shield: { d: 2.4, n: 150, f: t => { DEMO.aim(); if (t === 12) DEMO.use('mole_shield'); if (t > 30 && t < 60) DEMO.foeHit(); } },
-    mole_edit: { d: 1.8, n: 120, pre: me => { SK.mbShield(me); }, f: t => { DEMO.aim(); if (t === 2) { G.me.inv = JOBS.mole_bonchan.kit.map(k => mkSlot(k[0], 1)).concat(Array(5).fill(null)); G.me.sel = 1; } if (t === 72) DEMO.use('mole_edit'); } }, // 3초 뒤 (수정됨)으로 바뀌면 바로 터뜨리기
-    mole_desert: { d: 2, n: 130, f: t => { DEMO.aim(); if (t === 14) DEMO.use('mole_desert'); if (t > 40 && t % 16 === 0) { const b = G.bots[0], e = { x: b.x, y: b.y + b.eye, z: b.z }, m = G.me, dx = m.x - e.x, dy = m.y + 1 - e.y, dz = m.z - e.z, l = Math.hypot(dx, dy, dz) || 1; G.spawnArrow(b, e, { x: dx / l, y: dy / l + .04, z: dz / l }, 1.6, {}); } } }, // 밀려난 상대가 쏘는 화살이 결계에 막힘
-    mole_toggle: { d: 7, n: 190, f: t => { DEMO.aim(); const m = G.me; if (t === 12 || t === 100) DEMO.use('mole_toggle'); if (t > 56 && t < 96) { m.yaw = -.9; m.inp.f = 1; } } }, // 파고들기 → 땅 자국 → 올라오기
-    mole_blade: { d: 5, n: 130, under: 1, f: t => { DEMO.aim(); if (t === 12) DEMO.use('mole_blade'); const m = G.me, b = G.bots[0]; if (t > 24) m.inp.f = Math.hypot(b.x - m.x, b.z - m.z) > .9 ? .6 : 0; } },
-    mole_pierce: { d: 5, n: 120, under: 1, f: t => { DEMO.aim(); if (t === 14) DEMO.use('mole_pierce'); } },
-    mole_hole: { d: 3, n: 170, under: 1, pre: (me, b) => { b.hp = 5; }, f: t => { const m = G.me, b = G.bots[0]; if (t < 50) DEMO.aim(); if (t === 10) DEMO.use('mole_hole'); if (t > 12 && t < 48 && Math.hypot(b.x - m.x, b.z - m.z) > .9) m.inp.f = .8; } }, // 체력 5 이하 → 끌고 내려가 처형
+    mole_slash: { d: 2.4, n: 90, z: .85, say: [[1, '적에게 다가가서'], [14, '세 번 연달아 베기 · 한 번에 2 피해']], f: t => { DEMO.aim(); if (t === 14) DEMO.use('mole_slash'); } },
+    mole_shield: { d: 2.4, n: 150, z: .85, say: [[1, '보호막 6을 두르고'], [30, '맞아도 보호막이 대신 깎여요'], [73, '3초를 버티면 (수정됨)으로 바뀌고, 안 쓰면 저절로 터져요']], f: t => { DEMO.aim(); if (t === 12) DEMO.use('mole_shield'); if (t > 30 && t < 60) DEMO.foeHit(); } },
+    mole_edit: { d: 1.8, n: 120, z: .9, say: [[1, '보호막이 3초 동안 남아 있으면'], [62, '(수정됨)으로 바뀌고'], [72, '터뜨려서 주변에 4 피해!']], pre: me => { SK.mbShield(me); }, f: t => { DEMO.aim(); if (t === 2) { G.me.inv = JOBS.mole_bonchan.kit.map(k => mkSlot(k[0], 1)).concat(Array(5).fill(null)); G.me.sel = 1; } if (t === 72) DEMO.use('mole_edit'); } }, // 3초 뒤 (수정됨)으로 바뀌면 바로 터뜨리기
+    mole_desert: { d: 2, n: 130, z: .85, hi: .34, say: [[1, '적이 붙었을 때'], [14, '결계를 펼쳐 밖으로 밀어내고'], [42, '날아오는 화살도 지워요']], f: t => { DEMO.aim(); if (t === 14) DEMO.use('mole_desert'); if (t > 40 && t % 16 === 0) { const b = G.bots[0], e = { x: b.x, y: b.y + b.eye, z: b.z }, m = G.me, dx = m.x - e.x, dy = m.y + 1 - e.y, dz = m.z - e.z, l = Math.hypot(dx, dy, dz) || 1; G.spawnArrow(b, e, { x: dx / l, y: dy / l + .04, z: dz / l }, 1.6, {}); } } }, // 밀려난 상대가 쏘는 화살이 결계에 막힘
+    mole_toggle: { d: 5, n: 200, z: .8, hi: .5, say: [[1, '2초 동안 땅을 파고들어요'], [54, '땅속에선 안 보이고 안 맞아요 · 땅 자국만 남아요'], [116, '다시 2초 뒤 땅 위로']], f: t => { const m = G.me; if (t < 54) DEMO.aim(); if (t === 12 || t === 116) DEMO.use('mole_toggle'); if (t > 54 && t < 114) { m.yaw = Math.sin((t - 54) / 60 * Math.PI * 2) * 1.15; m.inp.f = .75; } } }, // 파고들기 → 땅 자국 → 올라오기
+    mole_blade: { d: 5, n: 130, under: 1, z: .75, hi: .36, say: [[1, '땅속에서 칼날을 세우고'], [24, '적의 발밑으로 · 닿아 있으면 0.5초마다 2 피해']], f: t => { DEMO.aim(); if (t === 12) DEMO.use('mole_blade'); const m = G.me, b = G.bots[0]; if (t > 24) m.inp.f = Math.hypot(b.x - m.x, b.z - m.z) > .9 ? .6 : 0; } },
+    mole_pierce: { d: 8, n: 165, under: 1, z: .8, hi: .42, say: [[1, '벽 뒤에 있는 적에게'], [14, '벽을 뚫고 돌진 · 4 피해 + 3초 스턴'], [84, '지하 시간이 남아 있으면 또 쓸 수 있어요']], pre: () => { for (let x = 22; x <= 26; x++) for (let y = 3; y <= 4; y++) G.world.set(x, y, 19, 20); }, f: t => { const m = G.me; if (!(m.st.mb && m.st.mb.dash)) DEMO.aim(); if (t === 14 || t === 88) DEMO.use('mole_pierce'); } },
+    mole_hole: { d: 3, n: 170, under: 1, z: .85, hi: .4, say: [[1, '구멍이 나를 따라다니다가'], [50, '튀어올라요 · 체력 5 이하인 적은 땅속으로 끌고 내려가 처형'], [74, '처형하면 다시 60초 잠복']], pre: (me, b) => { b.hp = 5; }, f: t => { const m = G.me, b = G.bots[0]; if (t < 50) DEMO.aim(); if (t === 10) DEMO.use('mole_hole'); if (t > 12 && t < 48 && Math.hypot(b.x - m.x, b.z - m.z) > .9) m.inp.f = .8; } }, // 체력 5 이하 → 끌고 내려가 처형
     ss_half: { d: 6, n: 90, f: t => { DEMO.aim(); if (t === 10) DEMO.use('ss_shot'); if (t === 40) DEMO.use('ss_half'); } },
   },
   direct() { // stands in for UI.applyInput while the demo steps
@@ -201,10 +206,10 @@ const DEMO = {
   // camera: from the side (a little behind the player), far enough to see both, gently following
   camera(alpha, dt) {
     const me = G.me, b = G.bots[0], L = (e, k) => lerp(e['p' + k], e[k], alpha), m = { x: L(me, 'x'), y: L(me, 'y'), z: L(me, 'z') }, q = b.alive ? { x: L(b, 'x'), y: L(b, 'y'), z: L(b, 'z') } : m;
-    const sep = Math.min(16, Math.hypot(m.x - q.x, m.z - q.z)), dy = Math.min(16, Math.abs(m.y - q.y)), asp = R.cv.clientWidth / Math.max(1, R.cv.clientHeight), D = clamp(3.6 + sep * .62 + dy * .95 + (1.6 - Math.min(1.6, asp)) * 3, 4.6, 19);
+    const sep = Math.min(16, Math.hypot(m.x - q.x, m.z - q.z)), dy = Math.min(16, Math.abs(m.y - q.y)), asp = R.cv.clientWidth / Math.max(1, R.cv.clientHeight), D = clamp(3.6 + sep * .62 + dy * .95 + (1.6 - Math.min(1.6, asp)) * 3, 4.6, 19) * (this.C.z || 1); // 장면마다 C.z = 거리 배수 · C.hi = 카메라 높이
     const want = { x: (m.x + q.x) / 2, y: (m.y + q.y) / 2 + .9, z: (m.z + q.z) / 2, D }, c = this.c = this.c && this.t > 1 ? this.c : want, k = 1 - Math.pow(.0015, dt / 1000);
     for (const n of ['x', 'y', 'z', 'D']) c[n] = lerp(c[n], want[n], k);
-    const a = -.42 + Math.sin(performance.now() / 5200) * .16, eye = { x: c.x + Math.cos(a) * c.D, y: c.y + 1 + c.D * .24, z: c.z + Math.sin(a) * c.D };
+    const a = -.42 + Math.sin(performance.now() / 5200) * .16, eye = { x: c.x + Math.cos(a) * c.D, y: c.y + 1 + c.D * (this.C.hi || .24), z: c.z + Math.sin(a) * c.D };
     this.cam = { eye, yaw: yawTo(c.x - eye.x, c.z - eye.z), pitch: Math.atan2(eye.y - c.y, Math.hypot(c.x - eye.x, c.z - eye.z)) }; R.demoCam = this.cam;
   },
   frame(dt) {
@@ -214,7 +219,7 @@ const DEMO = {
       this.camera(this.acc / 50, dt); R.frame(this.acc / 50, dt);
       for (const f of this.fx) { f.t += dt; const p = G.cut ? null : R.project(f.x, f.y + f.t / 1400, f.z); f.el.style.display = p ? '' : 'none'; if (p) f.el.style.transform = 'translate(' + p.x.toFixed(1) + 'px,' + p.y.toFixed(1) + 'px) translate(-50%,-100%)'; f.el.style.opacity = clamp(2 - f.t / 450, 0, 1); if (f.t > 900) f.el.remove(); }
       this.fx = this.fx.filter(f => f.t <= 900);
-      this.hpTag(this.acc / 50);
+      this.hpTag(this.acc / 50); this.hud();
     });
     if (this.box) this.box.style.setProperty('--p', clamp(this.t / this.C.n, 0, 1));
   },
