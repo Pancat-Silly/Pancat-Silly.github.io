@@ -37,7 +37,7 @@ const JOB_HOOK = {};
 const VBOLT_TICK = {}; // 투사체 모양별 매 틱 (꼬리 · 나는 소리): js/jobs/<직업>.js 가 VBOLT_TICK.<shape> = b => … (b = G.vbolts 의 것, 모든 클라이언트에서 돎)
 const DRAW_HOOKS = []; // 직업 월드 그리기: js/jobs/<직업>.js 가 push((b, alpha) => …) — 10_render.js R.frame 이 불투명 배치에 그림 (정연집합 백학 공격 머리 …)
 const CAM_HOOKS = []; // 직업 카메라: js/jobs/<직업>.js 가 push((eye, yaw, pitch, alpha) => null | {eye, yaw, pitch, self}) — 10_render.js R.frame 이 부름 (정연도령 컷씬 …)
-// 아이템 이름 HTML: ITEMS.<id>.hl = 이름 안에서 능력의 목적을 나타내는 말 → 굵게 강조 (여기스터디<b>스왑</b>교육원). 핫바 위 이름 · 능력 정보에 씀
+// 아이템 이름 HTML: ITEMS.<id>.hl = 이름 안에서 능력의 목적을 나타내는 말 → 굵게 강조 (여기스터디<b>스왑</b>교육원). 핫바 위 이름 · 능력 정보에 씀. 구다윤&차영주에만 (사용자 요청: 다른 직업에는 넣지 않기)
 function itemNameHTML(id) { const D = ITEMS[id]; if (!D) return ''; const n = esc(D.name), h = D.hl && esc(D.hl); return h && n.includes(h) ? n.replace(h, '<strong class="hl">' + h + '</strong>') : n; }
 const isHid = e => !!e && (e.local && e.st ? !!e.st.hid || !!e.hidF : !!e.hidF); // 땅속에 숨음 (두더지본찬 p.st.hid → presence 플래그 4096 → Remote.hidF): 안 보이고, 이름표 · 발소리 없고, 아무도 겨냥하지 못함
 function jobHook(p, ev, ...a) { const H = JOB_HOOK[p.job], f = H && H[ev]; if (f) f(p, ...a); }

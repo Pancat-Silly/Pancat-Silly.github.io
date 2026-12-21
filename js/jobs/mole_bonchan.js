@@ -21,14 +21,14 @@ JOBS.mole_bonchan = { name: '두더지본찬', icon: '🐀', desc: '미완성 �
 
 Object.assign(ITEMS, {
   // 지상
-  mole_slash: { name: '삼육베기', hl: '베기', icon: '⚔️', use: 'skill', atk: true, cd: 3, group: 'mole_slash', cast: 'mbSlash', col: [.85, .87, .9], lore: '[지상] 기본 공격 (왼클릭 · 우클릭) · 앞 3칸을 세 번 베기 · 한 번에 2 피해' },
+  mole_slash: { name: '삼육베기', icon: '⚔️', use: 'skill', atk: true, cd: 3, group: 'mole_slash', cast: 'mbSlash', col: [.85, .87, .9], lore: '[지상] 기본 공격 (왼클릭 · 우클릭) · 앞 3칸을 세 번 베기 · 한 번에 2 피해' },
   mole_shield: { name: '그만좀 비판하고', icon: '🛡️', use: 'skill', cd: 12, group: 'mole_shield', cast: 'mbShield', col: [.95, .8, .2], lore: '[지상] 보호막 6 (노란 하트) · 3초 뒤에도 남아 있으면 (수정됨)으로 바뀜 · 쿨타임은 보호막이 사라질 때부터' },
   mole_edit: { name: '(수정됨)', icon: '📝', use: 'skill', group: 'mole_edit', cast: 'mbEdit', col: [1, .85, .3], lore: '[지상] 보호막을 터뜨려 주변 2칸 안 적에게 4 피해 · 3초 안에 안 쓰면 저절로 터짐 · 보호막이 깨지면 못 씀' },
   mole_desert: { name: '사막산림', icon: '🏜️', use: 'skill', cd: 10, group: 'mole_desert', cast: 'mbDesert', col: [.6, .45, .2], lore: '[지상] 반경 3칸 결계 5초 · 안에 있던 적을 밖으로 밀어내고, 밖에서 날아오는 투사체를 지우고, 밖에서 하는 공격을 막음' },
   // 지하
-  mole_blade: { name: '날카로운 칼날', hl: '칼날', icon: '🔪', use: 'skill', atk: true, cd: .5, group: 'mole_blade', cast: 'mbBlade', col: [0, .31, .83], lore: '[지하] 기본 공격 (왼클릭 · 우클릭) · 땅 위로 파란 칼날 머리카락이 10초 동안 솟음 · 닿으면 0.5초마다 2 피해 (점프로 피할 수 있음) · 지하 시간 5초 사용' },
+  mole_blade: { name: '날카로운 칼날', icon: '🔪', use: 'skill', atk: true, cd: .5, group: 'mole_blade', cast: 'mbBlade', col: [0, .31, .83], lore: '[지하] 기본 공격 (왼클릭 · 우클릭) · 땅 위로 파란 칼날 머리카락이 10초 동안 솟음 · 닿으면 0.5초마다 2 피해 (점프로 피할 수 있음) · 지하 시간 5초 사용' },
   mole_pierce: { name: '꿰뚫기', aim: true, icon: '🗡️', use: 'skill', cd: .5, group: 'mole_pierce', cast: 'mbPierce', col: [.3, .7, .65], lore: '[지하] 3초 동안 천천히 돌진 · 벽 너머에 설 곳이 있으면 벽도 통과 · 맞은 적은 4 피해 + 3초 스턴 · 지하 시간 10초 사용 · 시간이 남아 있으면 계속 쓸 수 있음' },
-  mole_hole: { name: '내 구멍에', hl: '구멍', icon: '⭕', use: 'skill', cd: .5, group: 'mole_hole', cast: 'mbHole', col: [.4, .25, .1], lore: '[지하] 2칸 원 자국이 나를 따라오다 2초 뒤 10칸 위로 튀어나와 지상으로 · 원 안의 적 6 피해 · 체력 5 이하인 적은 땅속으로 끌고 내려가 처형하고 다시 잠복' },
+  mole_hole: { name: '내 구멍에', icon: '⭕', use: 'skill', cd: .5, group: 'mole_hole', cast: 'mbHole', col: [.4, .25, .1], lore: '[지하] 2칸 원 자국이 나를 따라오다 2초 뒤 10칸 위로 튀어나와 지상으로 · 원 안의 적 6 피해 · 체력 5 이하인 적은 땅속으로 끌고 내려가 처형하고 다시 잠복' },
   // 공통
   mole_toggle: { name: '삽입/돌출', icon: '🕳️', use: 'skill', cd: 14, group: 'mole_toggle', cast: 'mbToggle', col: [.7, .7, .72], lore: '지상 ↔ 지하 (2초 걸림) · 땅 위로 나온 뒤 14초가 지나야 다시 들어갈 수 있음 · 들어가는 중에 맞으면 실패하고 2초 스턴' },
 });
