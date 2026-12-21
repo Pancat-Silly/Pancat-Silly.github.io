@@ -61,7 +61,8 @@ Object.assign(SK, {
     { w: 6, t: '최대 체력 +6', s: '살아 있는 동안', c: '§c', hp: 6 },
     { w: 4, t: '잭팟!!', s: '300만원', c: '§e', won: 3000000 },
   ],
-  jyMine(p) { return p === G.me && !DEMO._in; }, // 내 화면에 미니게임 · 컷씬을 띄울지 (봇 · 능력 시범은 자동으로)
+  jyMine(p) { return p === G.me; }, // 내 화면에 미니게임 · 컷씬을 띄울지 (봇은 자동으로 · 능력 시범은 미리보기 칸 안에: jyHost)
+  jyHost() { return DEMO._in ? DEMO.box : document.body; }, // 화면에 띄우는 것들이 들어갈 곳
   // 목숨 번호 = 사망 수 + 1 → 홀수번째 목숨이면 뱅학도령. 다른 사람 화면은 부활 때 보낸 jv 상태(m)를 먼저 봄
   jyMode(e) {
     if (!e.local) { const v = G.jvis.get(e.id); if (v && v.j === 'jeongyeon' && v.s && v.s.m) return v.s.m; }
@@ -106,7 +107,7 @@ Object.assign(SK, {
   // ---------- 돈 얻기: 철집 부수기 ----------
   jyMoney(p) {
     if (p.st.house) return false;
-    if (!SK.jyMine(p)) { p.st.house = { bot: G.tick + 60 }; return true; } // 봇 · 시범: 3초 뒤 저절로
+    if (!SK.jyMine(p)) { p.st.house = { bot: G.tick + 60 }; return true; } // 봇: 3초 뒤 저절로
     p.st.house = { hits: 0 }; SK.jyHouseOpen(p); return true;
   },
   jyHouseHit(p) {
@@ -250,15 +251,15 @@ Object.assign(SK, {
     const D = JY_DATA.house, [sx, sy, sz] = D.size, blocks = [];
     for (let y = 0; y < sy; y++) for (let z = 0; z < sz; z++) for (let x = 0; x < sx; x++) { const c = D.g[(y * sz + z) * sx + x]; if (c !== '.') blocks.push({ x, y, z, k: D.keys[c.charCodeAt(0) - 97], on: true }); }
     const at = new Map(blocks.map(b => [b.x + ',' + b.y + ',' + b.z, b])), order = blocks.slice().sort((a, b) => b.y - a.y || Math.random() - .5); let removed = 0;
-    const ov = document.createElement('div'); ov.id = 'jyHouse';
-    ov.style.cssText = 'position:fixed;inset:0;z-index:70;touch-action:none;user-select:none;-webkit-user-select:none;cursor:pointer';
+    const demo = DEMO._in, ov = document.createElement('div'); ov.id = 'jyHouse'; if (demo) ov.className = 'modscr'; // modscr: 다음 시범으로 넘어갈 때 DEMO 가 지움
+    ov.style.cssText = (demo ? 'position:absolute;inset:0;z-index:1;pointer-events:none;' : 'position:fixed;inset:0;z-index:70;') + 'touch-action:none;user-select:none;-webkit-user-select:none;cursor:pointer';
     ov.innerHTML = '<canvas style="position:absolute;inset:0;width:100%;height:100%"></canvas>'
-      + '<div class="jyCm" style="position:absolute;left:0;top:0;width:min(24vw,220px);padding:6px;background:#fff;border-radius:14px;box-shadow:0 6px 18px rgba(0,0,0,.45);transform-origin:0 60%;pointer-events:none;transition:opacity .35s">' // 댓글: 철집 오른쪽에서 말풍선처럼 (꼬리가 집을 가리킴)
+      + '<div class="jyCm" style="position:absolute;left:0;top:0;width:min(' + (demo ? '25%' : '24vw') + ',220px);padding:6px;background:#fff;border-radius:14px;box-shadow:0 6px 18px rgba(0,0,0,.45);transform-origin:0 60%;pointer-events:none;transition:opacity .35s">' // 댓글: 철집 오른쪽에서 말풍선처럼 (꼬리가 집을 가리킴)
       + '<div style="position:absolute;left:-9px;top:60%;width:18px;height:18px;margin-top:-9px;background:#fff;transform:rotate(45deg);border-radius:3px"></div>'
       + '<img src="' + JY_DATA.comment + '" style="position:relative;display:block;width:100%;border-radius:9px" alt=""></div>'
-      + '<div style="position:absolute;left:0;right:0;top:66%;text-align:center;color:#fff;font:700 clamp(13px,1.8vw,18px) sans-serif;text-shadow:0 2px 4px #000;pointer-events:none"><span class="jyMsg" style="display:inline-block">클릭 · 터치 연타로 철집을 부숴요!</span>'
+      + '<div style="position:absolute;left:0;right:0;top:' + (demo ? '54%' : '66%') + ';text-align:center;color:#fff;font:700 clamp(13px,1.8vw,18px) sans-serif;text-shadow:0 2px 4px #000;pointer-events:none"><span class="jyMsg" style="display:inline-block">' + (demo ? '' : '클릭 · 터치 연타로 철집을 부숴요!') + '</span>'
       + '<div class="jyBar" style="margin:7px auto 0;width:min(36vw,240px);height:8px;border:2px solid #fff;border-radius:6px;overflow:hidden;background:rgba(0,0,0,.4)"><div class="jyBarIn" style="height:100%;width:0;background:linear-gradient(90deg,#ddd,#fff)"></div></div></div>';
-    document.body.appendChild(ov);
+    SK.jyHost().appendChild(ov);
     const cv = ov.querySelector('canvas'), img = ov.querySelector('.jyCm'), bar = ov.querySelector('.jyBarIn'), barO = ov.querySelector('.jyBar'), msg = ov.querySelector('.jyMsg'), g = cv.getContext('2d'), t0 = performance.now();
     const parts = [], irons = [], ingot = SK.jyIngot(); let shake = 0, jig = 0, win = null, raf = 0, closed = false;
     ov.addEventListener('pointerdown', e => { e.preventDefault(); SK.jyHouseHit(G.me); });
@@ -286,7 +287,7 @@ Object.assign(SK, {
     const draw = () => {
       if (closed) return; raf = requestAnimationFrame(draw);
       const now = performance.now(), dpr = Math.min(2, devicePixelRatio || 1), W = cv.clientWidth * dpr | 0, H = cv.clientHeight * dpr | 0; if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
-      if (!p.alive || G.phase !== 'game' || G.me !== p) { UI_.close(); p.st.house = null; return; }
+      if (demo ? !ov.isConnected : !p.alive || G.phase !== 'game' || G.me !== p) { UI_.close(); p.st.house = null; return; }
       g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, W, H); g.imageSmoothingEnabled = false;
       const a = .6 + (now - t0) * .00035, ca = Math.cos(a), sa = Math.sin(a), ce = .82, se = .57, s = Math.min(W / 34, H / 24), sh = shake * 5 * dpr; shake *= .85;
       const ox = W / 2 + (Math.random() - .5) * sh, oy = H * .44 + (Math.random() - .5) * sh;
@@ -338,7 +339,9 @@ Object.assign(SK, {
     const old = document.getElementById('jyPic'); if (old) old.remove();
     const im = document.createElement('img'); im.id = 'jyPic'; im.src = src; im.alt = '';
     im.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;object-fit:fill;z-index:71;pointer-events:none;opacity:' + op;
-    document.body.appendChild(im);
+    if (DEMO._in) { // 능력 시범: 오른쪽 위 작은 화면 = 맞은 상대가 보는 화면
+      const pip = document.getElementById('jyPip') || document.createElement('div'); pip.id = 'jyPip'; pip.className = 'modscr dmpip'; pip.innerHTML = '<span>맞은 상대 화면</span>'; im.style.position = 'absolute'; im.style.zIndex = 0; pip.prepend(im); DEMO.box.appendChild(pip);
+    } else document.body.appendChild(im);
     const go = () => { im.style.transition = 'opacity 1s linear'; im.style.opacity = '0'; setTimeout(() => im.remove(), 1100); };
     if (im.complete) requestAnimationFrame(() => requestAnimationFrame(go)); else im.onload = () => requestAnimationFrame(() => requestAnimationFrame(go));
   },
@@ -346,16 +349,16 @@ Object.assign(SK, {
   jyCoverUi() {
     const old = document.getElementById('jyCover'); if (old) old.remove();
     const im = document.createElement('img'); im.id = 'jyCover'; im.src = JY_DATA.cover; im.alt = '';
-    im.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;object-fit:fill;z-index:71;pointer-events:none;opacity:1';
-    document.body.appendChild(im);
+    im.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;object-fit:fill;z-index:71;pointer-events:none;opacity:1'; if (DEMO._in) { im.className = 'modscr'; im.style.position = 'absolute'; im.style.zIndex = 1; }
+    SK.jyHost().appendChild(im);
     const go = () => { im.style.transition = 'opacity 1s linear'; im.style.opacity = '0'; setTimeout(() => im.remove(), 1100); };
     if (im.complete) requestAnimationFrame(() => requestAnimationFrame(go)); else im.onload = () => requestAnimationFrame(() => requestAnimationFrame(go));
   },
 });
 
 // 카메라: 물병 컷씬(나를 한 바퀴 반 도는 카메라) · 미래로 영화관에 맞은 사람(위 옆에서 나를 내려다보다가 끝날 때 원래 시점으로)
-CAM_HOOKS.push((eye, yaw, pitch, alpha) => {
-  const me = G.me; if (!me || !me.alive) return null; const c = me.st.jyCam; if (!c) return null;
+SK.jyCamOf = (me, eye, yaw, pitch, alpha) => { // me = 컷씬을 보는 사람 (능력 시범에서는 맞은 상대일 수도)
+  if (!me || !me.alive) return null; const c = me.st.jyCam; if (!c) return null;
   const el = performance.now() - c.t0; if (el >= c.d) { me.st.jyCam = null; return null; }
   const x = lerp(me.px, me.x, alpha), y = lerp(me.py, me.y, alpha), z = lerp(me.pz, me.z, alpha), head = { x, y: y + 1.2, z }, W = G.world;
   const place = (dx, dy, dz) => { const L = Math.hypot(dx, dy, dz) || 1, u = { x: dx / L, y: dy / L, z: dz / L }, h = W.ray(head, u, L), d = h ? Math.max(.8, h.t - .25) : L; return { x: head.x + u.x * d, y: head.y + u.y * d, z: head.z + u.z * d }; };
@@ -372,7 +375,8 @@ CAM_HOOKS.push((eye, yaw, pitch, alpha) => {
   }
   const ein = Math.min(1, el / 450), eout = clamp((c.d - el) / 1200, 0, 1), k0 = Math.min(ein, eout), k = k0 * k0 * (3 - 2 * k0); // ease in at the start, back to my eyes at the end
   return { eye: { x: lerp(eye.x, T.eye.x, k), y: lerp(eye.y, T.eye.y, k), z: lerp(eye.z, T.eye.z, k) }, yaw: lerpA(yaw, T.yaw, k), pitch: lerp(pitch, T.pitch, k), self: k > .08 };
-});
+};
+CAM_HOOKS.push((eye, yaw, pitch, alpha) => SK.jyCamOf(G.me, eye, yaw, pitch, alpha));
 
 JOB_HOOK.jeongyeon = {
   respawn(p) { SK.jyApply(p); },
@@ -411,12 +415,12 @@ JOB_HOOK.jeongyeon = {
       const [x, y, z] = ev.p; for (let i = 0; i <= 4; i++) G.after(i, () => SK.srRing(x, y + .1, z, .5 + i * .55, i % 2 ? [1, 1, 1] : [.93, .17, .2], Math.round(10 + i * 6)));
       G.particles('crit', x, y + .3, z, 12); G.particles('dust', x, y + .2, z, 14, [.7, .65, .6]);
     } else if (ev.y === 'pic') { // 정연집합에게 맞은 사람만 사진 (0 꼬깔콘 · 1 점프 공격 = 60%부터 · 2~5 백학 공격 = 40%부터)
-      const e = G.entity(ev.t); if (e === G.me && !DEMO._in && JY_DATA.hit[ev.n]) SK.jyPicUi(JY_DATA.hit[ev.n], ev.n >= 2 ? .4 : .6);
+      const e = G.entity(ev.t); if (e && (DEMO._in || e === G.me) && JY_DATA.hit[ev.n]) SK.jyPicUi(JY_DATA.hit[ev.n], ev.n >= 2 ? .4 : .6);
     } else if (ev.y === 'frz') { // 미래로 영화관: 그 자세 그대로 3초
-      if (!DEMO._in) AU.play('jy_cinema', {}); // 효과음은 모두에게
+      AU.play('jy_cinema', {}); // 효과음은 모두에게
       const e = G.entity(ev.t); if (!e) return; e.frzT = e.ghostT = performance.now() + SK.JY_FRZ_T * 50; G.particles('glow', e.x, e.y + 1, e.z, 10, [1, .85, .25]); // ghostT: 반투명 + 점선 테두리 (10_render.js)
       if (e.local) SK.jyFreeze(e, SK.JY_FRZ_T);
-      if (e === G.me && !DEMO._in) { e.st.jyCam = { k: 'cine', t0: performance.now(), d: SK.JY_FRZ_T * 50, yaw: e.yaw }; SK.jyCoverUi(); UI.title('', '§e🎬 미래로 영화관 §7- ' + SK.JY_FRZ_T / 20 + '초 동안 멈춤', { fi: 5, st: 60, fo: 15 }); }
+      if (e === G.me || DEMO._in) { e.st.jyCam = { k: 'cine', t0: performance.now(), d: SK.JY_FRZ_T * 50, yaw: e.yaw }; SK.jyCoverUi(); UI.title('', '§e🎬 미래로 영화관 §7- ' + SK.JY_FRZ_T / 20 + '초 동안 멈춤', { fi: 5, st: 60, fo: 15 }); }
     }
   },
 };

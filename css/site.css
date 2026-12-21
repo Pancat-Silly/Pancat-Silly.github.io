@@ -361,6 +361,8 @@ body.mobile #hvPop{bottom:auto;top:60px;right:6px;font-size:11px}
 .dmhp{position:absolute;left:0;top:0;z-index:1;text-align:center;white-space:nowrap;pointer-events:none;font-size:12px;color:#fff;text-shadow:1px 1px 0 #000}
 .dmhp em{display:block;font-style:normal;background:rgba(0,0,0,.5);padding:0 5px;border-radius:2px}.dmhp s{display:block;text-decoration:none}.dmhp s .jb{display:block;font-size:11px;padding:0 4px;margin-bottom:1px;border-radius:2px;background:rgba(0,0,0,.5)}
 .dmsay{position:absolute;left:0;right:0;bottom:clamp(44px,7vh,58px);z-index:2;width:fit-content;max-width:92%;margin:0 auto;padding:4px 12px;background:rgba(0,0,0,.72);color:#fff;font-size:clamp(12px,1.9vh,16px);font-weight:bold;text-align:center;word-break:keep-all;pointer-events:none}.dmsay i{font-style:normal;color:#ffd84d;margin-right:7px}
+.dmpip{position:absolute;right:8px;top:8px;z-index:2;width:34%;aspect-ratio:16/9;background:#7d9cc4;border:2px solid #fff;box-shadow:0 3px 10px rgba(0,0,0,.5);overflow:hidden;pointer-events:none}.dmpip span{position:absolute;left:0;bottom:0;z-index:1;padding:1px 6px;background:rgba(0,0,0,.7);color:#fff;font-size:clamp(10px,1.5vh,13px)}
+#jiDemo .folpop{font-size:clamp(12px,2vh,17px);z-index:1}
 .dmme{position:absolute;left:8px;top:8px;z-index:2;font-size:clamp(11px,1.7vh,14px);color:#fff;text-shadow:1px 1px 0 #000;pointer-events:none}
 .dmme .jb{display:block;padding:3px 8px;background:rgba(0,0,0,.6)}.dmme .jb .bar i{background:#b07a3c}
 .dmhp i{display:block;width:50px;height:5px;margin:2px auto 0;background:#400;border:1px solid #000}.dmhp i b{display:block;height:100%;background:#e22;transition:width .15s}

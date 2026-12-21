@@ -117,6 +117,7 @@ function botFollow(b, I, ai, t) {
 // in between), turn slower, react and attack later and use skills less often.
 const BOT_LV = [{ every: 3, turn: .12, react: 3, atk: [6, .45], tgt: 45, skill: 3 }, { every: 2, turn: .2, react: 2, atk: [4, .6], tgt: 30, skill: 2 }, { every: 1, turn: .3, react: 1, atk: [2, .8], tgt: 15, skill: 1 }];
 function botThink(b) {
+  if (DEMO._in) return; // 능력 시범의 상대는 DEMO.direct 가 움직임 (여기서 입력을 지우면 가만히 서 있음)
   const I = b.inp; const L = BOT_LV[UI.botLv === undefined ? 2 : UI.botLv] || BOT_LV[2];
   const ai0 = b.ai; if (ai0 && ai0.last && b.alive && !b.spectator && UI.botAI !== false && (ai0.t + 1) % L.every !== 0) { ai0.t++; Object.assign(I, ai0.last); if (ai0.foll && ai0.target && ai0.target.alive) { I.jump = false; botFollow(b, I, ai0, ai0.target); ai0.last.f = I.f; ai0.last.s = I.s; ai0.last.sprint = I.sprint; } /* keep walking along the path (looking at the enemy instead walked into walls) */ else if (ai0.target) { const t = ai0.target; b.yaw = lerpA(b.yaw, yawTo(t.x - b.x, t.z - b.z), L.turn * .5); } return; } // between decisions: keep doing the same thing
   I.f = 0; I.s = 0; I.jump = false; I.sprint = false; I.use = false;

@@ -21,7 +21,7 @@ JOBS.mole_bonchan = { name: '두더지본찬', icon: '🐀', desc: '미완성 �
 
 Object.assign(ITEMS, {
   // 지상
-  mole_slash: { name: '삼육베기', icon: '⚔️', use: 'skill', atk: true, cd: 3, group: 'mole_slash', cast: 'mbSlash', col: [.85, .87, .9], lore: '[지상] 기본 공격 (왼클릭 · 우클릭) · 앞 3칸을 세 번 베기 · 한 번에 2 피해' },
+  mole_slash: { name: '삼육베기', icon: '⚔️', use: 'skill', atk: true, cd: 3, group: 'mole_slash', cast: 'mbSlash', col: [.85, .87, .9], lore: '[지상] 기본 공격 (왼클릭 · 우클릭) · 앞 3.5칸을 세 번 베기 · 한 번에 3 피해' },
   mole_shield: { name: '그만좀 비판하고', icon: '🛡️', use: 'skill', cd: 12, group: 'mole_shield', cast: 'mbShield', col: [.95, .8, .2], lore: '[지상] 보호막 6 (노란 하트) · 3초 뒤에도 남아 있으면 (수정됨)으로 바뀜 · 쿨타임은 보호막이 사라질 때부터' },
   mole_edit: { name: '(수정됨)', icon: '📝', use: 'skill', group: 'mole_edit', cast: 'mbEdit', col: [1, .85, .3], lore: '[지상] 보호막을 터뜨려 주변 2칸 안 적에게 4 피해 · 3초 안에 안 쓰면 저절로 터짐 · 보호막이 깨지면 못 씀' },
   mole_desert: { name: '사막산림', icon: '🏜️', use: 'skill', cd: 10, group: 'mole_desert', cast: 'mbDesert', col: [.6, .45, .2], lore: '[지상] 반경 3칸 결계 5초 · 안에 있던 적을 밖으로 밀어내고, 밖에서 날아오는 투사체를 지우고, 밖에서 하는 공격을 막음' },
@@ -76,13 +76,14 @@ Object.assign(SK, {
   mbUp(p) { const m = p.st.mb; if (SK.mbStunned(p)) return false; if (m && (m.u || m.tr)) { p.actionbar('§7지상에서만 쓸 수 있어요'); return false; } return true; }, // 지상 능력을 쓸 수 있는 때 (Ai 가 훔쳐 써도 됨)
   mbDown(p) { const m = SK.mb(p); return !!m.u && !m.tr && !m.dash && !m.hole && !m.ex; },
   // ---------- 지상 ----------
+  MB_SLASH_R: 3.5, MB_SLASH_DMG: 3, // 사용자 요청: 반경 +0.5칸 · 한 번에 3 피해
   mbSlash(p) {
     if (!SK.mbUp(p)) return false; G.sound('mb_triple_slash', p);
     const cut = n => {
       const m = p.st.mb; if (!p.alive || (m && m.u)) return; const f = lookVec(p.yaw, 0); p.swing++; p.swingT = 6;
-      SK.vfx(['p', 'sweep', p.x + f.x, p.y + p.h * .5, p.z + f.z, 1, p.yaw]); let best = null, bd = 1e9;
-      for (const t of otherTargets(p, 3.2)) { const dx = t.x - p.x, dz = t.z - p.z, l = Math.hypot(dx, dz) || 1, d = dist3(p, t); if ((dx * f.x + dz * f.z) / l < .3 || d >= bd || !SK.canSee(p, t)) continue; bd = d; best = t; }
-      if (best) { const l = dist3(p, best) || 1; G.damage(best, 2, { type: 'melee', by: p.id, dx: (best.x - p.x) / l, dz: (best.z - p.z) / l, nokb: n < 3, fx: p.x, fz: p.z }); /* 앞 두 번은 안 밀어서 세 번 다 맞게 */ G.fx('mccrit', best.x, best.y + 1, best.z); }
+      SK.vfx(['p', 'sweep', p.x + f.x, p.y + p.h * .5, p.z + f.z, 1, p.yaw]); /* 다른 직업의 기본 휘두르기와 똑같이 (사용자 요청) */ let best = null, bd = 1e9;
+      for (const t of otherTargets(p, SK.MB_SLASH_R + .2)) { const dx = t.x - p.x, dz = t.z - p.z, l = Math.hypot(dx, dz) || 1, d = dist3(p, t); if ((dx * f.x + dz * f.z) / l < .3 || d >= bd || !SK.canSee(p, t)) continue; bd = d; best = t; }
+      if (best) { const l = dist3(p, best) || 1; G.damage(best, SK.MB_SLASH_DMG, { type: 'melee', by: p.id, dx: (best.x - p.x) / l, dz: (best.z - p.z) / l, nokb: n < 3, fx: p.x, fz: p.z }); /* 앞 두 번은 안 밀어서 세 번 다 맞게 */ G.fx('mccrit', best.x, best.y + 1, best.z); }
     };
     cut(1); G.after(11, () => cut(2)); G.after(22, () => cut(3)); return true;
   },
@@ -304,7 +305,7 @@ SK.mbHair = (b, x, y, z, yaw, k) => {
 BOT_JOB.mole_bonchan = (b, I, ai, t, dist) => {
   const m = SK.mb(b), dy = Math.abs(t.y - b.y); if (m.u || m.tr) ai.noJump = ai.t + 20; /* 땅속에서는 못 뛰니 틈을 뛰어넘는 길은 빼고 찾기 */ if (m.tr || m.ex || SK.mbStunned(b)) return;
   if (!m.u) {
-    if (dist < 3 && dy < 2) botUse(b, 'mole_slash');
+    if (dist < 3.4 && dy < 2) botUse(b, 'mole_slash');
     if (dist < 5 && Math.random() < .04) botUse(b, 'mole_shield'); if (m.ed && dist < 2) botUse(b, 'mole_edit');
     if ((dist < 2.8 && dy < 2 && Math.random() < .04) || (t.drawT > 5 && dist > 5 && Math.random() < .08)) botUse(b, 'mole_desert'); // 붙었을 때 · 활을 겨눌 때
     if (b.onGround && !(b.st.abs > 0) && G.tick - (b.lastAtk ? b.lastAtk.t : -99) > 40 && dist > (b.hp <= 9 ? 4 : 6) && Math.random() < .06) botUse(b, 'mole_toggle'); // 멀거나 약하면 땅속으로
