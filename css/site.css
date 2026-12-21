@@ -104,6 +104,7 @@ body.mobile #lyrics{bottom:154px}
 #jobHud .jb .bar{width:182px;height:4px;margin:2px auto 1px;border:0;border-radius:0;background:#2a2a2a;box-shadow:0 0 0 1px #000}
 .jb .bar{display:block;height:5px;margin:3px 0 1px;background:#311;border:1px solid #000;border-radius:2px;overflow:hidden}.jb .bar i{display:block;height:100%;background:#fb3}
 #jobHud .jb.yt .bar i{background:#80ff20}#jobHud .jb.yt.low .bar i{background:#ff5555}#jobHud .jb.yt.inv .bar i{background:#ffaa00}
+#jobHud .jb.mb .bar i{background:#b07a3c}#jobHud .jb.mb.low .bar i{background:#ff5555}.tag s .jb.mb{border:1px solid #fd4;color:#ffe9a0}
 #jobHud .jb.boom{animation:jbFlash .5s steps(2) infinite}@keyframes jbFlash{50%{opacity:.45}}
 .jb.jw .on{color:#d27bff}.jb.jw .off{color:#555}
 .tag s .jb.yt{border:1px solid #f83}.tag s .jb.yt.low{border-color:#f33;color:#f88}.tag s .jb.yt.inv{border-color:#fd4;color:#ffe9a0}.tag s .jb.jw{border:1px solid #a4f;color:#e6c8ff}.tag s .jb.jw.boom{border-color:#f4f}

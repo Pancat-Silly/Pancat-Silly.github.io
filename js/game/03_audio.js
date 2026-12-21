@@ -94,6 +94,7 @@ const AU = {
       case 'soul': noise(900, 3, 'bandpass', .05, .5, .5, .7); tone(420, 'sine', .05, .5, .12, 260); break;
       case 'leap': noise(1100, .8, 'bandpass', .03, .25, .6, .7); tone(220, 'triangle', .01, .2, .2, 420); break; // 염소 멀리뛰기 (리소스팩 없을 때)
       case 'macehit': noise(260, .8, 'lowpass', .003, .35, 1.4); tone(95, 'sine', .003, .3, .6, 45); noise(2600, 3, 'bandpass', .002, .12, .4); break; // 철퇴 내리찍기
+      case 'gravel': noise(1100 * pitch, .9, 'bandpass', .004, .16, .9, .7); noise(420 * pitch, 1.2, 'bandpass', .004, .2, .7, .5); break; // 자갈 (리소스팩 없을 때)
       case 'smash': noise(200, .7, 'lowpass', .003, .5, 1.6); tone(80, 'sine', .003, .4, .7, 40); break;
       case 'spider': tone(180, 'sawtooth', .01, .2, .15, 120); noise(2000, 3, 'bandpass', .01, .15, .4); break;
       case 'death': tone(200, 'square', .005, .4, .25, 60); break;

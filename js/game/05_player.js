@@ -104,6 +104,7 @@ class Player {
     { const hs = Math.ceil(this.hp); if (hs >= 1 && hs <= 2 && !this.lowHp) { this.lowHp = true; G.sound('abouttodie', this, 10); } else if (hs >= 3) this.lowHp = false; }
     if (this.st.rewind) { SK.rewindTick(this); this.after(); return; }
     if (this.st.dash) { SK.dashTick(this); this.after(); return; }
+    if (this.st.selfMv) { this.vx = this.vy = this.vz = 0; this.fallDist = 0; this.onGround = true; this.after(); return; } // 직업 코드(JOB_HOOK tick)가 자리를 직접 옮기는 중 (두더지본찬 꿰뚫기 …)
     this.physics();
     this.after();
   }
@@ -302,6 +303,7 @@ class Player {
     if (!this.alive || this.spectator || G.phase !== 'game' || G.winCut) return false;
     if (G.tick < (this.prot || 0) && src.type !== 'void') return false;
     if (src.by && src.by !== this.id && G.sameTeam(src.by, this.id)) return false;
+    if (src.type !== 'void') { const HG = JOB_HOOK[this.job]; if ((HG && HG.guard && HG.guard(this, amt, src)) || (G.barriers.length && SK.barred(this, src))) return false; } // 직업 무적 (JOB_HOOK.<id>.guard) · 결계 (G.barriers)
     if (this.st.rewind && src.type !== 'void') { }
     const blockable = src.type === 'melee' || src.type === 'proj' || src.type === 'explosion' || src.type === 'mob';
     if (blockable && this.blocking && src.fx !== undefined) {
@@ -324,6 +326,7 @@ class Player {
       if (this.invul > 10) { if (amt <= this.lastHurt) return false; a = a * (amt - this.lastHurt) / amt; this.lastHurt = amt; full = false; }
       else { this.lastHurt = amt; this.invul = 20; }
     }
+    if (this.st.abs > 0 && src.type !== 'void') { const u = Math.min(this.st.abs, a); this.st.abs -= u; a -= u; if (this.st.abs <= .001) { this.st.abs = 0; if (this.st.absEnd) this.st.absEnd(this); } } // 흡수 보호막 (노란 하트, UI.drawHearts): 체력보다 먼저 깎임 · 다 깎이면 p.st.absEnd(p)
     this.hp -= a;
     if (src.by && src.by !== this.id) { this.lastAtk = { id: src.by, t: G.tick }; if (this.job === 'summoner') this.st.dogMark = { id: src.by, until: G.tick + 200 }; }
     if (full) {
@@ -339,6 +342,7 @@ class Player {
   // MC LivingEntity.knockback: v = v/2 + dir*s, vertical only from the ground (capped 0.4).
   // The hurt knockback (0.4) and the attack's extra knockback (level*0.5, sprint +0.5) are two separate calls.
   knock(str, dx, dz, extra) {
+    if (isHid(this)) return; // 땅속에서는 안 밀림
     const one = s => { s *= (1 - this.kbRes); if (s <= 0) return; const l = Math.hypot(dx, dz) || 1; this.vx = this.vx / 2 + dx / l * s; this.vz = this.vz / 2 + dz / l * s; if (this.onGround) this.vy = Math.min(0.4, this.vy / 2 + s); };
     one(str); if (extra > 0) one(extra * 0.5);
   }

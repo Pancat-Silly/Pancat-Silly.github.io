@@ -127,7 +127,7 @@ function botThink(b) {
   try { botDecide(b, I, ai, L); } finally { ai.last = { f: I.f, s: I.s, jump: false, sprint: I.sprint, use: I.use, sneak: I.sneak }; }
 }
 function botDecide(b, I, ai, L) {
-  if (ai.t % L.tgt < L.every || !ai.target || !ai.target.alive || ai.target.spectator) ai.target = nearestOf(b, otherPlayers(b, 60).filter(q => !(ai.bad[q.id] > ai.t)));
+  if (ai.t % L.tgt < L.every || !ai.target || !ai.target.alive || ai.target.spectator || isHid(ai.target)) ai.target = nearestOf(b, otherPlayers(b, 60).filter(q => !(ai.bad[q.id] > ai.t)));
   const t = ai.target;
   // weapon slot = first non-skill item
   const wi = b.inv.findIndex(s => s && !ITEMS[s.id].use); if (b.drawT === 0 && !ai.sneak) b.sel = wi >= 0 ? wi : 0;

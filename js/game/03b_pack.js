@@ -27,6 +27,7 @@ const PACK_SFX = {
   teleport: ['entity.enderman.teleport', ['mob/endermen/portal']], evoke: ['entity.evoker.cast_spell', ['mob/evocation_illager/cast']], evokeprep: ['entity.evoker.prepare_summon', ['mob/evocation_illager/prepare_summon']],
   beacon: ['block.beacon.activate', ['block/beacon/activate']], amethyst: ['block.amethyst_block.chime', ['block/amethyst/shimmer']], soul: ['particle.soul_escape', ['enchant/soulspeed/soulspeed']],
   leap: ['entity.goat.long_jump', ['mob/goat/jump']], macehit: ['item.mace.smash_ground', ['item/mace/smash_ground']], // 정연도령 점프 공격 (뛰어오름 · 내리찍음)
+  gravel: ['block.gravel.break', ['dig/gravel']], // 두더지본찬 땅 파기
   spider: ['entity.spider.hurt', ['mob/spider/say']], wolfhurt: ['entity.wolf.hurt', ['mob/wolf/hurt']], splat: ['entity.slime.squish', ['mob/slime/big']],
   hit: ['entity.player.attack.strong', ['entity/player/attack/strong']], bigfall: ['entity.player.big_fall', ['damage/fallbig']], smallfall: ['entity.player.small_fall', ['damage/fallsmall']],
   atk_strong: ['entity.player.attack.strong', ['entity/player/attack/strong']], atk_weak: ['entity.player.attack.weak', ['entity/player/attack/weak']],
@@ -296,11 +297,11 @@ const PACK = {
 
 // ===================== item art: original item models (from the server's /give commands) =====================
 // 마크 파티클 그림 (G.particles 'mc', R.drawMcParts): 종류 -> 프레임 수 (0 = 한 장짜리, 이름에 번호 없음). 리소스팩 particle/<이름>[_번호]. 리소스팩을 안 켠 사람에게는 MCP_ALT(예전 네모 조각)로 보임
-const MCP = { generic: 8, effect: 8, spell: 8, glitter: 8, spark: 8, critical_hit: 0, enchanted_hit: 0, angry: 0, glint: 0, flame: 0, heart: 0, damage: 0, glow: 0, explosion: 16, c_ice: 4, c_slime: 4, c_block: 4 };
-const MCP_SRC = { c_ice: 'block/blue_ice', c_slime: 'item/slime_ball', c_block: 'block/stone' }; // 부스러기: 블록 · 아이템 그림에서 4×4 조각을 잘라 씀 (마크 블록 부서지는 파티클처럼)
+const MCP = { generic: 8, effect: 8, spell: 8, glitter: 8, spark: 8, critical_hit: 0, enchanted_hit: 0, angry: 0, glint: 0, flame: 0, heart: 0, damage: 0, glow: 0, explosion: 16, c_ice: 4, c_slime: 4, c_block: 4, c_dirt: 4 };
+const MCP_SRC = { c_ice: 'block/blue_ice', c_slime: 'item/slime_ball', c_block: 'block/stone', c_dirt: 'block/dirt' }; // 부스러기: 블록 · 아이템 그림에서 4×4 조각을 잘라 씀 (마크 블록 부서지는 파티클처럼)
 // 직업들이 쓰는 예전 종류 → 리소스팩을 켰을 때 대신 나올 마크 파티클 (G.particles 가 바꿈 → 모든 직업 · 커스텀 직업에 한꺼번에 적용, 사용자 요청). 리소스팩이 없을 때의 네모 조각은 원래 모양 그대로 (사용자 요청). 'sq' = 늘 네모 조각 (구다윤 빔)
-const MCP_UP = { dust: 'mcdust', crit: 'mccrit', poof: 'mccloud', totem: 'mctotem', explosion: 'mcboom', flame: 'mcfire', burn: 'mcburn', heart: 'mcheart', hit: 'mchurt', glow: 'mcglow', red: 'mcred', spit: 'mcspit', slime: 'mcslime', ice: 'mcice', block: 'mcblock', suck: 'mcsuck', potion: 'mcpotion' };
-const MCP_ALT = { mccrit: 'crit', mcmagic: 'dust', mcrod: 'dust', mcspark: 'crit', mccloud: 'poof', mcspell: 'dust', mceffect: 'dust', mcangry: 'spit', mchappy: 'glow', mctotem: 'totem', mcportal: 'glow' };
+const MCP_UP = { dust: 'mcdust', crit: 'mccrit', poof: 'mccloud', totem: 'mctotem', explosion: 'mcboom', flame: 'mcfire', burn: 'mcburn', heart: 'mcheart', hit: 'mchurt', glow: 'mcglow', red: 'mcred', spit: 'mcspit', slime: 'mcslime', ice: 'mcice', block: 'mcblock', dirt: 'mcdirt', suck: 'mcsuck', potion: 'mcpotion' };
+const MCP_ALT = { mccrit: 'crit', mcmagic: 'dust', mcrod: 'dust', mcspark: 'crit', mccloud: 'poof', mcspell: 'dust', mceffect: 'dust', mcangry: 'spit', mchappy: 'glow', mctotem: 'totem', mcportal: 'glow', mcdirt: 'dirt' };
 const MCP_TEX = () => Object.entries(MCP).flatMap(([k, n]) => MCP_SRC[k] ? [MCP_SRC[k]] : n ? [...Array(n)].map((_, i) => 'particle/' + k + '_' + i) : ['particle/' + k]);
 // l: texture layers [path, tint] (bottom first), h: handheld (held diagonally like tools), cube: [side, top] block item
 const POT = (c, b = 'item/potion') => ({ l: [['item/potion_overlay', c], [b]] });

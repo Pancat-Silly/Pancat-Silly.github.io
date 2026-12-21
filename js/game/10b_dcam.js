@@ -6,14 +6,14 @@
 const DCAM = {
   PRE: 50, POST: 16, buf: [], C: null, el: null,
   WHY: { melee: '근접 공격', proj: '투사체', explosion: '폭발', magic: '능력', mob: '소환수', fall: '높은 곳에서 떨어졌어요', lava: '용암에 빠졌어요', fire: '불에 탔어요', void: '세계 밖으로 떨어졌어요', follower: '팔로워 100명' },
-  COPY: ['arrows', 'vbolts', 'parts', 'chains', 'vigs', 'drops'], REF: ['fangs', 'pigs', 'domains', 'zones'],
+  COPY: ['arrows', 'vbolts', 'parts', 'chains', 'vigs', 'drops'], REF: ['fangs', 'pigs', 'domains', 'zones', 'barriers'],
   // ---------- 기억 ----------
   snap() {
     const W = G.world; if (!W.log) { W.log = []; W.log0 = 0; } // 바뀐 블록 [칸, 옛것, 새것] (World.set), log0 = 앞에서 버린 개수
     const S = { w: W.log0 + W.log.length, tick: G.tick, p: new Map(), m: new Map(), jvis: new Map(G.jvis) };
     for (const e of G.players()) {
       if (e.spectator || e.alive === false) continue; const L = e.local, h = L ? e.inv[e.sel] && e.inv[e.sel].id : e.heldId, o = L ? e.off && e.off.id : e.offId;
-      S.p.set(e.id, { x: e.x, y: e.y, z: e.z, yaw: e.yaw, pitch: e.pitch, sneaking: e.sneaking, blocking: e.blocking, hurtTime: e.hurtTime || 0, swingT: e.swingT || 0, drawT: e.drawT || 0, scale: e.scale || 1, job: e.job, persona: e.persona, skin: e.skin, name: e.name, deaths: e.deaths, armorType: e.armorType, it: ITEMS[h] ? h : null, it2: ITEMS[o] ? o : null });
+      S.p.set(e.id, { x: e.x, y: e.y, z: e.z, yaw: e.yaw, pitch: e.pitch, sneaking: e.sneaking, blocking: e.blocking, hurtTime: e.hurtTime || 0, swingT: e.swingT || 0, drawT: e.drawT || 0, scale: e.scale || 1, job: e.job, persona: e.persona, skin: e.skin, name: e.name, deaths: e.deaths, armorType: e.armorType, it: ITEMS[h] ? h : null, it2: ITEMS[o] ? o : null, hidF: isHid(e), sinkV: R.sinkOf(e) });
     }
     for (const L of [G.mobs, G.rmobs.values()]) for (const m of L) if (m.alive) S.m.set(m.id, { o: m, x: m.x, y: m.y, z: m.z, yaw: m.yaw, hurtTime: m.hurtTime || 0 });
     for (const k of this.COPY) S[k] = (G[k].length > 500 ? G[k].slice(-500) : G[k]).map(a => Object.assign(Object.create(Object.getPrototypeOf(a)), a));

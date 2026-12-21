@@ -1,5 +1,5 @@
 // ===================== skills =====================
-const otherPlayers = (p, r) => G.players().filter(t => t.id !== p.id && !t.spectator && t.alive && !G.sameTeam(t.id, p.id) && (r === undefined || dist3(t, p) <= r));
+const otherPlayers = (p, r) => G.players().filter(t => t.id !== p.id && !t.spectator && t.alive && !isHid(t) && !G.sameTeam(t.id, p.id) && (r === undefined || dist3(t, p) <= r));
 // area attacks: enemy players plus enemy spiders / dogs (local or remote)
 const otherTargets = (p, r) => G.targets().filter(t => t.id !== p.id && !(t.kind === 'mob' && t.owner === p.id) && !G.sameTeam(t.id, p.id) && (r === undefined || dist3(t, p) <= r));
 const nearestOf = (p, list) => { let b = null, bd = 1e9; for (const t of list) { const d = dist3(t, p); if (d < bd) { bd = d; b = t; } } return b; };
@@ -102,6 +102,27 @@ const SK = {
   },
   jvisTick() {
     for (const [id, v] of G.jvis) { const e = G.entity(id); if (!e || e.job !== v.j) { G.jvis.delete(id); continue; } /* gone / switched job */ if (!e.alive || e.spectator) continue; const H = JOB_HOOK[v.j]; if (H && H.vis) H.vis(e, v.s, G.tick - v.t0, G.tick); }
+  },
+  // 결계 (G.barriers, 모든 클라이언트가 같은 목록 — JOB_HOOK ev 로 만듦): {by, x, y, z, r, t0, end, …}
+  // 투사체는 쏜 사람 쪽 클라이언트가 지움: 밖에서 안으로 들어오는 것만 (안에서 쏜 것은 그대로)
+  barrierTick() {
+    G.barriers = G.barriers.filter(d => G.tick < d.end);
+    for (const d of G.barriers) {
+      const cy = d.y + .9, cross = q => { // 다음 틱에 결계 안을 지나가는지
+        const ax = q.x - d.x, ay = q.y - cy, az = q.z - d.z; if (ax * ax + ay * ay + az * az < d.r * d.r) return !!(q.age <= 1 && Math.hypot(ax - q.vx * q.age, ay - q.vy * q.age, az - q.vz * q.age) >= d.r); // (첫 틱에 이미 들어온 빠른 것)
+        const l2 = q.vx * q.vx + q.vy * q.vy + q.vz * q.vz || 1e-9, k = clamp(-(ax * q.vx + ay * q.vy + az * q.vz) / l2, 0, 1); return Math.hypot(ax + q.vx * k, ay + q.vy * k, az + q.vz * k) < d.r;
+      };
+      const foe = id => id !== d.by && !G.sameTeam(id, d.by), pop = q => { const ax = q.x - d.x, ay = q.y - cy, az = q.z - d.z, l = Math.hypot(ax, ay, az) || 1; SK.vfx(['p', 'mccloud', d.x + ax / l * d.r, cy + ay / l * d.r, d.z + az / l * d.r, 5], ['p', 'mcspark', d.x + ax / l * d.r, cy + ay / l * d.r, d.z + az / l * d.r, 6, [.95, .8, .4]]); SK.mcs('mbpop', q); };
+      for (const a of G.arrows) if (a.local && !a.dead && !a.stuck && foe(a.owner) && cross(a)) { a.dead = true; G.emit({ k: 'ae', id: a.id }); pop(a); }
+      for (const q of SK.bolts) if (!q.dead && foe(q.owner.id) && cross(q)) { q.dead = true; SK.vboltEnd(q.vid); pop(q); }
+      for (const q of MOD.proj) if (!q.dead && foe(q.owner.id) && cross(q)) { q.dead = true; pop(q); }
+    }
+  },
+  // 결계 주인이 결계 안에 있고 때린 사람이 결계 밖(1칸 넘게)에 있으면 그 공격은 안 맞음 (레이저 · 능력처럼 투사체가 아닌 것)
+  barred(p, src) {
+    if (!src.by || src.by === p.id || src.mob) return false; const a = G.entity(src.by); if (!a || src.type === 'mob') return false;
+    for (const d of G.barriers) if (d.by === p.id && G.tick < d.end && dist3(p, d) <= d.r && dist3(a, d) > d.r + 1) { SK.vfx(['p', 'mccloud', p.x, p.y + 1, p.z, 6]); return true; }
+    return false;
   },
   // visual copy of a projectile on every client (the owner simulates the real one and ends the copy): v = per-tick velocity
   _vbN: 0,

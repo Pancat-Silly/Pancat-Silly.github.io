@@ -5,7 +5,7 @@ const PAD_POS = { red: [21, 21, 13], lime: [66, 21, 24], purple: [9, 21, 46], bl
 const PAD_ORDER = ['red', 'lime', 'purple', 'blue'];
 const PAD_KO = { red: '빨강', lime: '연두', purple: '보라', blue: '파랑' };
 const G = {
-  tick: 0, phase: 'menu', world: null, me: null, bots: [], remotes: new Map(), mobs: [], rmobs: new Map(), arrows: [], drops: [], chains: [], parts: [], timers: [], ices: [], vigs: [], pigs: [], dancers: new Map(), jvis: new Map(), vbolts: [], cut: null, domains: [], ghosts: [], dashFx: new Map(), fangs: [], fangLines: [], zones: [], fangHit: new Map(),
+  tick: 0, phase: 'menu', world: null, me: null, bots: [], remotes: new Map(), mobs: [], rmobs: new Map(), arrows: [], drops: [], chains: [], parts: [], timers: [], ices: [], vigs: [], pigs: [], dancers: new Map(), jvis: new Map(), barriers: [], vbolts: [], cut: null, domains: [], ghosts: [], dashFx: new Map(), fangs: [], fangLines: [], zones: [], fangHit: new Map(),
   match: false, winShown: false, matchT0: 0, winCut: null, endGrace: 0, MATCH_MS: 15 * 60 * 1000, WIN_CUT: 200, // 경기 15분 · 승리 컷씬 10초(틱)
   kills: {}, mobN: 0, fangN: 0, arrowN: 0, dropN: 0, practice: false, nid: uid(6),
   pads: PAD_ORDER.map(k => ({ x: PAD_POS[k][0], y: PAD_POS[k][1], z: PAD_POS[k][2], k })),
@@ -13,13 +13,13 @@ const G = {
     const W = this.world; for (let z = 0; z < sz; z++) for (let x = 0; x < sx; x++) if (W.get(x, 1, z) === 39 && W.get(x, 2, z) === 39) W.set(x, 1, z, 1); // lava sea 1 deep: y1 = light gray concrete (same as y0)
     for (let i = 0; i < W.cx * W.cy * W.cz; i++) W.dirty.add(i); // loadRLE marks nothing: mesh every chunk (else the menu background showed only the lava layer until a game reset the world)
     this.orig = this.world.b.slice(); },
-  resetWorld() { DCAM.wipe(); this.world.b.set(this.orig); for (let i = 0; i < this.world.cx * this.world.cy * this.world.cz; i++) this.world.dirty.add(i); this.ices = []; this.vigs = []; this.fangs = []; this.fangLines = []; this.zones = []; this.fangHit.clear(); MOD.proj = []; MOD.sprites = []; SK.bolts = []; this.vbolts = []; this.jvis.clear(); this.pigs = []; this.dancers.clear(); this.cut = null; this.domains = []; this.ghosts = []; this.dashFx.clear(); },
+  resetWorld() { DCAM.wipe(); this.world.b.set(this.orig); for (let i = 0; i < this.world.cx * this.world.cy * this.world.cz; i++) this.world.dirty.add(i); this.ices = []; this.vigs = []; this.fangs = []; this.fangLines = []; this.zones = []; this.fangHit.clear(); MOD.proj = []; MOD.sprites = []; SK.bolts = []; this.vbolts = []; this.jvis.clear(); this.barriers = []; this.pigs = []; this.dancers.clear(); this.cut = null; this.domains = []; this.ghosts = []; this.dashFx.clear(); },
   // ---------- entity queries ----------
   players() {
     const a = []; if (this.phase === 'game' && this.me) a.push(this.me); for (const b of this.bots) a.push(b);
     for (const r of this.remotes.values()) if (r.ph === 'game') a.push(r); return a;
   },
-  targets() { const a = this.players().filter(p => p.alive && !p.spectator); for (const m of this.mobs) if (m.alive) a.push(m); for (const m of this.rmobs.values()) a.push(m); return a; },
+  targets() { const a = this.players().filter(p => p.alive && !p.spectator && !isHid(p)); for (const m of this.mobs) if (m.alive) a.push(m); for (const m of this.rmobs.values()) a.push(m); return a; },
   entity(id) { if (!id) return null; for (const p of this.players()) if (p.id === id) return p; for (const m of this.mobs) if (m.id === id) return m; return this.rmobs.get(id) || null; },
   // room settings, decided by the room host (방장): ffa = 개인전 (everyone is an enemy) / 팀전 (same persona = allies),
   // uniq = 직업당 1명 (first pick wins) / 여러 명 가능
@@ -82,9 +82,9 @@ const G = {
     switch (ev.k) {
       case 'pol': if (p === this.me) SK.policeWarn(); break;
       case 'snd': AU.play(ev.n, p === this.me ? {} : { pos: p }); break;
-      case 'pull': if (!p.st.rewind) p.st.pulled = { by: ev.by, t: 0 }; break;
-      case 'suck': if (!p.st.rewind && !p.spectator) p.st.sucked = { by: ev.by, c: { x: ev.x, y: ev.y, z: ev.z }, t: 0 }; break;
-      case 'fx': if (G.tick - (p.spawnT || -99) < 4) break; for (const e of ev.e) p.addEff(e[0], e[1], e[2]); break; // a hit that killed must not leave its debuff on the respawned player
+      case 'pull': if (!p.st.rewind && !isHid(p)) p.st.pulled = { by: ev.by, t: 0 }; break;
+      case 'suck': if (!p.st.rewind && !p.spectator && !isHid(p)) p.st.sucked = { by: ev.by, c: { x: ev.x, y: ev.y, z: ev.z }, t: 0 }; break;
+      case 'fx': if (G.tick - (p.spawnT || -99) < 4 || isHid(p)) break; for (const e of ev.e) p.addEff(e[0], e[1], e[2]); break; // a hit that killed must not leave its debuff on the respawned player
     }
   },
   applyFx(t, effs) { if (!t || t.kind !== 'player') return; this.send(t, { k: 'fx', e: effs }); },
@@ -133,7 +133,7 @@ const G = {
   spawnDrop(x, y, z, owner) { this.emitAndApply({ k: 'ball', id: owner.id + ':b' + (++this.dropN), p: [r1(x), r1(y), r1(z)] }); },
   breakIce(x, y, z, net) { if (this.world.get(x, y, z) !== 40) return; this.world.set(x, y, z, 0); this.particles('ice', x + .5, y + .5, z + .5, 8); AU.sfx('glass', { x, y, z }, .8); if (net) NET.emit({ k: 'iceb', x, y, z }); },
   // knockback without damage (mod api.knockback): MC knock + optional lift
-  applyKb(e, o) { if (e.knock) e.knock(o.s, o.dx, o.dz, 0); else { const l = Math.hypot(o.dx, o.dz) || 1; e.vx += o.dx / l * o.s; e.vz += o.dz / l * o.s; } if (o.up) { e.vy = Math.max(e.vy, o.up); e.onGround = false; } },
+  applyKb(e, o) { if (isHid(e)) return; if (e.knock) e.knock(o.s, o.dx, o.dz, 0); else { const l = Math.hypot(o.dx, o.dz) || 1; e.vx += o.dx / l * o.s; e.vz += o.dz / l * o.s; } if (o.up) { e.vy = Math.max(e.vy, o.up); e.onGround = false; } },
   // ---------- events ----------
   onEvent(ev, from, self) {
     const me = this.me;
@@ -425,6 +425,7 @@ const G = {
       case 'mcslime': for (let i = 0; i < 16; i++) add({ mc: 'c_slime', st: 1, x: x + rand(-1.5, 1.5), y: y + rand(-.5, .5), z: z + rand(-1.5, 1.5), vy: rand(0, .2), g: .04, life: randi(12, 20), s: rand(.07, .12) }); break;
       case 'mcice': for (let i = 0; i < (n || 6); i++) add({ mc: 'c_ice', st: 1, x: x + rand(-.4, .4), y: y + rand(-.4, .4), z: z + rand(-.4, .4), vx: rand(-.1, .1), vy: rand(0, .2), vz: rand(-.1, .1), g: .04, life: randi(14, 22), s: rand(.06, .11) }); break;
       case 'mcblock': for (let i = 0; i < Math.max(3, n || 0); i++) add({ mc: 'c_block', st: 1, x: x + rand(-.3, .3), y: y + rand(-.1, .3), z: z + rand(-.3, .3), vx: rand(-.15, .15), vy: rand(0, .3), vz: rand(-.15, .15), g: .05, col: col || [1, 1, 1], life: randi(14, 24), s: rand(.07, .12) }); break;
+      case 'mcdirt': for (let i = 0; i < Math.max(3, n || 0); i++) add({ mc: 'c_dirt', st: 1, x: x + rand(-.35, .35), y: y + rand(-.05, .25), z: z + rand(-.35, .35), vx: rand(-.12, .12), vy: rand(.02, .3), vz: rand(-.12, .12), g: .05, col: col || [1, 1, 1], life: randi(12, 22), s: rand(.07, .13) }); break; // 흙 부스러기 (두더지본찬)
       case 'mcsuck': for (let i = 0; i < 40; i++) { const a = Math.random() * Math.PI * 2, r = rand(2, 7.5), L = randi(12, 18), k = .08 / (1 - Math.pow(.92, L)), c = rand(.4, 1); add({ mc: 'generic', st: 1, x: x + Math.cos(a) * r, y: y + rand(-.5, 1.5), z: z + Math.sin(a) * r, vx: -Math.cos(a) * r * k, vz: -Math.sin(a) * r * k, col: [c * .9, c * .3, c], life: L, s: rand(.1, .17) }); } break; // 포탈처럼 안으로 빨려 듦
       case 'mcpotion': for (let i = 0; i < 22; i++) { const a = Math.random() * Math.PI * 2, r = rand(.2, 2.5), k = rand(.75, 1), c = col || [.55, .12, .2]; add({ mc: i % 3 ? 'spell' : 'effect', x: x + Math.cos(a) * r, y: y + rand(0, .8), z: z + Math.sin(a) * r, vy: rand(.02, .1), col: [c[0] * k, c[1] * k, c[2] * k], life: randi(14, 24), s: rand(.11, .17) }); } break; // 투척 물약 깨짐
       case 'explosion': for (let i = 0; i < 18; i++) add({ x: x + rand(-1, 1), y: y + rand(-.5, 1), z: z + rand(-1, 1), vx: rand(-.1, .1), vy: rand(0, .1), vz: rand(-.1, .1), col: [.85, .85, .85].map(c => c * rand(.7, 1)), life: randi(10, 22), s: rand(.15, .35) }); break;
@@ -437,6 +438,7 @@ const G = {
       case 'heart': for (let i = 0; i < 4; i++) add({ x: x + rand(-.4, .4), z: z + rand(-.4, .4), vy: .05, col: [1, .2, .3], life: 20, s: .09 }); break;
       case 'spit': for (let i = 0; i < 8; i++) add({ vx: rand(-.1, .1), vy: rand(0, .1), vz: rand(-.1, .1), col: [.95, .95, .9], life: 12, s: .06, g: .02 }); break;
       case 'block': add({ vx: rand(-.15, .15), vy: rand(0, .3), vz: rand(-.15, .15), g: .05, col: col || [.6, .6, .6], life: 20, s: .12 }); break;
+      case 'dirt': for (let i = 0; i < Math.max(2, n || 0); i++) { const k = rand(.7, 1.15); add({ x: x + rand(-.35, .35), y: y + rand(-.05, .2), z: z + rand(-.35, .35), vx: rand(-.12, .12), vy: rand(.02, .28), vz: rand(-.12, .12), g: .05, col: [.45 * k, .3 * k, .17 * k], life: randi(12, 20), s: rand(.05, .1) }); } break;
       case 'glow': add({ col: [1, 1, .6], life: 10, s: .04 }); break;
       case 'sq': case 'dust': for (let i = 0; i < (n || 1); i++) add({ x: x + rand(-.08, .08), y: y + rand(-.08, .08), z: z + rand(-.08, .08), vx: rand(-.01, .01), vy: rand(0, .02), vz: rand(-.01, .01), col: col || [1, 1, 1], life: 12, s: .07 }); break;
       case 'totem': for (let i = 0; i < 40; i++) add({ x: x + rand(-.5, .5), y: y + rand(-.5, 1), z: z + rand(-.5, .5), vx: rand(-.25, .25), vy: rand(.1, .45), vz: rand(-.25, .25), g: .02, col: Math.random() < .5 ? [.95, .85, .2] : [.4, .9, .3], life: randi(20, 35), s: .08 }); break;
@@ -448,7 +450,7 @@ const G = {
   footsteps() {
     const W = this.world;
     for (const e of this.players()) {
-      if (!e.alive || e.spectator) { e._fx = undefined; continue; }
+      if (!e.alive || e.spectator || isHid(e)) { e._fx = undefined; continue; }
       if (e._fx === undefined) { e._fx = e.x; e._fz = e.z; e._wd = 0; e._ns = 1; continue; }
       const d = Math.hypot(e.x - e._fx, e.z - e._fz); e._fx = e.x; e._fz = e.z; if (d > 2) continue;
       const ground = e.local ? e.onGround : BL[W.get(Math.floor(e.x), Math.floor(e.y - .2), Math.floor(e.z))].solid;
@@ -471,7 +473,7 @@ const G = {
   buildPresence() {
     const me = this.me; const o = { fm: this.roomArr(), H: this.isHost() ? 1 : 0, mt: this.phase === 'game' && !this.practice ? (this.match ? 1 : 0) : undefined, mtT: this.match && this.isHost() ? Date.now() - this.matchT0 : undefined, uj: this.isHost() && UPJ.files.size ? UPJ.list() : undefined, hs: this.since, nid: this.nid, n: UI.name, sk: UI.skinName || '', pe: UI.persona, j: UI.job, jt: UI.job ? (UI.jobT || 0) : 0, ph: this.phase, ho: this.hov || undefined, hv: this.myVote || undefined };
     if (this.phase === 'game' && me) {
-      let fl = 0; if (me.sneaking) fl |= 1; if (me.blocking) fl |= 2; if (me.eff('glowing')) fl |= 4; if (me.hurtTime > 5) fl |= 8; if (me.spectator) fl |= 16; if (me.sprinting) fl |= 32; if (me.fire > 0) fl |= 64; if (G.tick < (me.prot || 0)) fl |= 128; if (me.st.rewind) fl |= 256; if (!me.alive) fl |= 512; if (me.lateSpec) fl |= 1024; if (me.st.dc && !me.alive) fl |= 2048;
+      let fl = 0; if (me.sneaking) fl |= 1; if (me.blocking) fl |= 2; if (me.eff('glowing')) fl |= 4; if (me.hurtTime > 5) fl |= 8; if (me.spectator) fl |= 16; if (me.sprinting) fl |= 32; if (me.fire > 0) fl |= 64; if (G.tick < (me.prot || 0)) fl |= 128; if (me.st.rewind) fl |= 256; if (!me.alive) fl |= 512; if (me.lateSpec) fl |= 1024; if (me.st.dc && !me.alive) fl |= 2048; if (me.st.hid) fl |= 4096;
       o.s = [r1(me.x), r1(me.y), r1(me.z), r1(me.yaw), r1(me.pitch), r1(me.hp), me.maxHp(), fl, me.swing % 100, me.inv[me.sel] ? me.inv[me.sel].id : 0, r1(me.scale), me.off ? me.off.id : 0, me.armorType || 0, me.drawT];
       o.d = me.deaths; o.m = this.mobs.filter(m => m.alive).slice(0, 48).map(m => [+m.id.split(':m')[1], MOB_TYPES.indexOf(m.type), r1(m.x), r1(m.y), r1(m.z), r1(m.yaw), m.hurtTime > 5 ? 1 : 0]);
     }
@@ -512,7 +514,7 @@ const G = {
         if (rattle) AU.sfx('chain', null, .55, .85 + Math.random() * .3); if (done) AU.sfx('chainplace', null, .7); }
       this.chains = this.chains.filter(c => c.t <= 20);
       for (const r of this.remotes.values()) { if (r.hurtTime > 0) r.hurtTime--; if (r.swingT > 0) r.swingT--; if (r.spectator || r.ph !== 'game') r.hurtTime = 0; } // remotes: hurt flash/swing count down here (they have no own tick) -> no permanent red skin
-      SK.fangTick(); if (MOD.proj.length) MOD.projTick(); if (MOD.sprites.length) MOD.spriteTick(); if (SK.bolts.length) SK.boltTick(); if (this.vbolts.length) SK.vboltTick(); if (this.jvis.size) SK.jvisTick(); if (this.pigs.length) SK.srPigTick(); if (this.domains.length) SK.srDomainTick(); if (this.zones.length) SK.zoneTick();
+      SK.fangTick(); if (MOD.proj.length) MOD.projTick(); if (MOD.sprites.length) MOD.spriteTick(); if (SK.bolts.length) SK.boltTick(); if (this.vbolts.length) SK.vboltTick(); if (this.jvis.size) SK.jvisTick(); if (this.barriers.length) SK.barrierTick(); if (this.pigs.length) SK.srPigTick(); if (this.domains.length) SK.srDomainTick(); if (this.zones.length) SK.zoneTick();
       if (PACK.on) this.footsteps();
       // 창찬 dash afterimages: a fading copy every tick while dashing (works for remote players too)
       for (const [id, until] of this.dashFx) { if (this.tick >= until) { this.dashFx.delete(id); continue; } const e = this.players().find(q => q.id === id); if (!e) continue; const lg = this.ghosts[this.ghosts.length - 1]; if (lg && lg.id === id && Math.hypot(lg.x - e.x, lg.z - e.z) < .4) continue; this.ghosts.push({ id, e, x: e.x, y: e.y, z: e.z, yaw: e.yaw, pitch: e.pitch, walkP: e.walkP || 0, walkA: e.walkA || 0, life: 10 }); }

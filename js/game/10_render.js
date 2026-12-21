@@ -51,9 +51,15 @@ const R = {
   },
   // JOB_HOOK.<id>.flash(e) → 0~1: 몸 전체가 하얗게 번쩍 (마크 크리퍼 · TNT처럼), 모든 클라이언트. 스킨은 uTint로 섞음
   flashOf(e) { const H = JOB_HOOK[e.job]; return H && H.flash && H.flash(e) || 0; },
+  // 땅속으로 가라앉기 · 솟아오르기 (e.sinkA = {k, t0, ms}, 두더지본찬 'sink' 이벤트): [높이, 돌기] · 데스캠은 기억해 둔 값 e.sinkV
+  sinkOf(e) {
+    if (e.sinkV) return e.sinkV; const A = e.sinkA; if (!A) return null; const t = performance.now() - A.t0;
+    if (A.k === 'rise') { if (t > A.ms) { e.sinkA = null; return null; } const u = t / A.ms; return [-2 * (1 - u) * (1 - u), (1 - u) * 5]; }
+    if (t > A.ms + 700) { e.sinkA = null; return null; } const u = clamp((t / A.ms - A.d) / (1 - A.d), 0, 1); return [-2.1 * u * u, u * u * 14]; // 다 가라앉은 뒤 조금 더 땅속에 둠 (presence 로 안 보이게 될 때까지)
+  },
   drawPlayer(b, e, alpha, glowB, sb, sk) {
     const x = e.local ? lerp(e.px, e.x, alpha) : e.x, y = e.local ? lerp(e.py, e.y, alpha) : e.y, z = e.local ? lerp(e.pz, e.z, alpha) : e.z;
-    const sc = e.scale || 1; const k = sc * 0.9375 / 16;
+    const sc = e.scale || 1; const k = sc * 0.9375 / 16, SN = this.sinkOf(e);
     const P = PERSONAS[e.persona] || PERSONAS[0];
     const job = e.job; let shirt = P.rgb.map(c => c * .7 + .1), pants = [.2, .22, .55], skin = [.8, .6, .45], boots = null, helm = null;
     const at = e.armorType; const ac = at ? ARMOR[at][2] : null; if (ac) { shirt = ac; pants = ac.map(c => c * .9); helm = ac; boots = ac; }
@@ -70,7 +76,7 @@ const R = {
     }
     const wP = e.walkP || 0, wA = e.walkA || 0, legA = Math.cos(wP * 0.6662) * 1.4 * wA, armA = Math.cos(wP * 0.6662) * wA; // (내 몸은 1인칭이면 안 그려서 walkP가 없을 수 있음 → 컷씬에서 팔다리가 사라지던 것)
     const wc = G.winCut, own = G.dancers.get(e.id), dd = own || (wc && wc.w.has(e.id) ? { t0: wc.t0, yaw: e.yaw } : null), D = dd ? DANCE.pose(own ? 'gangnam' : wc.dn, (performance.now() - dd.t0) / 1000) : null; // dude 댄스: 강남스타일 · 승리 컷씬: 승리자만 춤
-    let base = M4.T(M4.id(), x, y, z); base = M4.RY(base, -(dd ? dd.yaw : e.yaw)); base = M4.S(base, k, k, k);
+    let base = M4.T(M4.id(), x, y + (SN ? SN[0] : 0), z); base = M4.RY(base, -(dd ? dd.yaw : e.yaw) + (SN ? SN[1] : 0)); base = M4.S(base, k, k, k);
     if (sneak) base = M4.T(base, 0, -2, 0);
     if (D) { base = M4.RY(base, D.yaw); base = M4.T(base, D.off[0], D.off[1], D.off[2]); }
     const fall = e.cutFall || 0; if (fall) base = M4.RX(base, -fall * 1.5); // 권총 컷씬: falling flat on the back
@@ -421,7 +427,7 @@ const R = {
     // dynamic opaque
     const b = this.bo; b.reset(); const bg = this.bg; bg.reset(); const bt = this.bt; bt.reset();
     for (const p of G.players()) {
-      if (p.spectator || (p.local ? p.st.dc && !p.alive : p.dcF)) continue; // (dc: 데스캠을 보는 중) !alive (shot by the 권총, waiting for the 컷씬 to end) is still drawn: visually not dead yet
+      if (p.spectator || (p.local ? p.st.dc && !p.alive : p.dcF) || (isHid(p) && !G.winCut)) continue; // (dc: 데스캠을 보는 중) !alive (shot by the 권총, waiting for the 컷씬 to end) is still drawn: visually not dead yet
       if (p === me && !this.third && !this.camSelf && !G.dancers.has(me.id) && !G.cut && !G.winCut) { if (p.job === 'suno' && p.st.rewind) { const r = p.st.rewind, i0 = r.path.length - 1 - 2 * r.k, i1 = Math.max(0, r.path.length - 65); for (let i = i0; i >= i1; i -= 3) { const q = r.path[i]; this.redDot(bt, q[0], q[1] + .1, q[2]); } } continue; }
       if (!G.winCut && (p.local ? G.tick < (p.prot || 0) : p.protF) && !(G.cut && (p.id === G.cut.by || p.id === G.cut.tid)) && (performance.now() / 120 | 0) % 2) continue; // spawn-protection blink (not for the two in the 권총 컷씬)
       if (p.ghostT > performance.now()) { (this.ghostQ || (this.ghostQ = [])).push(p); continue; } // 반투명 + 점선 테두리 (정연도령 미래로 영화관)

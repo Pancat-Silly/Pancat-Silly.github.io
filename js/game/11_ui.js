@@ -6,7 +6,7 @@ const JOB_CATS = [
   ['orig', '오리지널', '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"><path d="M12 2 21 7v10l-9 5-9-5V7z"/><path d="M3 7l9 5 9-5M12 12v10"/></svg>'],
   ['new', 'New', '<svg viewBox="0 0 24 24" fill="#fff"><path d="M12 1.5l2.6 6.9 6.9 2.6-6.9 2.6L12 20.5l-2.6-6.9L2.5 11l6.9-2.6zM19.5 16l1 2.5 2.5 1-2.5 1-1 2.5-1-2.5-2.5-1 2.5-1z"/></svg>'],
 ];
-const DEV_JOBS = new Set(['seryong', 'ai', 'dude', 'dude_new', 'jemwenti', 'yuntomman', 'susu', 'jeongyeon', 'gudayun_chayeongju']); // shown under the 개발중 divider
+const DEV_JOBS = new Set(['seryong', 'ai', 'dude', 'dude_new', 'jemwenti', 'yuntomman', 'susu', 'jeongyeon', 'gudayun_chayeongju', 'mole_bonchan']); // shown under the 개발중 divider
 const MCC = { '0': '#000', '1': '#00A', '2': '#0A0', '3': '#0AA', '4': '#A00', '5': '#A0A', '6': '#FA0', '7': '#AAA', '8': '#555', '9': '#55F', 'a': '#5F5', 'b': '#5FF', 'c': '#F55', 'd': '#F5F', 'e': '#FF5', 'f': '#FFF' };
 function esc(s) { return String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]); }
 function mcfmt(s, user) {
@@ -387,18 +387,18 @@ const UI = {
     $('specBar').innerHTML = '<div class="sbn">' + (S.items.length ? '👁 관전 중 · 머리를 누르면 그 플레이어에게 이동' : '👁 관전 중 · 경기에 있는 플레이어가 없어요') + '</div><div class="sbh">' + h + '</div>';
   },
   drawHearts(me) {
-    const cv = $('heartsC'); const max = me.maxHp(), hp = me.hp > 0 ? Math.ceil(me.hp) : 0; /* rounded up like MC: alive = at least half a heart */ const n = Math.ceil(max / 2); const rows = Math.ceil(n / 10);
-    const key = Math.ceil(hp) + '/' + max + '/' + me.eff('poison') + '/' + (me.hurtTime > 0 ? 1 : 0) + '/' + (G.tick >> 2 & 1) * (hp <= 4 ? 1 : 0); if (key === this._hk) return; this._hk = key;
+    const cv = $('heartsC'); const max = me.maxHp(), hp = me.hp > 0 ? Math.ceil(me.hp) : 0; /* rounded up like MC: alive = at least half a heart */ const n0 = Math.ceil(max / 2), ab = Math.ceil(me.st.abs || 0), n = n0 + Math.ceil(ab / 2); /* ab: 흡수 보호막 = 노란 하트 */ const rows = Math.ceil(n / 10);
+    const key = Math.ceil(hp) + '/' + ab + '/' + max + '/' + me.eff('poison') + '/' + (me.hurtTime > 0 ? 1 : 0) + '/' + (G.tick >> 2 & 1) * (hp <= 4 ? 1 : 0); if (key === this._hk) return; this._hk = key;
     const S = this.mobile ? 2 : 3, P = 8; cv.width = 10 * P * S + S; cv.height = (rows * (P + 1) + 1) * S; const g = cv.getContext('2d');
     const H = ['.XX.XX.', 'XrwXrrX', 'XwrrrrX', 'XrrrrrX', '.XrrrX.', '..XrX..', '...X...'];
     const red = me.eff('poison') ? '#8A9A1E' : '#E01818';
     for (let i = 0; i < n; i++) {
       const row = Math.floor(i / 10), col = i % 10; const ox = col * P * S, oy = (rows - 1 - row) * (P + 1) * S + ((hp <= 4 && (G.tick + i) % 4 < 2) ? -S : 0);
-      const v = clamp(hp - i * 2, 0, 2);
+      const au = i >= n0, v = au ? clamp(ab - (i - n0) * 2, 0, 2) : clamp(hp - i * 2, 0, 2);
       for (let y = 0; y < 7; y++) for (let x = 0; x < 7; x++) {
         const c = H[y][x]; if (c === '.') continue; let f;
         if (c === 'X') f = me.hurtTime > 0 ? '#fff' : '#111';
-        else { const filled = v >= 2 || (v >= 1 && x <= 3); f = filled ? (c === 'w' ? '#FFB0B0' : red) : '#3a1010'; }
+        else { const filled = v >= 2 || (v >= 1 && x <= 3); f = filled ? (au ? (c === 'w' ? '#FFF6B0' : '#F0C020') : c === 'w' ? '#FFB0B0' : red) : au ? '#3a3010' : '#3a1010'; }
         g.fillStyle = f; g.fillRect(ox + x * S, oy + y * S, S, S);
       }
     }
@@ -477,7 +477,7 @@ const UI = {
     let n = 0; const wrap = $('tags');
     for (const p of G.players()) { // job above every head; hp + bar with the 체력 표시 setting
       const spH = p.spectator && G.me && G.me.spectator; // 관전자끼리는 관전자 이름표도 보임 (머리 위)
-      if (p === G.me || (p.spectator && !spH) || p.dcF) continue; const sc = p.scale || 1; const hp = p.local ? p.hp : p.hp; const mx = p.local ? p.maxHp() : p.maxHp;
+      if (p === G.me || (p.spectator && !spH) || p.dcF || (isHid(p) && !G.sameTeam(p.id, G.me.id))) continue; const sc = p.scale || 1; const hp = p.local ? p.hp : p.hp; const mx = p.local ? p.maxHp() : p.maxHp;
       const pr = R.project(p.x, p.y + (spH ? 2.05 * sc : p.h + .35 * sc), p.z); if (!pr || pr.d > 48) continue;
       const glow = p.local ? p.eff('glowing') : p.glowing;
       if (!glow) { const e = G.camPos; const d = { x: p.x - e.x, y: p.y + p.h - e.y, z: p.z - e.z }; const l = Math.hypot(d.x, d.y, d.z); if (G.world.ray(e, { x: d.x / l, y: d.y / l, z: d.z / l }, l - .3)) continue; }

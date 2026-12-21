@@ -7,10 +7,10 @@ const DEMO = {
   on: false, job: null, items: [], i: 0, t: 0, acc: 0, S: null, box: null, snd: true, onItem: null, srcs: [], world: null, orig: null, chunks: null, fx: [],
   A: { x: 24.5, y: 3, z: 15.5 }, // where the demo player starts (looks toward +z, the dummy stands d blocks ahead)
   // G fields that belong to one "game"
-  KEYS: ['tick', 'phase', 'world', 'orig', 'me', 'bots', 'remotes', 'mobs', 'rmobs', 'arrows', 'drops', 'chains', 'parts', 'timers', 'ices', 'vigs', 'pigs', 'dancers', 'jvis', 'vbolts', 'cut', 'domains', 'ghosts', 'dashFx', 'fangs', 'fangLines', 'zones', 'fangHit', 'match', 'winShown', 'matchT0', 'winCut', 'endGrace', 'kills', 'practice', 'ffa', 'uniq', 'camPos', 'lastStep', 'pads'],
+  KEYS: ['tick', 'phase', 'world', 'orig', 'me', 'bots', 'remotes', 'mobs', 'rmobs', 'arrows', 'drops', 'chains', 'parts', 'timers', 'ices', 'vigs', 'pigs', 'dancers', 'jvis', 'barriers', 'vbolts', 'cut', 'domains', 'ghosts', 'dashFx', 'fangs', 'fangLines', 'zones', 'fangHit', 'match', 'winShown', 'matchT0', 'winCut', 'endGrace', 'kills', 'practice', 'ffa', 'uniq', 'camPos', 'lastStep', 'pads'],
   fresh() {
     const A = this.A, pad = z => ({ x: A.x, y: A.y, z, k: 'red' });
-    return { tick: 1000, phase: 'game', world: this.world, orig: this.orig, me: null, bots: [], remotes: new Map(), mobs: [], rmobs: new Map(), arrows: [], drops: [], chains: [], parts: [], timers: [], ices: [], vigs: [], pigs: [], dancers: new Map(), jvis: new Map(), vbolts: [], cut: null, domains: [], ghosts: [], dashFx: new Map(), fangs: [], fangLines: [], zones: [], fangHit: new Map(), match: false, winShown: false, matchT0: 0, winCut: null, endGrace: 0, kills: {}, practice: true, ffa: true, uniq: false, camPos: null, lastStep: 0, pads: [pad(A.z), pad(A.z + 8), pad(A.z + 8), pad(A.z + 8)] };
+    return { tick: 1000, phase: 'game', world: this.world, orig: this.orig, me: null, bots: [], remotes: new Map(), mobs: [], rmobs: new Map(), arrows: [], drops: [], chains: [], parts: [], timers: [], ices: [], vigs: [], pigs: [], dancers: new Map(), jvis: new Map(), barriers: [], vbolts: [], cut: null, domains: [], ghosts: [], dashFx: new Map(), fangs: [], fangLines: [], zones: [], fangHit: new Map(), match: false, winShown: false, matchT0: 0, winCut: null, endGrace: 0, kills: {}, practice: true, ffa: true, uniq: false, camPos: null, lastStep: 0, pads: [pad(A.z), pad(A.z + 8), pad(A.z + 8), pad(A.z + 8)] };
   },
   // stage: floor top at y 2 (비글's 다 부셔버려 only breaks blocks above it), a few walls and pillars to break / climb
   build() {
@@ -94,6 +94,7 @@ const DEMO = {
   PRE: {
     jeongyeon(me, b, C) { if (C.jy) me.jyForce = 'jy'; SK.jyApply(me); }, // 목숨 모드 (C.jy = 정연집합) · 핫바 · 갈증 · 돈
     susu(me) { me.st.angle = 180; me.st.lock = 0; },
+    mole_bonchan(me, b, C) { if (C.under) SK.mbEnter(me); }, // C.under = 지하에서 시작
     gudayun_chayeongju(me, b, C) { me.st.gcInit = 1; me.st.mode = 'cha'; if (C.gu) SK.gcSwap(me); }, // C.gu = 구다윤 모드로 시작 // 부활 직후 3초 사격 잠김 없이
   },
   SCENE: {
@@ -167,6 +168,15 @@ const DEMO = {
     gdy_scholar: { d: 14, n: 110, gu: 1, f: t => { DEMO.aim(.35, .55); if (t === 14) DEMO.use('gdy_scholar'); if (t === 40 || t === 70) DEMO.use('gdy_beam'); } },
     gdy_mgmt: { d: 3, n: 150, gu: 1, f: t => { DEMO.aim(); if (t === 14) DEMO.use('gdy_mgmt'); DEMO.foeHit(); } },
     gc_swap: { d: 6, n: 100, f: t => { DEMO.aim(); if (t === 16 || t === 64) DEMO.use('gc_swap'); } },
+    // 두더지본찬
+    mole_slash: { d: 2.4, n: 90, f: t => { DEMO.aim(); if (t === 14) DEMO.use('mole_slash'); } },
+    mole_shield: { d: 2.4, n: 150, f: t => { DEMO.aim(); if (t === 12) DEMO.use('mole_shield'); if (t > 30 && t < 60) DEMO.foeHit(); } },
+    mole_edit: { d: 1.8, n: 120, pre: me => { SK.mbShield(me); }, f: t => { DEMO.aim(); if (t === 2) { G.me.inv = JOBS.mole_bonchan.kit.map(k => mkSlot(k[0], 1)).concat(Array(5).fill(null)); G.me.sel = 1; } if (t === 72) DEMO.use('mole_edit'); } }, // 3초 뒤 (수정됨)으로 바뀌면 바로 터뜨리기
+    mole_desert: { d: 2, n: 130, f: t => { DEMO.aim(); if (t === 14) DEMO.use('mole_desert'); if (t > 40 && t % 16 === 0) { const b = G.bots[0], e = { x: b.x, y: b.y + b.eye, z: b.z }, m = G.me, dx = m.x - e.x, dy = m.y + 1 - e.y, dz = m.z - e.z, l = Math.hypot(dx, dy, dz) || 1; G.spawnArrow(b, e, { x: dx / l, y: dy / l + .04, z: dz / l }, 1.6, {}); } } }, // 밀려난 상대가 쏘는 화살이 결계에 막힘
+    mole_toggle: { d: 7, n: 190, f: t => { DEMO.aim(); const m = G.me; if (t === 12 || t === 100) DEMO.use('mole_toggle'); if (t > 56 && t < 96) { m.yaw = -.9; m.inp.f = 1; } } }, // 파고들기 → 땅 자국 → 올라오기
+    mole_blade: { d: 5, n: 130, under: 1, f: t => { DEMO.aim(); if (t === 12) DEMO.use('mole_blade'); const m = G.me, b = G.bots[0]; if (t > 24) m.inp.f = Math.hypot(b.x - m.x, b.z - m.z) > .9 ? .6 : 0; } },
+    mole_pierce: { d: 5, n: 120, under: 1, f: t => { DEMO.aim(); if (t === 14) DEMO.use('mole_pierce'); } },
+    mole_hole: { d: 3, n: 170, under: 1, pre: (me, b) => { b.hp = 5; }, f: t => { const m = G.me, b = G.bots[0]; if (t < 50) DEMO.aim(); if (t === 10) DEMO.use('mole_hole'); if (t > 12 && t < 48 && Math.hypot(b.x - m.x, b.z - m.z) > .9) m.inp.f = .8; } }, // 체력 5 이하 → 끌고 내려가 처형
     ss_half: { d: 6, n: 90, f: t => { DEMO.aim(); if (t === 10) DEMO.use('ss_shot'); if (t === 40) DEMO.use('ss_half'); } },
   },
   direct() { // stands in for UI.applyInput while the demo steps
