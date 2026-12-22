@@ -389,7 +389,7 @@ const R = {
     if (!this.replay) this.rebuild(G.phase === 'game' ? 6 : 99); // (데스캠은 자기 지형을 따로 만듦)
     for (const r of G.remotes.values()) r.interp();
     { const now = performance.now(); for (const [id, o] of G.rmobs) if (o.seen && now - o.seen > 4000) G.rmobs.delete(id); }
-    for (const o of G.rmobs.values()) { o.x = lerp(o.x, o.tx, .35); o.y = lerp(o.y, o.ty, .35); o.z = lerp(o.z, o.tz, .35); if (o.hurtTime > 0) o.hurtTime--; }
+    const rk = NETK(dtMs); for (const o of G.rmobs.values()) { o.x = lerp(o.x, o.tx, rk); o.y = lerp(o.y, o.ty, rk); o.z = lerp(o.z, o.tz, rk); if (o.hurtTime > 0) o.hurtTime--; }
     // camera
     let eye, yaw, pitch, roll = 0;
     if (G.phase === 'game' && me) {

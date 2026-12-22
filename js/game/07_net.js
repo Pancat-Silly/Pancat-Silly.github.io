@@ -4,7 +4,7 @@ const NB = d => APP === 'rbs' ? RG.onBlob(d) : UPJ.onBlob(d);
 // ===================== networking (artifact room presence / BroadcastChannel / offline) =====================
 const NET = {
   mode: 'off', status: '오프라인', rc: 'main', peerKey: null, peers: new Map(), out: [], seq: 0, seen: {}, room: null, bc: null, filter: false, onChange: null,
-  gen: 0, peer: null, conns: new Map(), hostConn: null, isHost: false, latest: new Map(), dirty: new Set(), byes: [], online: false,
+  gen: 0, peer: null, conns: new Map(), hostConn: null, isHost: false, latest: new Map(), evI: new Map(), mine: null, mineJ: {}, byes: [], online: false,
   set(st, ok) { this.status = st; if (ok !== undefined) this.online = ok; if (this.online) this.busy = false; if (this.onChange) this.onChange(); },
   isArtifact() { return !!(window.claude && typeof window.claude.use === 'function'); },
   async connect(code) {
@@ -61,12 +61,19 @@ const NET = {
     if (gen !== this.gen) return; this.isHost = false; this.set('P2P 연결 중… · 방 ' + this.rc, false);
     let pr; try { pr = new Peer(this.hostId, { debug: 0 }); } catch (e) { return this.p2pFail(gen); }
     this.peer = pr;
-    pr.on('open', () => { if (gen !== this.gen) return pr.destroy(); this.isHost = true; this.conns.clear(); this.p2pStatus(); });
+    pr.on('open', () => { if (gen !== this.gen) return pr.destroy(); this.isHost = true; this.conns.clear(); this.latest.clear(); this.evI.clear(); this.p2pStatus(); });
     pr.on('connection', conn => {
-      conn.on('open', () => { if (gen !== this.gen) return; this.conns.set(conn.connectionId, conn); try { conn.send({ b: [...this.latest.entries()] }); } catch (e) { } this.p2pStatus(); });
-      conn.on('data', d => { if (gen !== this.gen || !d) return; if (d.ping) { try { conn.send({ pong: d.ping }); } catch (e) { } return; } if (d.pong) { conn.rtt = this.rttAvg(conn.rtt, performance.now() - d.pong); return; } if (!d.peer) return; conn.pk = d.peer; conn.last = performance.now(); if (d.blob) { for (const c of this.conns.values()) if (c !== conn && c.open) { try { c.send({ blob: d.blob }); } catch (e) { } } this.onBlob(d.blob); return; } if (d.pres) { this.latest.set(d.peer, d.pres); this.dirty.add(d.peer); this.recv(d.peer, d.pres); } });
-      conn.drop = () => drop(); const drop = () => { if (!this.conns.has(conn.connectionId)) return; this.conns.delete(conn.connectionId); if (conn.pk) { this.latest.delete(conn.pk); this.byes.push(conn.pk); this.leave(conn.pk); } this.p2pStatus(); };
-      conn.on('close', drop); conn.on('error', drop);
+      conn.on('open', () => { if (gen !== this.gen) return; this.link(conn); this.conns.set(conn.connectionId, conn); this.tx(conn, { b: [...this.latest.entries()], q: 1 }); this.p2pStatus(); });
+      conn.on('data', d => {
+        if (gen !== this.gen || !d || !(d = this.rx(conn, d))) return; conn.last = performance.now(); if (conn.bq.length) this.pump(conn);
+        if (d.ping) { this.tx(conn, { pong: d.ping }); return; } if (d.pong) { conn.rtt = this.rttAvg(conn.rtt, performance.now() - d.pong); return; } if (!d.peer) return; conn.pk = d.peer; if (d.q) conn.q = 1;
+        if (d.blob) { for (const c of this.conns.values()) if (c !== conn && c.open) this.txBlob(c, d.blob); this.onBlob(d.blob); return; }
+        const pres = d.dl ? this.undelta(conn, d.peer, d.dl) : d.pres; if (!pres) return; if (!d.dl) conn.got.set(d.peer, pres);
+        this.relay(d.peer, pres); this.recv(d.peer, pres);
+        const now = performance.now(); for (const c of this.conns.values()) if (c !== conn && now - c.sentT >= 25) this.flush(c, now); // 받는 대로 바로 전달 (예전엔 방장의 다음 틱까지 기다림 → 방장이 창을 내리면 모두 느려졌음)
+      });
+      conn.drop = () => drop(); const drop = () => { if (!this.conns.has(conn.connectionId)) return; this.conns.delete(conn.connectionId); if (conn.pk) { this.latest.delete(conn.pk); this.evI.delete(conn.pk); this.byes.push(conn.pk); this.leave(conn.pk); } this.p2pStatus(); };
+      conn.on('close', drop); conn.on('error', e => { if (e && e.type === 'message-too-big') return; drop(); try { conn.close(); } catch (x) { } }); // 너무 큰 메시지 하나 때문에 멀쩡한 사람을 빼지 않음 (tx가 나눠 보내서 원래 안 남). 진짜 오류면 상대도 바로 다시 붙게 닫음
     });
     pr.on('error', e => {
       if (gen !== this.gen) return;
@@ -80,10 +87,15 @@ const NET = {
     this.peer = pr; this.isHost = false;
     pr.on('open', () => {
       if (gen !== this.gen) return pr.destroy();
-      const conn = pr.connect(this.hostId, { serialization: 'json', reliable: true }); this.hostConn = conn;
+      const conn = pr.connect(this.hostId, { serialization: 'json', reliable: true }); this.link(conn); this.hostConn = conn;
       const to = setTimeout(() => { if (!conn.open && gen === this.gen) { try { pr.destroy(); } catch (e) { } this.retryHost(gen); } }, 8000);
       conn.on('open', () => { clearTimeout(to); this.lastHost = performance.now(); this.p2pStatus(); });
-      conn.on('data', d => { if (gen !== this.gen || !d) return; this.lastHost = performance.now(); if (d.ping) { try { conn.send({ pong: d.ping }); } catch (e) { } return; } if (d.pong) { this.rtt = this.rttAvg(this.rtt, performance.now() - d.pong); return; } if (d.blob) { this.onBlob(d.blob); return; } if (d.b) for (const [pk, pres] of d.b) if (pk !== this.peerKey) this.recv(pk, pres); if (d.bye) for (const pk of d.bye) this.leave(pk); });
+      conn.on('data', d => {
+        if (gen !== this.gen || !d) return; this.lastHost = performance.now(); if (conn.bq.length) this.pump(conn); if (!(d = this.rx(conn, d))) return; if (d.q) conn.q = 1;
+        if (d.ping) { this.tx(conn, { pong: d.ping }); return; } if (d.pong) { this.rtt = this.rttAvg(this.rtt, performance.now() - d.pong); return; } if (d.blob) { this.onBlob(d.blob); return; }
+        if (d.b) for (const [pk, full, dl] of d.b) { const pres = dl ? this.undelta(conn, pk, dl) : full; if (!pres) continue; if (!dl) conn.got.set(pk, pres); if (pk !== this.peerKey) this.recv(pk, pres); }
+        if (d.bye) for (const pk of d.bye) { conn.got.delete(pk); this.leave(pk); }
+      });
       conn.lost = () => { if (gen !== this.gen || conn._lost) return; conn._lost = true; clearTimeout(to); for (const k of [...this.peers.keys()]) this.leave(k); try { pr.destroy(); } catch (e) { } this.retryHost(gen); };
       conn.on('close', conn.lost);
     });
@@ -98,59 +110,106 @@ const NET = {
     if (this.room && this.room.leave && !this.filter) { try { const p = this.room.leave(); if (p && p.catch) p.catch(() => { }); } catch (e) { } }
     if (this.bc) { try { this.bc.postMessage({ peer: this.peerKey, bye: 1 }); this.bc.close(); } catch (e) { } }
     if (this.peer) { try { this.peer.destroy(); } catch (e) { } }
-    this.room = null; this.bc = null; this.peer = null; this.hostConn = null; this.rtt = null; this.conns.clear(); this.latest.clear(); this.dirty.clear(); this.isHost = false;
+    this.room = null; this.bc = null; this.peer = null; this.hostConn = null; this.rtt = null; this.conns.clear(); this.latest.clear(); this.evI.clear(); this.isHost = false;
     for (const k of [...this.peers.keys()]) this.leave(k); this.mode = 'off'; this.online = false; this.busy = false;
   },
   // side channel for big one-off data (uploaded job files): not part of presence (that one is limited to ~4KB)
   blob(d) {
     if (this.mode === 'bc' && this.bc) { try { this.bc.postMessage({ peer: this.peerKey, blob: d }); } catch (e) { } }
     else if (this.mode === 'p2p') {
-      if (this.isHost) { for (const c of this.conns.values()) { try { if (c.open) c.send({ blob: d }); } catch (e) { } } }
-      else if (this.hostConn && this.hostConn.open) { try { this.hostConn.send({ peer: this.peerKey, blob: d }); } catch (e) { } }
+      if (this.isHost) { for (const c of this.conns.values()) if (c.open) this.txBlob(c, d); }
+      else if (this.hostConn && this.hostConn.open) this.txBlob(this.hostConn, d);
     }
   },
   emit(ev) {
     if (this.mode === 'off') return; ev.i = ++this.seq; ev.ts = NG().tick; this.out.push(ev);
   },
+  // ---------- 보내기 ----------
+  // room(Claude 방): presence 하나에 4KB까지이고 중간 것이 빠질 수 있음 → 이벤트를 30틱 동안 계속 다시 실어 보냄 (예전 방식)
+  // p2p · bc: 순서대로 빠짐없이 가는 연결 → 이벤트는 한 번만, presence는 바뀐 칸만 (예전엔 같은 이벤트를 약 30번 보냈고, 3.8KB가 넘으면 이벤트를 버렸음)
   send(pres) {
     if (this.mode === 'off') return;
-    // 한 프레임에 틱이 몰려 여러 번 돌 때(느려졌을 때) presence 를 연달아 보내지 않음: 40ms 에 한 번 (이벤트는 30틱 동안 다음 presence 에 실려 감)
+    // 한 프레임에 틱이 몰려 여러 번 돌 때(느려졌을 때) presence 를 연달아 보내지 않음: 40ms 에 한 번 (이벤트는 다음 presence 에 실려 감)
     const pt = performance.now(); if (pt - (this.sentT || 0) < 40) return; this.sentT = pt;
-    // drop old events
-    const now = NG().tick; this.out = this.out.filter(e => now - e.ts < 30);
-    pres.e = this.out.map(e => { const o = Object.assign({}, e); delete o.ts; return o; });
     pres.rc = this.rc; pres.v = 3; if (this.mode === 'p2p') pres.pg = this.isHost ? 0 : this.rtt == null ? -1 : Math.round(this.rtt); // 핑 (방장까지 왕복 ms): 다른 사람의 Tab 목록에 보임
-    const enc = this.enc || (this.enc = new TextEncoder()); const sz = x => enc.encode(x).length;
-    let s = JSON.stringify(pres);
-    const LIM = APP === 'rbs' && this.mode !== 'room' ? 60000 : 3800;
-    while (sz(s) > LIM && pres.e.length) { pres.e.shift(); this.out.shift(); s = JSON.stringify(pres); }
-    if (sz(s) > LIM) { pres.m = []; s = JSON.stringify(pres); }
-    const obj = JSON.parse(s);
-    if (this.mode === 'room') { if (this.room) { try { const pr = this.room.presence(obj); if (pr && pr.catch) pr.catch(e => { if (e && e.code === 'invalid_argument') console.warn('presence', e.message); }); } catch (e) { } } }
-    else if (this.bc) { try { this.bc.postMessage({ peer: this.peerKey, pres: obj }); } catch (e) { } }
-    else if (this.mode === 'p2p') {
-      if (this.isHost) {
-        this.latest.set(this.peerKey, obj); this.dirty.add(this.peerKey);
-        // 연결마다 아직 못 보낸 사람(pend)을 모아 두고, 그 연결의 보내기 버퍼가 밀려 있으면 이번엔 건너뜀 (presence 는 늘 최신 상태라 옛것은 버려도 됨).
-        // 예전엔 매번 무조건 보내서 회선이 못 따라가면 PeerJS·WebRTC 버퍼에 쌓여 오래 할수록 지연이 계속 늘었다 (랙)
-        const byes = this.byes.splice(0);
-        for (const c of this.conns.values()) {
-          if (!c.pend) { c.pend = new Set(); c.bye = []; } for (const k of this.dirty) if (k !== c.pk) c.pend.add(k); if (byes.length) c.bye.push(...byes);
-          if (!c.open || !this.canSend(c) || (!c.pend.size && !c.bye.length)) continue;
-          const b = [...c.pend].map(k => [k, this.latest.get(k)]).filter(e => e[1]); c.pend.clear(); const bye = c.bye.splice(0);
-          try { c.send(bye.length ? { b, bye } : { b }); } catch (e) { }
-        }
-        this.dirty.clear();
-      } else if (this.hostConn && this.hostConn.open) { if (this.canSend(this.hostConn)) { try { this.hostConn.send({ peer: this.peerKey, pres: obj }); } catch (e) { } } }
-    }
+    if (this.mode === 'room') return this.sendRoom(pres);
+    pres.T = Math.round(pt); // 보낸 시각 (받는 쪽 NetClock: 도착이 들쭉날쭉해도 움직임이 고르게)
+    const H = this.mode === 'p2p' && !this.isHost ? this.hostConn : null;
+    if (this.mode === 'p2p' && !this.isHost && (!H || !H.open || !this.canSend(H))) { this.out = this.trimEv(this.out); return; } // 연결이 밀렸음: 이벤트는 갖고 있다가 다음에
+    const o = this.pack(pres);
+    if (H && !H.q) { this.out = this.out.filter(e => NG().tick - e.ts < 30); this.tx(H, { peer: this.peerKey, q: 1, pres: Object.assign({}, o, { e: this.outEv() }) }); return; } // 중계하는 사람이 예전 버전이면 예전 방식
+    const e = this.outEv(); this.out = [];
+    if (this.bc) { try { this.bc.postMessage({ peer: this.peerKey, pres: Object.assign({}, o, { e }) }); } catch (x) { } }
+    else if (this.isHost) { this.relay(this.peerKey, Object.assign({}, o, { e })); for (const c of this.conns.values()) this.flush(c, pt); }
+    else { const [full, dl] = this.delta(H, this.peerKey, o, e); this.tx(H, dl ? { peer: this.peerKey, q: 1, dl } : { peer: this.peerKey, q: 1, pres: full }); }
+  },
+  outEv() { return this.out.map(e => { const o = Object.assign({}, e); delete o.ts; return o; }); },
+  sendRoom(pres) {
+    const now = NG().tick; this.out = this.out.filter(e => now - e.ts < 30); pres.e = this.outEv();
+    const enc = this.enc || (this.enc = new TextEncoder()), sz = x => enc.encode(x).length; let s = JSON.stringify(pres);
+    while (sz(s) > 3800 && pres.e.length) { pres.e.shift(); this.out.shift(); s = JSON.stringify(pres); }
+    if (sz(s) > 3800) { pres.m = []; s = JSON.stringify(pres); }
+    if (this.room) { try { const pr = this.room.presence(JSON.parse(s)); if (pr && pr.catch) pr.catch(e => { if (e && e.code === 'invalid_argument') console.warn('presence', e.message); }); } catch (e) { } }
+  },
+  // 내 presence의 복사본. 안 바뀐 칸은 지난번 값을 그대로 가리킴 → delta가 !== 로 바뀐 칸을 바로 앎
+  pack(pres) {
+    const o = {}, m = this.mine || {}, J = this.mineJ; for (const k in pres) { const v = pres[k]; if (v === undefined || k === 'e') continue; if (v === null || typeof v !== 'object') { o[k] = v; continue; } const j = JSON.stringify(v); if (J[k] === j && m[k]) o[k] = m[k]; else { J[k] = j; o[k] = JSON.parse(j); } }
+    return this.mine = o;
+  },
+  // 그 연결에 마지막으로 보낸 것(c.sent)과 달라진 칸만: [전체, null] 또는 [null, { d: 바뀐 칸, x: 없어진 칸, e: 이벤트 }]
+  delta(c, pk, o, e) {
+    const k0 = c.q ? c.sent.get(pk) : null; c.sent.set(pk, o); if (!k0) return [Object.assign({}, o, { e }), null];
+    const d = {}, x = []; for (const k in o) if (o[k] !== k0[k]) d[k] = o[k]; for (const k in k0) if (!(k in o)) x.push(k);
+    const r = { d }; if (x.length) r.x = x; if (e.length) r.e = e; return [null, r];
+  },
+  undelta(c, pk, dl) { const b = c.got.get(pk); if (!b) return null; const o = Object.assign({}, b, dl.d); for (const k of dl.x || []) delete o[k]; o.e = dl.e || []; c.got.set(pk, o); return o; },
+  // 연결마다: q 새 방식을 아는 상대 · sent/got 마지막으로 주고받은 presence · pend 새 presence가 있는 사람 · ev 아직 못 보낸 이벤트 (사람별)
+  link(c) { c.q = 0; c.sent = new Map(); c.got = new Map(); c.pend = new Set(); c.ev = new Map(); c.bye = []; c.sentT = 0; c.frN = 0; c.fr = new Map(); c.bq = []; c.bqK = new Set(); },
+  // 중계: 한 사람의 presence를 받아 모든 연결에 보낼 것으로 표시. 이벤트는 처음 보는 것만 연결마다 쌓아 둠 → presence를 건너뛰어도 이벤트는 안 빠짐
+  relay(pk, pres) {
+    const last = this.evI.get(pk) || 0, evs = (pres.e || []).filter(e => e.i > last).sort((a, b) => a.i - b.i); if (evs.length) this.evI.set(pk, evs[evs.length - 1].i);
+    const o = Object.assign({}, pres); delete o.e; this.latest.set(pk, o); const t = NG().tick;
+    for (const c of this.conns.values()) { if (c.pk === pk) continue; c.pend.add(pk); if (evs.length) { let q = c.ev.get(pk); if (!q) c.ev.set(pk, q = []); for (const e of evs) q.push([e, t]); } }
+  },
+  // 그 연결에 밀린 것 보내기. 보내기 버퍼가 밀려 있으면 이번엔 건너뜀 (presence는 늘 최신 상태라 옛것은 버려도 됨)
+  flush(c, now) {
+    for (const pk of this.byes) for (const q of this.conns.values()) { q.bye.push(pk); q.pend.delete(pk); q.ev.delete(pk); q.sent.delete(pk); } this.byes.length = 0;
+    if (!c.open || (!c.pend.size && !c.bye.length)) return;
+    if (!this.canSend(c)) { for (const [pk, q] of c.ev) if (q.length > 40) c.ev.set(pk, this.trimEv(q)); return; }
+    const m = { b: [], q: 1 }; if (c.bye.length) m.bye = c.bye.splice(0);
+    for (const pk of c.pend) { const o = this.latest.get(pk); if (!o) continue; const q = c.ev.get(pk), e = q ? q.map(a => a[0]) : [], [full, dl] = this.delta(c, pk, o, e); m.b.push(dl ? [pk, null, dl] : [pk, full]); }
+    c.pend.clear(); c.ev.clear(); c.sentT = now; this.tx(c, m);
+  },
+  // 오래 밀린 이벤트 정리: 소리 · 파티클 같은 장식은 1.5초, 나머지(피해 · 블록 · 사망 …)는 10초
+  DECO: new Set(['pt', 'snd', 'syn', 'mcs', 'jfx', 'title', 'dfx', 'srbeam', 'gshot', 'dfrog']),
+  trimEv(L) { const t = NG().tick; return L.filter(a => { const q = Array.isArray(a), e = q ? a[0] : a, age = t - (q ? a[1] : a.ts); return age < (this.DECO.has(e.k) ? 30 : 200); }); },
+  // PeerJS의 json 연결은 16300바이트가 넘는 메시지를 안 보내고 오류를 냄 → 넘을 것 같으면 글자 조각으로 나눠 보내고 rx에서 합침
+  FR: 5000, // 한 조각 글자 수 (한글 3바이트씩이어도 15000바이트)
+  split(c, m) {
+    const s = JSON.stringify(m); if (s.length < this.FR || (s.length < 15500 && (this.enc || (this.enc = new TextEncoder())).encode(s).length < 15500)) return [m];
+    const f = ++c.frN, n = Math.ceil(s.length / this.FR), L = []; for (let i = 0; i < n; i++) L.push({ f, i, n, s: s.slice(i * this.FR, (i + 1) * this.FR) }); return L;
+  },
+  tx(c, m) { try { if (c.open) for (const q of this.split(c, m)) c.send(q); } catch (e) { } },
+  rx(c, d) { // 다 모이면 원래 메시지, 아직이면 null (파일 조각 사이에 다른 메시지가 끼어 올 수 있어서 번호 f마다 따로 모음)
+    if (d.f === undefined) return d; if (d.i === 0) { c.fr.set(d.f, []); if (c.fr.size > 8) c.fr.delete(c.fr.keys().next().value); }
+    const F = c.fr.get(d.f); if (!F) return null; if (F.length !== d.i || typeof d.s !== 'string') { c.fr.delete(d.f); return null; }
+    F.push(d.s); if (F.length < d.n) return null; c.fr.delete(d.f); try { return JSON.parse(F.join('')); } catch (e) { return null; }
+  },
+  // 업로드한 직업 파일(d.h, 몇 MB까지)은 두 조각씩 일정한 속도로(20ms마다) → 받는 동안에도 움직임 · 공격이 사이사이 바로 감.
+  // 한꺼번에 몰아 보내면 WebRTC가 패킷을 잃고 십몇 초씩 멎음. 나머지(맵 받기 …)는 이벤트와 순서가 맞아야 해서 바로 보냄
+  txBlob(c, d) { const m = { peer: this.peerKey, blob: d }; if (!d.h) { this.tx(c, m); return; } const k = d.h + ':' + d.i; if (c.bqK.has(k)) return; /* 같은 조각이 이미 줄에 있음 */ c.bqK.add(k); const L = this.split(c, m); L.forEach((q, i) => c.bq.push([q, i === L.length - 1 ? k : null])); this.pump(c); },
+  pump(c) { // 창을 내리면 타이머가 느려져서, 상대에게서 뭔가 받을 때마다도 부름
+    if (!c.bq.length || !c.open) { if (!c.open) { c.bq.length = 0; c.bqK.clear(); } return; } const now = performance.now(), dc = c.dataChannel;
+    if (now - (c.bqT || 0) >= 18 && !(dc && dc.bufferedAmount > 12000)) { c.bqT = now; for (let i = 0; i < 2 && c.bq.length; i++) { const [q, k] = c.bq.shift(); if (k) c.bqK.delete(k); try { c.send(q); } catch (e) { } } }
+    if (!c.bqW && c.bq.length) { c.bqW = true; setTimeout(() => { c.bqW = false; this.pump(c); }, 20); }
   },
   // 보내기 버퍼가 밀렸나: WebRTC bufferedAmount + PeerJS 자체 버퍼 (bufferSize)
   canSend(c) { const dc = c.dataChannel; return !(dc && dc.bufferedAmount > 32768) && !(c.bufferSize > 0); },
   // 핑: 1초마다 상대에게 시각을 보내고 돌아오면 왕복 시간 (방장 → 각 연결 c.rtt, 참가자 → NET.rtt)
   pingTick() {
     const now = performance.now(); if (this.mode !== 'p2p' || now - (this.pingT || 0) < 900) return; this.pingT = now;
-    if (this.isHost) { for (const c of this.conns.values()) if (c.open) { try { c.send({ ping: now }); } catch (e) { } } }
-    else if (this.hostConn && this.hostConn.open) { try { this.hostConn.send({ ping: now }); } catch (e) { } }
+    if (this.isHost) { for (const c of this.conns.values()) this.tx(c, { ping: now }); }
+    else if (this.hostConn && this.hostConn.open) this.tx(this.hostConn, { ping: now });
   },
   // 핑 숫자 (ms, 모르면 null): 나 = 방장(중계)까지 왕복, 다른 사람 = 그 사람이 알린 값
   pingMe() { return this.mode !== 'p2p' ? null : this.isHost ? 0 : this.rtt == null ? null : Math.round(this.rtt); },
@@ -212,27 +271,43 @@ const NET = {
 };
 
 // ===================== remote players =====================
+// 보낸 시각(T) → 내 시계. 가장 빨리 온 것을 기준(off)으로 삼아 도착이 들쭉날쭉해도(핑 흔들림) 보낸 간격 그대로 재생하고,
+// 재생을 늦추는 시간(delay)은 보내는 간격 + 흔들린 만큼만 (좋은 회선은 짧게, 나쁜 회선은 길게)
+class NetClock {
+  constructor() { this.off = null; this.lt = 0; this.itv = 50; this.jit = 0; this.delay = 110; }
+  at(T) { // 이 presence를 놓을 내 시각
+    const now = performance.now(); if (typeof T !== 'number') return now; // 예전 버전: 도착한 시각
+    const d = now - T; if (this.off === null || Math.abs(d - this.off) > 2000) { this.off = d; this.jit = 0; } else { this.off = Math.min(d, this.off + .25); const g = T - this.lt; if (g > 0 && g < 400) this.itv += (g - this.itv) * .1; }
+    this.lt = T; this.jit = Math.max(Math.min(d - this.off, 300), this.jit * .98); this.delay += (clamp(this.itv * 1.3 + this.jit + 8, 70, 260) - this.delay) * .08; return T + this.off;
+  }
+}
+// 위치 기록: t 순서로 쌓고 그 시각의 모습을 이어서 돌려줌. 한 번에 snap칸 넘게 움직였으면(순간이동 · 부활) 사이를 미끄러지지 않고 바로
+class NetTrack {
+  constructor(snap) { this.b = []; this.snap = snap; this.o = {}; }
+  push(t, x, y, z, yaw, pitch) { const b = this.b, l = b[b.length - 1]; if (l && t <= l.t) t = l.t + .01; b.push({ t, x, y, z, yaw, pitch }); if (b.length > 30) b.shift(); }
+  sample(rt) {
+    const b = this.b, n = b.length; if (!n) return null; let i = n - 1; while (i > 0 && b[i].t > rt) i--; const a = b[i], c = b[i + 1], o = this.o;
+    if (!c || rt <= a.t) return Object.assign(o, a); const k = (rt - a.t) / (c.t - a.t); if (Math.abs(c.x - a.x) + Math.abs(c.y - a.y) + Math.abs(c.z - a.z) > this.snap) return Object.assign(o, a);
+    o.x = lerp(a.x, c.x, k); o.y = lerp(a.y, c.y, k); o.z = lerp(a.z, c.z, k); o.yaw = lerpA(a.yaw, c.yaw, k); o.pitch = lerp(a.pitch, c.pitch, k); return o;
+  }
+}
+const NETK = dt => 1 - Math.pow(.65, clamp(dt, 1, 100) / 16.667); // 60fps에서 .35씩 따라가던 것을 화면 주사율과 상관없이 같은 빠르기로
 class Remote {
-  constructor(peer, pres) { this.peer = peer; this.id = pres.nid; this.kind = 'player'; this.local = false; this.buf = []; this.x = 0; this.y = 0; this.z = 0; this.yaw = 0; this.pitch = 0; this.trail = []; this.alive = true; this.dist = 0; this.upd(pres); }
+  constructor(peer, pres) { this.peer = peer; this.id = pres.nid; this.kind = 'player'; this.local = false; this.clk = new NetClock(); this.trk = new NetTrack(24); this.x = 0; this.y = 0; this.z = 0; this.yaw = 0; this.pitch = 0; this.trail = []; this.alive = true; this.dist = 0; this.upd(pres); }
   upd(p) {
     this.name = p.n || '플레이어'; this.skin = p.sk || ''; this.persona = p.pe | 0; this.job = p.j; this.jt = p.jt || 0; this.ph = p.ph; this.hv = Array.isArray(p.hv) ? p.hv : null; if (p.hs) this.hs = p.hs; this.H = p.H | 0; this.deaths = p.d | 0; this.mobs = Array.isArray(p.m) ? p.m : [];
     const s = p.s; if (!s) return;
-    this.buf.push({ t: performance.now(), x: s[0], y: s[1], z: s[2], yaw: s[3], pitch: s[4] }); if (this.buf.length > 20) this.buf.shift();
+    this.trk.push(this.clk.at(p.T), s[0], s[1], s[2], s[3], s[4]);
     this.hp = s[5]; this.maxHp = s[6]; this.flags = s[7]; this.swingN = s[8]; this.heldId = s[9]; this.scale = s[10] || 1; this.offId = s[11]; this.armorType = s[12] || null; this.drawT = s[13] || 0;
     this.spectator = !!(this.flags & 16); this.sneaking = !!(this.flags & 1); this.blocking = !!(this.flags & 2); this.glowing = !!(this.flags & 4); this.protF = !!(this.flags & 128); this.burning = !!(this.flags & 64); this.rewindF = !!(this.flags & 256); this.alive = !(this.flags & 512); this.lateF = !!(this.flags & 1024); this.dcF = !!(this.flags & 2048); this.hidF = !!(this.flags & 4096); /* 4096: 땅속에 숨음 (isHid) */ /* 2048: 데스캠을 보는 중 (안 보임) */ // 1024: 경기 도중에 들어와 관전 // 512: dead, waiting for the 권총 컷씬 to end
     if (this.flags & 8) { if (!this._hurtF) this.hurtTime = 10; this._hurtF = true; } else this._hurtF = false;
     if (this.swingN !== this._lastSwing) { this._lastSwing = this.swingN; this.swingT = 6; }
-    if (!this.buf[1]) { this.x = s[0]; this.y = s[1]; this.z = s[2]; }
+    if (!this.trk.b[1]) { this.x = s[0]; this.y = s[1]; this.z = s[2]; }
   }
   get w() { return 0.6 * this.scale; } get h() { return (this.sneaking ? 1.5 : 1.8) * this.scale; } get eye() { return 1.62 * this.scale; }
   interp() {
-    const rt = performance.now() - 110; const b = this.buf; if (!b.length) return;
-    let a = b[0], c = b[b.length - 1];
-    for (let i = 0; i < b.length - 1; i++) if (b[i].t <= rt && b[i + 1].t >= rt) { a = b[i]; c = b[i + 1]; break; }
-    if (rt >= c.t) a = c;
-    const t = a === c ? 1 : clamp((rt - a.t) / (c.t - a.t), 0, 1);
-    const ox = this.x, oz = this.z;
-    this.x = lerp(a.x, c.x, t); this.y = lerp(a.y, c.y, t); this.z = lerp(a.z, c.z, t); this.yaw = lerpA(a.yaw, c.yaw, t); this.pitch = lerp(a.pitch, c.pitch, t);
+    const q = this.trk.sample(performance.now() - this.clk.delay); if (!q) return; const ox = this.x, oz = this.z;
+    this.x = q.x; this.y = q.y; this.z = q.z; this.yaw = q.yaw; this.pitch = q.pitch;
     this.dist += Math.hypot(this.x - ox, this.z - oz);
   }
 }

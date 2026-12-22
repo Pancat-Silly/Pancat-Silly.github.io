@@ -302,7 +302,7 @@ falls: [], // falling block entities (sand, gravel, anvil) — animated on every
     this.phaseTick(); this.miniTick();
     if (this.isHost()) this.hostTick();
     if (this.tick % 20 === 0) { this.playtime++; this.achTick(); if (this.tick % 600 === 0) this.saveStats(); }
-    if (NET.mode !== 'off' && this.tick % 2 === 0) NET.send(this.buildPresence());
+    if (NET.mode !== 'off' && (this.tick % 2 === 0 || this.bots.length < 10)) NET.send(this.buildPresence());
   },
   areaRules(p) {
     if (!p.alive) return; const a = this.area(p);
@@ -530,7 +530,7 @@ falls: [], // falling block entities (sand, gravel, anvil) — animated on every
       }
     }
     // bots simulated by that peer (host)
-    if (pres.bots) { const ids = new Set(); r.bots = r.bots || []; for (const a of pres.bots) { ids.add(a[0]); let b = r.bots.find(x => x.id === a[0]); if (!b) { b = new RRemote(a[0]); b.isBot = true; r.bots.push(b); } b.updBot(a); } r.bots = r.bots.filter(b => ids.has(b.id)); }
+    if (pres.bots) { const ids = new Set(); r.bots = r.bots || []; for (const a of pres.bots) { ids.add(a[0]); let b = r.bots.find(x => x.id === a[0]); if (!b) { b = new RRemote(a[0]); b.isBot = true; r.bots.push(b); } b.updBot(a, r.lt); } r.bots = r.bots.filter(b => ids.has(b.id)); }
     else r.bots = null;
   },
   onLeave(peer, pres) { const id = pres && pres.nid; const r = this.remotes.get(id); if (r) { this.remotes.delete(id); this.chat('§e' + r.name + ' 님이 나갔어요'); } },
@@ -550,11 +550,11 @@ falls: [], // falling block entities (sand, gravel, anvil) — animated on every
     }
   },
   // late join / new round: ask the host for the arena (seed + every block change + containers)
-  wantWorld() { if (this.isHost()) return; this.wantT = this.wantT || 0; if (Date.now() - this.wantT < 3000) return; this.wantT = Date.now(); NET.blob({ want: 'w', to: this.gs.rnd }); },
+  wantWorld() { if (this.isHost()) return; this.wantT = this.wantT || 0; if (Date.now() - this.wantT < 3000) return; this.wantT = Date.now(); NET.blob({ want: 'w', to: this.gs.rnd, me: this.me.id }); },
   onBlob(d) {
     if (!d) return;
-    if (d.want === 'w') { if (!this.isHost()) return; const s = JSON.stringify({ rnd: this.gs.rnd, seed: this.gs.seed, typo: this.gs.opts.typo, pal: this.gs.opts.pal || null, palN: this.gs.opts.palN || 0, big: this.gs.big || 0, ph: this.gs.ph, mods: this.mods, be: [...this.be] }); const CH = 15000, n = Math.ceil(s.length / CH), id = uid(5); for (let i = 0; i < n; i++) NET.blob({ wc: { id, i, n, d: s.slice(i * CH, (i + 1) * CH) } }); return; }
-    if (d.wc) { const c = d.wc; const p = this.wparts && this.wparts.id === c.id ? this.wparts : (this.wparts = { id: c.id, got: [], cnt: 0, n: c.n }); if (p.got[c.i] === undefined) { p.got[c.i] = c.d; p.cnt++; } if (p.cnt === p.n) { this.wparts = null; try { this.applyWorld(JSON.parse(p.got.join(''))); } catch (e) { console.error(e); } } }
+    if (d.want === 'w') { if (!this.isHost()) return; const s = JSON.stringify({ rnd: this.gs.rnd, seed: this.gs.seed, typo: this.gs.opts.typo, pal: this.gs.opts.pal || null, palN: this.gs.opts.palN || 0, big: this.gs.big || 0, ph: this.gs.ph, mods: this.mods, be: [...this.be] }); const CH = 15000, n = Math.ceil(s.length / CH), id = uid(5); for (let i = 0; i < n; i++) NET.blob({ wc: { id, i, n, to: d.me, d: s.slice(i * CH, (i + 1) * CH) } }); return; }
+    if (d.wc) { const c = d.wc; if (c.to && c.to !== this.me.id) return; /* 다른 사람이 부탁한 맵: 나는 이미 있음 (예전엔 누가 들어올 때마다 모두가 경기장을 다시 만들었음) */ const p = this.wparts && this.wparts.id === c.id ? this.wparts : (this.wparts = { id: c.id, got: [], cnt: 0, n: c.n }); if (p.got[c.i] === undefined) { p.got[c.i] = c.d; p.cnt++; } if (p.cnt === p.n) { this.wparts = null; try { this.applyWorld(JSON.parse(p.got.join(''))); } catch (e) { console.error(e); } } }
   },
   applyWorld(w) {
     if (this.isHost()) return; RW.clearArena(); RW.restore(RW.dmSnap); RW.restore(RW.dmSnap25);
@@ -564,14 +564,14 @@ falls: [], // falling block entities (sand, gravel, anvil) — animated on every
 };
 // ---------------- remote players (and the host's bots) ----------------
 class RRemote {
-  constructor(id) { this.id = id; this.name = '?'; this.x = this.y = this.z = 0; this.tx = this.ty = this.tz = 0; this.yaw = this.pitch = 0; this.hp = 20; this.alive = true; this.local = false; this.w = .6; this.h = 1.8; this.armor = []; this.swing = 0; this.swingT = 0; this.hurtTime = 0; this.mode = 'adventure'; this.seen = 0; }
+  constructor(id) { this.id = id; this.name = '?'; this.x = this.y = this.z = 0; this.tx = this.ty = this.tz = 0; this.yaw = this.pitch = 0; this.hp = 20; this.alive = true; this.local = false; this.w = .6; this.h = 1.8; this.armor = []; this.swing = 0; this.swingT = 0; this.hurtTime = 0; this.mode = 'adventure'; this.seen = 0; this.clk = new NetClock(); this.trk = new NetTrack(8); this.lt = 0; }
   get spectator() { return this.mode === 'spectator'; } get eye() { return this.sneaking ? 1.27 : 1.62; }
   upd(p) {
-    this.name = p.n || '?'; this.skin = p.sk || ''; this.since = p.since; const s = p.s || [0, 0, 0, 0, 0]; if (!this.seen) { this.x = s[0]; this.y = s[1]; this.z = s[2]; } this.tx = s[0]; this.ty = s[1]; this.tz = s[2]; this.tyaw = s[3]; this.pitch = s[4];
+    this.name = p.n || '?'; this.skin = p.sk || ''; this.since = p.since; const s = p.s || [0, 0, 0, 0, 0]; if (!this.seen) { this.x = s[0]; this.y = s[1]; this.z = s[2]; } this.tx = s[0]; this.ty = s[1]; this.tz = s[2]; this.tyaw = s[3]; this.lt = this.clk.at(p.T); this.trk.push(this.lt, s[0], s[1], s[2], s[3], s[4]);
     this.hp = p.h; const f = p.f | 0; this.sneaking = !!(f & 1); this.sprinting = !!(f & 2); this.mode = f & 4 ? 'spectator' : p.md === 's' ? 'survival' : 'adventure'; this.blocking = !!(f & 8); this.alive = !!(f & 16); this.using = !!(f & 32); if (f & 64) this.hurtTime = Math.max(this.hurtTime, 6);
     this.dg = p.dg || null; this.heldId = p.hd; this.heldGlint = !!p.ge; this.armorIds = p.ar || []; this.offId = p.of; if (p.sw !== this.swing) { if (this.seen) this.swingT = 6; this.swing = p.sw; } this.rd = p.rd; this.wins = p.w | 0; this.ws = p.ws; this.seen = performance.now();
     this.h = this.sneaking ? 1.5 : 1.8;
   }
-  updBot(a) { this.dg = a[12] || null; this.name = a[1]; if (!this.seen) { this.x = a[2]; this.y = a[3]; this.z = a[4]; } this.tx = a[2]; this.ty = a[3]; this.tz = a[4]; this.tyaw = a[5]; this.pitch = a[6]; this.hp = a[7]; this.heldId = a[8]; this.armorIds = a[9]; const f = a[10]; this.sneaking = !!(f & 1); this.alive = !!(f & 16); if (f & 64) this.hurtTime = Math.max(this.hurtTime, 6); if (a[11] !== this.swing) { if (this.seen) this.swingT = 6; this.swing = a[11]; } this.rd = 1; this.seen = performance.now(); this.skin = ''; this.mode = 'adventure'; }
-  interp() { this.x = lerp(this.x, this.tx, .35); this.y = lerp(this.y, this.ty, .35); this.z = lerp(this.z, this.tz, .35); this.yaw = lerpA(this.yaw || 0, this.tyaw || 0, .4); if (this.swingT > 0) this.swingT -= .35; if (this.hurtTime > 0) this.hurtTime -= .35; }
+  updBot(a, t) { this.dg = a[12] || null; this.name = a[1]; if (!this.seen) { this.x = a[2]; this.y = a[3]; this.z = a[4]; } this.tx = a[2]; this.ty = a[3]; this.tz = a[4]; this.tyaw = a[5]; this.trk.push(t, a[2], a[3], a[4], a[5], a[6]); this.hp = a[7]; this.heldId = a[8]; this.armorIds = a[9]; const f = a[10]; this.sneaking = !!(f & 1); this.alive = !!(f & 16); if (f & 64) this.hurtTime = Math.max(this.hurtTime, 6); if (a[11] !== this.swing) { if (this.seen) this.swingT = 6; this.swing = a[11]; } this.rd = 1; this.seen = performance.now(); this.skin = ''; this.mode = 'adventure'; }
+  interp(dt, clk) { const q = this.trk.sample(performance.now() - clk.delay), f = clamp(dt, 1, 100) / 16.667 * .35; if (q) { this.x = q.x; this.y = q.y; this.z = q.z; this.yaw = q.yaw; this.pitch = q.pitch; } if (this.swingT > 0) this.swingT -= f; if (this.hurtTime > 0) this.hurtTime -= f; }
 }

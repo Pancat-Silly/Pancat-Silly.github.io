@@ -128,7 +128,7 @@ const RR = {
     this.dt = dtMs; this.frameN = (this.frameN || 0) + 1; const g = this.gfx, gl = g.gl, cv = this.cv; const me = RG.me;
     const dpr = Math.min(window.devicePixelRatio || 1, RUI.mobile ? 1.5 : 2) * (RUI.res || 1); const W = Math.floor(cv.clientWidth * dpr), H = Math.floor(cv.clientHeight * dpr); if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
     gl.viewport(0, 0, W, H); if (RSURF.m) RSURF.players(); else RREACH.seedPlayers(); if (RMODE.cur && RG.gs.ph === 'intro') this.rebuild(60, 5); /* map loading: many (mostly empty) chunks, but at most ~5 ms a frame */ else this.rebuild(RG.gs.ph === 'prep' ? 40 : 8);
-    for (const r of RG.remotes.values()) { r.interp(); if (r.bots) for (const b of r.bots) b.interp(); }
+    for (const r of RG.remotes.values()) { r.interp(dtMs, r.clk); if (r.bots) for (const b of r.bots) b.interp(dtMs, r.clk); }
     // camera: me / third person / spectator following someone
     if (RUI.follow && me.spectator && !RUI.specOk(RG.byId(RUI.follow))) RUI.specNext(1); // the followed player left the match (died, back to the lobby): next one, or free camera
     let eye, yaw, pitch, roll = 0; const fol = RUI.follow ? RG.byId(RUI.follow) : null; const cut = this.cutCam() || RMODE.scene(W / H);
