@@ -156,13 +156,15 @@ const RMESH = {
   cvis(world, cx, cy, cz) {
     const x0 = cx * CH, y0 = cy * CH, z0 = cz * CH, nx = Math.min(CH, world.sx - x0), ny = Math.min(CH, world.sy - y0), nz = Math.min(CH, world.sz - z0), N = nx * ny * nz;
     const wall = new Uint8Array(N), seen = new Uint8Array(N), q = new Int32Array(N), v = new Uint8Array(6); let open = 0;
-    for (let y = 0; y < ny; y++) for (let z = 0; z < nz; z++) for (let x = 0; x < nx; x++) { const d = BL[world.get(x0 + x, y0 + y, z0 + z)]; if (d.opaque && d.full && !(world === RW.w && !RSURF.m && RREACH.inR(x0 + x, y0 + y, z0 + z))) wall[(y * nz + z) * nx + x] = 1; else open++; }
+    const W = world.b, rch = world === RW.w && !RSURF.m, L = nx * nz; let j0 = 0;
+    for (let y = 0; y < ny; y++) for (let z = 0; z < nz; z++) for (let x = 0, w = ((y0 + y) * world.sz + z0 + z) * world.sx + x0; x < nx; x++, w++, j0++) { const d = BL[W[w]]; if (d.opaque && d.full && !(rch && RREACH.inR(x0 + x, y0 + y, z0 + z))) wall[j0] = 1; else open++; }
     if (!open) return v; if (open === N) { v.fill(63); return v; }
     for (let i0 = 0; i0 < N; i0++) { if (wall[i0] || seen[i0]) continue; let h = 0, t = 0, m = 0; q[t++] = i0; seen[i0] = 1;
-      while (h < t) { const i = q[h++], x = i % nx, z = Math.floor(i / nx) % nz, y = Math.floor(i / (nx * nz));
+      while (h < t) { const i = q[h++], x = i % nx, z = (i / nx | 0) % nz, y = i / L | 0; let j;
         if (x === 0) m |= 1; if (x === nx - 1) m |= 2; if (y === 0) m |= 4; if (y === ny - 1) m |= 8; if (z === 0) m |= 16; if (z === nz - 1) m |= 32;
-        const go = j => { if (!wall[j] && !seen[j]) { seen[j] = 1; q[t++] = j; } };
-        if (x > 0) go(i - 1); if (x < nx - 1) go(i + 1); if (z > 0) go(i - nx); if (z < nz - 1) go(i + nx); if (y > 0) go(i - nx * nz); if (y < ny - 1) go(i + nx * nz); }
+        if (x > 0 && !wall[j = i - 1] && !seen[j]) { seen[j] = 1; q[t++] = j; } if (x < nx - 1 && !wall[j = i + 1] && !seen[j]) { seen[j] = 1; q[t++] = j; }
+        if (z > 0 && !wall[j = i - nx] && !seen[j]) { seen[j] = 1; q[t++] = j; } if (z < nz - 1 && !wall[j = i + nx] && !seen[j]) { seen[j] = 1; q[t++] = j; }
+        if (y > 0 && !wall[j = i - L] && !seen[j]) { seen[j] = 1; q[t++] = j; } if (y < ny - 1 && !wall[j = i + L] && !seen[j]) { seen[j] = 1; q[t++] = j; } }
       for (let a = 0; a < 6; a++) if (m >> a & 1) v[a] |= m; }
     return v;
   },
@@ -182,14 +184,17 @@ const RMESH = {
     }
   },
   chunk(world, cx, cy, cz) {
-    const out = { o: { v: [], i: [] }, t: { v: [], i: [] }, center: { x: cx * CH + 8, y: cy * CH + 8, z: cz * CH + 8 } };
-    const occ = (x, y, z) => { const d = BL[world.get(x, y, z)]; return d.opaque && d.full ? 1 : 0; };
-    const push = (pass, pts, uvs, col, ao, a) => { const s = out[pass], b = s.v.length / 9; for (let k = 0; k < 4; k++) { const sh = ao[k]; s.v.push(pts[k][0], pts[k][1], pts[k][2], uvs[k][0], uvs[k][1], col[0] * sh, col[1] * sh, col[2] * sh, a); } if (ao[0] + ao[2] < ao[1] + ao[3]) s.i.push(b + 1, b + 2, b + 3, b + 1, b + 3, b); else s.i.push(b, b + 1, b + 2, b, b + 2, b + 3); };
+    // (02_gfx.js meshChunk와 같은 방식: 버퍼 재사용, 꽉 찬 블록 · 상자 면은 배열 없이 바로 씀)
+    const O = MESH_O, T = MESH_T, W = world.b, sx = world.sx, sy = world.sy, sz = world.sz, main = world === RW.w; O.reset(); T.reset();
+    const occ = (x, y, z) => { if (x < 0 || y < 0 || z < 0 || x >= sx || y >= sy || z >= sz) return 0; const d = BL[W[(y * sz + z) * sx + x]]; return d.opaque && d.full ? 1 : 0; };
+    const ao = (f, k, x, y, z) => { const N = AO_N[f][k], s1 = occ(x + N[0], y + N[1], z + N[2]), s2 = occ(x + N[3], y + N[4], z + N[5]); return AOV[s1 && s2 ? 0 : 3 - (s1 + s2 + occ(x + N[6], y + N[7], z + N[8]))] * FACES[f].s; };
+    const push = (pass, pts, uvs, col, ao, a) => (pass === 't' ? T : O).push(pts, uvs, col, ao, a);
     const quad2 = (pass, pts, uv, col, a) => { push(pass, pts, uv, col, [1, 1, 1, 1], a); push(pass, [pts[1], pts[0], pts[3], pts[2]], [uv[1], uv[0], uv[3], uv[2]], col, [1, 1, 1, 1], a); };
     const x0 = cx * CH, y0 = cy * CH, z0 = cz * CH;
-    for (let y = y0; y < Math.min(world.sy, y0 + CH); y++) for (let z = z0; z < Math.min(world.sz, z0 + CH); z++) for (let x = x0; x < Math.min(world.sx, x0 + CH); x++) {
-      const id = world.get(x, y, z); if (!id) continue; const B = BL[id]; if (B.invisible) continue;
-      if (world === RW.w && RREACH.inR(x, y, z)) { if (!B.solid ? !RREACH.seen(x, y, z) : !B.full && !RREACH.near(x, y, z)) continue; } // 경기장: 아직 아무도 닿지 않은 칸 (상자 같은 꽉 안 찬 블록은 도달한 칸에 붙어 있을 때만)
+    const xE = Math.min(sx, x0 + CH), yE = Math.min(sy, y0 + CH), zE = Math.min(sz, z0 + CH);
+    for (let y = y0; y < yE; y++) for (let z = z0; z < zE; z++) for (let x = x0, i = (y * sz + z) * sx + x0; x < xE; x++, i++) {
+      const id = W[i]; if (!id) continue; const B = BL[id]; if (B.invisible) continue;
+      if (main && RREACH.inR(x, y, z)) { if (!B.solid ? !RREACH.seen(x, y, z) : !B.full && !RREACH.near(x, y, z)) continue; } // 경기장: 아직 아무도 닿지 않은 칸 (상자 같은 꽉 안 찬 블록은 도달한 칸에 붙어 있을 때만)
       if (B.cross) { // two diagonal planes (plants, fire, torch)
         const [u0, v0, s] = tUV(B.tiles[0]); const uv = [[u0, v0 + s], [u0 + s, v0 + s], [u0 + s, v0], [u0, v0]]; const h = B.crossH || 1; const c = B.col; const o = B.crossOff || [0, 0, 0]; const X = x + o[0], Y = y + o[1], Z = z + o[2]; const q0 = B.crossW ? .5 - B.crossW : .15, q1 = 1 - q0;
         quad2('o', [[X + q0, Y, Z + q0], [X + q1, Y, Z + q1], [X + q1, Y + h, Z + q1], [X + q0, Y + h, Z + q0]], uv, c, 1);
@@ -209,16 +214,11 @@ const RMESH = {
       const pass = B.trans ? 't' : 'o';
       if (B.full) {
         for (let f = 0; f < 6; f++) {
-          const F = this.FACES[f], nx = x + F.d[0], ny = y + F.d[1], nz = z + F.d[2]; const nid = world.get(nx, ny, nz), N = BL[nid];
-          if (N.opaque && N.full) continue; if (world === RW.w && !RREACH.seen(nx, ny, nz)) continue; if (nid === id && (B.cut || B.trans)) continue; if (B.cut && N.cut && N.full && N.glass === B.glass) continue;
-          const [u0, v0, s] = tUV(B.tiles[f]); const uvs = [[u0, v0 + s], [u0 + s, v0 + s], [u0 + s, v0], [u0, v0]]; const pts = F.c.map(c => [x + c[0], y + c[1], z + c[2]]);
-          const ao = [1, 1, 1, 1];
-          if (!B.emis && !B.cut) for (let k = 0; k < 4; k++) {
-            const c = F.c[k]; const ax = [0, 1, 2].filter(i => F.d[i] === 0); const o1 = [0, 0, 0], o2 = [0, 0, 0]; o1[ax[0]] = c[ax[0]] ? 1 : -1; o2[ax[1]] = c[ax[1]] ? 1 : -1;
-            const s1 = occ(nx + o1[0], ny + o1[1], nz + o1[2]), s2 = occ(nx + o2[0], ny + o2[1], nz + o2[2]), cc = occ(nx + o1[0] + o2[0], ny + o1[1] + o2[1], nz + o1[2] + o2[2]);
-            ao[k] = this.AOV[s1 && s2 ? 0 : 3 - (s1 + s2 + cc)] * F.s;
-          } else for (let k = 0; k < 4; k++) ao[k] = B.emis ? 1 : F.s;
-          push(pass, pts, uvs, B.col, ao, 1);
+          const F = FACES[f], nx = x + F.d[0], ny = y + F.d[1], nz = z + F.d[2]; const nid = world.get(nx, ny, nz), N = BL[nid];
+          if (N.opaque && N.full) continue; if (main && !RREACH.seen(nx, ny, nz)) continue; if (nid === id && (B.cut || B.trans)) continue; if (B.cut && N.cut && N.full && N.glass === B.glass) continue;
+          const t = B.tiles[f], u0 = (t % ATL) / ATL, v0 = Math.floor(t / ATL) / ATL, s = 1 / ATL, M = B.trans ? T : O;
+          if (!B.emis && !B.cut) M.face(f, x, y, z, x + 1, y + 1, z + 1, u0, v0, u0 + s, v0 + s, B.col, ao(f, 0, x, y, z), ao(f, 1, x, y, z), ao(f, 2, x, y, z), ao(f, 3, x, y, z), 1);
+          else { const q = B.emis ? 1 : F.s; M.face(f, x, y, z, x + 1, y + 1, z + 1, u0, v0, u0 + s, v0 + s, B.col, q, q, q, q, 1); }
         }
       } else {
         const bxs = world.shape(x, y, z, B); if (!bxs) continue;
@@ -227,6 +227,10 @@ const RMESH = {
           const onEdge = (F.d[0] === 1 && bx[3] >= 1) || (F.d[0] === -1 && bx[0] <= 0) || (F.d[1] === 1 && bx[4] >= 1) || (F.d[1] === -1 && bx[1] <= 0) || (F.d[2] === 1 && bx[5] >= 1) || (F.d[2] === -1 && bx[2] <= 0);
           if (onEdge && occ(x + F.d[0], y + F.d[1], z + F.d[2])) continue; if (onEdge && world === RW.w && !RREACH.seen(x + F.d[0], y + F.d[1], z + F.d[2])) continue;
           if (onEdge && B.conn === 'pane' && BL[world.get(x + F.d[0], y + F.d[1], z + F.d[2])].conn === 'pane') continue; // pane meeting pane (side by side or stacked): no face in between
+          if (!(bx[7] && bx[7][f]) && !(B.cut && !B.solid)) { // 보통 상자 면 (MC 모델 uv · 양면이 아닌 것)
+            const t = (bx[6] || B.tiles)[f], u0 = (t % ATL) / ATL, v0 = Math.floor(t / ATL) / ATL, s = 1 / ATL, xz = f >= 4, e0 = clamp(xz || f < 2 ? bx[0] : bx[2], 0, 1), e1 = clamp(xz ? bx[2] : bx[1], 0, 1), e2 = clamp(xz || f < 2 ? bx[3] : bx[5], 0, 1), e3 = clamp(xz ? bx[5] : bx[4], 0, 1), q = B.emis ? 1 : F.s;
+            (B.trans ? T : O).face(f, x + bx[0], y + bx[1], z + bx[2], x + bx[3], y + bx[4], z + bx[5], u0 + e0 * s, v0 + (1 - e3) * s, u0 + e2 * s, v0 + (1 - e1) * s, B.col, q, q, q, q, 1); continue;
+          }
           const pts = F.c.map(c => [x + (c[0] ? bx[3] : bx[0]), y + (c[1] ? bx[4] : bx[1]), z + (c[2] ? bx[5] : bx[2])]);
           const [u0, v0, s] = tUV((bx[6] || B.tiles)[f]); // bx[6]: per-box tiles (glass panes)
           const e = f >= 4 ? [bx[0], bx[2], bx[3], bx[5]] : (f < 2 ? [bx[0], bx[1], bx[3], bx[4]] : [bx[2], bx[1], bx[5], bx[4]]);
@@ -240,6 +244,6 @@ const RMESH = {
           quad2('o', [[x + .85, Y, z + .15], [x + .15, Y, z + .85], [x + .15, Y + 1, z + .85], [x + .85, Y + 1, z + .15]], uv, B.col, 1); }
       }
     }
-    return out;
+    return { o: O.out(), t: T.out(), center: { x: cx * CH + 8, y: cy * CH + 8, z: cz * CH + 8 } };
   },
 };

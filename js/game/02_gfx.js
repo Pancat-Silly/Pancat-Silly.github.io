@@ -57,22 +57,27 @@ class Gfx {
     gl.uniform1i(this.u.uTex, 0); gl.enable(gl.DEPTH_TEST); gl.enable(gl.CULL_FACE); gl.cullFace(gl.BACK);
     gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
     this.chunks = new Map(); this.dyn = gl.createBuffer(); this.dynI = gl.createBuffer();
+    this.vao = gl.getExtension('OES_vertex_array_object'); this.enAttr(); // vao: 청크마다 버퍼 · 속성 묶음을 한 번만 정해 둠 (없는 기기는 예전처럼 매번)
     this.sky = [0.47, 0.65, 1.0];
   }
   makeTex(cv, smooth) { const gl = this.gl, t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, cv); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, smooth ? gl.LINEAR : gl.NEAREST); if (smooth) gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, smooth ? gl.LINEAR_MIPMAP_LINEAR : gl.NEAREST); /* smooth: text (power-of-two canvas) */ gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); gl.bindTexture(gl.TEXTURE_2D, this.atlas); return t; }
   refreshAtlas() { const gl = this.gl; gl.bindTexture(gl.TEXTURE_2D, this.atlas); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, this.atlasCv); }
   bind(t) { this.gl.bindTexture(this.gl.TEXTURE_2D, t || this.atlas); }
   setU(vp, cam, fog0, fog1) { const gl = this.gl, u = this.u; gl.uniformMatrix4fv(u.uVP, false, vp); gl.uniform3f(u.uCam, cam.x, cam.y, cam.z); gl.uniform3fv(u.uFog, this.sky); gl.uniform2f(u.uFR, fog0, fog1); gl.uniform4f(u.uTint, 0, 0, 0, 0); gl.uniform1f(u.uFlat, 0); }
-  bindAttr() { const gl = this.gl, a = this.a; gl.enableVertexAttribArray(a.P); gl.enableVertexAttribArray(a.T); gl.enableVertexAttribArray(a.C); gl.vertexAttribPointer(a.P, 3, gl.FLOAT, false, 36, 0); gl.vertexAttribPointer(a.T, 2, gl.FLOAT, false, 36, 12); gl.vertexAttribPointer(a.C, 4, gl.FLOAT, false, 36, 20); }
-  upload(key, arrs) { // arrs: {o:{v,i}, t:{v,i}}
-    const gl = this.gl; let c = this.chunks.get(key); if (!c) { c = { o: { vb: gl.createBuffer(), ib: gl.createBuffer(), n: 0 }, t: { vb: gl.createBuffer(), ib: gl.createBuffer(), n: 0 } }; this.chunks.set(key, c); }
-    for (const k of ['o', 't']) { const s = arrs[k]; c[k].n = s.i.length; if (!s.i.length) continue; gl.bindBuffer(gl.ARRAY_BUFFER, c[k].vb); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(s.v), gl.STATIC_DRAW); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, c[k].ib); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(s.i), gl.STATIC_DRAW); }
+  enAttr() { const gl = this.gl, a = this.a; gl.enableVertexAttribArray(a.P); gl.enableVertexAttribArray(a.T); gl.enableVertexAttribArray(a.C); }
+  bindAttr() { const gl = this.gl, a = this.a; gl.vertexAttribPointer(a.P, 3, gl.FLOAT, false, 36, 0); gl.vertexAttribPointer(a.T, 2, gl.FLOAT, false, 36, 12); gl.vertexAttribPointer(a.C, 4, gl.FLOAT, false, 36, 20); }
+  upload(key, arrs) { // arrs: {o:{v,i}, t:{v,i}} (v Float32Array, i Uint16Array: the mesher's shared buffers, copied to the GPU right here)
+    const gl = this.gl, X = this.vao; let c = this.chunks.get(key); if (!c) { c = { o: { vb: gl.createBuffer(), ib: gl.createBuffer(), n: 0, va: null }, t: { vb: gl.createBuffer(), ib: gl.createBuffer(), n: 0, va: null } }; this.chunks.set(key, c); }
+    for (const k of ['o', 't']) { const s = arrs[k], q = c[k]; q.n = s.i.length; if (!s.i.length) continue; gl.bindBuffer(gl.ARRAY_BUFFER, q.vb); gl.bufferData(gl.ARRAY_BUFFER, s.v, gl.STATIC_DRAW); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, q.ib); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, s.i, gl.STATIC_DRAW);
+      if (X && !q.va) { q.va = X.createVertexArrayOES(); X.bindVertexArrayOES(q.va); this.enAttr(); this.bindAttr(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, q.ib); X.bindVertexArrayOES(null); } }
     c.center = arrs.center;
   }
-  drawChunks(pass, cam, vis) { // vis(key): optional chunk filter (랜덤블록: only the camera's area, in the view frustum)
-    const gl = this.gl; const list = []; for (const [k, c] of this.chunks) if (c[pass].n && (!vis || vis(k))) list.push(c);
+  freeChunk(c) { const gl = this.gl; for (const q of [c.o, c.t]) { gl.deleteBuffer(q.vb); gl.deleteBuffer(q.ib); if (q.va) this.vao.deleteVertexArrayOES(q.va); } }
+  drawChunks(pass, cam, vis) { // vis(key, chunk): optional chunk filter (chunks in the view frustum; 랜덤블록: only the camera's area)
+    const gl = this.gl, X = this.vao; const list = []; for (const [k, c] of this.chunks) if (c[pass].n && (!vis || vis(k, c))) list.push(c);
     if (pass === 't') list.sort((a, b) => dist3(b.center, cam) - dist3(a.center, cam));
-    for (const c of list) { gl.bindBuffer(gl.ARRAY_BUFFER, c[pass].vb); this.bindAttr(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, c[pass].ib); gl.drawElements(gl.TRIANGLES, c[pass].n, gl.UNSIGNED_SHORT, 0); }
+    for (const c of list) { const q = c[pass]; if (q.va) X.bindVertexArrayOES(q.va); else { gl.bindBuffer(gl.ARRAY_BUFFER, q.vb); this.bindAttr(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, q.ib); } gl.drawElements(gl.TRIANGLES, q.n, gl.UNSIGNED_SHORT, 0); }
+    if (X) X.bindVertexArrayOES(null);
   }
   drawBatch(b) {
     if (!b.ni) return; const gl = this.gl;
@@ -146,52 +151,57 @@ const FACES = [ // dir, corners (unit cube), shade
   { d: [0, 1, 0], c: [[0, 1, 1], [1, 1, 1], [1, 1, 0], [0, 1, 0]], s: 1 },
   { d: [0, -1, 0], c: [[0, 0, 0], [1, 0, 0], [1, 0, 1], [0, 0, 1]], s: .5 },
 ];
+// 최적화: 메셔는 버퍼 두 벌(불투명 o · 투명 t)을 계속 다시 쓰고, 면마다 배열을 만들지 않음. 꼭짓점 값 · 순서는 예전과 같음
+class MeshBuf {
+  constructor() { this.v = new Float32Array(36 * 1024); this.i = new Uint16Array(6 * 1024); this.nv = 0; this.ni = 0; }
+  reset() { this.nv = 0; this.ni = 0; }
+  _g() { if ((this.nv + 4) * 9 > this.v.length) { const v = new Float32Array(this.v.length * 2); v.set(this.v); this.v = v; } if (this.ni + 6 > this.i.length) { const i = new Uint16Array(this.i.length * 2); i.set(this.i); this.i = i; } }
+  _p(x, y, z, u, w, r, g, b, a) { const v = this.v, o = this.nv++ * 9; v[o] = x; v[o + 1] = y; v[o + 2] = z; v[o + 3] = u; v[o + 4] = w; v[o + 5] = r; v[o + 6] = g; v[o + 7] = b; v[o + 8] = a; }
+  _i(flip) { const b = this.nv - 4, I = this.i, j = this.ni; if (flip) { I[j] = b + 1; I[j + 1] = b + 2; I[j + 2] = b + 3; I[j + 3] = b + 1; I[j + 4] = b + 3; I[j + 5] = b; } else { I[j] = b; I[j + 1] = b + 1; I[j + 2] = b + 2; I[j + 3] = b; I[j + 4] = b + 2; I[j + 5] = b + 3; } this.ni = j + 6; }
+  // face f of the box (x0,y0,z0)..(x1,y1,z1), uv (uA,vA)..(uB,vB) (vB = the lower edge), color c, brightness per corner, alpha
+  face(f, x0, y0, z0, x1, y1, z1, uA, vA, uB, vB, c, s0, s1, s2, s3, a) {
+    this._g(); const F = FACES[f].c, r = c[0], g = c[1], b = c[2], p = F[0], q = F[1], t = F[2], w = F[3];
+    this._p(p[0] ? x1 : x0, p[1] ? y1 : y0, p[2] ? z1 : z0, uA, vB, r * s0, g * s0, b * s0, a); this._p(q[0] ? x1 : x0, q[1] ? y1 : y0, q[2] ? z1 : z0, uB, vB, r * s1, g * s1, b * s1, a);
+    this._p(t[0] ? x1 : x0, t[1] ? y1 : y0, t[2] ? z1 : z0, uB, vA, r * s2, g * s2, b * s2, a); this._p(w[0] ? x1 : x0, w[1] ? y1 : y0, w[2] ? z1 : z0, uA, vA, r * s3, g * s3, b * s3, a); this._i(s0 + s2 < s1 + s3);
+  }
+  push(pts, uvs, col, ao, a) { this._g(); for (let k = 0; k < 4; k++) { const sh = ao[k]; this._p(pts[k][0], pts[k][1], pts[k][2], uvs[k][0], uvs[k][1], col[0] * sh, col[1] * sh, col[2] * sh, a); } this._i(ao[0] + ao[2] < ao[1] + ao[3]); }
+  out() { return { v: this.v.subarray(0, this.nv * 9), i: this.i.subarray(0, this.ni) }; }
+}
+const MESH_O = new MeshBuf(), MESH_T = new MeshBuf(), AOV = [0.5, 0.66, 0.83, 1];
+// AO: for face f, corner k the three neighbours in front of the face [side 1, side 2, diagonal] as offsets from the block
+const AO_N = FACES.map(F => F.c.map(c => { const ax = [0, 1, 2].filter(i => F.d[i] === 0), o1 = F.d.slice(), o2 = F.d.slice(), o3 = F.d.slice(), a = c[ax[0]] ? 1 : -1, b = c[ax[1]] ? 1 : -1; o1[ax[0]] += a; o2[ax[1]] += b; o3[ax[0]] += a; o3[ax[1]] += b; return Int8Array.of(...o1, ...o2, ...o3); }));
 function meshChunk(world, cx, cy, cz) {
-  const out = { o: { v: [], i: [] }, t: { v: [], i: [] }, center: { x: cx * CH + 8, y: cy * CH + 8, z: cz * CH + 8 } };
-  const occ = (x, y, z) => { if (x < 0 || z < 0 || x >= world.sx || z >= world.sz || y < 0) return 1; const d = BL[world.get(x, y, z)]; return d.opaque && d.full ? 1 : 0; };
-  const push = (pass, pts, uvs, col, ao, a) => {
-    const s = out[pass], b = s.v.length / 9;
-    for (let k = 0; k < 4; k++) { const sh = ao[k]; s.v.push(pts[k][0], pts[k][1], pts[k][2], uvs[k][0], uvs[k][1], col[0] * sh, col[1] * sh, col[2] * sh, a); }
-    if (ao[0] + ao[2] < ao[1] + ao[3]) s.i.push(b + 1, b + 2, b + 3, b + 1, b + 3, b); else s.i.push(b, b + 1, b + 2, b, b + 2, b + 3);
-  };
-  const AOV = [0.5, 0.66, 0.83, 1];
-  for (let y = cy * CH; y < Math.min(world.sy, cy * CH + CH); y++) for (let z = cz * CH; z < Math.min(world.sz, cz * CH + CH); z++) for (let x = cx * CH; x < Math.min(world.sx, cx * CH + CH); x++) {
-    const id = world.get(x, y, z); if (!id) continue; const B = BL[id];
-    const pass = B.trans ? 't' : 'o'; const a = B.ice ? .78 : 1;
+  const O = MESH_O, T = MESH_T, W = world.b, sx = world.sx, sy = world.sy, sz = world.sz; O.reset(); T.reset();
+  const occ = (x, y, z) => { if (x < 0 || z < 0 || x >= sx || z >= sz || y < 0) return 1; if (y >= sy) return 0; const d = BL[W[(y * sz + z) * sx + x]]; return d.opaque && d.full ? 1 : 0; };
+  const ao = (f, k, x, y, z) => { const N = AO_N[f][k], s1 = occ(x + N[0], y + N[1], z + N[2]), s2 = occ(x + N[3], y + N[4], z + N[5]); return AOV[s1 && s2 ? 0 : 3 - (s1 + s2 + occ(x + N[6], y + N[7], z + N[8]))] * FACES[f].s; };
+  const xE = Math.min(sx, cx * CH + CH), yE = Math.min(sy, cy * CH + CH), zE = Math.min(sz, cz * CH + CH), s = 1 / ATL;
+  for (let y = cy * CH; y < yE; y++) for (let z = cz * CH; z < zE; z++) for (let x = cx * CH, i = (y * sz + z) * sx + x; x < xE; x++, i++) {
+    const id = W[i]; if (!id) continue; const B = BL[id];
+    const M = B.trans ? T : O; const a = B.ice ? .78 : 1;
     if (B.full) {
       for (let f = 0; f < 6; f++) {
         const F = FACES[f], nx = x + F.d[0], ny = y + F.d[1], nz = z + F.d[2];
-        const nid = world.get(nx, ny, nz), N = BL[nid];
-        if (nx < 0 || nz < 0 || nx >= world.sx || nz >= world.sz || ny < 0) continue;
+        if (nx < 0 || nz < 0 || nx >= sx || nz >= sz || ny < 0) continue;
+        const nid = ny >= sy ? 0 : W[(ny * sz + nz) * sx + nx], N = BL[nid];
         if (N.opaque && N.full) continue; if (nid === id && (B.trans || B.snow || B.lava)) continue;
         if (B.lava && f !== 4) { if (N.lava) continue; }
-        const t = (f === 4 || f === 5) && B.tileTop !== undefined ? B.tileTop : B.tile; const [u0, v0, s] = tUV(t);
-        const uvs = [[u0, v0 + s], [u0 + s, v0 + s], [u0 + s, v0], [u0, v0]];
-        const pts = F.c.map(c => [x + c[0], y + c[1], z + c[2]]);
-        const ao = [1, 1, 1, 1];
-        if (!B.trans && !B.emis) for (let k = 0; k < 4; k++) {
-          const c = F.c[k]; const ax = [0, 1, 2].filter(i => F.d[i] === 0);
-          const o1 = [0, 0, 0], o2 = [0, 0, 0]; o1[ax[0]] = c[ax[0]] ? 1 : -1; o2[ax[1]] = c[ax[1]] ? 1 : -1;
-          const s1 = occ(nx + o1[0], ny + o1[1], nz + o1[2]), s2 = occ(nx + o2[0], ny + o2[1], nz + o2[2]), cc = occ(nx + o1[0] + o2[0], ny + o1[1] + o2[1], nz + o1[2] + o2[2]);
-          ao[k] = AOV[s1 && s2 ? 0 : 3 - (s1 + s2 + cc)] * F.s;
-        } else for (let k = 0; k < 4; k++) ao[k] = B.emis ? 1 : F.s;
-        push(pass, pts, uvs, B.col, ao, a);
+        const t = (f === 4 || f === 5) && B.tileTop !== undefined ? B.tileTop : B.tile, u0 = (t % ATL) / ATL, v0 = Math.floor(t / ATL) / ATL;
+        if (!B.trans && !B.emis) M.face(f, x, y, z, x + 1, y + 1, z + 1, u0, v0, u0 + s, v0 + s, B.col, ao(f, 0, x, y, z), ao(f, 1, x, y, z), ao(f, 2, x, y, z), ao(f, 3, x, y, z), a);
+        else { const q = B.emis ? 1 : F.s; M.face(f, x, y, z, x + 1, y + 1, z + 1, u0, v0, u0 + s, v0 + s, B.col, q, q, q, q, a); }
       }
     } else {
+      const u0 = (B.tile % ATL) / ATL, v0 = Math.floor(B.tile / ATL) / ATL;
       for (const bx of B.boxes) {
         for (let f = 0; f < 6; f++) {
-          const F = FACES[f];
-          const onEdge = (F.d[0] === 1 && bx[3] === 1) || (F.d[0] === -1 && bx[0] === 0) || (F.d[1] === 1 && bx[4] === 1) || (F.d[1] === -1 && bx[1] === 0) || (F.d[2] === 1 && bx[5] === 1) || (F.d[2] === -1 && bx[2] === 0);
-          if (onEdge && occ(x + F.d[0], y + F.d[1], z + F.d[2])) continue;
-          const pts = F.c.map(c => [x + (c[0] ? bx[3] : bx[0]), y + (c[1] ? bx[4] : bx[1]), z + (c[2] ? bx[5] : bx[2])]);
-          const [u0, v0, s] = tUV(B.tile); const su = s;
+          const F = FACES[f], d = F.d;
+          const onEdge = (d[0] === 1 && bx[3] === 1) || (d[0] === -1 && bx[0] === 0) || (d[1] === 1 && bx[4] === 1) || (d[1] === -1 && bx[1] === 0) || (d[2] === 1 && bx[5] === 1) || (d[2] === -1 && bx[2] === 0);
+          if (onEdge && occ(x + d[0], y + d[1], z + d[2])) continue;
           // map uv by face local extents
-          const ext = f >= 4 ? [bx[0], bx[2], bx[3], bx[5]] : (f < 2 ? [bx[0], bx[1], bx[3], bx[4]] : [bx[2], bx[1], bx[5], bx[4]]);
-          const uvs = [[u0 + ext[0] * su, v0 + (1 - ext[1]) * su], [u0 + ext[2] * su, v0 + (1 - ext[1]) * su], [u0 + ext[2] * su, v0 + (1 - ext[3]) * su], [u0 + ext[0] * su, v0 + (1 - ext[3]) * su]];
-          push(pass, pts, uvs, B.col, [F.s, F.s, F.s, F.s], 1);
+          const xz = f >= 4, e0 = xz || f < 2 ? bx[0] : bx[2], e1 = xz ? bx[2] : bx[1], e2 = xz || f < 2 ? bx[3] : bx[5], e3 = xz ? bx[5] : bx[4];
+          M.face(f, x + bx[0], y + bx[1], z + bx[2], x + bx[3], y + bx[4], z + bx[5], u0 + e0 * s, v0 + (1 - e3) * s, u0 + e2 * s, v0 + (1 - e1) * s, B.col, F.s, F.s, F.s, F.s, 1);
         }
       }
     }
   }
-  return out;
+  return { o: O.out(), t: T.out(), center: { x: cx * CH + 8, y: cy * CH + 8, z: cz * CH + 8 } };
 }

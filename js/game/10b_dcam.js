@@ -16,7 +16,7 @@ const DCAM = {
       S.p.set(e.id, { x: e.x, y: e.y, z: e.z, yaw: e.yaw, pitch: e.pitch, sneaking: e.sneaking, blocking: e.blocking, hurtTime: e.hurtTime || 0, swingT: e.swingT || 0, drawT: e.drawT || 0, scale: e.scale || 1, job: e.job, persona: e.persona, skin: e.skin, name: e.name, deaths: e.deaths, armorType: e.armorType, it: ITEMS[h] ? h : null, it2: ITEMS[o] ? o : null, hidF: isHid(e), sinkV: R.sinkOf(e) });
     }
     for (const L of [G.mobs, G.rmobs.values()]) for (const m of L) if (m.alive) S.m.set(m.id, { o: m, x: m.x, y: m.y, z: m.z, yaw: m.yaw, hurtTime: m.hurtTime || 0 });
-    for (const k of this.COPY) S[k] = (G[k].length > 500 ? G[k].slice(-500) : G[k]).map(a => Object.assign(Object.create(Object.getPrototypeOf(a)), a));
+    for (const k of this.COPY) S[k] = (G[k].length > 500 ? G[k].slice(-500) : G[k]).map(a => { const q = Object.getPrototypeOf(a); return q === Object.prototype ? { ...a } : Object.assign(Object.create(q), a); }); // (보통 객체는 { ...a }가 훨씬 가벼움)
     for (const k of this.REF) S[k] = G[k].slice();
     return S;
   },
@@ -54,9 +54,9 @@ const DCAM = {
     while (C.w > w) { const e = C.log[--C.w - C.log0]; put(e[0], e[1]); } while (C.w < w) { const e = C.log[C.w++ - C.log0]; put(e[0], e[2]); }
   },
   mesh(C) { // 바뀐 청크 다시 만들기 (처음엔 한 번에, 그 뒤엔 게임처럼 한 프레임에 조금씩)
-    const W = C.W; let n = C.own.size ? 8 : 999; for (const k of [...W.dirty]) { if (n-- <= 0) break; W.dirty.delete(k); if (!C.own.has(k)) { C.own.add(k); C.chunks.delete(k); } R.gfx.upload(k, meshChunk(W, k % W.cx, Math.floor(k / (W.cx * W.cz)), Math.floor(k / W.cx) % W.cz)); }
+    const W = C.W; let n = C.own.size ? 8 : 999; for (const k of W.dirty) { if (n-- <= 0) break; W.dirty.delete(k); if (!C.own.has(k)) { C.own.add(k); C.chunks.delete(k); } R.gfx.upload(k, meshChunk(W, k % W.cx, Math.floor(k / (W.cx * W.cz)), Math.floor(k / W.cx) % W.cz)); }
   },
-  off() { if (!this.C) return; const { own, chunks } = this.C, gl = R.gfx.gl; for (const k of own) { const c = chunks.get(k); if (c) for (const p of [c.o, c.t]) { gl.deleteBuffer(p.vb); gl.deleteBuffer(p.ib); } } this.C = null; this.el.classList.add('hide'); document.body.classList.remove('apvpdcam'); },
+  off() { if (!this.C) return; const { own, chunks } = this.C; for (const k of own) { const c = chunks.get(k); if (c) R.gfx.freeChunk(c); } this.C = null; this.el.classList.add('hide'); document.body.classList.remove('apvpdcam'); },
   // 건너뛰기: 다음 틱에 부활 (지금 누른 키 · 클릭이 부활한 나에게 들어가서 능력이 나가지 않게). 죽는 순간 누르던 키로 바로 넘어가지 않게 0.35초 뒤부터
   key(e) { const C = this.C; if (!C || e.repeat || UI.paused || UI.chatOpen || performance.now() - C.t0 < 350) return; C.skip = true; },
   tick() { // G.step
