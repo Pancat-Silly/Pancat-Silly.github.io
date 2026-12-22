@@ -209,10 +209,10 @@ const RBOT = {
     const h = RW.w.ray(e, { x: dx / L, y: dy / L, z: dz / L }, L + .6, B => B.solid); if (!h) return false; const m = RW.mc(h.x, h.y, h.z); return m[0] === x && m[1] === y && m[2] === z;
   },
   scan(b, A) {
-    const R = RW.R(RG.gs.big), [mx, my, mz] = RG.mcOf(b), fx = Math.floor(mx), fy = Math.floor(my), fz = Math.floor(mz), r = 7; let best = null, bs = 0;
+    const R = RW.R(RG.gs.big), [mx, my, mz] = RG.mcOf(b), fx = Math.floor(mx), fy = Math.floor(my), fz = Math.floor(mz), r = 7, D = new Map(); let best = null, bs = 0; // D: 블록 종류마다 desire()를 한 번만 (한 번 훑는 동안 가방은 안 바뀜)
     for (let y = Math.max(201, fy - 4); y <= Math.min(215, fy + 5); y++) for (let z = Math.max(-R, fz - r); z <= Math.min(R, fz + r); z++) for (let x = Math.max(-R, fx - r); x <= Math.min(R, fx + r); x++) {
-      const id = RW.getM(x, y, z); if (!id) continue; const B = BL[id], k = this.key(x, y, z); if ((A.bad[k] || 0) > RG.tick) continue;
-      const s = B.use === 'chest' ? ((A.looted.get(k) || 0) > RG.tick ? 0 : 9) : this.desire(b, id); if (!s) continue;
+      const id = RW.getM(x, y, z); if (!id) continue; const B = BL[id], ch = B.use === 'chest'; let s = 9; if (!ch) { s = D.get(id); if (s === undefined) D.set(id, s = this.desire(b, id)); if (!s) continue; }
+      const k = this.key(x, y, z); if ((A.bad[k] || 0) > RG.tick || (ch && (A.looted.get(k) || 0) > RG.tick)) continue;
       const sc = s / (1 + Math.hypot(x + .5 - mx, y + .5 - (my + 1), z + .5 - mz) * .35); if (sc > bs && this.sees(b, x, y, z)) { bs = sc; best = [x, y, z]; }
     }
     A.goal = best; A.scanT = RG.tick;

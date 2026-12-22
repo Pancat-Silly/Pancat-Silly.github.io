@@ -420,22 +420,27 @@ const UI = {
     if (G.tick === this._bfT) return; this._bfT = G.tick; if (G.tick % 2) return;
     for (const p of G.players()) { if (!p || p.spectator || p.alive === false) continue; const burning = p.local ? p.fire > 0 : p.burning; if (!burning) continue; if (p === G.me && !R.third) continue; G.particles('burn', p.x, p.y, p.z, 2); }
   },
+  // 높이 읽기 (offsetHeight는 읽을 때마다 레이아웃을 다시 계산하게 함): ResizeObserver가 바뀔 때만 알려 줌. now = 방금 내용을 바꿨으니 바로 읽기
+  hOf(el, now) {
+    if (!window.ResizeObserver) return el.offsetHeight; if (!this._ro) this._ro = new ResizeObserver(L => { for (const e of L) e.target._oh = e.target.offsetHeight; });
+    if (!el._ro) { el._ro = true; this._ro.observe(el); } return now || el._oh === undefined ? (el._oh = el.offsetHeight) : el._oh;
+  },
   hud(dt) {
     const me = G.me; if (!me) return; const now = performance.now();
     this.fireOv(me); this.burnFx();
     document.body.classList.toggle('apwin', !!G.winCut); // 승리 컷씬: 제목·이름표 말고 HUD 숨김
     this.drawHearts(me); this.specBar(me);
     { const el = $('mtimer'), on = G.match && G.matchT0 && !G.winCut && !G.winShown; el.style.display = on ? '' : 'none'; if (on) { const left = Math.max(0, G.MATCH_MS - (Date.now() - G.matchT0)), sec = Math.ceil(left / 1000), t = '⏱ ' + (sec / 60 | 0) + ':' + String(sec % 60).padStart(2, '0'); if (el.textContent !== t) el.textContent = t; el.classList.toggle('low', sec <= 60); } } // 경기 남은 시간 (15분) TCTL.hotSync && TCTL.hotSync(me);
-    { const bh = $('bottom').offsetHeight, k = bh + ':' + this.mobile; if (k !== this._abk) { this._abk = k; const ab = bh + 18; $('actionbar').style.bottom = ab + 'px'; this._lyb = ab + 26; } }
-    { const el = $('jobHud'), h = me.spectator || !me.alive ? '' : SK.jobBadges(me, true); if (el._h !== h) { el._h = h; el.innerHTML = h; el.style.display = h ? 'block' : 'none'; } el.style.bottom = this._lyb + 'px'; const lb = this._lyb + (h ? el.offsetHeight + 4 : 0) + 'px'; if ($('lyrics').style.bottom !== lb) $('lyrics').style.bottom = lb; } // 내 직업 상태 (#jobHud) · 가사는 그 위 // actionbar · 가사는 언제나 하트·핫바 위 (체력 40이면 하트가 2줄)
+    { const bh = this.hOf($('bottom')), k = bh + ':' + this.mobile; if (k !== this._abk) { this._abk = k; const ab = bh + 18; $('actionbar').style.bottom = ab + 'px'; this._lyb = ab + 26; } }
+    { const el = $('jobHud'), h = me.spectator || !me.alive ? '' : SK.jobBadges(me, true); let nw = false; if (el._h !== h) { nw = true; el._h = h; el.innerHTML = h; el.style.display = h ? 'block' : 'none'; } if (el._b !== this._lyb) { el._b = this._lyb; el.style.bottom = this._lyb + 'px'; } const lb = this._lyb + (h ? this.hOf(el, nw) + 4 : 0) + 'px'; if ($('lyrics').style.bottom !== lb) $('lyrics').style.bottom = lb; } // 내 직업 상태 (#jobHud) · 가사는 그 위 // actionbar · 가사는 언제나 하트·핫바 위 (체력 40이면 하트가 2줄)
     // hotbar
     const hb = $('hotbar').children;
     for (let i = 0; i < 9; i++) {
       const s = me.inv[i], el = hb[i]; const D = s ? ITEMS[s.id] : null;
       el.classList.toggle('sel', me.sel === i);
       const ic = D ? ART.iconHTML(s.id) : ''; if (el._ic !== ic) { el._ic = ic; el.children[0].innerHTML = ic; el.title = D ? D.name : ''; }
-      el.children[1].textContent = s && (s.count > 1 || D.stack) ? s.count : '';
-      const cd = D && D.group ? me.cdLeft(D.group) : 0; const cl = D && D.group ? me.cdLen[D.group] || 1 : 1; el.children[2].style.height = (cd > 0 ? cd / cl * 100 : 0) + '%';
+      { const n = s && (s.count > 1 || D.stack) ? s.count : ''; if (el._n !== n) { el._n = n; el.children[1].textContent = n; } }
+      const cd = D && D.group ? me.cdLeft(D.group) : 0; const cl = D && D.group ? me.cdLen[D.group] || 1 : 1; { const v = cd > 0 ? cd / cl * 100 : 0; if (el._cd !== v) { el._cd = v; el.children[2].style.height = v + '%'; } }
       el.children[3].style.display = s && s.dur !== undefined ? 'block' : 'none'; if (s && s.dur !== undefined) { const f = s.dur / s.max; el.children[3].firstChild.style.width = f * 100 + '%'; el.children[3].firstChild.style.background = f > .5 ? '#3f3' : f > .2 ? '#fd2' : '#f33'; }
     }
     const off = $('offhand'); const oi = me.off ? ART.iconHTML(me.off.id) : ''; off.style.visibility = me.off ? 'visible' : 'hidden'; if (off._ic !== oi) { off._ic = oi; off.firstChild.innerHTML = oi; }
@@ -487,7 +492,7 @@ const UI = {
       const J = JOBS[p.job], jt = spH ? '👁 ' + (p.name || '') : J ? J.icon + ' ' + J.name : ''; const em = el._em; if (em.textContent !== jt) em.textContent = jt; em.style.display = jt ? '' : 'none';
       { const bh = spH ? '' : SK.jobBadges(p, false), bs = el._s; if (bs._h !== bh) { bs._h = bh; bs.innerHTML = bh; } bs.style.display = bh ? '' : 'none'; } // 직업 상태 (윤톰맨 자폭 시간 · 젬웬티 표식 …)
       const hs = el._hs, hb = el._hb; hs.style.display = hb.style.display = this.showHp && !spH ? '' : 'none';
-      hs.textContent = ((p.local ? G.tick < (p.prot || 0) : p.protF) ? '🛡 ' : '') + (p.alive !== false ? Math.max(1, Math.ceil(hp)) : 0) + ' ❤'; hb.firstChild.style.width = clamp(p.alive !== false ? Math.max(hp, mx * .03) / mx : 0, 0, 1) * 100 + '%'; // alive never reads 0 (hp is sent rounded to .1)
+      { const t = ((p.local ? G.tick < (p.prot || 0) : p.protF) ? '🛡 ' : '') + (p.alive !== false ? Math.max(1, Math.ceil(hp)) : 0) + ' ❤', w = clamp(p.alive !== false ? Math.max(hp, mx * .03) / mx : 0, 0, 1) * 100; if (hs._t !== t) { hs._t = t; hs.textContent = t; } if (hb._w !== w) { hb._w = w; hb.firstChild.style.width = w + '%'; } } // alive never reads 0 (hp is sent rounded to .1)
     }
     for (let i = n; i < this.tagPool.length; i++) this.tagPool[i].style.display = 'none';
   },
