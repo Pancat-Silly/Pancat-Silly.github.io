@@ -82,34 +82,57 @@ class Gfx {
   }
 }
 // dynamic geometry batch (Uint16 indices -> flush when large)
+// 최적화: 꼭짓점을 배열로 만들지 않고 숫자를 바로 v/i에 씀 (상자 하나에 배열 40개쯤 만들던 것 → 0개). 값과 순서는 예전과 같음
+const BOX_F = Uint8Array.of(12, 15, 18, 21, 3, 0, 9, 6, 0, 12, 21, 9, 15, 3, 6, 18, 21, 18, 6, 9, 0, 3, 15, 12); // 면마다 꼭짓점 4개 (BOX_C 안의 자리): +z(front/south), -z, -x, +x, top, bottom
+const BOX_S = [0.8, 0.8, 0.6, 0.6, 1, 0.5], BOX_C = new Float64Array(24);
 class Batch {
   constructor(cap = 60000) { this.v = new Float32Array(cap * 9); this.i = new Uint16Array(cap * 1.5); this.nv = 0; this.ni = 0; this.cap = cap; this.am = 1; } // am: alpha multiplier (afterimages)
   reset() { this.nv = 0; this.ni = 0; }
   full() { return this.nv > this.cap - 64; }
+  // one vertex / the two triangles of the last 4 vertices
+  _p(x, y, z, u, w, r, g, b, a) { const v = this.v, o = this.nv++ * 9; v[o] = x; v[o + 1] = y; v[o + 2] = z; v[o + 3] = u; v[o + 4] = w; v[o + 5] = r; v[o + 6] = g; v[o + 7] = b; v[o + 8] = a; }
+  _i() { const b = this.nv - 4, I = this.i, j = this.ni; I[j] = b; I[j + 1] = b + 1; I[j + 2] = b + 2; I[j + 3] = b; I[j + 4] = b + 2; I[j + 5] = b + 3; this.ni = j + 6; }
   quad(p0, p1, p2, p3, uv, col, a = 1) { // uv: [u0,v0,s]
-    if (this.full()) return; const v = this.v; let o = this.nv * 9; const [u0, v0, s] = uv;
-    const P = [p0, p1, p2, p3], T = [[u0, v0 + s], [u0 + s, v0 + s], [u0 + s, v0], [u0, v0]];
-    for (let k = 0; k < 4; k++) { v[o++] = P[k][0]; v[o++] = P[k][1]; v[o++] = P[k][2]; v[o++] = T[k][0]; v[o++] = T[k][1]; v[o++] = col[0]; v[o++] = col[1]; v[o++] = col[2]; v[o++] = a * this.am; }
-    const b = this.nv, I = this.i; let j = this.ni; I[j++] = b; I[j++] = b + 1; I[j++] = b + 2; I[j++] = b; I[j++] = b + 2; I[j++] = b + 3; this.ni = j; this.nv += 4;
+    if (this.full()) return; const u0 = uv[0], v0 = uv[1], u1 = u0 + uv[2], v1 = v0 + uv[2], r = col[0], g = col[1], b = col[2], A = a * this.am;
+    this._p(p0[0], p0[1], p0[2], u0, v1, r, g, b, A); this._p(p1[0], p1[1], p1[2], u1, v1, r, g, b, A); this._p(p2[0], p2[1], p2[2], u1, v0, r, g, b, A); this._p(p3[0], p3[1], p3[2], u0, v0, r, g, b, A); this._i();
+  }
+  // the 8 corners of a box -> BOX_C (transformed by m)
+  _c(m, x0, y0, z0, x1, y1, z1) {
+    const C = BOX_C; for (let k = 0; k < 8; k++) { const o = k * 3, q = k & 3, x = q === 1 || q === 2 ? x1 : x0, y = q > 1 ? y1 : y0, z = k > 3 ? z1 : z0;
+      if (m) { C[o] = m[0] * x + m[4] * y + m[8] * z + m[12]; C[o + 1] = m[1] * x + m[5] * y + m[9] * z + m[13]; C[o + 2] = m[2] * x + m[6] * y + m[10] * z + m[14]; } else { C[o] = x; C[o + 1] = y; C[o + 2] = z; } }
+  }
+  // face f of BOX_C with uv (u0,v0)..(u1,v1) (v1 = the lower edge)
+  _f(f, u0, v0, u1, v1, r, g, b, A) {
+    const C = BOX_C, a0 = BOX_F[f * 4], a1 = BOX_F[f * 4 + 1], a2 = BOX_F[f * 4 + 2], a3 = BOX_F[f * 4 + 3];
+    this._p(C[a0], C[a0 + 1], C[a0 + 2], u0, v1, r, g, b, A); this._p(C[a1], C[a1 + 1], C[a1 + 2], u1, v1, r, g, b, A); this._p(C[a2], C[a2 + 1], C[a2 + 2], u1, v0, r, g, b, A); this._p(C[a3], C[a3 + 1], C[a3 + 2], u0, v0, r, g, b, A); this._i();
   }
   // box in local coords [x0..x1] transformed by m; col rgb; tiles: number or {f:frontTile}
   box(m, x0, y0, z0, x1, y1, z1, col, tile = 0, front = -1, a = 1, shade = true) {
-    const c = [[x0, y0, z0], [x1, y0, z0], [x1, y1, z0], [x0, y1, z0], [x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1]].map(p => m ? M4.tp(m, p[0], p[1], p[2]) : p);
-    const S = shade ? [0.8, 0.8, 0.6, 0.6, 1, 0.5] : [1, 1, 1, 1, 1, 1];
-    const F = [[4, 5, 6, 7], [1, 0, 3, 2], [0, 4, 7, 3], [5, 1, 2, 6], [7, 6, 2, 3], [0, 1, 5, 4]]; // +z(front/south), -z, -x, +x, top, bottom
-    for (let f = 0; f < 6; f++) { const q = F[f]; const sc = S[f]; const t = (f === 0 && front >= 0) ? front : tile; this.quad(c[q[0]], c[q[1]], c[q[2]], c[q[3]], tUV(t), [col[0] * sc, col[1] * sc, col[2] * sc], a); }
+    if (this.full()) return; this._c(m, x0, y0, z0, x1, y1, z1); const s = 1 / ATL, A = a * this.am, r = col[0], g = col[1], b = col[2];
+    for (let f = 0; f < 6; f++) { if (this.full()) return; const sc = shade ? BOX_S[f] : 1, t = f === 0 && front >= 0 ? front : tile, u0 = (t % ATL) / ATL, v0 = Math.floor(t / ATL) / ATL; this._f(f, u0, v0, u0 + s, v0 + s, r * sc, g * sc, b * sc, A); }
+  }
+  // the same with a tile per face [S,N,W,E,U,D] (랜덤블록 block items, held blocks)
+  boxT(m, x0, y0, z0, x1, y1, z1, tiles, col, a) {
+    if (this.full()) return; this._c(m, x0, y0, z0, x1, y1, z1); const s = 1 / ATL, A = a * this.am, r = col[0], g = col[1], b = col[2];
+    for (let f = 0; f < 6; f++) { if (this.full()) return; const sc = BOX_S[f], t = tiles[f], u0 = (t % ATL) / ATL, v0 = Math.floor(t / ATL) / ATL; this._f(f, u0, v0, u0 + s, v0 + s, r * sc, g * sc, b * sc, A); }
   }
   quadUV(p0, p1, p2, p3, u0, v0, u1, v1, col) {
-    if (this.full()) return; const v = this.v; let o = this.nv * 9; const P = [p0, p1, p2, p3], T = [[u0, v1], [u1, v1], [u1, v0], [u0, v0]];
-    for (let k = 0; k < 4; k++) { v[o++] = P[k][0]; v[o++] = P[k][1]; v[o++] = P[k][2]; v[o++] = T[k][0]; v[o++] = T[k][1]; v[o++] = col[0]; v[o++] = col[1]; v[o++] = col[2]; v[o++] = this.am; }
-    const b = this.nv, I = this.i; let j = this.ni; I[j++] = b; I[j++] = b + 1; I[j++] = b + 2; I[j++] = b; I[j++] = b + 2; I[j++] = b + 3; this.ni = j; this.nv += 4;
+    if (this.full()) return; const r = col[0], g = col[1], b = col[2], A = this.am;
+    this._p(p0[0], p0[1], p0[2], u0, v1, r, g, b, A); this._p(p1[0], p1[1], p1[2], u1, v1, r, g, b, A); this._p(p2[0], p2[1], p2[2], u1, v0, r, g, b, A); this._p(p3[0], p3[1], p3[2], u0, v0, r, g, b, A); this._i();
+  }
+  _m(m, x, y, z, u, w, r, g, b, A) { this._p(m[0] * x + m[4] * y + m[8] * z + m[12], m[1] * x + m[5] * y + m[9] * z + m[13], m[2] * x + m[6] * y + m[10] * z + m[14], u, w, r, g, b, A); }
+  // quadUV with the four points given in local coords of m
+  quadM(m, ax, ay, az, bx, by, bz, cx, cy, cz, dx, dy, dz, u0, v0, u1, v1, r, g, b) {
+    if (this.full()) return; const A = this.am;
+    this._m(m, ax, ay, az, u0, v1, r, g, b, A); this._m(m, bx, by, bz, u1, v1, r, g, b, A); this._m(m, cx, cy, cz, u1, v0, r, g, b, A); this._m(m, dx, dy, dz, u0, v0, r, g, b, A); this._i();
   }
   // cuboid textured with the standard 64x64 skin layout at (u,v) for a w*h*d part
   skinBox(m, x0, y0, z0, x1, y1, z1, u, v, w, h, d, col) {
-    const c = [[x0, y0, z0], [x1, y0, z0], [x1, y1, z0], [x0, y1, z0], [x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1]].map(p => M4.tp(m, p[0], p[1], p[2]));
-    const F = [[4, 5, 6, 7], [1, 0, 3, 2], [0, 4, 7, 3], [5, 1, 2, 6], [7, 6, 2, 3], [0, 1, 5, 4]], S = [0.8, 0.8, 0.6, 0.6, 1, 0.5];
-    const RC = [[u + d, v + d, w, h], [u + 2 * d + w, v + d, w, h], [u, v + d, d, h], [u + d + w, v + d, d, h], [u + d, v, w, d], [u + d + w, v, w, d]];
-    for (let f = 0; f < 6; f++) { const q = F[f], r = RC[f], s = S[f]; this.quadUV(c[q[0]], c[q[1]], c[q[2]], c[q[3]], r[0] / 64, r[1] / 64, (r[0] + r[2]) / 64, (r[1] + r[3]) / 64, [col[0] * s, col[1] * s, col[2] * s]); }
+    if (this.full()) return; this._c(m, x0, y0, z0, x1, y1, z1); const r = col[0], g = col[1], b = col[2], A = this.am;
+    for (let f = 0; f < 6; f++) { if (this.full()) return; const s = BOX_S[f];
+      // unfolded skin: +z (u+d, v+d) w*h, -z (u+2d+w, v+d) w*h, -x (u, v+d) d*h, +x (u+d+w, v+d) d*h, top (u+d, v) w*d, bottom (u+d+w, v) w*d
+      const X = f === 0 || f === 4 ? u + d : f === 1 ? u + 2 * d + w : f === 2 ? u : u + d + w, Y = f < 4 ? v + d : v, W = f === 2 || f === 3 ? d : w, H = f < 4 ? h : d;
+      this._f(f, X / 64, Y / 64, (X + W) / 64, (Y + H) / 64, r * s, g * s, b * s, A); }
   }
   cube(x, y, z, s, col, tile = 0, a = 1) { this.box(null, x - s, y - s, z - s, x + s, y + s, z + s, col, tile, -1, a); }
 }

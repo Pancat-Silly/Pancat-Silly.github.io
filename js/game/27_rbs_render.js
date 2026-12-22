@@ -48,9 +48,7 @@ const RR = {
     return out; },
   // box with a tile per face [S,N,W,E,U,D] (block items, held blocks)
   boxT(b, m, x0, y0, z0, x1, y1, z1, tiles, col = [1, 1, 1], a = 1) {
-    const c = [[x0, y0, z0], [x1, y0, z0], [x1, y1, z0], [x0, y1, z0], [x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1]].map(p => m ? M4.tp(m, p[0], p[1], p[2]) : p);
-    const F = [[4, 5, 6, 7], [1, 0, 3, 2], [0, 4, 7, 3], [5, 1, 2, 6], [7, 6, 2, 3], [0, 1, 5, 4]], S = [.8, .8, .6, .6, 1, .5];
-    for (let f = 0; f < 6; f++) { const q = F[f]; b.quad(c[q[0]], c[q[1]], c[q[2]], c[q[3]], tUV(tiles[f]), [col[0] * S[f], col[1] * S[f], col[2] * S[f]], a); }
+    b.boxT(m, x0, y0, z0, x1, y1, z1, tiles, col, a);
   },
   itemTiles(id) { const I = RIT[id]; if (!I) return null; if (I.block) { const B = BL[RBLK.K(I.block)]; return B && !B.air ? { block: B } : null; } if (I.tex) return { sprite: RTEX.T(I.tex.includes('/') ? I.tex : I.tex) }; return null; },
   // flat sprite (front + back) in local xy plane, size 1, centered
@@ -66,11 +64,11 @@ const RR = {
     this.edgeC.set(tile, E); return E;
   },
   thick(b, m, tile) {
-    const [u0, v0, s] = tUV(tile), w = 1 / 32, p = (x, y, z) => M4.tp(m, x, y, z), q = s / 16;
-    b.quadUV(p(-.5, -.5, w), p(.5, -.5, w), p(.5, .5, w), p(-.5, .5, w), u0, v0, u0 + s, v0 + s, [1, 1, 1]); b.quadUV(p(.5, -.5, -w), p(-.5, -.5, -w), p(-.5, .5, -w), p(.5, .5, -w), u0 + s, v0, u0, v0 + s, [.88, .88, .88]);
+    const [u0, v0, s] = tUV(tile), w = 1 / 32, q = s / 16;
+    b.quadM(m, -.5, -.5, w, .5, -.5, w, .5, .5, w, -.5, .5, w, u0, v0, u0 + s, v0 + s, 1, 1, 1); b.quadM(m, .5, -.5, -w, -.5, -.5, -w, -.5, .5, -w, .5, .5, -w, u0 + s, v0, u0, v0 + s, .88, .88, .88);
     for (const [k, j, a, e] of this.edges(tile)) { const A = a / 16 - .5, B = e / 16 - .5;
-      if (k < 2) { const y = .5 - (j + k) / 16, z = k ? -w : w, v = v0 + (j + .5) * q, c = k ? .55 : .95; b.quadUV(p(A, y, z), p(B, y, z), p(B, y, -z), p(A, y, -z), u0 + a * q, v, u0 + e * q, v, [c, c, c]); }
-      else { const x = (j + k - 2) / 16 - .5, z = k === 3 ? w : -w, u = u0 + (j + .5) * q; b.quadUV(p(x, -B, z), p(x, -B, -z), p(x, -A, -z), p(x, -A, z), u, v0 + a * q, u, v0 + e * q, [.7, .7, .7]); } }
+      if (k < 2) { const y = .5 - (j + k) / 16, z = k ? -w : w, v = v0 + (j + .5) * q, c = k ? .55 : .95; b.quadM(m, A, y, z, B, y, z, B, y, -z, A, y, -z, u0 + a * q, v, u0 + e * q, v, c, c, c); }
+      else { const x = (j + k - 2) / 16 - .5, z = k === 3 ? w : -w, u = u0 + (j + .5) * q; b.quadM(m, x, -B, z, x, -B, -z, x, -A, -z, x, -A, z, u, v0 + a * q, u, v0 + e * q, .7, .7, .7); } }
   },
   // held items placed exactly like 4중인격 (10_render.js drawItem / drawArt): the item picture stands in the local y-z plane, 16 px = 16·s;
   // handheld ones have the picture's left side forward like MC (axe blade away from the holder), only the fishing rod the other way;
