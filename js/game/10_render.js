@@ -3,9 +3,13 @@ const R = {
   gfx: null, bo: null, bt: null, bg: null, bv: null, third: 0, fov: 70, camShake: 0, camSelf: false,
   init(cv) { this.gfx = new Gfx(cv); this.bs = new Batch(6000); this.frameN = 0; this.bo = new Batch(); this.bt = new Batch(20000); this.bg = new Batch(8000); this.bv = new Batch(2000); this.cv = cv; },
   rebuild(max = 99) {
-    const W = G.world; let n = 0;
-    for (const k of [...W.dirty]) { if (n++ >= max) break; W.dirty.delete(k); const cx = k % W.cx, cz = Math.floor(k / W.cx) % W.cz, cy = Math.floor(k / (W.cx * W.cz)); this.gfx.upload(k, meshChunk(W, cx, cy, cz)); }
+    const W = G.world; let n = 0; if (!W.dirty.size) return;
+    for (const k of W.dirty) { if (n++ >= max) break; W.dirty.delete(k); const cx = k % W.cx, cz = Math.floor(k / W.cx) % W.cz, cy = Math.floor(k / (W.cx * W.cz)); this.gfx.upload(k, meshChunk(W, cx, cy, cz)); }
   },
+  // 화면에 들어오는 청크만 그림 (시야 절두체, 한 칸 여유). frus = 평면 6개 × 4
+  frus: new Float64Array(24), visF: null,
+  setFrus(m) { const F = this.frus; for (let i = 0; i < 6; i++) { const r = i >> 1, s = i & 1 ? -1 : 1; for (let k = 0; k < 4; k++) F[i * 4 + k] = m[k * 4 + 3] + s * m[k * 4 + r]; } return this.visF || (this.visF = (key, c) => this.chunkIn(c.center)); },
+  chunkIn(c) { const F = this.frus, h = CH / 2 + 1; for (let i = 0; i < 24; i += 4) { const a = F[i], b = F[i + 1], d = F[i + 2]; if (a * c.x + b * c.y + d * c.z + (Math.abs(a) + Math.abs(b) + Math.abs(d)) * h + F[i + 3] < 0) return false; } return true; },
   itemCol(id) { const D = ITEMS[id]; if (!D) return null; if (D.col) return D.col; if (D.use === 'shield') return [.6, .45, .3]; return [.95, .8, .3]; },
   // bow: dt = ticks drawn (0 = idle). Aim layout: arrow along item +y, limbs along z (MC pull frames: <0.65 / <0.9 / full)
   drawBow(b, m, dt) {
@@ -380,12 +384,12 @@ const R = {
     this.dt = dtMs; this.frameN++;
     const gfx = this.gfx, gl = gfx.gl, cv = this.cv; const me = G.me;
     const dpr = Math.min(window.devicePixelRatio || 1, UI.mobile ? 1.5 : 2) * (UI.resScale || 1);
-    const W = Math.floor(cv.clientWidth * dpr), H = Math.floor(cv.clientHeight * dpr); if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
+    const cw = this.cw = cv.clientWidth, ch = this.ch = cv.clientHeight; /* 한 프레임에 한 번만 읽음: project()가 이름표마다 읽어서 매번 레이아웃을 다시 계산하던 것 */ const W = Math.floor(cw * dpr), H = Math.floor(ch * dpr); if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
     gl.viewport(0, 0, W, H);
     if (!this.replay) this.rebuild(G.phase === 'game' ? 6 : 99); // (데스캠은 자기 지형을 따로 만듦)
     for (const r of G.remotes.values()) r.interp();
     { const now = performance.now(); for (const [id, o] of G.rmobs) if (o.seen && now - o.seen > 4000) G.rmobs.delete(id); }
-    for (const o of G.rmobs.values()) { o.x = lerp(o.x, o.tx, .35); o.y = lerp(o.y, o.ty, .35); o.z = lerp(o.z, o.tz, .35); if (o.hurtTime > 0) o.hurtTime--; }
+    const rk = NETK(dtMs); for (const o of G.rmobs.values()) { o.x = lerp(o.x, o.tx, rk); o.y = lerp(o.y, o.ty, rk); o.z = lerp(o.z, o.tz, rk); if (o.hurtTime > 0) o.hurtTime--; }
     // camera
     let eye, yaw, pitch, roll = 0;
     if (G.phase === 'game' && me) {
@@ -423,7 +427,7 @@ const R = {
     gl.clearColor(gfx.sky[0], gfx.sky[1], gfx.sky[2], 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     gfx.setU(vp, eye, 70, 160);
     if (cut && cut.ph) return this.cutDraw(cut, alpha);
-    gl.disable(gl.BLEND); gl.depthMask(true); gfx.drawChunks('o', eye);
+    const visF = this.setFrus(vp); gl.disable(gl.BLEND); gl.depthMask(true); gfx.drawChunks('o', eye, visF);
     // dynamic opaque
     const b = this.bo; b.reset(); const bg = this.bg; bg.reset(); const bt = this.bt; bt.reset();
     for (const p of G.players()) {
@@ -449,7 +453,7 @@ const R = {
     for (const f of DRAW_HOOKS) f(b, alpha);
     gfx.drawBatch(b); this.flushPics(); this.drawFrogs();
     // transparent
-    gl.enable(gl.BLEND); if (G.jvis.size) this.drawAllays(alpha); gl.depthMask(false); this.drawSeongjin(alpha); gfx.drawChunks('t', eye); if (MOD.sprites.length) this.drawSprites(alpha); this.drawSweeps(alpha); this.drawMcParts(alpha);
+    gl.enable(gl.BLEND); if (G.jvis.size) this.drawAllays(alpha); gl.depthMask(false); this.drawSeongjin(alpha); gfx.drawChunks('t', eye, visF); if (MOD.sprites.length) this.drawSprites(alpha); this.drawSweeps(alpha); this.drawMcParts(alpha);
     for (const v of G.vigs) if (v.t < 45 + VIG_N) { const F = [[0, 1], [-1, 0], [0, -1], [1, 0]][v.d]; const L = [-F[1], F[0]];
       for (let kk = 0; kk <= Math.min(VIG_N - 1, v.t); kk++) { if (v.t >= 45 + kk) continue; const fw = kk + 1; const cx = v.x + F[0] * fw + .5, cz = v.z + F[1] * fw + .5; const hx = Math.abs(L[0]) * (VIG_W + .5) + Math.abs(F[0]) * .5, hz = Math.abs(L[1]) * (VIG_W + .5) + Math.abs(F[1]) * .5; bt.box(null, cx - hx, v.y - 20, cz - hz, cx + hx, v.y + 21, cz + hz, [1, .1, .1], 21, -1, .28, false); } }
     gfx.drawBatch(bt); bt.reset();
@@ -513,5 +517,5 @@ const R = {
     const dx = f.x + rx * nx * t * c.asp + ux * ny * t, dy = f.y + uy * ny * t, dz = f.z + rz * nx * t * c.asp + uz * ny * t; const l = Math.hypot(dx, dy, dz);
     return { o: c.eye, d: { x: dx / l, y: dy / l, z: dz / l } };
   },
-  project(x, y, z) { const m = this.vp; const cx = m[0] * x + m[4] * y + m[8] * z + m[12], cy = m[1] * x + m[5] * y + m[9] * z + m[13], cw = m[3] * x + m[7] * y + m[11] * z + m[15]; if (cw <= .1) return null; return { x: (cx / cw * .5 + .5) * this.cv.clientWidth, y: (1 - (cy / cw * .5 + .5)) * this.cv.clientHeight, d: cw }; },
+  project(x, y, z) { const m = this.vp; const cx = m[0] * x + m[4] * y + m[8] * z + m[12], cy = m[1] * x + m[5] * y + m[9] * z + m[13], cw = m[3] * x + m[7] * y + m[11] * z + m[15]; if (cw <= .1) return null; return { x: (cx / cw * .5 + .5) * this.cw, y: (1 - (cy / cw * .5 + .5)) * this.ch, d: cw }; },
 };

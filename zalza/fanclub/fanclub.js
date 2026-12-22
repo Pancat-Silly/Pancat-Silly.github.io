@@ -390,11 +390,13 @@
   const M = {
     id: () => new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]),
     mul(a, b) { const o = new Float32Array(16); for (let c = 0; c < 4; c++) for (let r = 0; r < 4; r++) o[c * 4 + r] = a[r] * b[c * 4] + a[4 + r] * b[c * 4 + 1] + a[8 + r] * b[c * 4 + 2] + a[12 + r] * b[c * 4 + 3]; return o; },
-    T(m, x, y, z) { const t = M.id(); t[12] = x; t[13] = y; t[14] = z; return M.mul(m, t); },
-    S(m, x, y, z) { const t = M.id(); t[0] = x; t[5] = y; t[10] = z; return M.mul(m, t); },
-    RX(m, a) { const c = Math.cos(a), s = Math.sin(a), t = M.id(); t[5] = c; t[6] = s; t[9] = -s; t[10] = c; return M.mul(m, t); },
-    RY(m, a) { const c = Math.cos(a), s = Math.sin(a), t = M.id(); t[0] = c; t[2] = -s; t[8] = s; t[10] = c; return M.mul(m, t); },
-    RZ(m, a) { const c = Math.cos(a), s = Math.sin(a), t = M.id(); t[0] = c; t[1] = s; t[4] = -s; t[5] = c; return M.mul(m, t); },
+    // 아래 다섯은 mul(m, 이동/크기/회전)을 풀어 쓴 것 (임시 행렬 없이, 값은 같음)
+    T(m, x, y, z) { x = Math.fround(x); y = Math.fround(y); z = Math.fround(z); const o = new Float32Array(m); for (let r = 0; r < 4; r++) o[12 + r] = m[r] * x + m[4 + r] * y + m[8 + r] * z + m[12 + r]; return o; },
+    S(m, x, y, z) { x = Math.fround(x); y = Math.fround(y); z = Math.fround(z); const o = new Float32Array(m); for (let r = 0; r < 4; r++) { o[r] = m[r] * x; o[4 + r] = m[4 + r] * y; o[8 + r] = m[8 + r] * z; } return o; },
+    // 회전 값은 예전처럼 32비트로 줄인 뒤 곱함
+    RX(m, a) { const c = Math.fround(Math.cos(a)), s = Math.fround(Math.sin(a)), o = new Float32Array(m); for (let r = 0; r < 4; r++) { const p = m[4 + r], q = m[8 + r]; o[4 + r] = p * c + q * s; o[8 + r] = p * -s + q * c; } return o; },
+    RY(m, a) { const c = Math.fround(Math.cos(a)), s = Math.fround(Math.sin(a)), o = new Float32Array(m); for (let r = 0; r < 4; r++) { const p = m[r], q = m[8 + r]; o[r] = p * c + q * -s; o[8 + r] = p * s + q * c; } return o; },
+    RZ(m, a) { const c = Math.fround(Math.cos(a)), s = Math.fround(Math.sin(a)), o = new Float32Array(m); for (let r = 0; r < 4; r++) { const p = m[r], q = m[4 + r]; o[r] = p * c + q * s; o[4 + r] = p * -s + q * c; } return o; },
     persp(fov, asp, n, f) { const t = 1 / Math.tan(fov / 2), o = new Float32Array(16); o[0] = t / asp; o[5] = t; o[10] = (f + n) / (n - f); o[11] = -1; o[14] = 2 * f * n / (n - f); return o; },
     lookAt(e, c, u) {
       let zx = e[0] - c[0], zy = e[1] - c[1], zz = e[2] - c[2]; let l = Math.hypot(zx, zy, zz); zx /= l; zy /= l; zz /= l;
@@ -441,7 +443,10 @@
     // 흰 장갑: 손 부위(rhand/lhand, 손목 관절) 정점
     const glove = new Float32Array(n), hi = [ix.rhand, ix.lhand];
     for (let i = 0; i < n; i++) { const a = FROG8.w[i * 3], b = FROG8.w[i * 3 + 1], wa = FROG8.w[i * 3 + 2] / 100; glove[i] = (hi.includes(a) ? wa : 0) + (hi.includes(b) ? 1 - wa : 0); }
-    GL.m = { v: mv, n, w: FROG8.w, i: FROG8.i, parts, ix, glove };
+    // 정점들이 실제로 쓰는 (부위 a, 부위 b, 가중치) 짝 모으기: bw = 짝 목록, bi = 정점 → 섞은 행렬 자리
+    const bw = [], bi = new Uint16Array(n), seen = new Map();
+    for (let i = 0; i < n; i++) { const a = FROG8.w[i * 3], b = FROG8.w[i * 3 + 1], c = FROG8.w[i * 3 + 2], key = a + '|' + b + '|' + c; let q = seen.get(key); if (q === undefined) { q = seen.size; seen.set(key, q); bw.push(a, b, c); } bi[i] = q * 12; }
+    GL.m = { v: mv, n, w: FROG8.w, i: FROG8.i, parts, ix, glove, bw, bi, nb: seen.size, mix: new Float64Array(seen.size * 12) };
     // 원본 팔 자세 = 기준 자세 고정 F를 되돌린 것: 원래 뼈 방향을 RZ(z)·RX(x)·(0,-1,0)로 풀어 POSE.down에 넣음
     {
       const f = k => FROG8.parts[k].f, dir = k => [-f(k)[3], -f(k)[4], -f(k)[5]];
@@ -454,7 +459,9 @@
       POSE.down = [z1 / D, z2 / D, x1 / D, x2 / D, 0, 0, 0, 0];
     }
     const NF = CROWD.length;
-    GL.vb = new Float32Array(n * NF * 7); GL.buf = gl.createBuffer(); GL.ib = gl.createBuffer();
+    GL.vb = new Float32Array(n * NF * 7);
+    for (let f = 0, o = 0; f < NF; f++) for (let i = 0; i < n; i++, o += 7) { GL.vb[o + 3] = mv[i * 8 + 6]; GL.vb[o + 4] = mv[i * 8 + 7]; GL.vb[o + 6] = glove[i]; }
+    GL.buf = gl.createBuffer(); GL.ib = gl.createBuffer();
     const I = new Uint16Array(FROG8.i.length * NF); for (let f = 0; f < NF; f++) for (let k = 0; k < FROG8.i.length; k++) I[f * FROG8.i.length + k] = FROG8.i[k] + f * n;
     gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, GL.ib); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, I, gl.STATIC_DRAW);
     gl.bindBuffer(gl.ARRAY_BUFFER, GL.buf); gl.bufferData(gl.ARRAY_BUFFER, GL.vb.byteLength, gl.DYNAMIC_DRAW);
@@ -561,16 +568,19 @@
       if (q.k === 'rarm' || q.k === 'larm') pm = M.S(pm, 1, su, 1); if (q.k === 'rfore' || q.k === 'lfore') pm = M.S(pm, 1, sl, 1);
       return M.T(q.k === 'rleg' || q.k === 'lleg' ? pm : M.mul(pm, q.F), -q.a[0], -q.a[1], -q.a[2]);
     });
-    const v = m.v, w = m.w, out = GL.vb; let o = fi * m.n * 7;
-    for (let i = 0; i < m.n; i++) {
-      const j = i * 8, x0 = v[j], y0 = v[j + 1], z0 = v[j + 2], nx0 = v[j + 3], ny0 = v[j + 4], nz0 = v[j + 5], Am = W[w[i * 3]], Bm = W[w[i * 3 + 1]], wa = w[i * 3 + 2] / 100, wb = 1 - wa;
-      out[o++] = wa * (Am[0] * x0 + Am[4] * y0 + Am[8] * z0 + Am[12]) + wb * (Bm[0] * x0 + Bm[4] * y0 + Bm[8] * z0 + Bm[12]);
-      out[o++] = wa * (Am[1] * x0 + Am[5] * y0 + Am[9] * z0 + Am[13]) + wb * (Bm[1] * x0 + Bm[5] * y0 + Bm[9] * z0 + Bm[13]);
-      out[o++] = wa * (Am[2] * x0 + Am[6] * y0 + Am[10] * z0 + Am[14]) + wb * (Bm[2] * x0 + Bm[6] * y0 + Bm[10] * z0 + Bm[14]);
-      out[o++] = v[j + 6]; out[o++] = v[j + 7];
-      const nx = wa * (Am[0] * nx0 + Am[4] * ny0 + Am[8] * nz0) + wb * (Bm[0] * nx0 + Bm[4] * ny0 + Bm[8] * nz0), ny = wa * (Am[1] * nx0 + Am[5] * ny0 + Am[9] * nz0) + wb * (Bm[1] * nx0 + Bm[5] * ny0 + Bm[9] * nz0), nz = wa * (Am[2] * nx0 + Am[6] * ny0 + Am[10] * nz0) + wb * (Bm[2] * nx0 + Bm[6] * ny0 + Bm[10] * nz0), nl = Math.hypot(nx, ny, nz) || 1;
-      out[o++] = 0.6 + 0.45 * Math.max(0, (nx * 0.3 + ny * 0.85 + nz * 0.45) / nl);
-      out[o++] = m.glove[i];
+    // 정점마다 두 부위 행렬을 가중치로 섞은 것 하나로 위치·법선을 구함 (UV·장갑은 안 변해서 glInit에서 한 번만 넣음)
+    const v = m.v, n = m.n, out = GL.vb, B = m.mix, nb = m.nb; let o = fi * n * 7;
+    for (let q = 0; q < nb; q++) {   // 실제로 쓰는 (부위 a, 부위 b, 가중치) 짝마다 섞은 행렬 12칸
+      const a = m.bw[q * 3], b = m.bw[q * 3 + 1], wa = m.bw[q * 3 + 2] / 100, wb = 1 - wa, X = W[a], Y = W[b], k0 = q * 12;
+      for (let c = 0; c < 4; c++) { B[k0 + c * 3] = wa * X[c * 4] + wb * Y[c * 4]; B[k0 + c * 3 + 1] = wa * X[c * 4 + 1] + wb * Y[c * 4 + 1]; B[k0 + c * 3 + 2] = wa * X[c * 4 + 2] + wb * Y[c * 4 + 2]; }
+    }
+    const bi = m.bi;
+    for (let i = 0, j = 0; i < n; i++, j += 8, o += 7) {
+      const e = bi[i], x0 = v[j], y0 = v[j + 1], z0 = v[j + 2], nx0 = v[j + 3], ny0 = v[j + 4], nz0 = v[j + 5];
+      const a0 = B[e], a1 = B[e + 1], a2 = B[e + 2], b0 = B[e + 3], b1 = B[e + 4], b2 = B[e + 5], c0 = B[e + 6], c1 = B[e + 7], c2 = B[e + 8];
+      out[o] = a0 * x0 + b0 * y0 + c0 * z0 + B[e + 9]; out[o + 1] = a1 * x0 + b1 * y0 + c1 * z0 + B[e + 10]; out[o + 2] = a2 * x0 + b2 * y0 + c2 * z0 + B[e + 11];
+      const nx = a0 * nx0 + b0 * ny0 + c0 * nz0, ny = a1 * nx0 + b1 * ny0 + c1 * nz0, nz = a2 * nx0 + b2 * ny0 + c2 * nz0, d = nx * 0.3 + ny * 0.85 + nz * 0.45;
+      out[o + 5] = d > 0 ? 0.6 + 0.45 * (d / (Math.sqrt(nx * nx + ny * ny + nz * nz) || 1)) : 0.6;
     }
     return { head: [f.x, P.y + 2.15, f.z], hands: W };
   }

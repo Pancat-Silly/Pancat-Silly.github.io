@@ -33,24 +33,23 @@ const RR = {
   // particles are only made where this player can see them (same area, close, roughly on screen): a round start breaks the
   // blocks around every spawn at once, which used to build thousands of particles nobody could see
   fxOk(x, y, z) { const pm = RUI.pmax === undefined ? 3000 : RUI.pmax; if (RG.parts.length >= pm) return false; if (!this.cam) return true; if (!this.sameZone(y)) return false; /* 설정 '파티클' = max count */ const e = this.cam.eye; if ((x - e.x) ** 2 + (y - e.y) ** 2 + (z - e.z) ** 2 > 32 * 32) return false; const m = 1.5; return this.boxVis(x - m, y - m, z - m, x + m, y + m, z + m); },
-  rebuild(max = 99, ms = 1e9) { const W = RW.w, t0 = performance.now(); let n = 0; for (const k of [...W.dirty]) { if (n++ >= max || (n > 1 && performance.now() - t0 > ms)) break; W.dirty.delete(k); const cx = k % W.cx, cz = Math.floor(k / W.cx) % W.cz, cy = Math.floor(k / (W.cx * W.cz)); this.gfx.upload(k, RMESH.chunk(W, cx, cy, cz)); this.cvis.set(k, RMESH.cvis(W, cx, cy, cz)); } },
+  rebuild(max = 99, ms = 1e9) { const W = RW.w; if (!W.dirty.size) return; const t0 = performance.now(); let n = 0; for (const k of W.dirty) { if (n++ >= max || (n > 1 && performance.now() - t0 > ms)) break; W.dirty.delete(k); const cx = k % W.cx, cz = Math.floor(k / W.cx) % W.cz, cy = Math.floor(k / (W.cx * W.cz)); this.gfx.upload(k, RMESH.chunk(W, cx, cy, cz)); this.cvis.set(k, RMESH.cvis(W, cx, cy, cz)); } },
   // 동굴 컬링 (MC식): 카메라가 있는 청크에서 시작해 청크 사이의 트인 면(cvis)을 따라 화면 안 청크만 넓혀 감. 한 번 간 방향의 반대로는
   // 다시 안 감(MC처럼 돌아 들어가지 않음). 그래서 블록 속에 묻힌, 파서 뚫린 길로 이어지지 않은 청크는 안 그림. 카메라가 월드 밖이면 null(= 다 그림)
   cvis: new Map(), occ: true,
   occVis(pass) { const W = RW.w, e = this.cam.eye, X = Math.floor(e.x / CH), Y = Math.floor(e.y / CH), Z = Math.floor(e.z / CH);
     if (!this.occ || X < 0 || Y < 0 || Z < 0 || X >= W.cx || Y >= W.cy || Z >= W.cz) return null;
-    const key = (x, y, z) => (y * W.cz + z) * W.cx + x, D = [[-1, 0, 0], [1, 0, 0], [0, -1, 0], [0, 1, 0], [0, 0, -1], [0, 0, 1]];
-    const out = new Set(), got = new Map(), q = [[X, Y, Z, -1, 0]]; got.set(key(X, Y, Z), 1); out.add(key(X, Y, Z));
-    for (let h = 0; h < q.length; h++) { const [x, y, z, from, used] = q[h], k = key(x, y, z), cv = this.cvis.get(k);
-      for (let d = 0; d < 6; d++) { if (used >> (d ^ 1) & 1) continue; if (from >= 0 && cv && !(cv[from] >> d & 1)) continue;
-        const nx = x + D[d][0], ny = y + D[d][1], nz = z + D[d][2]; if (nx < 0 || ny < 0 || nz < 0 || nx >= W.cx || ny >= W.cy || nz >= W.cz) continue;
-        const nk = key(nx, ny, nz); if (got.has(nk)) continue; got.set(nk, 1); if (!pass(nk)) continue; out.add(nk); q.push([nx, ny, nz, d ^ 1, used | 1 << d]); } }
-    return out; },
+    // 돌려주는 것: 청크마다 0 안 가 봄 · 1 화면 밖 · 2 그림 (배열은 다시 씀). 줄에는 [청크, 들어온 면 | 지나온 방향 << 3]
+    const cx = W.cx, cz = W.cz, L = cx * cz, n = L * W.cy; if (!this._ov || this._ov.length !== n) { this._ov = new Uint8Array(n); this._oq = new Int32Array(n * 2); } const S = this._ov, q = this._oq; S.fill(0); let h = 0, t = 0;
+    const k0 = (Y * cz + Z) * cx + X; S[k0] = pass(k0) ? 2 : 1; q[t++] = k0; q[t++] = 7;
+    while (h < t) { const k = q[h++], fu = q[h++], from = fu & 7, used = fu >> 3, x = k % cx, z = (k / cx | 0) % cz, y = k / L | 0, cv = this.cvis.get(k);
+      for (let d = 0; d < 6; d++) { if (used >> (d ^ 1) & 1) continue; if (from < 7 && cv && !(cv[from] >> d & 1)) continue;
+        let nk; if (d === 0) { if (x === 0) continue; nk = k - 1; } else if (d === 1) { if (x === cx - 1) continue; nk = k + 1; } else if (d === 2) { if (y === 0) continue; nk = k - L; } else if (d === 3) { if (y === W.cy - 1) continue; nk = k + L; } else if (d === 4) { if (z === 0) continue; nk = k - cx; } else { if (z === cz - 1) continue; nk = k + cx; }
+        if (S[nk]) continue; if (!pass(nk)) { S[nk] = 1; continue; } S[nk] = 2; q[t++] = nk; q[t++] = d ^ 1 | (used | 1 << d) << 3; } }
+    return S; },
   // box with a tile per face [S,N,W,E,U,D] (block items, held blocks)
   boxT(b, m, x0, y0, z0, x1, y1, z1, tiles, col = [1, 1, 1], a = 1) {
-    const c = [[x0, y0, z0], [x1, y0, z0], [x1, y1, z0], [x0, y1, z0], [x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1]].map(p => m ? M4.tp(m, p[0], p[1], p[2]) : p);
-    const F = [[4, 5, 6, 7], [1, 0, 3, 2], [0, 4, 7, 3], [5, 1, 2, 6], [7, 6, 2, 3], [0, 1, 5, 4]], S = [.8, .8, .6, .6, 1, .5];
-    for (let f = 0; f < 6; f++) { const q = F[f]; b.quad(c[q[0]], c[q[1]], c[q[2]], c[q[3]], tUV(tiles[f]), [col[0] * S[f], col[1] * S[f], col[2] * S[f]], a); }
+    b.boxT(m, x0, y0, z0, x1, y1, z1, tiles, col, a);
   },
   itemTiles(id) { const I = RIT[id]; if (!I) return null; if (I.block) { const B = BL[RBLK.K(I.block)]; return B && !B.air ? { block: B } : null; } if (I.tex) return { sprite: RTEX.T(I.tex.includes('/') ? I.tex : I.tex) }; return null; },
   // flat sprite (front + back) in local xy plane, size 1, centered
@@ -66,11 +65,11 @@ const RR = {
     this.edgeC.set(tile, E); return E;
   },
   thick(b, m, tile) {
-    const [u0, v0, s] = tUV(tile), w = 1 / 32, p = (x, y, z) => M4.tp(m, x, y, z), q = s / 16;
-    b.quadUV(p(-.5, -.5, w), p(.5, -.5, w), p(.5, .5, w), p(-.5, .5, w), u0, v0, u0 + s, v0 + s, [1, 1, 1]); b.quadUV(p(.5, -.5, -w), p(-.5, -.5, -w), p(-.5, .5, -w), p(.5, .5, -w), u0 + s, v0, u0, v0 + s, [.88, .88, .88]);
+    const [u0, v0, s] = tUV(tile), w = 1 / 32, q = s / 16;
+    b.quadM(m, -.5, -.5, w, .5, -.5, w, .5, .5, w, -.5, .5, w, u0, v0, u0 + s, v0 + s, 1, 1, 1); b.quadM(m, .5, -.5, -w, -.5, -.5, -w, -.5, .5, -w, .5, .5, -w, u0 + s, v0, u0, v0 + s, .88, .88, .88);
     for (const [k, j, a, e] of this.edges(tile)) { const A = a / 16 - .5, B = e / 16 - .5;
-      if (k < 2) { const y = .5 - (j + k) / 16, z = k ? -w : w, v = v0 + (j + .5) * q, c = k ? .55 : .95; b.quadUV(p(A, y, z), p(B, y, z), p(B, y, -z), p(A, y, -z), u0 + a * q, v, u0 + e * q, v, [c, c, c]); }
-      else { const x = (j + k - 2) / 16 - .5, z = k === 3 ? w : -w, u = u0 + (j + .5) * q; b.quadUV(p(x, -B, z), p(x, -B, -z), p(x, -A, -z), p(x, -A, z), u, v0 + a * q, u, v0 + e * q, [.7, .7, .7]); } }
+      if (k < 2) { const y = .5 - (j + k) / 16, z = k ? -w : w, v = v0 + (j + .5) * q, c = k ? .55 : .95; b.quadM(m, A, y, z, B, y, z, B, y, -z, A, y, -z, u0 + a * q, v, u0 + e * q, v, c, c, c); }
+      else { const x = (j + k - 2) / 16 - .5, z = k === 3 ? w : -w, u = u0 + (j + .5) * q; b.quadM(m, x, -B, z, x, -B, -z, x, -A, -z, x, -A, z, u, v0 + a * q, u, v0 + e * q, .7, .7, .7); } }
   },
   // held items placed exactly like 4중인격 (10_render.js drawItem / drawArt): the item picture stands in the local y-z plane, 16 px = 16·s;
   // handheld ones have the picture's left side forward like MC (axe blade away from the holder), only the fishing rod the other way;
@@ -129,7 +128,7 @@ const RR = {
     this.dt = dtMs; this.frameN = (this.frameN || 0) + 1; const g = this.gfx, gl = g.gl, cv = this.cv; const me = RG.me;
     const dpr = Math.min(window.devicePixelRatio || 1, RUI.mobile ? 1.5 : 2) * (RUI.res || 1); const W = Math.floor(cv.clientWidth * dpr), H = Math.floor(cv.clientHeight * dpr); if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
     gl.viewport(0, 0, W, H); if (RSURF.m) RSURF.players(); else RREACH.seedPlayers(); if (RMODE.cur && RG.gs.ph === 'intro') this.rebuild(60, 5); /* map loading: many (mostly empty) chunks, but at most ~5 ms a frame */ else this.rebuild(RG.gs.ph === 'prep' ? 40 : 8);
-    for (const r of RG.remotes.values()) { r.interp(); if (r.bots) for (const b of r.bots) b.interp(); }
+    for (const r of RG.remotes.values()) { r.interp(dtMs, r.clk); if (r.bots) for (const b of r.bots) b.interp(dtMs, r.clk); }
     // camera: me / third person / spectator following someone
     if (RUI.follow && me.spectator && !RUI.specOk(RG.byId(RUI.follow))) RUI.specNext(1); // the followed player left the match (died, back to the lobby): next one, or free camera
     let eye, yaw, pitch, roll = 0; const fol = RUI.follow ? RG.byId(RUI.follow) : null; const cut = this.cutCam() || RMODE.scene(W / H);
@@ -154,7 +153,7 @@ const RR = {
     if (this.camZ === 0 && !cut && !RMODE.cur) { // arena: chunks outside the render distance are not drawn, so the fog must be solid (sky color) before the nearest edge of that area
       const pl = fol && me.spectator && fol.alive !== false ? fol : me, A = this.rdA = this.rdReg({ x: pl.local ? lerp(pl.px, pl.x, alpha) : pl.x, z: pl.local ? lerp(pl.pz, pl.z, alpha) : pl.z });
       fogB = Math.min(fogB, Math.max(3, Math.min(eye.x - A.x0, A.x1 - eye.x, eye.z - A.z0, A.z1 - eye.z))); fogA = Math.min(fogA, fogB * .5); } g.setU(vp, eye, fogA, fogB); g.bind();
-    this.fr = this.planes(vp); this.fogB = fogB; const vis = new Set(), ov = this.occVis(k => this.chunkVis(k)); for (const k of g.chunks.keys()) if ((!ov || ov.has(k)) && this.chunkVis(k)) vis.add(k); const visF = k => vis.has(k); this.visN = vis.size;
+    this.fr = this.planes(vp); this.fogB = fogB; const ov = this.occVis(k => this.chunkVis(k)); let visF; if (ov) visF = k => ov[k] === 2; else { const vis = new Set(); for (const k of g.chunks.keys()) if (this.chunkVis(k)) vis.add(k); visF = k => vis.has(k); }
     gl.disable(gl.BLEND); gl.depthMask(true); g.drawChunks('o', eye, visF);
     const b = this.bo; b.reset(); const bt = this.bt; bt.reset();
     // players

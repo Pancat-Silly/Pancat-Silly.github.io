@@ -58,7 +58,7 @@ const UPJ = {
     if (d.want) { if (G.isHost() && this.files.has(d.want)) this.sendFile(d.want); return; }
     const h = d.h; if (typeof h !== 'string' || this.files.has(h) || this.busy.has(h) || typeof d.d !== 'string' || !(d.n > 0 && d.n < 400) || !(d.i >= 0 && d.i < d.n)) return;
     const p = this.parts[h] || (this.parts[h] = { n: 0, got: [], cnt: 0, t: 0 }); if (p.n !== d.n) { p.n = d.n; p.got = []; p.cnt = 0; }
-    if (p.got[d.i] === undefined) { p.got[d.i] = d.d; p.cnt++; }
+    p.t = performance.now(); if (p.got[d.i] === undefined) { p.got[d.i] = d.d; p.cnt++; } // 받는 중이면 다시 달라고 하지 않음 (want)
     if (p.cnt === p.n) { const txt = p.got.join(''); delete this.parts[h]; if (this.hash(txt) !== h) return;
       this.busy.add(h); // duplicate chunks (sent to several people at once) are ignored while it loads
       this.run(h, txt).finally(() => this.busy.delete(h)).then(ok => UI.chat(ok ? '§b방장이 업로드한 직업을 받았어요: ' + this.files.get(h).name : '§c방장이 업로드한 직업을 불러오지 못했어요')); }

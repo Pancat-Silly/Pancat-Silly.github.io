@@ -48,7 +48,13 @@ function uid(n = 5) { const c = 'abcdefghijkmnpqrstuvwxyz23456789'; let s = ''; 
 // ===================== mat4 (column-major) =====================
 const M4 = {
   id() { const m = new Float32Array(16); m[0] = m[5] = m[10] = m[15] = 1; return m; },
-  mul(a, b) { const o = new Float32Array(16); for (let c = 0; c < 4; c++) for (let r = 0; r < 4; r++) { let s = 0; for (let k = 0; k < 4; k++) s += a[k * 4 + r] * b[c * 4 + k]; o[c * 4 + r] = s; } return o; },
+  // (최적화: 풀어 쓴 곱셈. 결과는 예전 반복문과 비트까지 같음. 0 + 는 -0을 0으로 맞추는 것)
+  mul(a, b) {
+    const o = new Float32Array(16), a0 = a[0], a1 = a[1], a2 = a[2], a3 = a[3], a4 = a[4], a5 = a[5], a6 = a[6], a7 = a[7], a8 = a[8], a9 = a[9], a10 = a[10], a11 = a[11], a12 = a[12], a13 = a[13], a14 = a[14], a15 = a[15];
+    for (let c = 0; c < 16; c += 4) { const x = b[c], y = b[c + 1], z = b[c + 2], w = b[c + 3];
+      o[c] = 0 + a0 * x + a4 * y + a8 * z + a12 * w; o[c + 1] = 0 + a1 * x + a5 * y + a9 * z + a13 * w; o[c + 2] = 0 + a2 * x + a6 * y + a10 * z + a14 * w; o[c + 3] = 0 + a3 * x + a7 * y + a11 * z + a15 * w; }
+    return o;
+  },
   persp(fovy, asp, n, f) { const t = 1 / Math.tan(fovy / 2), m = new Float32Array(16); m[0] = t / asp; m[5] = t; m[10] = (f + n) / (n - f); m[11] = -1; m[14] = 2 * f * n / (n - f); return m; },
   lookAt(e, c, u) {
     let zx = e.x - c.x, zy = e.y - c.y, zz = e.z - c.z; let l = Math.hypot(zx, zy, zz) || 1; zx /= l; zy /= l; zz /= l;
@@ -58,11 +64,13 @@ const M4 = {
     m[0] = xx; m[4] = xy; m[8] = xz; m[1] = yx; m[5] = yy; m[9] = yz; m[2] = zx; m[6] = zy; m[10] = zz;
     m[12] = -(xx * e.x + xy * e.y + xz * e.z); m[13] = -(yx * e.x + yy * e.y + yz * e.z); m[14] = -(zx * e.x + zy * e.y + zz * e.z); m[15] = 1; return m;
   },
-  T(m, x, y, z) { return M4.mul(m, Float32Array.of(1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, x, y, z, 1)); },
-  S(m, x, y, z) { return M4.mul(m, Float32Array.of(x, 0, 0, 0, 0, y, 0, 0, 0, 0, z, 0, 0, 0, 0, 1)); },
-  RY(m, a) { const c = Math.cos(a), s = Math.sin(a); return M4.mul(m, Float32Array.of(c, 0, -s, 0, 0, 1, 0, 0, s, 0, c, 0, 0, 0, 0, 1)); },
-  RX(m, a) { const c = Math.cos(a), s = Math.sin(a); return M4.mul(m, Float32Array.of(1, 0, 0, 0, 0, c, s, 0, 0, -s, c, 0, 0, 0, 0, 1)); },
-  RZ(m, a) { const c = Math.cos(a), s = Math.sin(a); return M4.mul(m, Float32Array.of(c, s, 0, 0, -s, c, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1)); },
+  // 이동 · 크기 · 회전: 임시 행렬을 만들어 곱하지 않고 바뀌는 열만 계산 (fround = 예전에 Float32Array에 담기며 되던 반올림)
+  _cp(m) { const o = new Float32Array(16); for (let i = 0; i < 16; i++) o[i] = 0 + m[i]; return o; },
+  T(m, x, y, z) { const o = M4._cp(m); x = Math.fround(x); y = Math.fround(y); z = Math.fround(z); for (let r = 0; r < 4; r++) o[12 + r] = 0 + m[r] * x + m[4 + r] * y + m[8 + r] * z + m[12 + r]; return o; },
+  S(m, x, y, z) { const o = M4._cp(m); x = Math.fround(x); y = Math.fround(y); z = Math.fround(z); for (let r = 0; r < 4; r++) { o[r] = 0 + m[r] * x; o[4 + r] = 0 + m[4 + r] * y; o[8 + r] = 0 + m[8 + r] * z; } return o; },
+  RY(m, a) { const o = M4._cp(m), c = Math.fround(Math.cos(a)), s = Math.fround(Math.sin(a)); for (let r = 0; r < 4; r++) { const p = m[r], q = m[8 + r]; o[r] = 0 + p * c + q * -s; o[8 + r] = 0 + p * s + q * c; } return o; },
+  RX(m, a) { const o = M4._cp(m), c = Math.fround(Math.cos(a)), s = Math.fround(Math.sin(a)); for (let r = 0; r < 4; r++) { const p = m[4 + r], q = m[8 + r]; o[4 + r] = 0 + p * c + q * s; o[8 + r] = 0 + p * -s + q * c; } return o; },
+  RZ(m, a) { const o = M4._cp(m), c = Math.fround(Math.cos(a)), s = Math.fround(Math.sin(a)); for (let r = 0; r < 4; r++) { const p = m[r], q = m[4 + r]; o[r] = 0 + p * c + q * s; o[4 + r] = 0 + p * -s + q * c; } return o; },
   tp(m, x, y, z) { return [m[0] * x + m[4] * y + m[8] * z + m[12], m[1] * x + m[5] * y + m[9] * z + m[13], m[2] * x + m[6] * y + m[10] * z + m[14]]; },
 };
 
@@ -115,7 +123,7 @@ for (let m = 0; m < 16; m++) {
 for (let i = 0; i < 64; i++) if (!BL[i]) defB(i, { solid: false, full: false, opaque: false });
 
 // ===================== world =====================
-const CH = 16;
+const CH = 16, FULL_BX = [[0, 0, 0, 1, 1, 1]]; // FULL_BX: 꽉 찬 블록의 상자 (읽기 전용)
 class World {
   constructor(sx, sy, sz) {
     this.sx = sx; this.sy = sy; this.sz = sz; this.b = new Uint8Array(sx * sy * sz);
@@ -157,7 +165,7 @@ class World {
     for (let i = 0; i < 300; i++) {
       const id = this.get(x, y, z);
       if (id && (filter ? filter(BL[id]) : BL[id].solid)) {
-        const bx = BL[id].full ? [[0, 0, 0, 1, 1, 1]] : BL[id].boxes;
+        const bx = BL[id].full ? FULL_BX : BL[id].boxes;
         let best = null;
         for (const b of bx) { const h = rayBox(o, d, x + b[0], y + b[1], z + b[2], x + b[3], y + b[4], z + b[5]); if (h && h.t <= maxT && (!best || h.t < best.t)) best = h; }
         if (best) return { x, y, z, t: best.t, id, nx: best.nx, ny: best.ny, nz: best.nz };
