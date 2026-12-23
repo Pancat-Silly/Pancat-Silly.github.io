@@ -143,6 +143,19 @@ Object.assign(SK, {
     if (!SK.mbDown(p)) return false; const m = SK.mb(p);
     if (!SK.mbSpend(p, SK.MB_PIERCE_C)) return false; const f = lookVec(p.yaw, 0); m.dash = { x: f.x, z: f.z, end: G.tick + SK.MB_DASH_T, hit: new Set(), th: null }; p.st.selfMv = 1; SK.mcs('mbdash', p); SK.mbSync(p); return true;
   },
+  // 발밑 땅의 높이 (up칸 위까지, 아래로는 끝까지). 사다리를 타는 중이거나 땅이 없으면 null
+  mbFloor(x, y, z, up = .01) {
+    const W = G.world, h = .299, x0 = x - h, x1 = x + h, z0 = z - h, z1 = z + h, X = Math.floor(x), Z = Math.floor(z); if (BL[W.get(X, Math.floor(y + .01), Z)].ladder || BL[W.get(X, Math.floor(y + 1), Z)].ladder) return null;
+    for (let t = y + up; t > 0; t -= 2) { let g = null; for (const b of W.boxes(x0, t - 2, z0, x1, t, z1, [])) if (b[0] < x1 && b[3] > x0 && b[2] < z1 && b[5] > z0 && b[4] <= y + up && (g === null || b[4] > g)) g = b[4]; if (g !== null) return g; }
+    return null;
+  },
+  // 땅속에서는 떨어지지 않고 바로 아래 땅에 붙음 (사용자 요청). 카메라만 0.25초 동안 부드럽게 따라 내려감 (m.drop)
+  mbStick(p, m) {
+    if (p.onGround || p.vy > 0) return; const g = SK.mbFloor(p.x, p.y, p.z); if (g === null) return; const d = p.y - g;
+    if (d > .3) m.drop = { h: d + SK.mbDropH(m), t: performance.now() }; if (d > 1.5) { SK.np('dirt', p.x, g + .1, p.z, 14); SK.mcs('mbstep', p); }
+    p.y = p.py = g; p.vy = -.0784; p.onGround = true; p.fallDist = 0;
+  },
+  mbDropH(m) { if (!m.drop) return 0; const k = (performance.now() - m.drop.t) / 250; if (k >= 1) { m.drop = null; return 0; } return m.drop.h * (1 - k) * (1 - k); },
   // 설 수 있는 높이: (x, y, z) 근처에서 몸이 들어가고 발밑에 땅이 있는 곳 (위 1칸 ~ 아래 3칸, 용암 · 가루눈은 안 됨). 없으면 null
   mbSpot(x, y, z) {
     const W = G.world, h = .299, x0 = x - h, x1 = x + h, z0 = z - h, z1 = z + h; if (x0 < 1 || z0 < 1 || x1 > W.sx - 1 || z1 > W.sz - 1) return null;
@@ -208,6 +221,7 @@ JOB_HOOK.mole_bonchan = {
     // ---------- 지하 ----------
     if (m.ex) { if (now >= m.ex) SK.mbExGo(p, m); return; }
     m.ug--; p.step = 1.05; p.jumpCd = 2; p.fallDist = 0; p.fire = 0; // 점프를 못 하는 대신 1칸은 그냥 올라감
+    if (!m.dash) SK.mbStick(p, m);
     if (now % 10 === 0) { p.addEff('speed', 1, 1); for (const n of ['poison', 'glowing', 'slowness']) p.clearEff(n); }
     if (now % 20 === 0) for (const t of otherPlayers(p, 30)) if (t.hp <= 5) SK.effOn(t, 'glowing', 0, 5); // 냄새 개선
     if (m.bl > now && now % 10 === 0) for (const t of otherTargets(p, 2.5)) if (Math.hypot(t.x - p.x, t.z - p.z) <= 1.2 && Math.abs(t.y - p.y) < .6) { SK.deal(t, 2, p, 'magic'); SK.np('mcspark', t.x, t.y + .4, t.z, 4, [.3, .55, 1]); } // 땅에 붙은 칼날: 점프로 넘으면 안 맞음
@@ -240,12 +254,13 @@ JOB_HOOK.mole_bonchan = {
     if (s.x && age < s.x && now % 2 === 0) { SK.srRing(e.x, e.y + .1, e.z, 1.2, [.45, .3, .17], 16); G.particles('dirt', e.x, e.y + .1, e.z, 8); }
     if (s.s && now % 6 === 0) { const a = now * .25; for (const o of [0, Math.PI]) G.particles('dust', e.x + Math.cos(a + o) * .7, e.y + 1, e.z + Math.sin(a + o) * .7, 1, [1, .85, .3]); }
     if (s.u && isHid(e)) { // 땅 자국: 지나간 길을 따라 이어진 흙 두둑이 솟았다가 2초 뒤 가라앉음
-      const a = m.p, dx = a ? e.x - a.x : 0, dz = a ? e.z - a.z : 0, d = Math.hypot(dx, dz), P = { x: e.x, y: e.y, z: e.z, nx: 0, nz: 0, j: rand(-.07, .07), t: now, s: s.da ? 1.4 : 1 };
-      if (!a || d >= 3 || Math.abs(e.y - a.y) > .3) { if (a && d < 3) G.particles('dirt', e.x, e.y + .1, e.z, 8); m.p = P; } // 처음 · 순간이동 · 계단에서는 끊고 새로 시작
+      const fy = e.local || s.da ? null : SK.mbFloor(e.x, e.y, e.z, 1.05), y = m.fy = fy === null ? e.y : fy; // 다른 사람은 위치를 이어 그리느라 공중을 지나가니 땅 높이로
+      const a = m.p, dx = a ? e.x - a.x : 0, dz = a ? e.z - a.z : 0, d = Math.hypot(dx, dz), P = { x: e.x, y, z: e.z, nx: 0, nz: 0, j: rand(-.07, .07), t: now, s: s.da ? 1.4 : 1 };
+      if (!a || d >= 3 || Math.abs(y - a.y) > .3) { if (a && d < 3) G.particles('dirt', e.x, y + .1, e.z, 8); m.p = P; } // 처음 · 순간이동 · 계단에서는 끊고 새로 시작
       else if (d > .3) {
         P.nx = -dz / d; P.nz = dx / d; const X = a.nx + P.nx, Z = a.nz + P.nz, l = Math.hypot(X, Z); if (l > .5) { a.nx = X / l; a.nz = Z / l; } else { a.nx = P.nx; a.nz = P.nz; } // 꺾이는 곳도 틈 없이
         const c = []; for (let i = 0; i < (s.da ? 5 : 3); i++) c.push([rand(-1, 1), Math.random(), rand(.035, .085), rand(0, 6), rand(.8, 1.15)]); // 옆에 굴러 나온 흙덩이 [옆, 앞뒤, 크기, 돌기, 밝기]
-        MB_TRAIL.push({ w: G.world, a, b: P, c, u: ++m.n % 3 }); m.p = P; if (m.n % 2 === 0) G.particles('dirt', e.x, e.y + .08, e.z, s.da ? 5 : 2); if (MB_TRAIL.length > 400) MB_TRAIL.splice(0, 100);
+        MB_TRAIL.push({ w: G.world, a, b: P, c, u: ++m.n % 3 }); m.p = P; if (m.n % 2 === 0) G.particles('dirt', e.x, y + .08, e.z, s.da ? 5 : 2); if (MB_TRAIL.length > 400) MB_TRAIL.splice(0, 100);
       }
     } else m.p = null;
   },
@@ -269,7 +284,7 @@ const mbRidge = (b, A, B, ka, kb, u = 0) => {
 const mbRise = a => a < 0 ? 0 : Math.min(1, .35 + a / 4) * clamp((MB_TRAIL_T - a) / 14, 0, 1); // 지나가면 불쑥 솟고 마지막 0.7초에 가라앉음
 CAM_HOOKS.push((eye, yaw, pitch, alpha) => { // 강제 3인칭: 땅속 · 파고드는 중 · 처형. 벽 속을 지날 때는 가리는 것을 무시
   const p = G.me, m = p && p.st.mb; if (!m || p.job !== 'mole_bonchan' || !p.alive || p.spectator || G.winCut || G.cut || !(m.u || m.tr)) return null;
-  const pi = clamp(pitch, -.35, 1.4), h = { x: lerp(p.px, p.x, alpha), y: lerp(p.py, p.y, alpha) + 1.3, z: lerp(p.pz, p.z, alpha) }, d = lookVec(yaw, pi), dir = { x: -d.x, y: -d.y, z: -d.z }; let L = 4.5;
+  const pi = clamp(pitch, -.35, 1.4), h = { x: lerp(p.px, p.x, alpha), y: lerp(p.py, p.y, alpha) + 1.3 + SK.mbDropH(m), z: lerp(p.pz, p.z, alpha) }, d = lookVec(yaw, pi), dir = { x: -d.x, y: -d.y, z: -d.z }; let L = 4.5;
   if (!(m.dash && m.dash.th)) { const w = G.world.ray(h, dir, L); if (w) L = Math.max(.4, w.t - .2); } return { eye: { x: h.x + dir.x * L, y: h.y + dir.y * L, z: h.z + dir.z * L }, yaw, pitch: pi, self: true };
 });
 DRAW_HOOKS.push((b, alpha) => {
@@ -280,7 +295,7 @@ DRAW_HOOKS.push((b, alpha) => {
   }
   for (const [id, v] of G.jvis) {
     if (v.j !== 'mole_bonchan' || !v.s || !v.s.u) continue; const e = G.entity(id); if (!e || !e.alive || e.spectator || !isHid(e)) continue; const age = now - v.t0, me = G.me;
-    const x = e.local ? lerp(e.px, e.x, alpha) : e.x, y = e.local ? lerp(e.py, e.y, alpha) : e.y, z = e.local ? lerp(e.pz, e.z, alpha) : e.z;
+    const x = e.local ? lerp(e.px, e.x, alpha) : e.x, y = e.local ? lerp(e.py, e.y, alpha) : e.mbT && e.mbT.fy !== undefined && !v.s.da ? e.mbT.fy : e.y, z = e.local ? lerp(e.pz, e.z, alpha) : e.z;
     if (e === me || (me && (me.spectator || G.sameTeam(e.id, me.id)))) { const m = M4.RY(M4.T(M4.id(), x, y, z), -e.yaw); const T = e.mbT && e.mbT.p, mv = T && now - T.t < 5 ? Math.sin(now * 1.3) * .025 : 0; b.box(m, -.44, 0, -.4, .44, .11, .42, [.5, .34, .21], MB_DIRT); b.box(m, -.32, .1, -.3, .32, .22 + mv, .32, [.6, .42, .26], MB_DIRT); b.box(m, -.18, .2 + mv, -.16, .18, .29 + mv, .2, [.68, .48, .3], MB_DIRT); b.box(m, -.07, .1, .3, .07, .23 + mv, .54, [.95, .68, .64]); b.box(m, -.035, .15, .54, .035, .2 + mv, .57, [.45, .25, .25]); } // 지금 자리 (나 · 같은 팀 · 관전자에게만): 흙더미 + 앞을 가리키는 코
     const T = e.mbT && e.mbT.p, tx = T ? x - T.x : 0, tz = T ? z - T.z : 0, tl = Math.hypot(tx, tz); // 마지막 토막에서 지금 자리까지 (뚝뚝 끊기지 않고 따라옴)
     if (T && tl > .03 && tl < 1 && now - T.t < MB_TRAIL_T && Math.abs(y - T.y) < .3) mbRidge(b, T.nx || T.nz ? T : { ...T, nx: -tz / tl, nz: tx / tl }, { x, y, z, nx: -tz / tl, nz: tx / tl, j: 0, s: T.s }, mbRise(now - T.t), .35 * mbRise(now - T.t));
