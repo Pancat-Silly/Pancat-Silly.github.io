@@ -32,8 +32,12 @@ class Player {
     if (D.use === 'shield' && !this.off) { this.off = mkSlot(id); this.off.dur = 25; this.off.max = 25; return true; }
     if (D.stack || id === 'runsuno') for (const s of this.inv) if (s && s.id === id) { s.count += n; return true; }
     if (D.slot !== undefined && !this.inv[D.slot]) { this.inv[D.slot] = mkSlot(id, n); return true; } // 정해진 칸 (dude New 탄피 · 팔라듐 · 총알 …)
-    for (let i = 0; i < 9; i++) if (!this.inv[i]) { this.inv[i] = mkSlot(id, n); return true; }
-    return false;
+    // pick (바닥에서 아무나 줍는 것 = 슬라임볼)은 직업 아이템 자리(킷 칸 · JOBS.keep)를 비워 두고, 꽉 찼으면 직업 아이템에게 칸을 내줌 (사용자 요청: 핫바가 꼬이던 것)
+    const J = JOBS[this.job] || {}, own = i => D.pick && (J.kit && J.kit[i] || J.keep && J.keep.includes(i));
+    for (let i = 0; i < 9; i++) if (!this.inv[i] && !own(i)) { this.inv[i] = mkSlot(id, n); return true; }
+    const k = D.pick ? -1 : this.inv.findIndex(s => s && ITEMS[s.id].pick); if (k < 0) return false;
+    for (let i = Math.min(16, this.inv[k].count); i > 0; i--) G.spawnDrop(this.x + rand(-.6, .6), this.y + 1, this.z + rand(-.6, .6), this); // 밀려난 슬라임볼은 바닥에
+    this.inv[k] = mkSlot(id, n); return true;
   }
   count(id) { let n = 0; for (const s of this.inv) if (s && s.id === id) n += s.count; return n; }
   take(id, n = 1) { for (let i = 0; i < 9; i++) { const s = this.inv[i]; if (s && s.id === id) { s.count -= n; if (s.count <= 0) this.inv[i] = null; return true; } } return false; }

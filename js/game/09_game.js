@@ -470,7 +470,7 @@ const G = {
     for (const [o, b] of best) AU.posLoop('dog:' + o, 'ukchuk_1b', { x: b.m.x, y: b.m.y + .5, z: b.m.z }, 20, .8);
     // dude 댄스: the song plays at each dancer (heard around them); dancers who left / died / became spectators stop
     for (const [id, d] of this.dancers) { const p = this.phase === 'game' && this.players().find(q => q.id === id); if (!p || !p.alive || p.spectator) { this.dancers.delete(id); continue; } AU.posLoop('dance:' + id, 'dude_dance', { x: p.x, y: p.y + 1, z: p.z }, 40, 1); }
-    if (this.phase === 'game') for (const r of this.runs) AU.posLoop('run:' + r.by + r.t0, 'df_run', { x: r.x, y: r.y + 1.2, z: r.z }, 40, 1); // dude New 저리좀비켜: 달려가는 자리에서
+    if (this.phase === 'game') for (const r of this.runs) AU.posLoop('run:' + r.by + r.t0, 'df_run', { x: r.x, y: r.y + 1.2, z: r.z }, 20, 1); // dude New 저리좀비켜: 달려가는 자리에서, 가까울수록 크게 (범위 40 → 20칸, 사용자 요청)
     AU.endLoops();
   },
   // ---------- presence ----------
