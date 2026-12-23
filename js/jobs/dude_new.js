@@ -9,8 +9,8 @@ SOUNDS.jinju_crate = 'sounds/jobs/dude_new/jinju_crate.mp3'; // 사용자가 보
 Object.assign(ITEMS, {
   dance: { name: '댄스', icon: '🕺', use: 'skill', cd: 15, group: 'dance', cast: 'dance', col: [.35, .75, .3], lore: '누르면 제자리 춤(못 움직임) · 1초마다 개구리가 하나씩 모여요 · 다시 누르면 그만두고 모인 개구리를 데려와요 · 개구리는 탄피 찾기와 낚시 시키기에 써요' },
   pistol: { name: '권총', icon: '🔫', use: 'gun', col: [.22, .22, .25], lore: '총알이 있을 때 꾹 눌러 조준(느려짐), 떼면 일직선으로 발사 · 플레이어를 맞히면 컷씬과 함께 바로 처치' },
-  df_find: { name: '땅에 떨어진 탄피 찾기', icon: '🔍', use: 'skill', cd: .25, group: 'df_find', cast: 'dfFind', col: [.8, .62, .3], lore: '개구리를 보내 한 마리마다 10% 확률로 탄피를 찾아요 · 쓸 때마다 보낼 개구리가 1마리 → 10% → 25% → 50% → 전부로 늘어요 (웅크리고 쓰면 1마리씩 더) · 3초 동안 안 쓰면 그만큼 보내요 · 보낸 개구리는 사라져요' },
-  df_fish: { name: '낚시 시키기', icon: '🎣', use: 'skill', cd: .25, group: 'df_fish', cast: 'dfFish', col: [.3, .55, .9], lore: '개구리를 낚시 보내요 · 3초마다 다 같이 낚고 한 마리마다 5% 확률로 진주나무 크레이트 · 낚시 중인 개구리가 25마리부터는 썩은 진주나무(꽝)가 섞여요 (25마리 1% → 100마리 이상 50%) · 낚시 보낸 개구리는 사라지지 않고 계속 낚아요 · 쓸 때마다 보낼 개구리가 1마리 → 10% → 25% → 50% → 전부로 늘어요 (웅크리고 쓰면 1마리씩 더) · 3초 동안 안 쓰면 그만큼 보내요' },
+  df_find: { name: '땅에 떨어진 탄피 찾기', icon: '🔍', use: 'skill', cd: .25, group: 'df_find', cast: 'dfFind', col: [.8, .62, .3], lore: '개구리를 보내 한 마리마다 10% 확률로 탄피를 찾아요 · 쓸 때마다 보낼 개구리가 1마리 → 10% → 25% → 50% → 전부로 늘어요 (웅크리고 쓰면 1마리씩 더) · 1초 동안 안 쓰면 그만큼 보내요 · 보낸 개구리는 사라져요' },
+  df_fish: { name: '낚시 시키기', icon: '🎣', use: 'skill', cd: .25, group: 'df_fish', cast: 'dfFish', col: [.3, .55, .9], lore: '개구리를 낚시 보내요 · 3초마다 다 같이 낚고 한 마리마다 5% 확률로 진주나무 크레이트 · 낚시 중인 개구리가 25마리부터는 썩은 진주나무(꽝)가 섞여요 (25마리 1% → 100마리 이상 50%) · 낚시 보낸 개구리는 사라지지 않고 계속 낚아요 · 쓸 때마다 보낼 개구리가 1마리 → 10% → 25% → 50% → 전부로 늘어요 (웅크리고 쓰면 1마리씩 더) · 1초 동안 안 쓰면 그만큼 보내요' },
   jinju_crate: { name: '진주나무 크레이트', icon: '📦', use: 'skill', cd: 2, group: 'jinju_crate', cast: 'dfCrate', consume: true, stack: true, slot: 5, col: [.9, .85, .8], lore: '가지고 있는 크레이트를 한꺼번에 전부 열어요 · 하나마다 신속(5초, 최대 III) · 체력 증가(죽기 전까지) · 회복 중 하나, 같은 게 또 나오면 1단계 더 높게 · 10% 확률로 팔라듐 · 썩은 진주나무는 꽝' },
   dude_bullet: { name: '총알', icon: '🔸', stack: true, slot: 6, col: [.85, .7, .3], lore: '권총 총알 · 탄피 1개 + 팔라듐 1개로 만들어요' },
   casing: { name: '탄피', icon: '🟤', use: 'skill', group: 'df_make', cast: 'dfMake', stack: true, slot: 7, col: [.78, .58, .25], lore: '팔라듐이 있을 때 사용하면 탄피 1개 + 팔라듐 1개로 총알 1개를 만들어요 · 웅크리고 쓰면 만들 수 있는 만큼 전부' },
@@ -29,7 +29,7 @@ Object.assign(SK, {
   // toggle: dance in place (no moving / attacking, other skills locked) to the song while a frog joins every second;
   // stopping keeps the frogs (p.frogs) for 탄피 찾기 / 낚시 시키기. Everyone sees it through 'dance' / 'dfrog' events (G.dancers, R.drawFrogs).
   // p.frogs 모아 둔 개구리 · p.frogF 낚시 중인 개구리 · p.frogT 다음에 낚는 틱 (죽으면 낚시 중인 것만 50~75% 사라짐, 킷을 새로 받으면 0: Player.giveKit)
-  DF_FIND: .1, DF_FISH: .05, DF_FISH_T: 60, DF_STEP: [0, .1, .25, .5, 1], DF_STEP_T: 60, // 마리당 탄피 확률 · 크레이트 확률 · 낚는 간격(틱) · 쓸 때마다 늘어나는 보낼 개구리 비율 (0 = 1마리) · 마지막으로 쓰고 이만큼(틱) 지나면 보냄
+  DF_FIND: .1, DF_FISH: .05, DF_FISH_T: 60, DF_STEP: [0, .1, .25, .5, 1], DF_STEP_T: 20, // 마리당 탄피 확률 · 크레이트 확률 · 낚는 간격(틱) · 쓸 때마다 늘어나는 보낼 개구리 비율 (0 = 1마리) · 마지막으로 쓰고 이만큼(틱) 지나면 보냄
   DF_LOSS: [.5, .75], // 죽으면 낚시 중인 개구리가 이 비율만큼 사라짐
   DF_CRATE: [ // 크레이트 결과 (w = 뽑힐 비율 %), 버프는 예전 댄스 버프 종류 · max 최대 단계 · sec 지속 시간(초, 없으면 죽기 전까지) — 신속은 최대 III · 5초 (사용자 요청)
     { w: 40, t: '신속', c: '§b', eff: 'speed', max: 3, sec: 5 }, { w: 40, t: '체력 증가', c: '§e', eff: 'health_boost' },
@@ -61,7 +61,7 @@ Object.assign(SK, {
     if (d.n) AU.sfx('levelup', p); p.setCd('dance', ITEMS.dance.cd); return 'nocd';
   },
   // ---------- dude New: 개구리 쓰기 ----------
-  // 쓸 때마다 보낼 개구리 수(p.st.dfQ[key] = { n, i, t })만 늘리고, 마지막으로 쓴 지 3초가 지나면 dfTick 이 그 수만큼 한 번에 보냄 (사용자 요청). 개구리는 보낼 때 빠짐 (보내기 전에 죽으면 그대로 남음)
+  // 쓸 때마다 보낼 개구리 수(p.st.dfQ[key] = { n, i, t })만 늘리고, 마지막으로 쓴 지 1초가 지나면 dfTick 이 그 수만큼 한 번에 보냄 (사용자 요청). 개구리는 보낼 때 빠짐 (보내기 전에 죽으면 그대로 남음)
   // 일반 = 지금 개구리의 DF_STEP 비율(올림, 적어도 1마리는 늘어남) · 웅크리면 +1마리. 봇 · Ai가 훔친 1회용은 바로 전부
   DF_GO: { find: 'dfFindGo', fish: 'dfFishGo' },
   dfAdd(p, key) {
