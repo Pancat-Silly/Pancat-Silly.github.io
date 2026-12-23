@@ -243,17 +243,38 @@ const R = {
     }
     sb.am = 1; this.gfx.bind(this.sjTex); this.gfx.drawBatch(sb); this.gfx.bind(); sb.reset();
   },
-  // 저리좀비켜 (dude New): 달리는 5명 (js/data/dfrun.js, tools/mkdfrun.py), 19칸을 영상 속도(초당 24칸)로 반복. 늘 카메라를 봄
+  // 저리좀비켜 (dude New): 달리는 5명 (js/data/dfrun.js, tools/mkdfrun.py), 19칸을 영상 속도(초당 24칸)로 반복.
+  // 그림은 달리는 쪽을 보고(뒤에서는 뒤집혀 보임), 윤곽을 따라 옆면을 세워 두께 DF_RUN.d 의 입체로 그림 (사용자 요청)
+  // runEdge(k): k번째 칸의 윤곽 옆면 [방향(0 왼쪽 1 오른쪽 2 위 3 아래), 줄, 시작, 끝, r, g, b] — 한 칸을 256x144로 줄여서 처음 쓸 때 한 번만 계산
+  runEdge(k) {
+    const E = this._runE || (this._runE = []); if (E[k]) return E[k];
+    const A = DFRUN, w = 256, h = 144, cw = this._runIm.width / A.cols, ch = this._runIm.height / A.rows, cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+    const c = cv.getContext('2d', { willReadFrequently: true }); c.drawImage(this._runIm, (k % A.cols) * cw, Math.floor(k / A.cols) * ch, cw, ch, 0, 0, w, h);
+    const D = c.getImageData(0, 0, w, h).data, on = (x, y) => x >= 0 && y >= 0 && x < w && y < h && D[(y * w + x) * 4 + 3] > 200, L = [], M = {}; // 그림 가장자리보다 살짝 안쪽 (틈으로 뒤가 안 비치게)
+    const shade = (x, y) => { const q = y * w + x; if (M[q]) return M[q]; let a = 0, n = 0; for (let j = -4; j <= 4; j++) for (let i = -4; i <= 4; i++) if (!on(x + i, y + j)) { a -= j; n += Math.abs(i) + Math.abs(j); } return M[q] = .74 + (a > 0 ? .5 : .4) * a / (n || 1); }; // 둘레의 기울기로 밝기 (위쪽 밝게, 칸마다 줄무늬가 안 생기게)
+    for (let d = 0; d < 4; d++) { const side = d < 2, nx = d === 0 ? -1 : d === 1 ? 1 : 0, ny = d === 2 ? -1 : d === 3 ? 1 : 0;
+      for (let i = 0; i < (side ? w : h); i++) for (let j = 0, q = null; j < (side ? h : w); j++) { const x = side ? i : j, y = side ? j : i;
+        if (!on(x, y) || on(x + nx, y + ny)) { q = null; continue; }
+        const o = (y * w + x) * 4, z = shade(x, y) / 255, r = D[o] * z, g = D[o + 1] * z, b = D[o + 2] * z;
+        if (q && q[3] - q[2] < 6 && Math.abs(q[4] - r) + Math.abs(q[5] - g) + Math.abs(q[6] - b) < .12) q[3] = j + 1; else L.push(q = [d, i, j, j + 1, r, g, b]); } }
+    return E[k] = L;
+  },
   drawRuns(alpha) {
     if (!G.runs.length || typeof DFRUN === 'undefined') return;
     if (!this.runTex) { if (!this._runIm) { const im = this._runIm = new Image(); im.onload = () => { this.runTex = this.gfx.makeTex(im, true); }; im.src = DFRUN.tex; } return; }
-    const A = DFRUN, sb = this.bs, eye = this.cam.eye, H = SK.DF_RUN.h, W = H * A.asp / 2, du = 1 / A.cols, dv = 1 / A.rows, m = .0008; sb.reset();
-    for (const r of G.runs.filter(r => !r.out).sort((a, b) => dist3(b, eye) - dist3(a, eye))) {
-      const a = G.tick + alpha - r.t0, k = Math.floor(a / 20 * A.fps) % A.n, x = lerp(r.px, r.x, alpha), y = lerp(r.py, r.y, alpha) - .1, z = lerp(r.pz, r.z, alpha);
-      let dx = x - eye.x, dz = z - eye.z; const l = Math.hypot(dx, dz) || 1; dx /= l; dz /= l; const P = (u, h) => [x - dz * u, y + h, z + dx * u], u = (k % A.cols) * du, v = Math.floor(k / A.cols) * dv;
-      sb.am = clamp(Math.min(a / 4, (SK.DF_RUN.t - a) / 10), 0, 1); sb.quadUV(P(-W, 0), P(W, 0), P(W, H), P(-W, H), u + m, v + m, u + du - m, v + dv - m, [1, 1, 1]);
-    }
-    sb.am = 1; this.gfx.bind(this.runTex); this.gfx.drawBatch(sb); this.gfx.bind(); sb.reset();
+    const A = DFRUN, gl = this.gfx.gl, sb = this.bs, eye = this.cam.eye, H = SK.DF_RUN.h, W = H * A.asp / 2, T = SK.DF_RUN.d / 2, du = 1 / A.cols, dv = 1 / A.rows, m = .0008, C = [1, 1, 1];
+    const L = G.runs.filter(r => !r.out).sort((a, b) => dist3(b, eye) - dist3(a, eye)).map(r => {
+      const a = G.tick + alpha - r.t0, x = lerp(r.px, r.x, alpha), y = lerp(r.py, r.y, alpha) - .1, z = lerp(r.pz, r.z, alpha);
+      return { k: Math.floor(Math.max(0, a) / 20 * A.fps) % A.n, am: clamp(Math.min(a / 4, (SK.DF_RUN.t - a) / 10), 0, 1), P: (u, h, o) => [x + r.dz * u + r.dx * o, y + h, z - r.dx * u + r.dz * o] }; }); // u: 앞에서 볼 때 오른쪽, o: 달리는 쪽
+    gl.depthMask(true); sb.reset(); // 옆면
+    for (const { k, am, P } of L) { sb.am = am; for (const [d, i, j, e, r, g, b] of this.runEdge(k)) {
+      const c = [r, g, b], X = v => (v / 128 - 1) * W, Y = v => (1 - v / 144) * H;
+      if (d < 2) { const x = X(i + d), t = d ? T : -T; sb.quad(P(x, Y(e), t), P(x, Y(e), -t), P(x, Y(j), -t), P(x, Y(j), t), [.002, .002, .001], c); }
+      else { const y = Y(i + d - 2), t = d === 2 ? T : -T; sb.quad(P(X(j), y, t), P(X(e), y, t), P(X(e), y, -t), P(X(j), y, -t), [.002, .002, .001], c); } } }
+    this.gfx.bind(); this.gfx.drawBatch(sb); sb.reset(); // 앞 · 뒤 그림
+    for (const { k, am, P } of L) { const u = (k % A.cols) * du + m, v = Math.floor(k / A.cols) * dv + m, u1 = u + du - m * 2, v1 = v + dv - m * 2; sb.am = am;
+      sb.quadUV(P(-W, 0, T), P(W, 0, T), P(W, H, T), P(-W, H, T), u, v, u1, v1, C); sb.quadUV(P(W, 0, -T), P(-W, 0, -T), P(-W, H, -T), P(W, H, -T), u1, v, u, v1, C); }
+    sb.am = 1; this.gfx.bind(this.runTex); this.gfx.drawBatch(sb); this.gfx.bind(); sb.reset(); gl.depthMask(false);
   },
   // custom jobs' item pictures (item.img): a few stacked quads so the picture has some thickness, both sides
   flushPics() {

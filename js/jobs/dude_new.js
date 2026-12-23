@@ -39,7 +39,7 @@ Object.assign(SK, {
   DF_ROT: [25, .01, 100, .5], // 썩은 진주나무(꽝): 낚시 중인 개구리가 25마리면 크레이트마다 1%, 100마리 이상이면 50%, 그 사이는 고르게 늘어남 (사용자 요청)
   dfRot(n) { const [a, pa, b, pb] = SK.DF_ROT; return n < a ? 0 : pa + (pb - pa) * Math.min(1, (n - a) / (b - a)); },
   DF_DANCE_T: 40 / 3, // 춤출 때 개구리 한 마리가 모이는 간격(틱): 예전 1초보다 1.5배 빠름 (사용자 요청)
-  DF_RUN: { n: 10, w: 10, v: .25, t: 598, dmg: 4, kb: 1.4, again: 40, h: 3 }, // 저리좀비켜: 쓰는 개구리 · 두 번 연속으로 치는 시간(틱) · 속도(칸/틱) · 달리는 시간(노래 30초) · 피해 · 밀어내기 · 같은 사람을 다시 치기까지(틱) · 그림 높이(칸)
+  DF_RUN: { n: 10, w: 10, v: .25, t: 598, dmg: 4, kb: 1.4, again: 40, h: 3, d: .45 }, // 저리좀비켜: 쓰는 개구리 · 두 번 연속으로 치는 시간(틱) · 속도(칸/틱) · 달리는 시간(노래 30초) · 피해 · 밀어내기 · 같은 사람을 다시 치기까지(틱) · 그림 높이(칸)
   dance(p) {
     if (p.st.dance) return SK.danceEnd(p, true);
     p.st.dance = { t: G.tick, yaw: p.yaw, n: 0 }; p.sprinting = false; p.vx = p.vz = 0;
