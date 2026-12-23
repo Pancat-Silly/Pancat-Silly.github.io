@@ -3,8 +3,8 @@
 JOBS['360'] = { name: '360', icon: '🎰', desc: '도박형 · 숫자 3·6·0 능력 · 터지는 화살, 빠른 견제, 한 방 도박', kit: [['xbow3'], ['rod6'], ['rod0'], null, null, null, null, null, ['arrow', 1]] };
 
 Object.assign(ITEMS, {
-  rod0: { digit: '0', name: '0', icon: '0️⃣', use: 'skill', cd: 100, group: 'rod0', cast: 'rod0', col: [.5, .35, .2], lore: '10% 대박(가천대 합격): 체력 가득 + 30초 최대 체력 크게 증가 · 20초 힘 IV · 60초 저항 II / 90% 꽝(예비 360번): 3초 독 + 10초 힘 I' },
-  rod6: { digit: '6', name: '6', icon: '6️⃣', use: 'skill', cd: 6, group: 'rod6', cast: 'rod6', col: [.5, .35, .2], lore: '1초 동안 아주 빨라지고(신속 V) 가장 가까운 적에게 3 피해' },
+  rod0: { digit: '0', name: '0', icon: '0️⃣', use: 'skill', cd: 100, group: 'rod0', cast: 'rod0', col: [.5, .35, .2], lore: '10% 대박(가천대 합격): 체력 가득 + 30초 최대 체력 크게 증가 · 20초 힘 4 · 60초 저항 2 / 90% 꽝(예비 360번): 3초 독 + 10초 힘 1' },
+  rod6: { digit: '6', name: '6', icon: '6️⃣', use: 'skill', cd: 6, group: 'rod6', cast: 'rod6', col: [.5, .35, .2], lore: '1초 동안 아주 빨라지고(신속 5) 가장 가까운 적에게 3 피해' },
   xbow3: { digit: '3', name: '3', icon: '3️⃣', use: 'crossbow', cd: 5, group: 'xbow3', col: [.45, .3, .2], lore: '화살 3발을 부채꼴로 쏴요 · 맞은 곳이 터지며 8 피해 · 화살이 1개 있어야 하지만 줄지는 않아요' },
 });
 

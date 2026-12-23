@@ -27,6 +27,7 @@ const PACK_SFX = {
   teleport: ['entity.enderman.teleport', ['mob/endermen/portal']], evoke: ['entity.evoker.cast_spell', ['mob/evocation_illager/cast']], evokeprep: ['entity.evoker.prepare_summon', ['mob/evocation_illager/prepare_summon']],
   beacon: ['block.beacon.activate', ['block/beacon/activate']], amethyst: ['block.amethyst_block.chime', ['block/amethyst/shimmer']], soul: ['particle.soul_escape', ['enchant/soulspeed/soulspeed']],
   leap: ['entity.goat.long_jump', ['mob/goat/jump']], macehit: ['item.mace.smash_ground', ['item/mace/smash_ground']], // 정연도령 점프 공격 (뛰어오름 · 내리찍음)
+  totem: ['item.totem.use', ['item/totem/use_totem']], // 치트 활성화 (11j_cheat.js)
   gravel: ['block.gravel.break', ['dig/gravel']], // 두더지본찬 땅 파기
   spider: ['entity.spider.hurt', ['mob/spider/say']], wolfhurt: ['entity.wolf.hurt', ['mob/wolf/hurt']], splat: ['entity.slime.squish', ['mob/slime/big']],
   hit: ['entity.player.attack.strong', ['entity/player/attack/strong']], bigfall: ['entity.player.big_fall', ['damage/fallbig']], smallfall: ['entity.player.small_fall', ['damage/fallsmall']],

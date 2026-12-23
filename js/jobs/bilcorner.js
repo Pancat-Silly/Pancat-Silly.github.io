@@ -8,7 +8,7 @@ Object.assign(ITEMS, {
   bdash: { name: '돌진', icon: '🏃', use: 'skill', cd: 5, group: 'bdash', cast: 'bdash', lore: '앞으로 10칸 돌진 · 닿은 적에게 5 피해 + 살짝 밀쳐요' },
   squid: { name: '오징어튀김', icon: '🦑', use: 'skill', cd: 6, group: 'squid', cast: 'squid', lore: '체력 6 회복' },
   harder: { name: '더 세게', icon: '💢', use: 'skill', cd: 6, group: 'squid', cast: 'harder', lore: '쉰팝 각성 뒤 오징어튀김 대신 생겨요 · 주위 적에게 4 피해 + 밀치고, 내 힘이 한 단계 올라가요' },
-  drug: { name: '약물 복용', icon: '💊', use: 'skill', cd: 15, group: 'drug', cast: 'drug', lore: '6초 동안 아주 빨라지고(신속 III) 힘 I · 받는 피해 감소(저항 II)' },
+  drug: { name: '약물 복용', icon: '💊', use: 'skill', cd: 15, group: 'drug', cast: 'drug', lore: '6초 동안 아주 빨라지고(신속 3) 힘 1 · 받는 피해 감소(저항 2)' },
 });
 
 Object.assign(SK, {

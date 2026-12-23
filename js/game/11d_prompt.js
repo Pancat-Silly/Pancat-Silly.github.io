@@ -242,7 +242,7 @@ APVP.addJob({
   kit: ['rage_axe', 'roar'],
   items: {
     rage_axe: { type: 'weapon', name: '분노의 도끼', icon: '🪓', mc: 'iron_axe', damage: 7, speed: 0.9 },
-    roar: { type: 'skill', name: '포효', icon: '📢', mc: 'goat_horn', cooldown: 15, lore: '주변 5칸 적 나약함 II 4초',
+    roar: { type: 'skill', name: '포효', icon: '📢', mc: 'goat_horn', cooldown: 15, lore: '주변 5칸 적 나약함 2 4초',
       use(p, api) {
         const list = api.enemies(p, 5); if (!list.length) { api.actionbar(p, '§7주변에 적이 없습니다'); return false; }
         for (const t of list) api.effect(t, 'weakness', 2, 4);

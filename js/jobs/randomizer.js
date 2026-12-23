@@ -4,9 +4,9 @@ JOBS.randomizer = { name: '랜더마이져', icon: '🎁', desc: '랜덤형 · �
 
 Object.assign(ITEMS, {
   luckybox: { name: '럭키 박스', icon: '🎁', use: 'skill', cd: 5, group: 'lucky', cast: 'lucky', lore: '하나 뽑기: 백학 개인정보 · 화살 5개 · 저항 포션 · 신속 포션 · 방패(한 번만) · 다이아 검(내구도 5, 기본 검이 바뀌고 부서지면 돌아옴)' },
-  baghak: { name: '백학 개인정보', icon: '🗺️', use: 'skill', cd: 1, group: 'baghak', cast: 'baghak', consume: true, stack: true, lore: '먹으면 5초 신속 III + 10초 힘 II·저항 II · 25칸 안 적 1명의 위치가 10초 동안 보여요' },
-  pot_res: { name: '즉시 적용 저항포션', icon: '🧪', use: 'skill', cd: 5, group: 'pot_res', cast: 'pot_res', consume: true, stack: true, lore: '바로 5초 동안 받는 피해가 줄어요 (저항 II)' },
-  pot_spd: { name: '즉시 적용 신속포션', icon: '🧪', use: 'skill', cd: 5, group: 'pot_spd', cast: 'pot_spd', consume: true, stack: true, lore: '바로 5초 동안 빨라져요 (신속 II)' },
+  baghak: { name: '백학 개인정보', icon: '🗺️', use: 'skill', cd: 1, group: 'baghak', cast: 'baghak', consume: true, stack: true, lore: '먹으면 5초 신속 3 + 10초 힘 2·저항 2 · 25칸 안 적 1명의 위치가 10초 동안 보여요' },
+  pot_res: { name: '즉시 적용 저항포션', icon: '🧪', use: 'skill', cd: 5, group: 'pot_res', cast: 'pot_res', consume: true, stack: true, lore: '바로 5초 동안 받는 피해가 줄어요 (저항 2)' },
+  pot_spd: { name: '즉시 적용 신속포션', icon: '🧪', use: 'skill', cd: 5, group: 'pot_spd', cast: 'pot_spd', consume: true, stack: true, lore: '바로 5초 동안 빨라져요 (신속 2)' },
 });
 
 Object.assign(SK, {

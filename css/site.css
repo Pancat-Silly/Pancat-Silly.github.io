@@ -446,3 +446,23 @@ body.mobile #hvPop{bottom:auto;top:60px;right:6px;font-size:11px}
 #scopeOv::before,#scopeOv::after{content:'';position:absolute;left:50%;top:50%;background:rgba(255,255,255,.35)}#scopeOv::before{width:36vmin;height:1px;transform:translate(-50%,-50%)}#scopeOv::after{width:1px;height:36vmin;transform:translate(-50%,-50%)}
 .tag s .jb.gc{font-size:15px;font-weight:bold;letter-spacing:1px}.jb.gc.cha{color:#ff7070;border:1px solid #e44}.jb.gc.gu{color:#80e4ff;border:1px solid #3bd}
 .hl{font-weight:900;font-size:inherit;color:#ffd84a;text-decoration:underline;text-underline-offset:2px}
+/* 치트 (11j_cheat.js): 활성화 문구 · 치트 메뉴 */
+#chBan{position:fixed;left:50%;top:max(9vh,env(safe-area-inset-top));transform:translateX(-50%);z-index:60;pointer-events:none;font-family:inherit;font-size:clamp(24px,5vw,44px);font-weight:bold;color:#ffd84a;text-shadow:3px 3px 0 #3f3208;white-space:nowrap;animation:chBan 3s linear both}
+@keyframes chBan{0%{opacity:0;transform:translateX(-50%) scale(1.5)}6%{opacity:1;transform:translateX(-50%) scale(1)}90%{opacity:1}100%{opacity:0}}
+#pause .mcbtn.chon{background:#8a6a14;color:#fff;box-shadow:inset 2px 2px 0 #e0bb4e,inset -2px -3px 0 #523d06}#pause .mcbtn.chon:hover{background:#a5811f;color:#ffffa0}
+#pause .chbox p{font-size:13px;margin:0 0 6px;color:#ddd;text-align:center}#pause .chbox p.chn{color:#9be272;position:sticky;top:0;z-index:2;background:#1a1510;padding:5px}
+.chh{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin:8px 2px 4px;color:#fff;font-size:14px;text-shadow:1px 1px 0 #222}.chh i{font-style:normal;font-size:13px;color:#ffe08a;text-align:right}
+.chr{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px}.chr .mcbtn{flex:1 1 auto;min-width:64px}#pause .chr .mcbtn.sm{flex:0 0 auto;min-width:44px;padding:0 6px}.che{width:44px;height:40px;box-sizing:border-box;border:2px solid #000;background:rgba(0,0,0,.35)}
+.chg{display:grid;grid-template-columns:repeat(auto-fill,minmax(145px,1fr));gap:6px;margin-bottom:6px}#pause .chg .mcbtn{justify-content:flex-start;gap:6px;font-size:14px}.chg .mcbtn span{overflow:hidden;text-overflow:ellipsis}#pause .chbox .mcbtn.on{background:#4c7a2a;box-shadow:inset 2px 2px 0 #8fd060,inset -2px -3px 0 #2f4f18}
+@media (max-height:480px){.che{height:34px}}
+.chd{flex:none;width:12px;height:12px;border:1px solid #000}
+/* P2P 재연결 화면 · 채팅 로그 (11k_rejoin.js) */
+#recon{position:fixed;inset:0;z-index:140000;display:flex;align-items:center;justify-content:center;background:rgba(18,16,14,.93);color:#fff;text-align:center;font-family:inherit;text-shadow:2px 2px 0 #000;padding:16px}
+#recon h2{margin:10px 0 8px;font-size:clamp(26px,6vw,46px);color:#ffd84a}#recon p{margin:4px 0;font-size:16px}#recon .rct{color:#9be272}#recon small{display:block;margin:10px 0 18px;color:#bbb;font-size:13px}#recon .mcbtn{padding:10px 20px}
+.rcn i{display:inline-block;font-style:normal;font-weight:bold;font-size:clamp(20px,4vw,32px);margin:0 8px;animation:rcn 2.4s infinite}.rcn i:nth-child(1){color:#7fe04b}.rcn i:nth-child(2){color:#ffe14b;animation-delay:.15s}.rcn i:nth-child(3){color:#ff9a3d;animation-delay:.3s}.rcn i:nth-child(4){color:#ff5f6d;animation-delay:.45s}
+@keyframes rcn{0%,18%,100%{transform:none}7%{transform:translateY(-14px)}}
+#chLog .clb{display:flex;gap:6px;position:sticky;top:0;z-index:1}#chLog .clb .mcbtn{flex:1}#chLog .clb .mcbtn.on{background:#4c7a2a;box-shadow:inset 2px 2px 0 #8fd060,inset -2px -3px 0 #2f4f18}
+#chLog .cll{margin-top:6px;background:rgba(0,0,0,.5);padding:6px 8px;font-size:13px;line-height:1.5;color:#fff;text-shadow:1px 1px 0 #222;user-select:text;-webkit-user-select:text}#chLog .cll div{display:flex;gap:8px}#chLog .cll span{min-width:0;word-break:break-word}#chLog time{flex:none;color:#999}#chLog p{text-align:center;color:#bbb}
+/* 귓속말 */
+#chatTo{flex:none;max-width:130px;padding:6px 4px!important;font-size:13px}#chatTo option{color:#000;background:#fff;text-shadow:none}
+#chatbar.wh input{border-color:#ff7bff;box-shadow:0 0 0 2px #ff7bff}#chat div.wh{background:rgba(70,10,80,.6)}

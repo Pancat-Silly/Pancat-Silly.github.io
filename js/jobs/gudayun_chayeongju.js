@@ -1,27 +1,27 @@
 // ===================== 구다윤&차영주 (gudayun_chayeongju) =====================
 // 직업 정의 → JOBS · 아이템 → ITEMS · 능력 → SK · 이벤트 → JOB_HOOK · 봇 행동 → BOT_JOB
 // 개발 도구 결과물(tools/modjobs_done/gudayun_chayeongju/)을 게임 코드로 옮긴 것. 동작 · 수치는 결과물 코드와 같다
-// 두 인격이 한 몸: 차영주 모드(저항 II · 근접 · 도발) ↔ 구다윤 모드(신속 I · 점프 강화 I · 빔). 여기스터디스왑교육원으로 1~3번 칸 능력이 통째로 바뀐다
+// 두 인격이 한 몸: 차영주 모드(저항 2 · 근접 · 도발) ↔ 구다윤 모드(신속 1 · 점프 강화 1 · 빔). 여기스터디스왑교육원으로 1~3번 칸 능력이 통째로 바뀐다
 // 지금 모드는 p.st.mode ('cha' | 'gu'), 모두에게는 SK.jv 상태 { m, g(기 모으는 중), b(경영학 무적) } → 다른 사람 머리 위 글자(badge) · 기 원 · 무적 반짝임
 // 에셋 사진(구다윤.png · 차영주.png, 머리 위 가면)은 사용자 요청으로 머리 위 글자로 바꿈 (본인에게는 안 보임)
 const GC_CHA = ['cyj_punch', 'cyj_glance', 'cyj_dash'], GC_GU = ['gdy_beam', 'gdy_scholar', 'gdy_mgmt'];
-JOBS.gudayun_chayeongju = { name: '구다윤&차영주', icon: '🎭', desc: '미완성 직업 · 이중인격형 · 차영주(저항 II · 근접 · 도발) ↔ 구다윤(신속 I · 점프 강화 I · 빔)', kit: [['cyj_punch'], ['cyj_glance'], ['cyj_dash'], ['gc_swap']], maxHp: 20, wip: true,
+JOBS.gudayun_chayeongju = { name: '구다윤&차영주', icon: '🎭', desc: '미완성 직업 · 이중인격형 · 차영주(저항 2 · 근접 · 도발) ↔ 구다윤(신속 1 · 점프 강화 1 · 빔)', kit: [['cyj_punch'], ['cyj_glance'], ['cyj_dash'], ['gc_swap']], maxHp: 20, wip: true,
   demo: [...GC_CHA, ...GC_GU, 'gc_swap'],
   groups: [
-    { t: '👊 차영주 모드 · 처음 모습', ids: GC_CHA, pas: [['🛡️', '단단한 몸', '차영주 모드인 동안 늘 저항 II']] },
-    { t: '🔆 구다윤 모드', ids: GC_GU, pas: [['👟', '가벼운 몸', '구다윤 모드인 동안 늘 신속 I · 점프 강화 I'], ['🎯', '조준', '웅크리면 화면이 확대돼요']] },
+    { t: '👊 차영주 모드 · 처음 모습', ids: GC_CHA, pas: [['🛡️', '단단한 몸', '차영주 모드인 동안 늘 저항 2']] },
+    { t: '🔆 구다윤 모드', ids: GC_GU, pas: [['👟', '가벼운 몸', '구다윤 모드인 동안 늘 신속 1 · 점프 강화 1'], ['🎯', '조준', '웅크리면 화면이 확대돼요']] },
     { t: '🔄 공동 스킬', ids: ['gc_swap'] },
   ] };
 
 Object.assign(ITEMS, {
   // 차영주
   cyj_punch: { name: '여기스터디사이버펀치', hl: '펀치', icon: '👊', use: 'skill', atk: true, cd: .8, group: 'cyj_punch', cast: 'gcPunch', lore: '[차영주] 기본 공격 (왼클릭 · 우클릭) · 보는 쪽 3칸 안 적 모두 · 가까울수록 강함 (3~8 피해)' },
-  cyj_glance: { name: '곁눈질', icon: '👀', use: 'skill', cd: 15, group: 'cyj_glance', cast: 'gcGlance', lore: '[차영주] 최대 5초 기 모으기 (구속 III · 저항 II · 다른 능력 못 씀) → 풀리면 6칸 안 적이 모은 시간만큼 도발 (나에게 끌려옴) · 모으는 중 다시 누르면 일찍 풀림 · 쿨타임은 풀 때부터' },
+  cyj_glance: { name: '곁눈질', icon: '👀', use: 'skill', cd: 15, group: 'cyj_glance', cast: 'gcGlance', lore: '[차영주] 최대 5초 기 모으기 (구속 3 · 저항 2 · 다른 능력 못 씀) → 풀리면 6칸 안 적이 모은 시간만큼 도발 (나에게 끌려옴) · 모으는 중 다시 누르면 일찍 풀림 · 쿨타임은 풀 때부터' },
   cyj_dash: { name: '차라리 영을 주지', icon: '💨', use: 'skill', cd: 6, group: 'cyj_dash', cast: 'gcDash', lore: '[차영주] 앞으로 3칸 대쉬 · 도착한 곳 2칸 안 적 1초 스턴' },
   // 구다윤
   gdy_beam: { name: '여기스터디사이버평생빔', hl: '빔', aim: true, icon: '🔆', use: 'skill', atk: true, cd: 1.5, group: 'gdy_beam', cast: 'gcBeam', lore: '[구다윤] 기본 공격 (왼클릭 · 우클릭) · 빔 발사 · 멀리서 맞힐수록 강함 (2~10 피해, 35칸에서 최대) · 웅크리면 조준 (화면 확대) · 사거리 45칸' },
   gdy_scholar: { name: '장학금 혜택', icon: '🎓', use: 'skill', cd: 20, group: 'gdy_scholar', cast: 'gcScholar', lore: '[구다윤] 모든 적 3초 발광 · 5초 동안 빔이 벽을 뚫고 바로 꽂힘' },
-  gdy_mgmt: { name: '경영학 67%', icon: '📊', use: 'skill', cd: 20, group: 'gdy_mgmt', cast: 'gcMgmt', lore: '[구다윤] 2초 동안 신속 II + 무적 → 그 뒤 3초 구속 III · 능력 봉인' },
+  gdy_mgmt: { name: '경영학 67%', icon: '📊', use: 'skill', cd: 20, group: 'gdy_mgmt', cast: 'gcMgmt', lore: '[구다윤] 2초 동안 신속 2 + 무적 → 그 뒤 3초 구속 3 · 능력 봉인' },
   // 공동
   gc_swap: { name: '여기스터디스왑교육원', hl: '스왑', icon: '🔄', use: 'skill', cd: 7, group: 'gc_swap', cast: 'gcSwap', lore: '차영주 ↔ 구다윤 모드 전환 · 지금 모드 능력이 진행 중이면 못 바꿈 · 바꾸면 기본 공격 빼고 능력 쿨타임 3초' },
 });
@@ -123,7 +123,7 @@ Object.assign(SK, {
   gcMgmt(p) {
     if (SK.gcLocked(p)) return false;
     const st = p.st, id = G.tick + ':' + Math.random(); st.bmId = id; st.bmEnd = G.tick + 100; st.bmInv = G.tick + 40;
-    p.addEff('speed', 1, 2); p.addEff('resistance', 4, 2); // 저항 V = 받는 피해 -100%
+    p.addEff('speed', 1, 2); p.addEff('resistance', 4, 2); // 저항 5 = 받는 피해 -100%
     SK.mcs('guard', p); SK.np('mctotem', p.x, p.y + 1, p.z, 30); SK.gcBar(p, '§a경영학 67%! §f2초 무적'); SK.gcSync(p);
     G.after(40, () => {
       if (!p.alive || st.bmId !== id) return;

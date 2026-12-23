@@ -11,8 +11,7 @@ const EFF = {
   resistance: ['저항', '#99453A'], regeneration: ['재생', '#CD5CAB'], poison: ['독', '#4E9331'], glowing: ['발광', '#94A061'],
   jump_boost: ['점프 강화', '#22FF4C'], slow_falling: ['느린 낙하', '#FFEFD1'], health_boost: ['생명력 강화', '#F87D23'], fire_resistance: ['화염 저항', '#E49A3A'],
 };
-const ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII', 'XIII', 'XIV', 'XV'];
-const roman = a => a < 15 ? ROMAN[a] : String(a + 1);
+const roman = a => String(a + 1); // 효과 단계 표시: 로마 숫자 대신 그냥 숫자 (사용자 요청)
 
 // item: name, icon, dmg (total attack damage incl. base 1), spd (attack speed), kb (knockback ench), sharp, reach(+%), use, cd, group, cast, consume
 const ITEMS = {

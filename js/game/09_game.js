@@ -98,7 +98,7 @@ const G = {
   broadcastTitle(t, s, o) { UI.title(t, s, o); NET.emit({ k: 'title', a: t, b: s, o }); },
   fx(type, x, y, z) { this.particles(type, x, y, z); NET.emit({ k: 'pt', y: type, p: [r1(x), r1(y), r1(z)] }); },
   damage(t, amt, src) {
-    if (!t || !t.alive) return;
+    if (!t || !t.alive) return; if (this.me && src.by === this.me.id && t !== this.me && CHEAT.has(this.me, 'dmg')) amt *= CHEAT.f.dmg; // 치트 메뉴: 공격력
     if (t.local) t.hurt(amt, src);
     else NET.emit({ k: 'd', t: t.id, a: r1(amt), s: { y: src.type, b: src.by, dx: r1(src.dx || 0), dz: r1(src.dz || 0), kx: r1(src.kbx || 0), ax: src.axe ? 1 : 0, fx: src.fx !== undefined ? r1(src.fx) : null, fz: src.fz !== undefined ? r1(src.fz) : null, nk: src.nokb || src.dx === undefined ? 1 : 0, nb: src.dx === undefined ? 1 : 0 } });
     if (this.me && src.by === this.me.id && src.type === 'melee') { AU.sfx(src.crit ? 'crit' : 'hit', t, .9); }
@@ -205,6 +205,8 @@ const G = {
       case 'end': this.endMatch(false); break;
       case 'win': this.startWinCut(ev); break;
       case 'mode': if (!this.isHost()) this.setMode(ev.ffa, ev.t, ev.uniq); break;
+      case 'cheat': CHEAT.onEvent(ev, from, self); break; // 치트 활성화 · 모두에게 열기 · 모으기 (방장만)
+      case 'wh': WHIS.onEvent(ev, from); break;
       case 'chat': UI.chat('<' + this.nameOf(from) + '§f> ' + String(ev.m).slice(0, 120), true); break;
     }
   },
@@ -212,6 +214,7 @@ const G = {
   onPresence(peer, pres, first) {
     const ph = this.presHost(pres); if (pres.ho) this.setHov(pres.ho);
     if (pres.fm && ph && !this.isHost() && (pres.fm[0] !== (this.ffa ? 1 : 0) || pres.fm[2] !== (this.uniq ? 1 : 0))) this.setMode(pres.fm[0], pres.fm[1], pres.fm[2]); // follow the host's room settings
+    if (ph && !this.practice && !this.isHost()) CHEAT.sync(pres.ch); // 치트 상태는 방장 것을 따름 (늦게 들어온 사람도)
     if (pres.uj) UPJ.onPresence(pres);
     if (ph && !this.practice && this.phase === 'game' && this.me) { // 방장의 경기 상태를 따름: 경기 중에 들어온 사람 = 관전, 경기가 끝났는데 못 들은 사람 = 자유대전
       if (pres.mt && !this.match && !this.winCut && Date.now() > this.endGrace) this.lateJoin(pres); else if (pres.mt === 0 && this.match && !this.winCut && !this.isHost()) this.endMatch(false);
@@ -472,7 +475,7 @@ const G = {
   },
   // ---------- presence ----------
   buildPresence() {
-    const me = this.me; const o = { fm: this.roomArr(), H: this.isHost() ? 1 : 0, mt: this.phase === 'game' && !this.practice ? (this.match ? 1 : 0) : undefined, mtT: this.match && this.isHost() ? Date.now() - this.matchT0 : undefined, uj: this.isHost() && UPJ.files.size ? UPJ.list() : undefined, hs: this.since, nid: this.nid, n: UI.name, sk: UI.skinName || '', pe: UI.persona, j: UI.job, jt: UI.job ? (UI.jobT || 0) : 0, ph: this.phase, ho: this.hov || undefined, hv: this.myVote || undefined };
+    const me = this.me; const o = { fm: this.roomArr(), H: this.isHost() ? 1 : 0, ch: CHEAT.on && this.isHost() ? [1, CHEAT.all ? 1 : 0] : undefined, mt: this.phase === 'game' && !this.practice ? (this.match ? 1 : 0) : undefined, mtT: this.match && this.isHost() ? Date.now() - this.matchT0 : undefined, uj: this.isHost() && UPJ.files.size ? UPJ.list() : undefined, hs: this.since, nid: this.nid, n: UI.name, sk: UI.skinName || '', pe: UI.persona, j: UI.job, jt: UI.job ? (UI.jobT || 0) : 0, ph: this.phase, ho: this.hov || undefined, hv: this.myVote || undefined };
     if (this.phase === 'game' && me) {
       let fl = 0; if (me.sneaking) fl |= 1; if (me.blocking) fl |= 2; if (me.eff('glowing')) fl |= 4; if (me.hurtTime > 5) fl |= 8; if (me.spectator) fl |= 16; if (me.sprinting) fl |= 32; if (me.fire > 0) fl |= 64; if (G.tick < (me.prot || 0)) fl |= 128; if (me.st.rewind) fl |= 256; if (!me.alive) fl |= 512; if (me.lateSpec) fl |= 1024; if (me.st.dc && !me.alive) fl |= 2048; if (me.st.hid) fl |= 4096;
       o.s = [r1(me.x), r1(me.y), r1(me.z), r1(me.yaw), r1(me.pitch), r1(me.hp), me.maxHp(), fl, me.swing % 100, me.inv[me.sel] ? me.inv[me.sel].id : 0, r1(me.scale), me.off ? me.off.id : 0, me.armorType || 0, me.drawT];
@@ -493,7 +496,7 @@ const G = {
       if (this.winCut) { for (const p of [this.me, ...this.bots]) Object.assign(p.inp, { f: 0, s: 0, jump: false, sneak: false, sprint: false, use: false }); } // 승리 컷씬: 제자리에서 춤만
       else for (const b of this.bots) botThink(b);
       if (this.match && !this.winCut && !this.winShown && this.isHost() && this.matchT0 && Date.now() - this.matchT0 >= this.MATCH_MS) this.timeUp(); // 15분
-      this.me.tick(); for (const b of this.bots) b.tick();
+      if (!DEMO._in) CHEAT.tick(this.me); this.me.tick(); for (const b of this.bots) b.tick();
       for (const m of this.mobs) m.tick(); this.mobs = this.mobs.filter(m => m.alive);
       // dogs push other mobs apart (MC Entity.push) so they don't stack inside each other
       for (let i = 0; i < this.mobs.length; i++) for (let j = i + 1; j < this.mobs.length; j++) {

@@ -3,9 +3,9 @@
 JOBS.rusher = { name: '러셔', icon: '⚡', desc: '돌진형 · 원래 30% 빠름 · 순간 가속 + 밟으면 느려지는 번개 자국', kit: [['breeze_rod'], ['rush'], ['rzone']], boots: 'dia', speedMul: 1.3, kbRes: -2, step: .4 };
 
 Object.assign(ITEMS, {
-  breeze_rod: { name: '바람 막대기', icon: '🌀', dmg: 1, spd: 4, sharp: 3, kb: 3, reach: .2, col: [.9, .85, .5], lore: '피해는 약하지만 아주 멀리 밀쳐요 (밀치기 III · 날카로움 III) · 사거리 20% 더 김' },
-  rush: { name: '러셔', icon: '⚡', use: 'skill', cd: 10, group: 'rush', cast: 'rush', lore: '1.5초 동안 엄청 빨라져요 (신속 X)' },
-  rzone: { name: '번개 자국', icon: '🌩️', use: 'skill', cd: 14, group: 'rzone', cast: 'rzone', lore: '5초 동안 내가 지나간 자리에 번개 자국이 남아요 (자국은 5초 유지) · 밟은 적은 느려지고(구속 II) 1초마다 1 피해' },
+  breeze_rod: { name: '바람 막대기', icon: '🌀', dmg: 1, spd: 4, sharp: 3, kb: 3, reach: .2, col: [.9, .85, .5], lore: '피해는 약하지만 아주 멀리 밀쳐요 (밀치기 3 · 날카로움 3) · 사거리 20% 더 김' },
+  rush: { name: '러셔', icon: '⚡', use: 'skill', cd: 10, group: 'rush', cast: 'rush', lore: '1.5초 동안 엄청 빨라져요 (신속 10)' },
+  rzone: { name: '번개 자국', icon: '🌩️', use: 'skill', cd: 14, group: 'rzone', cast: 'rzone', lore: '5초 동안 내가 지나간 자리에 번개 자국이 남아요 (자국은 5초 유지) · 밟은 적은 느려지고(구속 2) 1초마다 1 피해' },
 });
 
 Object.assign(SK, {

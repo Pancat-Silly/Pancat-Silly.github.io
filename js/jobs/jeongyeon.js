@@ -20,7 +20,7 @@ Object.assign(ITEMS, {
   jy_water: { name: '물병', icon: '🥛', use: 'skill', cd: 0, group: 'jy_water', cast: 'jyDrink', lore: '마시면 3초 동안 컷씬 · 갈증 3칸을 채우고 다시 노래' },
   jy_money: { name: '돈 얻기', icon: '💰', use: 'skill', cd: 12, group: 'jy_money', cast: 'jyMoney', lore: '화면에 나온 철집을 클릭 · 터치 연타로 부수면 철이 쏟아지고 50만원 ± 5만원 · 돈은 살아 있는 동안만 (액션바)' },
   jy_lotto: { name: '복권 긁기', icon: '🎟️', use: 'skill', cd: 4, group: 'jy_lotto', cast: 'jyLotto', lore: '100만원을 내고 3인칭으로 복권을 긁어요 (2초) · 꽝 · 신속 · 재생 · 힘 · 저항 · 최대 체력 · 잭팟 300만원 · 버프는 죽기 전까지, 같은 게 또 나오면 1단계 더 높게' },
-  jy_crane: { name: '백학이의 기운', icon: '🧪', use: 'skill', cd: 25, group: 'jy_crane', cast: 'jyCrane', lore: '마시면 신속 II 6초' },
+  jy_crane: { name: '백학이의 기운', icon: '🧪', use: 'skill', cd: 25, group: 'jy_crane', cast: 'jyCrane', lore: '마시면 신속 2 6초' },
   jy_cone: { name: '꼬깔콘', icon: '🔺', dmg: 5, spd: 1.6, sword: true, hide3p: true, col: [.93, .17, .2], lore: '(정연집합) 기본 공격 · 5 피해 · 맞은 사람 화면에 꼬깔모 사진' },
   jy_jump: { name: '점프 공격', icon: '⤵️', use: 'skill', cd: 6, group: 'jy_jump', cast: 'jyJump', lore: '(정연집합) 앞으로 5칸까지 뛰어올라 땅에 내리찍어요 · 5칸 안에 적이 있으면 그 적에게 뛰어들어요 · 내리찍은 곳 주위 2.5칸에 6 피해 + 밀침' },
   jy_baekhak: { name: '백학 공격', aim: true, icon: '🟦', use: 'skill', col: [.07, .17, .68], cd: 0, group: 'jy_baekhak', cast: 'jyBaekhak', holdThrow: 4, lore: '(정연집합) 쿨타임 없음 · 꾹 누르면(오른쪽 클릭 · 모바일은 화면 길게) 마크 눈덩이처럼 0.2초마다 계속 던져요 (연타해도 같은 속도) · 정연이 머리를 눈덩이처럼 던져요 · 1 피해 + 약한 밀침 · 맞은 사람 화면에 사진이 반투명하게 떠요' },
@@ -54,10 +54,10 @@ Object.assign(SK, {
   // 복권 결과 (w = 뽑힐 비율)
   JY_LOTTO: [
     { w: 32, t: '꽝', s: '다음 기회에…', c: '§7' },
-    { w: 16, t: '신속 II', s: '죽기 전까지', c: '§b', eff: [['speed', 1]] },
-    { w: 14, t: '재생 II', s: '죽기 전까지', c: '§d', eff: [['regeneration', 1]] },
-    { w: 12, t: '힘 I', s: '죽기 전까지', c: '§c', eff: [['strength', 0]] },
-    { w: 10, t: '저항 II', s: '죽기 전까지', c: '§6', eff: [['resistance', 1]] },
+    { w: 16, t: '신속 2', s: '죽기 전까지', c: '§b', eff: [['speed', 1]] },
+    { w: 14, t: '재생 2', s: '죽기 전까지', c: '§d', eff: [['regeneration', 1]] },
+    { w: 12, t: '힘 1', s: '죽기 전까지', c: '§c', eff: [['strength', 0]] },
+    { w: 10, t: '저항 2', s: '죽기 전까지', c: '§6', eff: [['resistance', 1]] },
     { w: 6, t: '최대 체력 +6', s: '살아 있는 동안', c: '§c', hp: 6 },
     { w: 4, t: '잭팟!!', s: '300만원', c: '§e', won: 3000000 },
   ],
@@ -141,7 +141,7 @@ Object.assign(SK, {
       if (p.st.lotto !== tok) return; p.st.lotto = 0; SK.jv(p, { m: p.st.jy });
       const LB = p.st.jyLot || (p.st.jyLot = {}), up = []; if (R.eff) for (const e of R.eff) { const a = LB[e[0]] === undefined ? e[1] : Math.min(9, LB[e[0]] + 1); if (LB[e[0]] !== undefined) up.push(a + 1); LB[e[0]] = a; p.addEff(e[0], a, 1e5); } // 죽기 전까지 (st는 죽으면 비워짐), 겹치면 1단계 위
       if (R.hp) { SK.addMaxHp(p, R.hp); p.heal(R.hp); } if (R.won) p.st.won += R.won;
-      SK.title(p, R.c + R.t + (up.length ? ' §f→ ' + ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'][up[0]] : ''), '§f' + R.s + (up.length ? ' · 한 단계 더 높아졌어요' : '')); if (R.eff || R.hp || R.won) G.fx('totem', p.x, p.y + 1, p.z); SK.jyBar(p);
+      SK.title(p, R.c + R.t + (up.length ? ' §f→ ' + up[0] : ''), '§f' + R.s + (up.length ? ' · 한 단계 더 높아졌어요' : '')); if (R.eff || R.hp || R.won) G.fx('totem', p.x, p.y + 1, p.z); SK.jyBar(p);
     });
     SK.jyBar(p); return true;
   },

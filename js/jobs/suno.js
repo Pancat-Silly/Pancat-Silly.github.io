@@ -3,10 +3,10 @@
 JOBS.suno = { name: '수노', icon: '💿', desc: '되감기형 · 주변 적을 멈추고, 1.6초 전 자리로 돌아가요', kit: [['create'], ['wait'], ['study']] };
 
 Object.assign(ITEMS, {
-  create: { name: 'create', icon: '🪓', dmg: 8, spd: .9, kb: 1, axe: true, col: [.2, .2, .25], lore: '도끼 · 8 피해 · 느리지만 세요 · 밀치기 I' },
+  create: { name: 'create', icon: '🪓', dmg: 8, spd: .9, kb: 1, axe: true, col: [.2, .2, .25], lore: '도끼 · 8 피해 · 느리지만 세요 · 밀치기 1' },
   wait: { name: 'wait', icon: '💿', use: 'skill', cd: 8, group: 'wait', cast: 'wait', lore: '20칸 안 적이 모두 1초 동안 못 움직여요 · 나는 1초 동안 빨라지고 높이 뛰어요' },
   study: { name: '공부좀 하고옴', icon: '📀', use: 'skill', cd: 15, group: 'study', cast: 'study', lore: '1.6초 전에 있던 곳으로 되감겨요 (되감는 동안 피해 거의 없음, 공격 불가) · 끝나면 "이제 수노 돌려라" 획득' },
-  v4: { name: '무료 V4 이용권', icon: '🎫', use: 'skill', cd: 3, group: 'v4', cast: 'v4', consume: true, stack: true, lore: '1초 동안 빠르게 회복 (재생 V) · 부활할 때마다 3개로 채워져요' },
+  v4: { name: '무료 V4 이용권', icon: '🎫', use: 'skill', cd: 3, group: 'v4', cast: 'v4', consume: true, stack: true, lore: '1초 동안 빠르게 회복 (재생 5) · 부활할 때마다 3개로 채워져요' },
   runsuno: { name: '이제 수노 돌려라', icon: '📢', use: 'skill', cd: 0, group: 'runsuno', cast: 'runsuno', consume: true, lore: '모든 플레이어(나 포함)의 위치가 5초 동안 보여요' },
 });
 

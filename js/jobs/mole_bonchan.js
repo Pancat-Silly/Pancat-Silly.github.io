@@ -11,9 +11,9 @@ const MB_UP = ['mole_slash', 'mole_shield', 'mole_desert'], MB_UNDER = ['mole_bl
 JOBS.mole_bonchan = { name: '두더지본찬', icon: '🐀', desc: '미완성 직업 · 암살자형 · 지상과 지하를 오가며 기습', kit: [['mole_slash'], ['mole_shield'], ['mole_desert'], ['mole_toggle']], maxHp: 18, wip: true,
   demo: ['mole_slash', 'mole_shield', 'mole_edit', 'mole_desert', 'mole_toggle', ...MB_UNDER],
   groups: [
-    { t: '☀️ 지상', ids: ['mole_slash', 'mole_shield', 'mole_edit', 'mole_desert'], pas: [['🐌', '느린 발', '지상에서는 늘 구속 I']] },
+    { t: '☀️ 지상', ids: ['mole_slash', 'mole_shield', 'mole_edit', 'mole_desert'], pas: [['🐌', '느린 발', '지상에서는 늘 구속 1']] },
     { t: '🕳️ 지하 · 쿨타임 대신 지하 시간을 써요', ids: MB_UNDER, pas: [
-      ['🫥', '땅속', '모습이 안 보이고 (움직이면 땅 자국만) 피해를 안 받아요 · 신속 II · 들어갈 때 5초 재생 IV · 3인칭으로 보여요 · 점프는 못 해요'],
+      ['🫥', '땅속', '모습이 안 보이고 (움직이면 땅 자국만) 피해를 안 받아요 · 신속 2 · 들어갈 때 5초 재생 4 · 3인칭으로 보여요 · 점프는 못 해요'],
       ['⏳', '숨 참기', '지하에는 30초까지 · 넘으면 땅 위로 튀어나와 5초 스턴'],
       ['👃', '냄새 개선', '30칸 안에 체력 5 이하인 적이 있으면 5초 발광']] },
     { t: '🔄 공통', ids: ['mole_toggle'] },

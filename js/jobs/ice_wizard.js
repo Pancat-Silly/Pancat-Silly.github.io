@@ -3,8 +3,8 @@
 JOBS.ice_wizard = { name: '얼빙', icon: '🧊', desc: '제어형 · 상대를 얼음 감옥에 가두고 싸워요', kit: [['frost'], ['icejail']] };
 
 Object.assign(ITEMS, {
-  frost: { name: '서리 검', icon: '❄️', dmg: 6, spd: 1.6, sword: true, frost: true, col: [.6, .85, 1], lore: '6 피해 · 꽉 찬 공격으로 맞히면 1초 동안 느려져요 (구속 I)' },
-  icejail: { name: '얼음 감옥', icon: '🧊', use: 'skill', cd: 10, group: 'ice', cast: 'icejail', lore: '15칸 안 가장 가까운 적 주위에 얼음벽(7×7, 높이 4)을 약 5초 세워요 · 감옥 안에서 나는 힘 I, 적은 나약함 I' },
+  frost: { name: '서리 검', icon: '❄️', dmg: 6, spd: 1.6, sword: true, frost: true, col: [.6, .85, 1], lore: '6 피해 · 꽉 찬 공격으로 맞히면 1초 동안 느려져요 (구속 1)' },
+  icejail: { name: '얼음 감옥', icon: '🧊', use: 'skill', cd: 10, group: 'ice', cast: 'icejail', lore: '15칸 안 가장 가까운 적 주위에 얼음벽(7×7, 높이 4)을 약 5초 세워요 · 감옥 안에서 나는 힘 1, 적은 나약함 1' },
 });
 
 Object.assign(SK, {

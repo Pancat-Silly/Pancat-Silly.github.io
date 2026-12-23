@@ -59,7 +59,7 @@ class Player {
   clearEff(n) { if (n) delete this.effects[n]; else this.effects = {}; }
   maxHp() { const J = JOBS[this.job]; const base = this.st && this.st.awaken ? 12 : J && J.maxHp ? J.maxHp : 20; return base + 4 * this.eff('health_boost') + (this.st && this.st.srHp || 0) + (this.st && this.st.modHp || 0); }
   cdLeft(g) { return Math.max(0, (this.cds[g] || 0) - G.tick); }
-  setCd(g, sec) { if (UI.noCd && this === G.me && G.practice) return; /* 쿨타임 없음 (dev tool) */ this.cds[g] = G.tick + Math.round(sec * 20); this.cdLen[g] = Math.round(sec * 20); }
+  setCd(g, sec) { if ((UI.noCd && this === G.me && G.practice) || CHEAT.has(this, 'nocd')) return; /* 쿨타임 없음 (dev tool · 치트) */ this.cds[g] = G.tick + Math.round(sec * 20); this.cdLen[g] = Math.round(sec * 20); }
   updAttr() {
     const J = JOBS[this.job]; const hp = clamp(this.hp, 1, 40);
     const sl = this.job === 'slime';
@@ -70,7 +70,7 @@ class Player {
     this.safeFall = sl ? 0.3 * hp : 3;
     this.reach = sl ? 0.3 * hp : 3 * (1 + (this.held().reach || 0));
     this.blockReach = sl ? 0.3 * hp : 4.5;
-    let spd = sl ? 0.01 * hp : 0.1; if (J.speedMul) spd *= J.speedMul; spd += this.bootsBonus; if (this.held().aglet) spd += 0.05; this.baseSpd = spd;
+    let spd = sl ? 0.01 * hp : 0.1; if (J.speedMul) spd *= J.speedMul; spd += this.bootsBonus; if (this.held().aglet) spd += 0.05; if (CHEAT.has(this, 'speed')) spd *= CHEAT.f.speed; this.baseSpd = spd;
     this.sneakSpd = sl ? 0.03 * hp : 0.3;
     this.atkBase = sl ? 0.1 * hp : 1;
     this.kbAtk = sl ? (hp >= 10 ? 0.1 * (hp - 9) : 0) : 0;
@@ -105,6 +105,7 @@ class Player {
     if (this.st.rewind) { SK.rewindTick(this); this.after(); return; }
     if (this.st.dash) { SK.dashTick(this); this.after(); return; }
     if (this.st.selfMv) { this.vx = this.vy = this.vz = 0; this.fallDist = 0; this.onGround = true; this.after(); return; } // 직업 코드(JOB_HOOK tick)가 자리를 직접 옮기는 중 (두더지본찬 꿰뚫기 …)
+    if (CHEAT.has(this, 'fly') && CHEAT.flyMove(this)) { this.after(); return; } // 치트 메뉴: 날기
     this.physics();
     this.after();
   }
@@ -300,6 +301,7 @@ class Player {
   // ---------- damage ----------
   hurt(amt, src) {
     if (this === G.me && UI.god && (G.practice || DEV.on) && src.type !== 'void') return false; // 무적 (practice / dev tool only)
+    if (src.type !== 'void' && ((CHEAT.has(this, 'god') && !this.st.dying) || (src.type === 'fall' && CHEAT.has(this, 'nofall')))) return false; // 치트 메뉴
     if (!this.alive || this.spectator || G.phase !== 'game' || G.winCut) return false;
     if (G.tick < (this.prot || 0) && src.type !== 'void') return false;
     if (src.by && src.by !== this.id && G.sameTeam(src.by, this.id)) return false;

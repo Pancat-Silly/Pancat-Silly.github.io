@@ -12,10 +12,10 @@ Object.assign(ITEMS, {
   pistol: { name: '권총', icon: '🔫', use: 'gun', col: [.22, .22, .25], lore: '총알이 있을 때 꾹 눌러 조준(느려짐), 떼면 일직선으로 발사 · 플레이어를 맞히면 컷씬과 함께 바로 처치' },
   df_find: { name: '땅에 떨어진 탄피 찾기', icon: '🔍', use: 'skill', cd: .25, group: 'df_find', cast: 'dfFind', col: [.8, .62, .3], lore: '개구리를 보내 한 마리마다 10% 확률로 탄피를 찾아요 · 쓸 때마다 보낼 개구리가 1마리 → 10% → 25% → 50% → 전부로 늘어요 (웅크리고 쓰면 1마리씩 더) · 1초 동안 안 쓰면 그만큼 보내요 · 보낸 개구리는 사라져요' },
   df_fish: { name: '낚시 시키기', icon: '🎣', use: 'skill', cd: .25, group: 'df_fish', cast: 'dfFish', col: [.3, .55, .9], lore: '개구리를 낚시 보내요 · 3초마다 다 같이 낚고 한 마리마다 5% 확률로 진주나무 크레이트 · 낚시 중인 개구리가 25마리부터는 썩은 진주나무(꽝)가 섞여요 (25마리 1% → 100마리 이상 50%) · 낚시 보낸 개구리는 사라지지 않고 계속 낚아요 · 쓸 때마다 보낼 개구리가 1마리 → 10% → 25% → 50% → 전부로 늘어요 (웅크리고 쓰면 1마리씩 더) · 1초 동안 안 쓰면 그만큼 보내요' },
-  jinju_crate: { name: '진주나무 크레이트', icon: '📦', use: 'skill', cd: 2, group: 'jinju_crate', cast: 'dfCrate', consume: true, stack: true, slot: 5, col: [.9, .85, .8], lore: '가지고 있는 크레이트를 한꺼번에 전부 열어요 · 하나마다 신속(5초, 최대 III) · 체력 증가(죽기 전까지) · 회복 중 하나, 같은 게 또 나오면 1단계 더 높게 · 10% 확률로 팔라듐 · 썩은 진주나무는 꽝' },
+  jinju_crate: { name: '진주나무 크레이트', icon: '📦', use: 'skill', cd: 2, group: 'jinju_crate', cast: 'dfCrate', consume: true, stack: true, slot: 5, col: [.9, .85, .8], lore: '가지고 있는 크레이트를 한꺼번에 전부 열어요 · 하나마다 신속(5초, 최대 3) · 체력 증가(죽기 전까지) · 회복 중 하나, 같은 게 또 나오면 1단계 더 높게 · 10% 확률로 팔라듐 · 썩은 진주나무는 꽝' },
   dude_bullet: { name: '총알', icon: '🔸', stack: true, slot: 6, col: [.85, .7, .3], lore: '권총 총알 · 탄피 1개 + 팔라듐 1개로 만들어요' },
   casing: { name: '탄피', icon: '🟤', use: 'skill', group: 'df_make', cast: 'dfMake', stack: true, slot: 7, col: [.78, .58, .25], lore: '팔라듐이 있을 때 사용하면 탄피 1개 + 팔라듐 1개로 총알 1개를 만들어요 · 웅크리고 쓰면 만들 수 있는 만큼 전부' },
-  palladium: { name: '팔라듐', icon: '🟧', use: 'skill', group: 'df_make', cast: 'dfMake', stack: true, slot: 8, col: [.95, .45, .25], aim: true, lore: '탄피가 있을 때 사용하면 탄피 1개 + 팔라듐 1개로 총알 1개를 만들어요 (웅크리고 쓰면 만들 수 있는 만큼 전부) · 두 번 연속으로 쓰면 저리좀비켜: 낚시 중인 개구리 10마리 + 팔라듐 1개로 5명이 벽을 뚫고 앞으로 달려가요 · 맞으면 4 피해 + 뒤로 밀려남' },
+  palladium: { name: '팔라듐', icon: '🟧', use: 'skill', group: 'df_make', cast: 'dfMake', stack: true, slot: 8, col: [.95, .45, .25], aim: true, lore: '탄피가 있을 때 사용하면 탄피 1개 + 팔라듐 1개로 총알 1개를 만들어요 (웅크리고 쓰면 만들 수 있는 만큼 전부) · 두 번 연속으로 쓰면 저리좀비켜: 낚시 중인 개구리 10마리 + 팔라듐 1개로 5명이 벽을 뚫고 앞으로 달려가요 · 땅으로 떨어지지 않고 일직선 · 맞으면 4 피해, 닿아 있는 동안 계속 밀려남' },
 });
 // 마크에 없는 아이템 그림 (늘 이 그림)
 ART.PIX.casing = { always: 1, P: { K: [74, 48, 16], D: [140, 96, 34], M: [196, 146, 58], L: [240, 204, 112], H: [40, 28, 14] }, S: [
@@ -32,14 +32,14 @@ Object.assign(SK, {
   // p.frogs 모아 둔 개구리 · p.frogF 낚시 중인 개구리 · p.frogT 다음에 낚는 틱 (죽으면 낚시 중인 것만 50~75% 사라짐, 킷을 새로 받으면 0: Player.giveKit)
   DF_FIND: .1, DF_FISH: .05, DF_FISH_T: 60, DF_STEP: [0, .1, .25, .5, 1], DF_STEP_T: 20, // 마리당 탄피 확률 · 크레이트 확률 · 낚는 간격(틱) · 쓸 때마다 늘어나는 보낼 개구리 비율 (0 = 1마리) · 마지막으로 쓰고 이만큼(틱) 지나면 보냄
   DF_LOSS: [.5, .75], // 죽으면 낚시 중인 개구리가 이 비율만큼 사라짐
-  DF_CRATE: [ // 크레이트 결과 (w = 뽑힐 비율 %), 버프는 예전 댄스 버프 종류 · max 최대 단계 · sec 지속 시간(초, 없으면 죽기 전까지) — 신속은 최대 III · 5초 (사용자 요청)
+  DF_CRATE: [ // 크레이트 결과 (w = 뽑힐 비율 %), 버프는 예전 댄스 버프 종류 · max 최대 단계 · sec 지속 시간(초, 없으면 죽기 전까지) — 신속은 최대 3 · 5초 (사용자 요청)
     { w: 40, t: '신속', c: '§b', eff: 'speed', max: 3, sec: 5 }, { w: 40, t: '체력 증가', c: '§e', eff: 'health_boost' },
     { w: 10, t: '회복', c: '§d', heal: 6 }, { w: 10, t: '팔라듐', c: '§6', item: 'palladium' },
   ],
   DF_ROT: [25, .01, 100, .5], // 썩은 진주나무(꽝): 낚시 중인 개구리가 25마리면 크레이트마다 1%, 100마리 이상이면 50%, 그 사이는 고르게 늘어남 (사용자 요청)
   dfRot(n) { const [a, pa, b, pb] = SK.DF_ROT; return n < a ? 0 : pa + (pb - pa) * Math.min(1, (n - a) / (b - a)); },
   DF_DANCE_T: 40 / 3, // 춤출 때 개구리 한 마리가 모이는 간격(틱): 예전 1초보다 1.5배 빠름 (사용자 요청)
-  DF_RUN: { n: 10, w: 10, v: .25, t: 598, dmg: 4, kb: 1.4, again: 40, h: 3, d: .45 }, // 저리좀비켜: 쓰는 개구리 · 두 번 연속으로 치는 시간(틱) · 속도(칸/틱) · 달리는 시간(노래 30초) · 피해 · 밀어내기 · 같은 사람을 다시 치기까지(틱) · 그림 높이(칸)
+  DF_RUN: { n: 10, w: 10, v: .25, t: 598, dmg: 4, push: .12, again: 40, h: 3, d: .45 }, // 저리좀비켜: 쓰는 개구리 · 두 번 연속으로 치는 시간(틱) · 속도(칸/틱) · 달리는 시간(노래 30초) · 피해 · 닿은 사람을 앞쪽으로 미는 속도(달리는 속도에 더함) · 같은 사람을 다시 치기까지(틱) · 그림 높이(칸)
   dance(p) {
     if (p.st.dance) return SK.danceEnd(p, true);
     p.st.dance = { t: G.tick, yaw: p.yaw, n: 0 }; p.sprinting = false; p.vx = p.vz = 0;
@@ -109,8 +109,8 @@ Object.assign(SK, {
     L.forEach((R, j) => {
       const k = N[j]; if (!k) return; let t = R.t;
       if (R.sec) { // 시간 제한 버프: 끝나기 전에 또 나오면 1단계 더 높게 + 시간 새로
-        const S = st.dfS || (st.dfS = {}), o = S[R.eff], a = Math.min(R.max, (o && o.end > G.tick ? o.lv : 0) + k); S[R.eff] = { lv: a, end: G.tick + R.sec * 20 }; p.addEff(R.eff, a - 1, R.sec); t += ' ' + ['I', 'II', 'III'][a - 1] + ' §7(' + R.sec + '초)';
-      } else if (R.eff) { const B = st.dfB || (st.dfB = {}), a = Math.min(9, (B[R.eff] === undefined ? -1 : B[R.eff]) + k); B[R.eff] = a; p.addEff(R.eff, a, 1e5); t += ' ' + ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'][a]; if (R.eff === 'health_boost') p.heal(4 * k); }
+        const S = st.dfS || (st.dfS = {}), o = S[R.eff], a = Math.min(R.max, (o && o.end > G.tick ? o.lv : 0) + k); S[R.eff] = { lv: a, end: G.tick + R.sec * 20 }; p.addEff(R.eff, a - 1, R.sec); t += ' ' + a + ' §7(' + R.sec + '초)';
+      } else if (R.eff) { const B = st.dfB || (st.dfB = {}), a = Math.min(9, (B[R.eff] === undefined ? -1 : B[R.eff]) + k); B[R.eff] = a; p.addEff(R.eff, a, 1e5); t += ' ' + (a + 1); if (R.eff === 'health_boost') p.heal(4 * k); }
       else if (R.heal) { p.heal(R.heal * k); t = '회복 +' + R.heal * k; } else { p.addItem(R.item, k); if (n > 1) t += ' ' + k + '개'; }
       out.push(R.c + t);
     });
@@ -120,7 +120,7 @@ Object.assign(SK, {
   dfMake(p, slot) { // 팔라듐을 두 번 연속으로 쓰면 저리좀비켜 (사용자 요청). 쓸 수 있을 때만(낚시 중 10마리) 두 번째를 잠깐 기다렸다가 총알을 만듦
     if (slot && slot.id === 'palladium' && !p.sneaking && !p.isBot && !p.st.aiSteal) {
       if (p.st.palT > G.tick) { p.st.palT = 0; return SK.dfRun(p); }
-      if ((p.frogF || 0) >= SK.DF_RUN.n) { p.st.palT = G.tick + SK.DF_RUN.w; p.actionbar('§e한 번 더 쓰면 저리좀비켜! §7(낚시 중인 개구리 ' + SK.DF_RUN.n + '마리)'); return true; }
+      if ((p.frogF || 0) >= SK.DF_RUN.n) { p.st.palT = G.tick + SK.DF_RUN.w; p.actionbar('§e한번 더 사용하면 개구리 ' + SK.DF_RUN.n + '마리에게 팔라듐을 던집니다'); return true; }
     }
     return SK.dfMakeGo(p);
   },
@@ -137,16 +137,21 @@ Object.assign(SK, {
     G.runs = G.runs.filter(r => G.tick - r.t0 < C.t && G.entity(r.by));
     for (const r of G.runs) {
       r.px = r.x; r.py = r.y; r.pz = r.z; r.x += r.dx * C.v; r.z += r.dz * C.v; if (r.x < .5 || r.z < .5 || r.x > W.sx - .5 || r.z > W.sz - .5) { r.out = 1; continue; } // 맵 밖으로 나가면 안 보이고 노래만 멀어짐
-      const g = SK.mbSpot(r.x, r.y, r.z), wall = g === null && (SK.solid(r.x, r.y + .2, r.z) || SK.solid(r.x, r.y + 1.2, r.z));
-      if (g !== null) { r.y += clamp(g - r.y, -.5, .5); r.in = 0; } // 땅을 따라감 (계단 · 1칸 턱 포함)
-      else if (wall) { if (++r.in > 12) { const R0 = SK.mbReach(), X = Math.floor(r.x), Z = Math.floor(r.z); for (let y = Math.floor(r.y) + 1; y < Math.min(W.sy - 2, r.y + 12); y++) if (R0.has((y * W.sz + Z) * W.sx + X)) { r.y += .5; break; } } } // 두꺼운 땅속에 오래 있으면 위쪽 길로 올라옴
-      else if (r.y > 2 && !SK.solid(r.x, r.y - .3, r.z) && !BL[W.get(Math.floor(r.x), Math.floor(r.y - .1), Math.floor(r.z))].lava) r.y -= .5; // 낭떠러지
+      const wall = SK.solid(r.x, r.y + .2, r.z) || SK.solid(r.x, r.y + 1.2, r.z); // 중력 없음: 쓴 높이 그대로 일직선 (땅 · 벽을 뚫고, 낭떠러지에서도 안 떨어짐, 사용자 요청)
       if (wall !== !!r.w) { r.w = wall; G.particles('explosion', r.x, r.y + 1.2, r.z, 1); AU.sfx('explode', r, .3, 1.5); } if (wall && G.tick % 3 === 0) G.particles('block', r.x, r.y + rand(.3, 2.2), r.z, 8);
       if (!wall && G.tick % 4 === 0) G.particles('poof', r.x - r.dz * rand(-2, 2), r.y + .1, r.z + r.dx * rand(-2, 2), 2);
-      const o = G.entity(r.by); if (!o.local) continue;
-      for (const t of otherTargets(o)) { // 앞뒤 1.2칸 · 옆 2.3칸
-        const x = t.x - r.x, z = t.z - r.z, w = (t.w || .6) / 2; if (Math.abs(x * r.dx + z * r.dz) > 1.2 + w || Math.abs(x * r.dz - z * r.dx) > 2.3 + w || t.y > r.y + C.h || t.y + t.h < r.y - .5 || G.tick - (r.hit[t.id] || -99) < C.again) continue;
-        r.hit[t.id] = G.tick; SK.deal(t, C.dmg, o, 'magic', C.kb, { x: t.x - r.dx * 3, z: t.z - r.dz * 3 }); SK.np('mccrit', t.x, t.y + 1, t.z, 10); // 달리는 쪽으로 밀려남
+      const o = G.entity(r.by), touch = t => { const x = t.x - r.x, z = t.z - r.z, w = (t.w || .6) / 2; return Math.abs(x * r.dx + z * r.dz) <= 1.2 + w && Math.abs(x * r.dz - z * r.dx) <= 2.3 + w && t.y <= r.y + C.h && t.y + t.h >= r.y - .5; }; // 앞뒤 1.2칸 · 옆 2.3칸
+      // 닿아 있는 동안 계속 앞으로 밀려남 (사용자 요청): 맞은 사람 쪽 클라이언트가 자기 플레이어 · 봇 · 몹을 직접 옮겨서 끊기지 않음. 옆으로는 움직일 수 있어서 비켜나면 벗어남
+      for (const t of [G.me, ...G.bots, ...G.mobs]) {
+        if (!t || !t.alive || t.spectator || t.id === r.by || isHid(t) || G.winCut || G.tick < (t.prot || 0) || G.sameTeam(t.id, r.by) || !touch(t) || (t.st && (t.st.selfMv || t.st.rewind || t.st.cutUntil > G.tick)) || SK.barred(t, { by: r.by })) continue;
+        const v = t.vx * r.dx + t.vz * r.dz; if (v < 0) { t.vx -= v * r.dx; t.vz -= v * r.dz; } // 거슬러 달려도 안 버텨짐
+        const k = C.v + ((t.x - r.x) * r.dx + (t.z - r.z) * r.dz < .9 ? C.push : -.05); // 맨 앞 사람 바로 앞(약 0.9칸)에 머물게 → 피해 판정에서 안 벗어남
+        moveAABB(W, t, r.dx * k, 0, r.dz * k, t.step || .6);
+      }
+      if (!o.local) continue;
+      for (const t of otherTargets(o)) {
+        if (!touch(t) || G.tick - (r.hit[t.id] || -99) < C.again) continue;
+        r.hit[t.id] = G.tick; SK.deal(t, C.dmg, o, 'magic', 0, { x: t.x - r.dx * 3, z: t.z - r.dz * 3 }); SK.np('mccrit', t.x, t.y + 1, t.z, 10);
       }
     }
   },
@@ -180,7 +185,7 @@ Object.assign(SK, {
 });
 
 JOB_HOOK.dude_new = {
-  ev(ev) { if (ev.y === 'run') { const [x, y, z] = ev.p; G.runs.push({ by: ev.by, x, y, z, px: x, py: y, pz: z, dx: ev.d[0], dz: ev.d[1], t0: G.tick, in: 0, hit: {} }); } },
+  ev(ev) { if (ev.y === 'run') { const [x, y, z] = ev.p; G.runs.push({ by: ev.by, x, y, z, px: x, py: y, pz: z, dx: ev.d[0], dz: ev.d[1], t0: G.tick, hit: {} }); } },
   death(p) { if (p.frogF) p.frogF = Math.max(0, p.frogF - Math.round(p.frogF * rand(SK.DF_LOSS[0], SK.DF_LOSS[1]))); },
 }; // 죽으면 낚시 중인 개구리의 50~75%가 사라짐 (모은 개구리는 그대로, 사용자 요청)
 
