@@ -91,12 +91,15 @@ const SITE = {
     devDownload(); return false; // single file opened from disk: no site to open, save the dev tool copy instead
   },
   verLabel() { return this.VER ? 'v' + this.VER : ''; },
+  // 지금 사이트에 올라가 있는 버전 (못 받으면 '')
+  liveVer() {
+    if (!window.SITE_MULTI || !/^https?:$/.test(location.protocol)) return Promise.resolve('');
+    return fetch(new URL('version.json?t=' + Date.now(), document.baseURI), { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(j => j && typeof j.ver === 'string' ? j.ver : '').catch(() => '');
+  },
   watchVer() {
     if (this.inFrame || !this.VER || !window.SITE_MULTI || !/^https?:$/.test(location.protocol)) return;
     let shown = '';
-    const check = () => fetch(new URL('version.json?t=' + Date.now(), document.baseURI), { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(j => {
-      if (!j || !j.ver || j.ver === this.VER || j.ver === shown) return; shown = j.ver; this.verNotice(j.ver); this.verTell(j.ver);
-    }).catch(() => { });
+    const check = () => this.liveVer().then(v => { if (!v || v === this.VER || v === shown) return; shown = v; this.verNotice(v); this.verTell(v); });
     setTimeout(check, 20000); setInterval(check, 180000);
     document.addEventListener('visibilitychange', () => { if (!document.hidden) check(); });
   },
@@ -144,7 +147,7 @@ const SITE = {
   // 새 버전을 게임 창들(같은 페이지의 게임이면 바로)에 알림 → P2P 방 모두에게 알리고 5초 뒤 새로고침 (NET.newVer)
   verTell(ver) {
     for (const fr of document.querySelectorAll('iframe')) { try { fr.contentWindow.postMessage({ site: 1, t: 'nv', ver }, '*'); } catch (e) { } }
-    if (typeof APP !== 'undefined' && APP !== 'desk' && typeof NET !== 'undefined') NET.newVer(ver, true);
+    if (typeof APP !== 'undefined' && APP !== 'desk' && typeof NET !== 'undefined') NET.newVer(ver);
   },
   verNotice(ver) {
     let d = document.getElementById('siteVerNote'); if (d) d.remove();

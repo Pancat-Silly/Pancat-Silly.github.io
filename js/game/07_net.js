@@ -133,6 +133,7 @@ const NET = {
     const pt = performance.now(); if (pt - (this.sentT || 0) < 40) return; this.sentT = pt;
     pres.rc = this.rc; pres.v = 3; if (this.mode === 'p2p') pres.pg = this.isHost ? 0 : this.rtt == null ? -1 : Math.round(this.rtt); // 핑 (방장까지 왕복 ms): 다른 사람의 Tab 목록에 보임
     if (this.mode === 'room') return this.sendRoom(pres);
+    if (typeof SITE_VER !== 'undefined') pres.sv = SITE_VER; // 내 사이트 버전: 더 낮은 버전인 사람이 보고 새로고침 (verSeen)
     pres.T = Math.round(pt); // 보낸 시각 (받는 쪽 NetClock: 도착이 들쭉날쭉해도 움직임이 고르게)
     const H = this.mode === 'p2p' && !this.isHost ? this.hostConn : null;
     if (this.mode === 'p2p' && !this.isHost && (!H || !H.open || !this.canSend(H))) { this.out = this.trimEv(this.out); return; } // 연결이 밀렸음: 이벤트는 갖고 있다가 다음에
@@ -233,23 +234,35 @@ const NET = {
   // 내 핑 글자
   myPing() { if (this.mode === 'bc') return '같은 브라우저'; if (this.mode !== 'p2p') return ''; if (this.isHost) return '0ms (P2P 중계)'; return this.rtt == null ? '재는 중…' : Math.round(this.rtt) + 'ms'; },
   netLine() { if (this.mode === 'off' || !this.online) return ''; const h = this.hostName(), pg = this.myPing(); return '👑 방장: ' + h + (pg ? ' · 📶 핑 ' + pg : ''); },
-  onBlob(d) { if (d && d.nv) { this.newVer(d.nv, false); return; } NB(d); },
+  onBlob(d) { if (d && d.nv) { this.verSeen(d.nv, true); return; } NB(d); },
+  // 같은 방에서 나보다 높은 버전을 봄 (들어온 사람의 presence sv, 또는 다른 사람의 새 버전 알림 nv): 실제 사이트의 version.json에도 새 버전이 있을 때만 newVer (5초 뒤 새로고침).
+  // 사이트에 없으면(미리보기 · 아직 배포 중 …) 20초 → 최대 3분 간격으로 다시 확인. 같은 버전 때문에 방금 새로고침했으면 3분 동안 안 함 (옛 파일이 다시 와서 계속 새로고침되는 것 방지)
+  nvBusy: false, nvNext: 0, nvWait: 20000,
+  verSeen(ver, told) {
+    if (this.nvDone || this.nvBusy || (!told && performance.now() < this.nvNext) || typeof SITE_VER === 'undefined' || typeof SITE === 'undefined' || typeof ver !== 'string' || ver === SITE_VER) return;
+    if (!/^\d{4}\.\d\d\.\d\d-\d+-\d+$/.test(ver) || SITE.verCmp(ver, SITE_VER) <= 0) return;
+    this.nvBusy = true;
+    SITE.liveVer().then(v => {
+      this.nvBusy = false; let r = []; try { r = JSON.parse(sessionStorage.getItem('net_nv') || '[]'); } catch (e) { }
+      if (v && SITE.verCmp(v, SITE_VER) > 0 && !(r[0] === v && Date.now() - r[1] < 180000)) { this.newVer(v); if (this.nvDone) return; }
+      this.nvNext = performance.now() + this.nvWait; this.nvWait = Math.min(this.nvWait * 2, 180000);
+    });
+  },
   // 새 버전: 누군가(나 포함) 새 버전 알림을 받으면 같은 방 모두에게 알리고 5초 뒤 다 같이 새로고침
-  newVer(ver, mine) {
+  newVer(ver) {
     if (!ver || this.nvDone || (this.mode !== 'p2p' && this.mode !== 'bc')) return;
-    if (!mine && typeof SITE_VER !== 'undefined' && typeof SITE !== 'undefined' && SITE.verCmp(ver, SITE_VER) <= 0) return; // 나는 이미 그 버전
     this.nvDone = ver; this.blob({ nv: ver });
     let d = document.getElementById('netVerNote'); if (d) d.remove();
     d = document.createElement('div'); d.id = 'netVerNote';
-    d.style.cssText = 'position:fixed;left:50%;top:14%;transform:translateX(-50%);z-index:100000;background:rgba(0,0,0,.82);color:#fff;border:2px solid #ffd54a;border-radius:10px;padding:12px 20px;font:600 16px/1.5 sans-serif;text-align:center;pointer-events:none;text-shadow:0 1px 0 #000';
+    d.style.cssText = 'position:fixed;left:50%;top:14%;transform:translateX(-50%);z-index:2147483000;background:rgba(0,0,0,.82);color:#fff;border:2px solid #ffd54a;border-radius:10px;padding:12px 20px;font:600 16px/1.5 sans-serif;text-align:center;pointer-events:none;text-shadow:0 1px 0 #000';
     document.body.appendChild(d);
     const end = performance.now() + 5000;
     const tick = () => { const s = Math.ceil((end - performance.now()) / 1000); d.innerHTML = '🆕 새 버전이 나왔어요! <b style="color:#ffd54a">v' + String(ver).replace(/[^0-9.\-]/g, '') + '</b><br><span style="font-weight:400;font-size:14px">' + Math.max(0, s) + '초 뒤에 모두 새로고침돼요</span>'; if (s > 0) setTimeout(tick, 200); else this.reloadAll(); };
     tick();
   },
-  reloadAll() { if (typeof SITE !== 'undefined' && SITE.inFrame) SITE.toParent({ t: 'reload' }); else location.reload(); setTimeout(() => location.reload(), 1500); },
+  reloadAll() { try { sessionStorage.setItem('net_nv', JSON.stringify([this.nvDone, Date.now()])); } catch (e) { } if (typeof SITE !== 'undefined' && SITE.inFrame) SITE.toParent({ t: 'reload' }); else location.reload(); setTimeout(() => location.reload(), 1500); },
   recv(peer, pres) {
-    if (!pres || pres.v !== 3) return; if (this.filter && pres.rc !== this.rc) return;
+    if (!pres || pres.v !== 3) return; if (this.filter && pres.rc !== this.rc) return; if (pres.sv) this.verSeen(pres.sv);
     const first = !this.peers.has(peer);
     this.peers.set(peer, { pres, t: performance.now() });
     if (first) { if (this.mode === 'room') this.roomStatus(); else if (this.mode === 'p2p' && this.online) this.p2pStatus(); }
@@ -345,5 +358,5 @@ class Remote {
 }
 
 // 데스크톱(부모 창)이 새 버전을 찾으면 게임 창에 알려 줌 → 같은 방 모두에게 (NET.newVer)
-addEventListener('message', e => { const m = e.data; if (m && m.site && m.t === 'nv' && e.source === window.parent && e.source !== window) NET.newVer(m.ver, true); });
+addEventListener('message', e => { const m = e.data; if (m && m.site && m.t === 'nv' && e.source === window.parent && e.source !== window) NET.newVer(m.ver); });
 setInterval(() => NET.pingTick(), 1000); // 핑은 게임 밖(로비)에서도 잼
