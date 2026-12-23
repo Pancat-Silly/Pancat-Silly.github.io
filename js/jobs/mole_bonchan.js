@@ -14,7 +14,7 @@ JOBS.mole_bonchan = { name: '두더지본찬', icon: '🐀', desc: '미완성 �
     { t: '☀️ 지상', ids: ['mole_slash', 'mole_shield', 'mole_edit', 'mole_desert'], pas: [['🐌', '느린 발', '지상에서는 늘 구속 I']] },
     { t: '🕳️ 지하 · 쿨타임 대신 지하 시간을 써요', ids: MB_UNDER, pas: [
       ['🫥', '땅속', '모습이 안 보이고 (움직이면 땅 자국만) 피해를 안 받아요 · 신속 II · 들어갈 때 5초 재생 IV · 3인칭으로 보여요 · 점프는 못 해요'],
-      ['⏳', '숨 참기', '지하에는 60초까지 · 넘으면 땅 위로 튀어나와 5초 스턴'],
+      ['⏳', '숨 참기', '지하에는 30초까지 · 넘으면 땅 위로 튀어나와 5초 스턴'],
       ['👃', '냄새 개선', '30칸 안에 체력 5 이하인 적이 있으면 5초 발광']] },
     { t: '🔄 공통', ids: ['mole_toggle'] },
   ] };
@@ -26,9 +26,9 @@ Object.assign(ITEMS, {
   mole_edit: { name: '(수정됨)', icon: '📝', use: 'skill', group: 'mole_edit', cast: 'mbEdit', col: [1, .85, .3], lore: '[지상] 보호막을 터뜨려 주변 2칸 안 적에게 4 피해 · 3초 안에 안 쓰면 저절로 터짐 · 보호막이 깨지면 못 씀' },
   mole_desert: { name: '사막산림', icon: '🏜️', use: 'skill', cd: 10, group: 'mole_desert', cast: 'mbDesert', col: [.6, .45, .2], lore: '[지상] 반경 3칸 결계 5초 · 안에 있던 적을 밖으로 밀어내고, 밖에서 날아오는 투사체를 지우고, 밖에서 하는 공격을 막음' },
   // 지하
-  mole_blade: { name: '날카로운 칼날', icon: '🔪', use: 'skill', atk: true, cd: .5, group: 'mole_blade', cast: 'mbBlade', col: [0, .31, .83], lore: '[지하] 기본 공격 (왼클릭 · 우클릭) · 땅 위로 파란 칼날 머리카락이 10초 동안 솟음 · 닿으면 0.5초마다 2 피해 (점프로 피할 수 있음) · 지하 시간 5초 사용' },
-  mole_pierce: { name: '꿰뚫기', aim: true, icon: '🗡️', use: 'skill', cd: .5, group: 'mole_pierce', cast: 'mbPierce', col: [.3, .7, .65], lore: '[지하] 3초 동안 천천히 돌진 · 벽 너머에 설 곳이 있으면 벽도 통과 · 맞은 적은 4 피해 + 3초 스턴, 맞히면 그 자리에서 멈춤 · 지하 시간 10초 사용 · 시간이 남아 있으면 계속 쓸 수 있음' },
-  mole_hole: { name: '내 구멍에', icon: '⭕', use: 'skill', cd: .5, group: 'mole_hole', cast: 'mbHole', col: [.4, .25, .1], lore: '[지하] 2칸 원 자국이 나를 따라오다 2초 뒤 10칸 위로 튀어나와 지상으로 · 원 안의 적 6 피해 · 체력 5 이하인 적은 땅속으로 끌고 내려가 처형하고 다시 잠복' },
+  mole_blade: { name: '날카로운 칼날', icon: '🔪', use: 'skill', atk: true, cd: .5, group: 'mole_blade', cast: 'mbBlade', col: [0, .31, .83], lore: '[지하] 기본 공격 (왼클릭 · 우클릭) · 땅 위로 파란 칼날 머리카락이 7초 동안 솟음 · 닿으면 0.5초마다 2 피해 (점프로 피할 수 있음) · 지하 시간 5초 사용' },
+  mole_pierce: { name: '꿰뚫기', aim: true, icon: '🗡️', use: 'skill', cd: .5, group: 'mole_pierce', cast: 'mbPierce', col: [.3, .7, .65], lore: '[지하] 3초 동안 천천히 돌진 · 벽 너머에 설 곳이 있으면 벽도 통과 · 맞은 적은 4 피해 + 3초 스턴, 맞히면 그 자리에서 멈춤 · 지하 시간 7초 사용 · 시간이 남아 있으면 계속 쓸 수 있음' },
+  mole_hole: { name: '내 구멍에', icon: '⭕', use: 'skill', cd: .5, group: 'mole_hole', cast: 'mbHole', col: [.4, .25, .1], lore: '[지하] 2칸 원 자국이 나를 따라오다 2초 뒤 5칸 위로 튀어나와 지상으로 · 원 안의 적 6 피해 · 체력 5 이하인 적은 땅속으로 끌고 내려가 처형하고 다시 잠복' },
   // 공통
   mole_toggle: { name: '삽입/돌출', icon: '🕳️', use: 'skill', cd: 14, group: 'mole_toggle', cast: 'mbToggle', col: [.7, .7, .72], lore: '지상 ↔ 지하 (2초 걸림) · 땅 위로 나온 뒤 14초가 지나야 다시 들어갈 수 있음 · 들어가는 중에 맞으면 실패하고 2초 스턴' },
 });
@@ -55,7 +55,7 @@ Object.assign(SK.MCS, {
 });
 
 Object.assign(SK, {
-  MB_UG: 1200, MB_TR: 40, MB_R_DESERT: 3, MB_DESERT_T: 100, MB_BLADE_T: 200, MB_DASH_V: .22, MB_DASH_T: 60, MB_HOLE_T: 40, MB_EX_T: 20, MB_CD_IN: 14, MB_CD_OUT: 10, // 지하 60초 · 전환 2초 · 결계 3칸 5초 · 칼날 10초 · 돌진 3초 · 구멍 2초 · 처형 1초 (틱) · 나온 뒤 다시 들어가기까지 14초 (사용자 요청) · 들어간 뒤 나오기까지 10초
+  MB_UG: 600, MB_TR: 40, MB_R_DESERT: 3, MB_DESERT_T: 100, MB_BLADE_T: 140, MB_BLADE_C: 100, MB_PIERCE_C: 140, MB_HOLE_V: .91, MB_DASH_V: .22, MB_DASH_T: 60, MB_HOLE_T: 40, MB_EX_T: 20, MB_CD_IN: 14, MB_CD_OUT: 10, // 지하 30초 · 전환 2초 · 결계 3칸 5초 · 칼날 7초(지하 시간 5초 씀) · 꿰뚫기는 지하 시간 7초 씀 · 튀어오르는 속도(약 5칸) (사용자 요청) · 돌진 3초 · 구멍 2초 · 처형 1초 (틱) · 나온 뒤 다시 들어가기까지 14초 (사용자 요청) · 들어간 뒤 나오기까지 10초
   mb(p) { return p.st.mb || (p.st.mb = { u: 0, ug: 0 }); },
   mbSync(p) { // 상태가 바뀔 때 + 5초마다 (늦게 들어온 사람도 보이게)
     const m = SK.mb(p), left = t => Math.max(0, (t || 0) - G.tick); p.st.hid = !!(m.u && !m.ex); m.sy = G.tick; m.ls = Math.ceil(p.st.abs || 0);
@@ -123,7 +123,7 @@ Object.assign(SK, {
     if (down) { p.vy = .42; p.onGround = false; SK.mbSink(p, 'dive', SK.MB_TR * 50); } // 폴짝 뛰었다가 돌면서 파고듦
     SK.mbSync(p); p.setCd('mole_toggle', down ? SK.MB_CD_OUT : SK.MB_CD_IN); return 'nocd';
   },
-  mbEnter(p) { // 땅속 시작 (60초 새로)
+  mbEnter(p) { // 땅속 시작 (30초 새로)
     if (p.st.abs > 0) SK.mbShieldEnd(p); SK.mbDesertEnd(p); const m = SK.mb(p);
     Object.assign(m, { u: 1, ug: SK.MB_UG, bl: 0, dash: null, hole: 0, ex: 0, tr: null }); p.st.selfMv = 0; p.st.stun = 0; p.st.noFall = false; p.fire = 0; p.st.pulled = p.st.sucked = null; SK.mbKit(p, true);
     for (const n of ['slowness', 'poison', 'weakness', 'glowing']) p.clearEff(n); p.addEff('regeneration', 3, 5); p.addEff('speed', 1, 1);
@@ -137,11 +137,11 @@ Object.assign(SK, {
   mbSpend(p, t) { const m = SK.mb(p); if (m.ug <= t) { p.actionbar('§c지하 시간이 부족해요 §7(' + t / 20 + '초 필요)'); return false; } m.ug -= t; return true; },
   mbBlade(p) {
     if (!SK.mbDown(p)) return false; const m = SK.mb(p); if (m.bl > G.tick) { p.actionbar('§7칼날이 아직 남아 있어요'); return false; }
-    if (!SK.mbSpend(p, 100)) return false; m.bl = G.tick + SK.MB_BLADE_T; G.sound('mb_blade_hair', p); SK.vfx(['p', 'dirt', p.x, p.y + .1, p.z, 10], ['r', p.x, p.y + .15, p.z, 1.2, MB_BLUE, 18]); SK.mbSync(p); return true;
+    if (!SK.mbSpend(p, SK.MB_BLADE_C)) return false; m.bl = G.tick + SK.MB_BLADE_T; G.sound('mb_blade_hair', p); SK.vfx(['p', 'dirt', p.x, p.y + .1, p.z, 10], ['r', p.x, p.y + .15, p.z, 1.2, MB_BLUE, 18]); SK.mbSync(p); return true;
   },
   mbPierce(p) {
     if (!SK.mbDown(p)) return false; const m = SK.mb(p);
-    if (!SK.mbSpend(p, 200)) return false; const f = lookVec(p.yaw, 0); m.dash = { x: f.x, z: f.z, end: G.tick + SK.MB_DASH_T, hit: new Set(), th: null }; p.st.selfMv = 1; SK.mcs('mbdash', p); SK.mbSync(p); return true;
+    if (!SK.mbSpend(p, SK.MB_PIERCE_C)) return false; const f = lookVec(p.yaw, 0); m.dash = { x: f.x, z: f.z, end: G.tick + SK.MB_DASH_T, hit: new Set(), th: null }; p.st.selfMv = 1; SK.mcs('mbdash', p); SK.mbSync(p); return true;
   },
   // 설 수 있는 높이: (x, y, z) 근처에서 몸이 들어가고 발밑에 땅이 있는 곳 (위 1칸 ~ 아래 3칸, 용암 · 가루눈은 안 됨). 없으면 null
   mbSpot(x, y, z) {
@@ -187,12 +187,12 @@ Object.assign(SK, {
     m.hole = 0; const near = SK.near(p, p.x, p.y + .9, p.z, 2), prot = t => t.local ? G.tick < (t.prot || 0) : t.protF, kill = near.filter(t => t.kind !== 'mob' && t.hp <= 5 && !prot(t));
     for (const t of near) if (!kill.includes(t)) SK.deal(t, 6, p, 'magic');
     SK.vfx(['p', 'dirt', p.x, p.y + .3, p.z, 40], ['r', p.x, p.y + .1, p.z, 2, [.45, .3, .17], 30]);
-    if (kill.length) { // 처형: 잡아서 함께 땅속으로 → 1초 뒤 처형 + 60초 새로 잠복
+    if (kill.length) { // 처형: 잡아서 함께 땅속으로 → 1초 뒤 처형 + 30초 새로 잠복
       m.ex = G.tick + SK.MB_EX_T; m.bl = 0; m.vic = kill.map(t => t.id); p.st.selfMv = 1; SK.title(p, '§4처형', '§7땅속으로 끌고 내려갑니다'); SK.mcs('mbkill', p); SK.mbSink(p, 'drag', SK.MB_EX_T * 50);
       for (const t of kill) { SK.mbStun(t, SK.MB_EX_T + 4); SK.mbSink(t, 'drag', SK.MB_EX_T * 50); }
       SK.mbSync(p); return;
     }
-    SK.mbExit(p); p.setCd('mole_toggle', SK.MB_CD_IN); p.addEff('slow_falling', 0, 6); p.st.noFall = true; p.vy = 1.35; p.onGround = false;
+    SK.mbExit(p); p.setCd('mole_toggle', SK.MB_CD_IN); p.addEff('slow_falling', 0, 6); p.st.noFall = true; p.vy = SK.MB_HOLE_V; p.onGround = false;
   },
   mbExGo(p, m) { for (const id of m.vic || []) { const t = G.entity(id); if (t && t.alive) SK.deal(t, 999, p, 'magic'); } m.vic = null; SK.mbEnter(p); },
 });
@@ -251,7 +251,7 @@ JOB_HOOK.mole_bonchan = {
   },
   badge(e, s, age, tg, self) {
     if (tg !== e || !s) return ''; const m = e.local && e.st && e.st.mb;
-    if (self) { if (!m || !m.u || m.ex) return ''; const t = Math.max(0, m.ug) / 20; return '<span class="jb mb' + (t <= 10 ? ' low' : '') + '">🕳️ 지하 ' + Math.ceil(t) + '초<span class="bar"><i style="width:' + clamp(t / 60 * 100, 0, 100).toFixed(0) + '%"></i></span></span>'; }
+    if (self) { if (!m || !m.u || m.ex) return ''; const t = Math.max(0, m.ug) / 20; return '<span class="jb mb' + (t <= 10 ? ' low' : '') + '">🕳️ 지하 ' + Math.ceil(t) + '초<span class="bar"><i style="width:' + clamp(t / (SK.MB_UG / 20) * 100, 0, 100).toFixed(0) + '%"></i></span></span>'; }
     if (s.u && isHid(e)) return '<span class="jb">🕳️ 지하</span>'; // 같은 팀에게만 (적에게는 이름표가 안 뜸)
     return s.s ? '<span class="jb mb">🛡️ 보호막 ' + s.s + '</span>' : '';
   },
@@ -311,9 +311,9 @@ BOT_JOB.mole_bonchan = (b, I, ai, t, dist) => {
     if ((dist < 2.8 && dy < 2 && Math.random() < .04) || (t.drawT > 5 && dist > 5 && Math.random() < .08)) botUse(b, 'mole_desert'); // 붙었을 때 · 활을 겨눌 때
     if (b.onGround && !(b.st.abs > 0) && G.tick - (b.lastAtk ? b.lastAtk.t : -99) > 40 && dist > (b.hp <= 9 ? 4 : 6) && Math.random() < .06) botUse(b, 'mole_toggle'); // 멀거나 약하면 땅속으로
   } else if (!m.dash && !m.hole) {
-    if (dist < 1.7 && dy < 1.5 && (t.hp <= 5 || m.ug < 400 || Math.random() < .04)) botUse(b, 'mole_hole');
+    if (dist < 1.7 && dy < 1.5 && (t.hp <= 5 || m.ug < 200 || Math.random() < .04)) botUse(b, 'mole_hole');
     if (dist < 3 && dy < 1) botUse(b, 'mole_blade');
     if (dist > 2 && dist < 9 && dy < 1.2 && SK.canSee(b, t) && Math.random() < .12) { b.yaw = yawTo(t.x - b.x, t.z - b.z); botUse(b, 'mole_pierce'); }
-    if (m.ug < 200) botUse(b, 'mole_toggle');
+    if (m.ug < 100) botUse(b, 'mole_toggle');
   }
 };
