@@ -237,7 +237,7 @@ const G = {
     const r = this.remotes.get(peer); if (!r) return; this.remotes.delete(peer);
     for (const j of this.ices) if (j.by === r.id) { this.clearIce(j, true); j.dead = true; } this.ices = this.ices.filter(j => !j.dead);
     for (const [id, o] of this.rmobs) if (o.owner === r.id) this.rmobs.delete(id);
-    if (this.phase === 'game' && r.ph === 'game') UI.chat('§e' + r.name + ' 님이 나갔습니다');
+    if (this.phase === 'game' && r.ph === 'game') RECON.left(r);
     UI.menuDirty = true;
   },
   deathMsg(vid, kid, c, pos) {

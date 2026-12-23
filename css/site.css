@@ -459,8 +459,6 @@ body.mobile #hvPop{bottom:auto;top:60px;right:6px;font-size:11px}
 /* P2P 재연결 화면 · 채팅 로그 (11k_rejoin.js) */
 #recon{position:fixed;inset:0;z-index:140000;display:flex;align-items:center;justify-content:center;background:rgba(18,16,14,.93);color:#fff;text-align:center;font-family:inherit;text-shadow:2px 2px 0 #000;padding:16px}
 #recon h2{margin:10px 0 8px;font-size:clamp(26px,6vw,46px);color:#ffd84a}#recon p{margin:4px 0;font-size:16px}#recon .rct{color:#9be272}#recon small{display:block;margin:10px 0 18px;color:#bbb;font-size:13px}#recon .mcbtn{padding:10px 20px}
-.rcn i{display:inline-block;font-style:normal;font-weight:bold;font-size:clamp(20px,4vw,32px);margin:0 8px;animation:rcn 2.4s infinite}.rcn i:nth-child(1){color:#7fe04b}.rcn i:nth-child(2){color:#ffe14b;animation-delay:.15s}.rcn i:nth-child(3){color:#ff9a3d;animation-delay:.3s}.rcn i:nth-child(4){color:#ff5f6d;animation-delay:.45s}
-@keyframes rcn{0%,18%,100%{transform:none}7%{transform:translateY(-14px)}}
 #chLog .clb{display:flex;gap:6px;position:sticky;top:0;z-index:1}#chLog .clb .mcbtn{flex:1}#chLog .clb .mcbtn.on{background:#4c7a2a;box-shadow:inset 2px 2px 0 #8fd060,inset -2px -3px 0 #2f4f18}
 #chLog .cll{margin-top:6px;background:rgba(0,0,0,.5);padding:6px 8px;font-size:13px;line-height:1.5;color:#fff;text-shadow:1px 1px 0 #222;user-select:text;-webkit-user-select:text}#chLog .cll div{display:flex;gap:8px}#chLog .cll span{min-width:0;word-break:break-word}#chLog time{flex:none;color:#999}#chLog p{text-align:center;color:#bbb}
 /* 귓속말 */

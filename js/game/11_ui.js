@@ -295,8 +295,8 @@ const UI = {
     $('pView').classList.add('gameonly'); $('pStart').textContent = '게임 시작'; $('pLobby').textContent = DEV.on ? '개발 도구로 돌아가기' : '로비로 돌아가기';
     this.PAGES = {
       // [게임으로 돌아가기] / [게임 시작] / [관전하기][능력 바꾸기] / [호스트 설정][설정] / [로비로 돌아가기] (사용자 배치)
-      main: { t: '게임 메뉴', up: null, el: [[$('pResume'), 'pfull'], [$('pStart'), 'pfull'], specB, jobNav, nav('호스트 설정...', 'match', 'gameonly'), nav('설정...', 'set'), [nav('📜 채팅 로그 보기...', 'log', 'gameonly'), 'pfull'], [$('pLobby'), 'pfull']] },
-      log: { t: '채팅 로그', up: 'main', el: [CHLOG.page()] },
+      main: { t: '게임 메뉴', up: null, el: [[$('pResume'), 'pfull'], [$('pStart'), 'pfull'], specB, jobNav, nav('호스트 설정...', 'match', 'gameonly'), nav('설정...', 'set'), [$('pLobby'), 'pfull']] },
+      log: { t: '채팅 로그', up: null, /* 채팅창 📜로만 열고, 닫으면 바로 게임으로 (사용자 요청: ESC 메뉴에는 없음) */ el: [CHLOG.page()] },
       match: { t: '호스트 설정', up: 'main', el: [byIn('pMode'), byIn('pUniq'), byIn('pGod'), byIn('pNoAI'), byIn('pNoCd'), [this.voteNav = nav('👑 방장 이전 투표...', 'vote'), 'pfull'], [CHEAT.btn(), 'pfull']] },
       ...CHEAT.pages(nav),
       vote: { t: '방장 이전 투표', up: 'match', el: [[this.voteBox = Object.assign(document.createElement('div'), { id: 'pVote' }), 'pfull']] },
@@ -309,7 +309,7 @@ const UI = {
     };
     for (const k in this.PAGES) this.PAGES[k].el = this.PAGES[k].el.map(e => { const [el, cls] = Array.isArray(e) ? e : [e]; if (!el) return null; if (cls) el.classList.add(...cls.split(' ')); el.dataset.pg = k; grid.appendChild(el); return el; }).filter(Boolean);
     for (const el of [...inner.children]) if (el !== mid && el !== $('pClose') && el !== $('pTitle')) el.remove(); // nothing left outside the pages
-    $('pClose').onclick = () => { const P = this.PAGES[this.pg]; const top = document.body.classList.contains('setmenu') ? 'set' : 'main'; if (!P || this.pg === top) { if (top === 'set') this.closeSettings(); else this.resume(); } else this.mcPage(P.up); };
+    $('pClose').onclick = () => { const P = this.PAGES[this.pg]; const top = document.body.classList.contains('setmenu') ? 'set' : 'main'; if (!P || this.pg === top) { if (top === 'set') this.closeSettings(); else this.resume(); } else if (P.up) this.mcPage(P.up); else this.resume(); };
   },
   mcPage(pg) { CHEAT.onPage(pg); this.pg = pg; const P = this.PAGES[pg]; $('pTitle').textContent = P.t; for (const k in this.PAGES) for (const el of this.PAGES[k].el) el.classList.toggle('pon', k === pg);
     const top = document.body.classList.contains('setmenu') ? 'set' : 'main'; $('pClose').classList.toggle('phide', pg === 'main'); $('pClose').textContent = '완료'; this.mcRefresh(); const g = document.querySelector('#pause .pgrid'); if (g) g.scrollTop = 0; if (pg === 'log') CHLOG.draw(true); },
@@ -557,7 +557,7 @@ const UI = {
       if (e.code === 'F5') R.third = (R.third + 1) % 3;
       if (e.code === 'F3') { this.debug = !this.debug; $('debug').style.display = this.debug ? 'block' : 'none'; }
       if (e.code === 'Enter') { e.preventDefault(); this.openChat(); }
-      if (e.code === 'Escape') { if (this.paused && this.PAGES && this.pg && this.pg !== 'main') this.mcPage(this.PAGES[this.pg].up); else if (this.paused) this.resume(); else { this.pause(); if (document.exitPointerLock) document.exitPointerLock(); } }
+      if (e.code === 'Escape') { if (this.paused && this.PAGES && this.pg && this.PAGES[this.pg] && this.PAGES[this.pg].up) this.mcPage(this.PAGES[this.pg].up); else if (this.paused) this.resume(); else { this.pause(); if (document.exitPointerLock) document.exitPointerLock(); } }
     });
     addEventListener('keyup', e => { if (this.kbWait) return; this.keys[e.code] = false; this.release(e.code); });
     addEventListener('blur', () => { this.keys = {}; this.mouse.l = this.mouse.r = false; });

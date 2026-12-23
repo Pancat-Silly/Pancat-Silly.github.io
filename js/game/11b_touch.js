@@ -17,12 +17,14 @@ const TCTL = {
   },
   DEF: {
     classic: { atk: { x: .92, y: .6, s: 1.2 }, use: { x: .8, y: .64, s: 1 }, jump: { x: .92, y: .84, s: 1 }, sneak: { x: .8, y: .87, s: 1 }, more: { x: .9, y: .17, s: 1 } },
-    pe: { dpad: { x: .13, y: .7, s: 1 }, jump: { x: .9, y: .8, s: 1.15 }, more: { x: .9, y: .17, s: 1 } },
+    // 기본 조작 = 마크 PE + 이 배치 (사용자가 폰에서 짠 것, 이동은 조이스틱)
+    pe: { use: { x: .842, y: .47, s: 1 }, 'use#2': { x: .082, y: .39, s: 1 }, jump: { x: .906, y: .658, s: 1.3 }, sneak: { x: .807, y: .811, s: .9 }, chat: { x: .833, y: .198, s: 1 }, more: { x: .898, y: .198, s: 1 } },
   },
-  scheme: 'classic', lay: null, els: {}, editing: false, sel: null, sneakHold: false, // sneakHold: 웅크리기 = 누르는 동안만 (false = 토글)
+  OLD: { dpad: { x: .13, y: .7, s: 1 }, jump: { x: .9, y: .8, s: 1.15 }, more: { x: .9, y: .17, s: 1 } }, // 예전 기본 배치: 저장된 것이 이것과 똑같으면(안 고친 것) 새 기본으로
+  scheme: 'pe', lay: null, els: {}, editing: false, sel: null, sneakHold: false, // sneakHold: 웅크리기 = 누르는 동안만 (false = 토글)
   load() {
-    try { this.scheme = localStorage.getItem('apvp_ctl') === 'pe' ? 'pe' : 'classic'; this.sneakHold = localStorage.getItem('apvp_sneakhold') === '1'; } catch (e) { }
-    let L = null; try { L = JSON.parse(localStorage.getItem('apvp_tlay_' + this.scheme) || 'null'); } catch (e) { }
+    try { this.scheme = localStorage.getItem('apvp_ctl') === 'classic' ? 'classic' : 'pe'; this.sneakHold = localStorage.getItem('apvp_sneakhold') === '1'; } catch (e) { }
+    let L = null; try { L = JSON.parse(localStorage.getItem('apvp_tlay_' + this.scheme) || 'null'); } catch (e) { } if (L && this.scheme === 'pe' && JSON.stringify(L) === JSON.stringify(this.OLD)) L = null;
     this.lay = L && typeof L === 'object' ? L : JSON.parse(JSON.stringify(this.DEF[this.scheme]));
   },
   save() { try { localStorage.setItem('apvp_ctl', this.scheme); localStorage.setItem('apvp_tlay_' + this.scheme, JSON.stringify(this.lay)); } catch (e) { } },
@@ -150,7 +152,7 @@ const TCTL = {
     $('teMinus').onclick = () => this.size(-.1); $('tePlus').onclick = () => this.size(.1); $('teDel').onclick = () => this.remove(); $('teReset').onclick = () => { askBox('이 조작 방식의 버튼 배치를 처음 상태로 되돌릴까요?', { ok: '되돌리기' }).then(y => { if (y) this.reset(); }); };
     $('teDone').onclick = () => this.closeEditor(); $('teAdd').onchange = e => { if (e.target.value === '__hot') this.addHotAll(); else this.addKey(e.target.value); e.target.value = ''; };
     $('teScheme').onchange = e => { this.setScheme(e.target.value); $('pCtl').value = this.scheme; this.sel = null; this.editBar(); };
-    $('pCtl').value = this.scheme; $('pCtl').onchange = e => { this.setScheme(e.target.value); UI.chat('§e모바일 조작: ' + (this.scheme === 'pe' ? '마크 PE (방향키 · 길게 눌러 사용)' : '기존 (조이스틱 · 버튼)')); };
+    $('pCtl').value = this.scheme; $('pCtl').onchange = e => { this.setScheme(e.target.value); UI.chat('§e모바일 조작: ' + (this.scheme === 'pe' ? '마크 PE (손가락으로 겨눔 · 길게 눌러 사용)' : '기존 (조이스틱 · 버튼)')); };
     $('pEdit').onclick = () => this.openEditor();
     $('pMove').onchange = e => { this.setMove(e.target.value); UI.chat('§e이동: ' + (e.target.value === 'dpad' ? '방향키 버튼' : '조이스틱 (왼쪽 아래를 끌기)')); };
     $('pSneakM').onchange = e => { this.setSneakHold(e.target.value === 'hold'); UI.chat('§e웅크리기: ' + (this.sneakHold ? '누르는 동안만' : '한 번 누르면 켜짐/꺼짐')); };

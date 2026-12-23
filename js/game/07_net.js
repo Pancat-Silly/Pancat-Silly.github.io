@@ -61,12 +61,12 @@ const NET = {
     if (gen !== this.gen) return; this.isHost = false; this.set('P2P 연결 중… · 방 ' + this.rc, false);
     let pr; try { pr = new Peer(this.hostId, { debug: 0 }); } catch (e) { return this.p2pFail(gen); }
     this.peer = pr;
-    pr.on('open', () => { if (gen !== this.gen) return pr.destroy(); this.isHost = true; this.conns.clear(); this.latest.clear(); this.evI.clear(); this.p2pStatus(); });
+    pr.on('open', () => { if (gen !== this.gen) return pr.destroy(); if (this.isHost) return this.p2pStatus(); /* 중계 서버에만 다시 붙은 것(reconnect): 살아 있는 연결들을 지우면 안 됨 (모두 나간 걸로 보였음) */ this.isHost = true; this.conns.clear(); this.latest.clear(); this.evI.clear(); this.p2pStatus(); });
     pr.on('connection', conn => {
       conn.on('open', () => { if (gen !== this.gen) return; this.link(conn); this.conns.set(conn.connectionId, conn); this.tx(conn, { b: [...this.latest.entries()], q: 1 }); this.p2pStatus(); });
       conn.on('data', d => {
-        if (gen !== this.gen || !d || !(d = this.rx(conn, d))) return; conn.last = performance.now(); if (conn.bq.length) this.pump(conn);
-        if (d.ping) { this.tx(conn, { pong: d.ping }); return; } if (d.pong) { conn.rtt = this.rttAvg(conn.rtt, performance.now() - d.pong); return; } if (!d.peer) return; conn.pk = d.peer; if (d.q) conn.q = 1;
+        if (gen !== this.gen || !d || !(d = this.rx(conn, d))) return; conn.last = this.rxT = performance.now(); if (conn.bq.length) this.pump(conn);
+        if (d.ping) { this.tx(conn, { pong: d.ping }); return; } if (d.pong) { this.alive(d.pong); conn.rtt = this.rttAvg(conn.rtt, performance.now() - d.pong); return; } if (!d.peer) return; conn.pk = d.peer; if (d.q) conn.q = 1;
         if (d.blob) { for (const c of this.conns.values()) if (c !== conn && c.open) this.txBlob(c, d.blob); this.onBlob(d.blob); return; }
         const pres = d.dl ? this.undelta(conn, d.peer, d.dl) : d.pres; if (!pres) return; if (!d.dl) conn.got.set(d.peer, pres);
         this.relay(d.peer, pres); this.recv(d.peer, pres);
@@ -77,7 +77,7 @@ const NET = {
     });
     pr.on('error', e => {
       if (gen !== this.gen) return;
-      if (e.type === 'unavailable-id') { try { pr.destroy(); } catch (x) { } this.joinHost(gen); }
+      if (e.type === 'unavailable-id') { if (this.isHost) this.dropAll(); try { pr.destroy(); } catch (x) { } this.joinHost(gen); } // 내가 중계하다 끊긴 사이 다른 사람이 이어받았음 → 그 사람에게 붙음
       else if (!this.isHost) { try { pr.destroy(); } catch (x) { } this.p2pFail(gen); }
     });
     pr.on('disconnected', () => { if (gen === this.gen && this.isHost) { try { pr.reconnect(); } catch (e) { } } });
@@ -91,18 +91,18 @@ const NET = {
       const to = setTimeout(() => { if (!conn.open && gen === this.gen) { try { pr.destroy(); } catch (e) { } this.retryHost(gen); } }, 8000);
       conn.on('open', () => { clearTimeout(to); this.lastHost = performance.now(); this.p2pStatus(); });
       conn.on('data', d => {
-        if (gen !== this.gen || !d) return; this.lastHost = performance.now(); if (conn.bq.length) this.pump(conn); if (!(d = this.rx(conn, d))) return; if (d.q) conn.q = 1;
-        if (d.ping) { this.tx(conn, { pong: d.ping }); return; } if (d.pong) { this.rtt = this.rttAvg(this.rtt, performance.now() - d.pong); return; } if (d.blob) { this.onBlob(d.blob); return; }
+        if (gen !== this.gen || !d) return; this.lastHost = this.rxT = performance.now(); if (conn.bq.length) this.pump(conn); if (!(d = this.rx(conn, d))) return; if (d.q) conn.q = 1;
+        if (d.ping) { this.tx(conn, { pong: d.ping }); return; } if (d.pong) { this.alive(d.pong); this.rtt = this.rttAvg(this.rtt, performance.now() - d.pong); return; } if (d.blob) { this.onBlob(d.blob); return; }
         if (d.b) for (const [pk, full, dl] of d.b) { const pres = dl ? this.undelta(conn, pk, dl) : full; if (!pres) continue; if (!dl) conn.got.set(pk, pres); if (pk !== this.peerKey) this.recv(pk, pres); }
         if (d.bye) for (const pk of d.bye) { conn.got.delete(pk); this.leave(pk); }
       });
-      conn.lost = () => { if (gen !== this.gen || conn._lost) return; conn._lost = true; clearTimeout(to); for (const k of [...this.peers.keys()]) this.leave(k); try { pr.destroy(); } catch (e) { } this.retryHost(gen); };
+      conn.lost = () => { if (gen !== this.gen || conn._lost) return; conn._lost = true; clearTimeout(to); this.dropAll(); try { pr.destroy(); } catch (e) { } this.retryHost(gen); };
       conn.on('close', conn.lost);
     });
     pr.on('disconnected', () => { if (gen === this.gen) { try { pr.reconnect(); } catch (e) { } } });
     pr.on('error', e => { if (gen !== this.gen) return; if (e.type === 'network' || e.type === 'server-error' || e.type === 'socket-error' || e.type === 'socket-closed') { if (this.hostConn && this.hostConn.open) return; } try { pr.destroy(); } catch (x) { } this.retryHost(gen); });
   },
-  retryHost(gen) { this.hostConn = null; this.busy = true; this.set('방장이 나가서 다시 연결 중…', false); setTimeout(() => this.tryHost(gen), 400 + Math.random() * 1600); },
+  retryHost(gen) { this.hostConn = null; this.busy = true; this.set(performance.now() - this.wokeT < 60000 ? '연결이 끊겨서 다시 연결하는 중…' : '방장이 나가서 다시 연결 중…', false); setTimeout(() => this.tryHost(gen), 400 + Math.random() * 1600); },
   p2pFail(gen) { this.busy = true; this.set('⚠ P2P 서버에 연결하지 못했어요. 다시 시도 중…', false); setTimeout(() => this.tryHost(gen), 4000); },
   p2pStatus() { const n = this.countPeers(); let gh = this.isHost; try { if (APP !== 'rbs') gh = G.isHost(); } catch (e) { } this.set('🟢 온라인(P2P' + (gh ? '·방장' : this.isHost ? '·중계' : '') + ') · 방 ' + this.rc + ' · 나 포함 ' + (n + 1) + '명', true); },
   disconnect() {
@@ -260,7 +260,35 @@ const NET = {
     NG().onPresence(peer, pres, first);
   },
   leave(peer) { const p = this.peers.get(peer); this.peers.delete(peer); if (p) { NG().onLeave(peer, p.pres); if (this.mode === 'room') this.roomStatus(); else if (this.mode === 'p2p' && this.online) this.p2pStatus(); } },
+  // ---------- 멈췄다 돌아옴 (안드로이드 크롬을 내렸다가 다시 열기, 폰 잠금 …) ----------
+  // 멈춘 동안에는 아무것도 못 받아서, 돌아온 첫 틱에 모두 '15초 동안 소식 없음'으로 내보내고 멀쩡한 연결도 끊었음
+  // → 돌아오면 시각을 다시 세고 핑을 보내 확인(probe): 답이 오면 그대로 이어 하고, 없으면 조용히 다시 붙음. 재연결 화면은 RECON (11k)
+  wokeT: -1e9, wakeW: 0, probe: null, hush: false,
+  wakeCheck() { const w = Date.now(), gap = w - (this.wakeW || w); this.wakeW = w; if (gap > 4000) this.woke(); },
+  woke() {
+    const now = performance.now(); this.wokeT = now; for (const p of this.peers.values()) p.t = now; for (const c of this.conns.values()) if (c.last) c.last = now; if (this.lastHost) this.lastHost = now;
+    if (this.mode === 'p2p' && this.online && (this.peers.size || (this.hostConn && !this.isHost))) { this.probe = { t: now, gen: this.gen }; this.pingT = 0; this.pingTick(); }
+  },
+  alive(t) { if (this.probe && t >= this.probe.t) this.probe = null; }, // 돌아온 뒤에 보낸 핑의 답만 (멈춘 사이 쌓여 있던 메시지는 안 침)
+  // 연결돼 있는 줄 알지만 사실 끊긴 듯: 이 기기의 인터넷이 꺼졌거나(2초), 중계하는 사람에게서 5초 동안 아무것도 안 옴. (중계하는 나는 상대가 폰을 내린 것과 구별이 안 돼서 인터넷이 꺼졌을 때만)
+  silent() { if (this.mode !== 'p2p' || !this.online || !this.rxT) return false; const q = performance.now() - this.rxT; return navigator.onLine === false ? q > 2000 : !this.isHost && !!this.hostConn && q > 5000; },
+  // 중계하는 내가 중계 서버와 끊긴 채로 남지 않게 (인터넷이 꺼진 동안 자동 재접속이 실패하면 아무도 못 들어옴)
+  hostCare() {
+    const pr = this.peer, now = performance.now(); if (!this.isHost || !pr || !pr.disconnected || navigator.onLine === false) { this.careT = 0; return; } if (!this.careT) { this.careT = this.careN = now; return; }
+    if (now - this.careT > 9000 && !this.conns.size) { this.careT = 0; const gen = this.gen; this.dropAll(); try { pr.destroy(); } catch (e) { } this.retryHost(gen); } else if (now - this.careN > 3000) { this.careN = now; try { pr.reconnect(); } catch (e) { } }
+  },
+  probeTick() {
+    this.hostCare(); const P = this.probe; if (!P) return; if (P.gen !== this.gen || !this.online) { this.probe = null; return; } this.pingTick(); const w = performance.now() - P.t;
+    if (!this.isHost) { if (w > 3000 && this.hostConn && this.hostConn.lost) { this.probe = null; this.hostConn.lost(); } }
+    else if (w > (this.peer && this.peer.disconnected ? 3000 : 10000)) { // 중계하던 나: 다른 사람들이 다시 붙을 시간을 준 뒤에도 답이 없으면 새로 연결 (그사이 다른 사람이 이어받았으면 그쪽으로)
+      this.probe = null; const gen = this.gen, pr = this.peer; this.dropAll(); try { pr.destroy(); } catch (e) { } this.retryHost(gen); }
+  },
+  dropAll() { // 모두와 끊김: '나갔습니다'는 재연결 뒤에도 안 돌아온 사람만 (RECON.left)
+    this.isHost = false; this.online = false; const L = [...this.conns.values()]; this.conns.clear(); for (const c of L) try { c.close(); } catch (e) { }
+    this.hush = true; try { for (const k of [...this.peers.keys()]) this.leave(k); } finally { this.hush = false; }
+  },
   tickTimeouts() {
+    this.wakeCheck(); this.probeTick();
     if (this.mode === 'p2p') {
       const now = performance.now();
       if (!this.isHost && this.hostConn && this.hostConn.open && this.hostConn.lost && now - (this.lastHost || now) > 12000) this.hostConn.lost();
@@ -269,6 +297,10 @@ const NET = {
     if (this.mode !== 'bc' && this.mode !== 'p2p') return; const now = performance.now(); for (const [k, p] of this.peers) if (now - p.t > 15000) this.leave(k); },
   others() { return [...this.peers.values()].map(p => p.pres); },
 };
+
+document.addEventListener('visibilitychange', () => { if (!document.hidden) NET.wakeCheck(); }); // 돌아오자마자 (첫 틱보다 먼저)
+addEventListener('online', () => NET.woke()); // 인터넷이 다시 켜짐: 바로 확인
+setInterval(() => { if (NET.mode !== 'off') NET.wakeCheck(); else NET.wakeW = 0; }, 500);
 
 // ===================== remote players =====================
 // 보낸 시각(T) → 내 시계. 가장 빨리 온 것을 기준(off)으로 삼아 도착이 들쭉날쭉해도(핑 흔들림) 보낸 간격 그대로 재생하고,

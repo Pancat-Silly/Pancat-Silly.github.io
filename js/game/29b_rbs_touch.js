@@ -15,15 +15,18 @@ const RTCTL = {
   DEF: {
     classic: { atk: { x: .94, y: .42, s: 1 }, use: { x: .852, y: .47, s: 1 }, jump: { x: .932, y: .63, s: 1.2 }, sneak: { x: .847, y: .68, s: 1 }, inv: { x: .768, y: .936, s: 1 }, drop: { x: .229, y: .936, s: 1 },
       pause: { x: .968, y: .156, s: 1 }, chat: { x: .911, y: .156, s: 1 }, view: { x: .854, y: .156, s: 1 }, tab: { x: .797, y: .156, s: 1 }, land: { x: .74, y: .156, s: 1 } },
-    pe: { dpad: { x: .14, y: .68, s: 1 }, jump: { x: .932, y: .63, s: 1.2 }, inv: { x: .768, y: .936, s: 1 }, drop: { x: .229, y: .936, s: 1 },
-      pause: { x: .968, y: .156, s: 1 }, chat: { x: .911, y: .156, s: 1 }, view: { x: .854, y: .156, s: 1 }, tab: { x: .797, y: .156, s: 1 }, land: { x: .74, y: .156, s: 1 } },
+    // 기본 조작 = 마크 PE + 이 배치 (사용자가 폰에서 짠 것, 이동은 조이스틱). 경찰과 도둑 · 눈싸움도 같음
+    pe: { atk: { x: .931, y: .437, s: 1 }, use: { x: .789, y: .507, s: 1 }, jump: { x: .886, y: .655, s: 1.3 }, sneak: { x: .798, y: .823, s: .9 }, inv: { x: .723, y: .927, s: 1 }, drop: { x: .2725, y: .938, s: 1 },
+      pause: { x: .968, y: .156, s: 1 }, chat: { x: .911, y: .156, s: 1 }, land: { x: .853, y: .156, s: 1 } },
   },
-  scheme: 'classic', lay: null, els: {}, editing: false, sel: null, sneakHold: false, sneakOn: false, sprintOn: false,
+  OLD: { dpad: { x: .14, y: .68, s: 1 }, jump: { x: .932, y: .63, s: 1.2 }, inv: { x: .768, y: .936, s: 1 }, drop: { x: .229, y: .936, s: 1 },
+      pause: { x: .968, y: .156, s: 1 }, chat: { x: .911, y: .156, s: 1 }, view: { x: .854, y: .156, s: 1 }, tab: { x: .797, y: .156, s: 1 }, land: { x: .74, y: .156, s: 1 } }, // 예전 기본 배치: 저장된 것이 이것과 똑같으면(안 고친 것) 새 기본으로
+  scheme: 'pe', lay: null, els: {}, editing: false, sel: null, sneakHold: false, sneakOn: false, sprintOn: false,
   base(k) { return String(k).split('#')[0]; },
   copies(b) { return Object.keys(this.els).filter(k => this.base(k) === b).map(k => this.els[k]); },
   load() {
-    try { this.scheme = localStorage.getItem('rbs_ctl') === 'pe' ? 'pe' : 'classic'; this.sneakHold = localStorage.getItem('rbs_sneakhold') === '1'; } catch (e) { }
-    let L = null; try { L = JSON.parse(localStorage.getItem('rbs_tlay2_' + this.scheme) || 'null'); } catch (e) { }
+    try { this.scheme = localStorage.getItem('rbs_ctl') === 'classic' ? 'classic' : 'pe'; this.sneakHold = localStorage.getItem('rbs_sneakhold') === '1'; } catch (e) { }
+    let L = null; try { L = JSON.parse(localStorage.getItem('rbs_tlay2_' + this.scheme) || 'null'); } catch (e) { } if (L && this.scheme === 'pe' && JSON.stringify(L) === JSON.stringify(this.OLD)) L = null;
     this.lay = L && typeof L === 'object' ? L : JSON.parse(JSON.stringify(this.DEF[this.scheme]));
   },
   save() { try { localStorage.setItem('rbs_ctl', this.scheme); localStorage.setItem('rbs_tlay2_' + this.scheme, JSON.stringify(this.lay)); } catch (e) { } },

@@ -228,7 +228,7 @@ const RUI = {
     } else if (pg === 'ctrl') {
       h += R(this.mobile ? '터치 감도' : '마우스 감도', .3, 3, .05, this.sens, v => (+v).toFixed(2), v => { this.sens = v; });
       if (this.mobile) {
-        h += B('조작 방식: ' + (RTCTL.scheme === 'pe' ? '마크 PE' : '기존'), () => { RTCTL.setScheme(RTCTL.scheme === 'pe' ? 'classic' : 'pe'); this.menuDraw(); }, '', '기존: 조이스틱 + 버튼 / 마크 PE: 방향키 · 버튼 배치는 방식마다 따로 저장돼요');
+        h += B('조작 방식: ' + (RTCTL.scheme === 'pe' ? '마크 PE' : '기존'), () => { RTCTL.setScheme(RTCTL.scheme === 'pe' ? 'classic' : 'pe'); this.menuDraw(); }, '', '기존: 조이스틱 + 버튼 / 마크 PE: 손가락으로 겨눔 · 버튼 배치는 방식마다 따로 저장돼요');
         h += B('이동: ' + (RTCTL.moveStyle() === 'dpad' ? '방향키 버튼' : '조이스틱'), () => { RTCTL.setMove(RTCTL.moveStyle() === 'dpad' ? 'joy' : 'dpad'); this.menuDraw(); }, '', '조이스틱: 화면 왼쪽 아래를 끌기');
         h += B('웅크리기: ' + (RTCTL.sneakHold ? '누르는 동안만' : '눌러서 켜기/끄기'), () => { RTCTL.setSneakHold(!RTCTL.sneakHold); this.menuDraw(); });
         h += B('버튼 배치 편집...', () => RTCTL.openEditor(), '', '버튼을 끌어서 옮기고, 크기를 바꾸고, 빼거나 더할 수 있어요 (같은 버튼 여러 개도 가능)');
