@@ -5,7 +5,7 @@ const PAD_POS = { red: [21, 21, 13], lime: [66, 21, 24], purple: [9, 21, 46], bl
 const PAD_ORDER = ['red', 'lime', 'purple', 'blue'];
 const PAD_KO = { red: '빨강', lime: '연두', purple: '보라', blue: '파랑' };
 const G = {
-  tick: 0, phase: 'menu', world: null, me: null, bots: [], remotes: new Map(), mobs: [], rmobs: new Map(), arrows: [], drops: [], chains: [], parts: [], timers: [], ices: [], vigs: [], pigs: [], dancers: new Map(), jvis: new Map(), barriers: [], vbolts: [], cut: null, domains: [], ghosts: [], dashFx: new Map(), fangs: [], fangLines: [], zones: [], fangHit: new Map(),
+  tick: 0, phase: 'menu', world: null, me: null, bots: [], remotes: new Map(), mobs: [], rmobs: new Map(), arrows: [], drops: [], chains: [], parts: [], timers: [], ices: [], vigs: [], pigs: [], runs: [], dancers: new Map(), jvis: new Map(), barriers: [], vbolts: [], cut: null, domains: [], ghosts: [], dashFx: new Map(), fangs: [], fangLines: [], zones: [], fangHit: new Map(),
   match: false, winShown: false, matchT0: 0, winCut: null, endGrace: 0, MATCH_MS: 15 * 60 * 1000, WIN_CUT: 200, // 경기 15분 · 승리 컷씬 10초(틱)
   kills: {}, mobN: 0, fangN: 0, arrowN: 0, dropN: 0, practice: false, nid: uid(6),
   pads: PAD_ORDER.map(k => ({ x: PAD_POS[k][0], y: PAD_POS[k][1], z: PAD_POS[k][2], k })),
@@ -13,7 +13,7 @@ const G = {
     const W = this.world; for (let z = 0; z < sz; z++) for (let x = 0; x < sx; x++) if (W.get(x, 1, z) === 39 && W.get(x, 2, z) === 39) W.set(x, 1, z, 1); // lava sea 1 deep: y1 = light gray concrete (same as y0)
     for (let i = 0; i < W.cx * W.cy * W.cz; i++) W.dirty.add(i); // loadRLE marks nothing: mesh every chunk (else the menu background showed only the lava layer until a game reset the world)
     this.orig = this.world.b.slice(); },
-  resetWorld() { DCAM.wipe(); this.world.b.set(this.orig); for (let i = 0; i < this.world.cx * this.world.cy * this.world.cz; i++) this.world.dirty.add(i); this.ices = []; this.vigs = []; this.fangs = []; this.fangLines = []; this.zones = []; this.fangHit.clear(); MOD.proj = []; MOD.sprites = []; SK.bolts = []; this.vbolts = []; this.jvis.clear(); this.barriers = []; this.pigs = []; this.dancers.clear(); this.cut = null; this.domains = []; this.ghosts = []; this.dashFx.clear(); },
+  resetWorld() { DCAM.wipe(); this.world.b.set(this.orig); for (let i = 0; i < this.world.cx * this.world.cy * this.world.cz; i++) this.world.dirty.add(i); this.ices = []; this.vigs = []; this.fangs = []; this.fangLines = []; this.zones = []; this.fangHit.clear(); MOD.proj = []; MOD.sprites = []; SK.bolts = []; this.vbolts = []; this.jvis.clear(); this.barriers = []; this.pigs = []; this.runs = []; this.dancers.clear(); this.cut = null; this.domains = []; this.ghosts = []; this.dashFx.clear(); },
   // ---------- entity queries ----------
   players() {
     const a = []; if (this.phase === 'game' && this.me) a.push(this.me); for (const b of this.bots) a.push(b);
@@ -302,7 +302,7 @@ const G = {
     if (this.winCut || this.phase !== 'game') return; this.winShown = true; this.cut = null;
     const c = { x: ev.c[0], y: ev.c[1], z: ev.c[2] }, W = new Set(ev.w || []), id = uid(4);
     this.winCut = { id, t0: performance.now(), c, w: W, dn: ev.dn || 'gangnam' };
-    this.mobs = []; this.arrows = []; this.drops = []; this.dancers.clear(); AU.loop('360song', false);
+    this.mobs = []; this.arrows = []; this.drops = []; this.runs = []; this.dancers.clear(); AU.loop('360song', false);
     UI.title(ev.t || '§6승리!', ev.st || '', { fi: 10, st: 150, fo: 30 }); AU.sfx('levelup', null);
     const ids = ev.ids || [], Wl = ids.filter(i => W.has(i)), Ol = ids.filter(i => !W.has(i));
     const spot = pid => { let i = Wl.indexOf(pid), n = Wl.length, r = n > 1 ? 1.3 : 0; if (i < 0) { i = Ol.indexOf(pid); n = Ol.length; r = 3.2; } if (i < 0) { i = 0; n = 1; r = 4; } const a = i / Math.max(1, n) * Math.PI * 2 + (r > 2 ? .5 : 0); return { x: c.x + Math.cos(a) * r, z: c.z + Math.sin(a) * r }; };
@@ -467,6 +467,7 @@ const G = {
     for (const [o, b] of best) AU.posLoop('dog:' + o, 'ukchuk_1b', { x: b.m.x, y: b.m.y + .5, z: b.m.z }, 20, .8);
     // dude 댄스: the song plays at each dancer (heard around them); dancers who left / died / became spectators stop
     for (const [id, d] of this.dancers) { const p = this.phase === 'game' && this.players().find(q => q.id === id); if (!p || !p.alive || p.spectator) { this.dancers.delete(id); continue; } AU.posLoop('dance:' + id, 'dude_dance', { x: p.x, y: p.y + 1, z: p.z }, 40, 1); }
+    if (this.phase === 'game') for (const r of this.runs) AU.posLoop('run:' + r.by + r.t0, 'df_run', { x: r.x, y: r.y + 1.2, z: r.z }, 40, 1); // dude New 저리좀비켜: 달려가는 자리에서
     AU.endLoops();
   },
   // ---------- presence ----------
@@ -514,7 +515,7 @@ const G = {
         if (rattle) AU.sfx('chain', null, .55, .85 + Math.random() * .3); if (done) AU.sfx('chainplace', null, .7); }
       this.chains = this.chains.filter(c => c.t <= 20);
       for (const r of this.remotes.values()) { if (r.hurtTime > 0) r.hurtTime--; if (r.swingT > 0) r.swingT--; if (r.spectator || r.ph !== 'game') r.hurtTime = 0; } // remotes: hurt flash/swing count down here (they have no own tick) -> no permanent red skin
-      SK.fangTick(); if (MOD.proj.length) MOD.projTick(); if (MOD.sprites.length) MOD.spriteTick(); if (SK.bolts.length) SK.boltTick(); if (this.vbolts.length) SK.vboltTick(); if (this.jvis.size) SK.jvisTick(); if (this.barriers.length) SK.barrierTick(); if (this.pigs.length) SK.srPigTick(); if (this.domains.length) SK.srDomainTick(); if (this.zones.length) SK.zoneTick();
+      SK.fangTick(); if (MOD.proj.length) MOD.projTick(); if (MOD.sprites.length) MOD.spriteTick(); if (SK.bolts.length) SK.boltTick(); if (this.vbolts.length) SK.vboltTick(); if (this.jvis.size) SK.jvisTick(); if (this.barriers.length) SK.barrierTick(); if (this.pigs.length) SK.srPigTick(); if (this.runs.length) SK.dfRunTick(); if (this.domains.length) SK.srDomainTick(); if (this.zones.length) SK.zoneTick();
       if (PACK.on) this.footsteps();
       // 창찬 dash afterimages: a fading copy every tick while dashing (works for remote players too)
       for (const [id, until] of this.dashFx) { if (this.tick >= until) { this.dashFx.delete(id); continue; } const e = this.players().find(q => q.id === id); if (!e) continue; const lg = this.ghosts[this.ghosts.length - 1]; if (lg && lg.id === id && Math.hypot(lg.x - e.x, lg.z - e.z) < .4) continue; this.ghosts.push({ id, e, x: e.x, y: e.y, z: e.z, yaw: e.yaw, pitch: e.pitch, walkP: e.walkP || 0, walkA: e.walkA || 0, life: 10 }); }

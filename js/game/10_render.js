@@ -243,6 +243,18 @@ const R = {
     }
     sb.am = 1; this.gfx.bind(this.sjTex); this.gfx.drawBatch(sb); this.gfx.bind(); sb.reset();
   },
+  // 저리좀비켜 (dude New): 달리는 5명 (js/data/dfrun.js, tools/mkdfrun.py), 19칸을 영상 속도(초당 24칸)로 반복. 늘 카메라를 봄
+  drawRuns(alpha) {
+    if (!G.runs.length || typeof DFRUN === 'undefined') return;
+    if (!this.runTex) { if (!this._runIm) { const im = this._runIm = new Image(); im.onload = () => { this.runTex = this.gfx.makeTex(im, true); }; im.src = DFRUN.tex; } return; }
+    const A = DFRUN, sb = this.bs, eye = this.cam.eye, H = SK.DF_RUN.h, W = H * A.asp / 2, du = 1 / A.cols, dv = 1 / A.rows, m = .0008; sb.reset();
+    for (const r of G.runs.filter(r => !r.out).sort((a, b) => dist3(b, eye) - dist3(a, eye))) {
+      const a = G.tick + alpha - r.t0, k = Math.floor(a / 20 * A.fps) % A.n, x = lerp(r.px, r.x, alpha), y = lerp(r.py, r.y, alpha) - .1, z = lerp(r.pz, r.z, alpha);
+      let dx = x - eye.x, dz = z - eye.z; const l = Math.hypot(dx, dz) || 1; dx /= l; dz /= l; const P = (u, h) => [x - dz * u, y + h, z + dx * u], u = (k % A.cols) * du, v = Math.floor(k / A.cols) * dv;
+      sb.am = clamp(Math.min(a / 4, (SK.DF_RUN.t - a) / 10), 0, 1); sb.quadUV(P(-W, 0), P(W, 0), P(W, H), P(-W, H), u + m, v + m, u + du - m, v + dv - m, [1, 1, 1]);
+    }
+    sb.am = 1; this.gfx.bind(this.runTex); this.gfx.drawBatch(sb); this.gfx.bind(); sb.reset();
+  },
   // custom jobs' item pictures (item.img): a few stacked quads so the picture has some thickness, both sides
   flushPics() {
     const Q = this.picQ; if (!Q || !Q.length) return; const sb = this.bs;
@@ -453,7 +465,7 @@ const R = {
     for (const f of DRAW_HOOKS) f(b, alpha);
     gfx.drawBatch(b); this.flushPics(); this.drawFrogs();
     // transparent
-    gl.enable(gl.BLEND); if (G.jvis.size) this.drawAllays(alpha); gl.depthMask(false); this.drawSeongjin(alpha); gfx.drawChunks('t', eye, visF); if (MOD.sprites.length) this.drawSprites(alpha); this.drawSweeps(alpha); this.drawMcParts(alpha);
+    gl.enable(gl.BLEND); if (G.jvis.size) this.drawAllays(alpha); gl.depthMask(false); this.drawSeongjin(alpha); this.drawRuns(alpha); gfx.drawChunks('t', eye, visF); if (MOD.sprites.length) this.drawSprites(alpha); this.drawSweeps(alpha); this.drawMcParts(alpha);
     for (const v of G.vigs) if (v.t < 45 + VIG_N) { const F = [[0, 1], [-1, 0], [0, -1], [1, 0]][v.d]; const L = [-F[1], F[0]];
       for (let kk = 0; kk <= Math.min(VIG_N - 1, v.t); kk++) { if (v.t >= 45 + kk) continue; const fw = kk + 1; const cx = v.x + F[0] * fw + .5, cz = v.z + F[1] * fw + .5; const hx = Math.abs(L[0]) * (VIG_W + .5) + Math.abs(F[0]) * .5, hz = Math.abs(L[1]) * (VIG_W + .5) + Math.abs(F[1]) * .5; bt.box(null, cx - hx, v.y - 20, cz - hz, cx + hx, v.y + 21, cz + hz, [1, .1, .1], 21, -1, .28, false); } }
     gfx.drawBatch(bt); bt.reset();

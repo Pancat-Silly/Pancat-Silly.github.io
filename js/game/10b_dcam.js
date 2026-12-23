@@ -6,7 +6,7 @@
 const DCAM = {
   PRE: 50, POST: 16, buf: [], C: null, el: null,
   WHY: { melee: '근접 공격', proj: '투사체', explosion: '폭발', magic: '능력', mob: '소환수', fall: '높은 곳에서 떨어졌어요', lava: '용암에 빠졌어요', fire: '불에 탔어요', void: '세계 밖으로 떨어졌어요', follower: '팔로워 100명' },
-  COPY: ['arrows', 'vbolts', 'parts', 'chains', 'vigs', 'drops'], REF: ['fangs', 'pigs', 'domains', 'zones', 'barriers'],
+  COPY: ['arrows', 'vbolts', 'parts', 'chains', 'vigs', 'drops', 'runs'], REF: ['fangs', 'pigs', 'domains', 'zones', 'barriers'],
   // ---------- 기억 ----------
   snap() {
     const W = G.world; if (!W.log) { W.log = []; W.log0 = 0; } // 바뀐 블록 [칸, 옛것, 새것] (World.set), log0 = 앞에서 버린 개수

@@ -55,7 +55,7 @@ Object.assign(SK.MCS, {
 });
 
 Object.assign(SK, {
-  MB_UG: 600, MB_TR: 40, MB_R_DESERT: 3, MB_DESERT_T: 100, MB_BLADE_T: 140, MB_BLADE_C: 100, MB_PIERCE_C: 140, MB_HOLE_V: .91, MB_DASH_V: .22, MB_DASH_T: 60, MB_HOLE_T: 40, MB_EX_T: 20, MB_CD_IN: 14, MB_CD_OUT: 10, // 지하 30초 · 전환 2초 · 결계 3칸 5초 · 칼날 7초(지하 시간 5초 씀) · 꿰뚫기는 지하 시간 7초 씀 · 튀어오르는 속도(약 5칸) (사용자 요청) · 돌진 3초 · 구멍 2초 · 처형 1초 (틱) · 나온 뒤 다시 들어가기까지 14초 (사용자 요청) · 들어간 뒤 나오기까지 10초
+  MB_UG: 600, MB_TR: 40, MB_R_DESERT: 3, MB_DESERT_T: 100, MB_DESERT_KB: 1, /* 밀어내는 세기 (사용자 요청: 2의 절반) */ MB_BLADE_T: 140, MB_BLADE_C: 100, MB_PIERCE_C: 140, MB_HOLE_V: .91, MB_DASH_V: .22, MB_DASH_T: 60, MB_HOLE_T: 40, MB_EX_T: 20, MB_CD_IN: 14, MB_CD_OUT: 10, // 지하 30초 · 전환 2초 · 결계 3칸 5초 · 칼날 7초(지하 시간 5초 씀) · 꿰뚫기는 지하 시간 7초 씀 · 튀어오르는 속도(약 5칸) (사용자 요청) · 돌진 3초 · 구멍 2초 · 처형 1초 (틱) · 나온 뒤 다시 들어가기까지 14초 (사용자 요청) · 들어간 뒤 나오기까지 10초
   mb(p) { return p.st.mb || (p.st.mb = { u: 0, ug: 0 }); },
   mbSync(p) { // 상태가 바뀔 때 + 5초마다 (늦게 들어온 사람도 보이게)
     const m = SK.mb(p), left = t => Math.max(0, (t || 0) - G.tick); p.st.hid = !!(m.u && !m.ex); m.sy = G.tick; m.ls = Math.ceil(p.st.abs || 0);
@@ -110,7 +110,7 @@ Object.assign(SK, {
   mbDesert(p) {
     if (!SK.mbUp(p)) return false; G.sound('mb_desert_forest', p);
     G.emitAndApply({ k: 'jev', j: 'mole_bonchan', y: 'des', by: p.id, p: [r1(p.x), r1(p.y), r1(p.z)], r: SK.MB_R_DESERT, n: SK.MB_DESERT_T });
-    for (const t of otherTargets(p, SK.MB_R_DESERT + .3)) { let dx = t.x - p.x, dz = t.z - p.z, l = Math.hypot(dx, dz); if (l < .05) { dx = l = 1; dz = 0; } const o = { k: 'kb', t: t.id, dx: r1(dx / l), dz: r1(dz / l), s: 2, up: .35 }; if (t.local) G.applyKb(t, o); else NET.emit(o); }
+    for (const t of otherTargets(p, SK.MB_R_DESERT + .3)) { let dx = t.x - p.x, dz = t.z - p.z, l = Math.hypot(dx, dz); if (l < .05) { dx = l = 1; dz = 0; } const o = { k: 'kb', t: t.id, dx: r1(dx / l), dz: r1(dz / l), s: SK.MB_DESERT_KB, up: .35 }; if (t.local) G.applyKb(t, o); else NET.emit(o); }
     return true;
   },
   mbDesertEnd(p) { if (G.barriers.some(d => d.by === p.id)) G.emitAndApply({ k: 'jev', j: 'mole_bonchan', y: 'des', by: p.id, n: 0 }); },
