@@ -270,10 +270,10 @@ class Player {
     { const w = this.inv[this.sel]; if (w && w.dur !== undefined) { w.dur--; if (w.dur <= 0) { if (w.count > 1) { w.count--; w.dur = w.max; } else this.inv[this.sel] = w.base ? mkSlot(w.base) : null; AU.sfx('shieldbreak', this); this.msg('§c다이아몬드 검이 부서졌습니다' + (w.base && ITEMS[w.base] ? ' · ' + ITEMS[w.base].name + '으로 돌아가요' : '')); } } }
     this.attackTimer = 0;
   }
-  // 능력이 안 써질 때: 이유(할 일) + 소리 블록 베이스(bass) 피치 0.5 (사용자 요청). 나에게만, 능력 시범에서는 조용히. 능력은 return p.fail('§c…') 로 쓰면 됨 (false = 쿨타임 없음)
+  // 능력이 안 써질 때: 이유(할 일) + 소리 블록 베이스(bass) 피치 1 (사용자 요청). 나에게만, 능력 시범에서는 조용히. 능력은 return p.fail('§c…') 로 쓰면 됨 (false = 쿨타임 없음)
   fail(msg) {
     if (msg) this.actionbar(msg); if (this !== G.me || DEMO._in) return false;
-    const now = performance.now(); if (now - (this._failT || 0) > 150) { this._failT = now; AU.sfx('bass', null, 1, .5); } return false;
+    const now = performance.now(); if (now - (this._failT || 0) > 150) { this._failT = now; AU.sfx('bass', null, 1, 1); } return false;
   }
   cdSec(D) { return D && D.group && this.cdLen[D.group] >= 40 ? Math.ceil(this.cdLeft(D.group) / 20) : 0; } // 핫바에 숫자로 보여 줄 남은 쿨타임(초). 2초보다 짧은 쿨타임은 숫자 · 실패 소리 없음
   cdFail(D) { if (this.cdSec(D) && !D.atk && !(this.off && ITEMS[this.off.id].use === 'shield')) this.fail(); } // 쿨타임 중에 누름. 기본 공격(연타)과 보조손 방패로 막는 중에는 조용히
