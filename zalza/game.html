@@ -1,6 +1,5 @@
 <meta charset="utf-8">
 <title>빡따빡</title>
-<link rel="stylesheet" href="../css/emoji.css">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <style>
   /* 레이아웃: 화면 하나짜리 앱. #app 을 컨테이너로 두고, 메뉴·게임은 고정 크기 무대(.stage)를 비율 그대로 확대·축소 → 가로 강제 회전 시에도 그대로 동작 */
@@ -9,7 +8,7 @@
     --bbak: #ea580c; --bbak-soft: #ffe4cf;   /* 빡 = → */
     --tta: #2563eb;  --tta-soft: #dbe8ff;    /* 따 = ← */
     --good: #16a34a; --bad: #dc2626;
-    --font: Twemoji,system-ui, -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+    --font: system-ui, -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
     color-scheme: light;
   }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
@@ -880,7 +879,7 @@
 const $ = id => document.getElementById(id);
 
 // 사이트 버전 (tools/bump_version.py가 커밋마다 채움): 채보·가사를 받을 때 ?v= 로 붙여 옛날 캐시를 안 씀
-const ZALZA_VER = '2026.12.24-1-4';
+const ZALZA_VER = '2026.12.24-1-5';
 const withVer = u => ZALZA_VER ? u + (u.includes("?") ? "&" : "?") + "v=" + ZALZA_VER : u;
 // ================= 저장 =================
 const store = {
@@ -923,7 +922,7 @@ const ZPRE_LIST = () => [
   ["img", "img/dancer.gif"], ...["person", "creature", "frame", "aliens"].map(n => ["img", withVer(`alien/img/${n}.webp`)]),
   ["vid", "explosion"], ["get", withVer("alien/img/crowd.mp4")],
   ...["charts/zalza.json", "charts/zalza_remix.json", "../js/game/06b_lyrics.js", "alien/chart.json", "tutorial.json", "intro.json"].map(u => ["get", withVer(u)]),
-  ["get", "fanclub/chart.json"], ["font", "Twemoji"], // 디스코드 이모지 글꼴 (css/emoji.css)
+  ["get", "fanclub/chart.json"],
 ];
 async function zPreload() {
   const L = ZPRE_LIST(), N = L.length, bar = document.querySelector("#zPreBar div"), msg = document.querySelectorAll("#zPreMsg span");
@@ -936,7 +935,6 @@ async function zPreload() {
       if (k === "snd") { const r = await fetch(u); if (r.ok) ZPRE.bytes[preKey(u)] = await r.arrayBuffer(); }
       else if (k === "img") await new Promise(ok => { const im = new Image(); im.onload = im.onerror = ok; im.src = u; ZPRE.keep.push(im); });
       else if (k === "vid") await zVidPrep();
-      else if (k === "font") await document.fonts.load("16px " + u, "😀");
       else { const r = await fetch(u); if (r.ok) await r.arrayBuffer(); }
     } catch (e) { }
     n++; prog();
@@ -996,7 +994,7 @@ function stopLive() { live.forEach(n => { try { n.onended = null; n.stop(); } ca
 let toastT;
 // 사이트 안 확인 창 (브라우저 confirm()/alert() 대신). askBox(msg, {ok, cancel, danger}) → Promise<bool>, cancel: null = 확인만. js/game/01_core.js와 같은 것
 function askBox(msg, o = {}) {
-  if (!document.getElementById('askBoxCss')) { const st = document.createElement('style'); st.id = 'askBoxCss'; st.textContent = '#askBox{position:fixed;inset:0;z-index:2147483600;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.5);font-family:Twemoji,system-ui,"Malgun Gothic",sans-serif;animation:askIn .12s}#askBox>div{background:#23262e;color:#eee;border:1px solid #444b58;border-radius:12px;box-shadow:0 12px 40px rgba(0,0,0,.5);padding:20px 22px 16px;min-width:260px;max-width:min(440px,88vw);animation:askPop .14s}#askBox p{margin:0 0 18px;white-space:pre-line;line-height:1.55;font-size:15px}#askBox nav{display:flex;gap:8px;justify-content:flex-end}#askBox button{font:inherit;font-size:14px;padding:8px 16px;border-radius:8px;border:1px solid #555d6b;background:#323743;color:#eee;cursor:pointer;min-height:36px}#askBox button:hover{background:#3d4350}#askBox button.ok{background:#3b6fd8;border-color:#3b6fd8;color:#fff}#askBox button.ok:hover{background:#4a7ce4}#askBox button.ok.danger{background:#d04545;border-color:#d04545}#askBox button.ok.danger:hover{background:#dd5555}@keyframes askIn{from{opacity:0}}@keyframes askPop{from{transform:scale(.94);opacity:0}}'; document.head.appendChild(st); }
+  if (!document.getElementById('askBoxCss')) { const st = document.createElement('style'); st.id = 'askBoxCss'; st.textContent = '#askBox{position:fixed;inset:0;z-index:2147483600;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.5);font-family:system-ui,"Malgun Gothic",sans-serif;animation:askIn .12s}#askBox>div{background:#23262e;color:#eee;border:1px solid #444b58;border-radius:12px;box-shadow:0 12px 40px rgba(0,0,0,.5);padding:20px 22px 16px;min-width:260px;max-width:min(440px,88vw);animation:askPop .14s}#askBox p{margin:0 0 18px;white-space:pre-line;line-height:1.55;font-size:15px}#askBox nav{display:flex;gap:8px;justify-content:flex-end}#askBox button{font:inherit;font-size:14px;padding:8px 16px;border-radius:8px;border:1px solid #555d6b;background:#323743;color:#eee;cursor:pointer;min-height:36px}#askBox button:hover{background:#3d4350}#askBox button.ok{background:#3b6fd8;border-color:#3b6fd8;color:#fff}#askBox button.ok:hover{background:#4a7ce4}#askBox button.ok.danger{background:#d04545;border-color:#d04545}#askBox button.ok.danger:hover{background:#dd5555}@keyframes askIn{from{opacity:0}}@keyframes askPop{from{transform:scale(.94);opacity:0}}'; document.head.appendChild(st); }
   return new Promise(res => {
     const old = document.getElementById('askBox'); if (old) old.remove();
     const bg = document.createElement('div'); bg.id = 'askBox';
@@ -2963,11 +2961,11 @@ $("calFirstClose").addEventListener("click", () => ($("calFirst").hidden = true)
 requestAnimationFrame(frame);
 </script>
 <!-- 팬클럽 (베타): 개구리 모델(팔꿈치 관절) + 게임 -->
-<script src="fanclub/frog.js?v=2026.12.24-1-4"></script>
-<script src="fanclub/fanclub.js?v=2026.12.24-1-4"></script>
+<script src="fanclub/frog.js?v=2026.12.24-1-5"></script>
+<script src="fanclub/fanclub.js?v=2026.12.24-1-5"></script>
 <!-- 듀드 통역 (베타) -->
-<script src="alien/alien.js?v=2026.12.24-1-4"></script>
+<script src="alien/alien.js?v=2026.12.24-1-5"></script>
 <!-- 채보 제작기: 범용 게임 채보 (이벤트 1~9 · 텍스트) -->
-<script src="gen.js?v=2026.12.24-1-4"></script>
-<script src="scene.js?v=2026.12.24-1-4"></script>
-<script src="tut.js?v=2026.12.24-1-4"></script>
+<script src="gen.js?v=2026.12.24-1-5"></script>
+<script src="scene.js?v=2026.12.24-1-5"></script>
+<script src="tut.js?v=2026.12.24-1-5"></script>

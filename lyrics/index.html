@@ -4,12 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>가사 맞추기</title>
-<link rel="stylesheet" href="../css/emoji.css">
 <meta name="description" content="노래 가사를 문장·단어·글자 단위로 터치해서 타이밍을 찍고 고치는 도구. LRC(txt)로 내보낸다.">
 <style>
 :root{--bg:#15171c;--pn:#1f232b;--pn2:#2a2f39;--ln:#3a404c;--tx:#e8eaee;--dim:#8a919e;--ac:#5ec8ff;--wd:#ffd84a;--ch:#ff7ab8;--sel:#fff;--ph:#ff4a4a;--ok:#62d26f}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;height:100%;background:var(--bg);color:var(--tx);font:14px/1.35 Twemoji,system-ui,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;overscroll-behavior:none}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--tx);font:14px/1.35 system-ui,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;overscroll-behavior:none}
 body{display:flex;flex-direction:column;height:100dvh;padding:env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left)}
 button,select,input{font:inherit;color:inherit}
 button{background:var(--pn2);border:1px solid var(--ln);border-radius:8px;padding:6px 9px;touch-action:manipulation;white-space:nowrap;cursor:pointer}
@@ -153,7 +152,7 @@ header b{margin-right:auto;white-space:nowrap}
 const $ = id => document.getElementById(id);
 // 사이트 안 확인 창 (브라우저 confirm() 대신). askBox(msg, {ok, cancel, danger}) → Promise<bool>. js/game/01_core.js와 같은 것
 function askBox(msg, o = {}) {
-  if (!document.getElementById('askBoxCss')) { const st = document.createElement('style'); st.id = 'askBoxCss'; st.textContent = '#askBox{position:fixed;inset:0;z-index:2147483600;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.5);font-family:Twemoji,system-ui,"Malgun Gothic",sans-serif;animation:askIn .12s}#askBox>div{background:#23262e;color:#eee;border:1px solid #444b58;border-radius:12px;box-shadow:0 12px 40px rgba(0,0,0,.5);padding:20px 22px 16px;min-width:260px;max-width:min(440px,88vw);animation:askPop .14s}#askBox p{margin:0 0 18px;white-space:pre-line;line-height:1.55;font-size:15px}#askBox nav{display:flex;gap:8px;justify-content:flex-end}#askBox button{font:inherit;font-size:14px;padding:8px 16px;border-radius:8px;border:1px solid #555d6b;background:#323743;color:#eee;cursor:pointer;min-height:36px}#askBox button:hover{background:#3d4350}#askBox button.ok{background:#3b6fd8;border-color:#3b6fd8;color:#fff}#askBox button.ok:hover{background:#4a7ce4}#askBox button.ok.danger{background:#d04545;border-color:#d04545}#askBox button.ok.danger:hover{background:#dd5555}@keyframes askIn{from{opacity:0}}@keyframes askPop{from{transform:scale(.94);opacity:0}}'; document.head.appendChild(st); }
+  if (!document.getElementById('askBoxCss')) { const st = document.createElement('style'); st.id = 'askBoxCss'; st.textContent = '#askBox{position:fixed;inset:0;z-index:2147483600;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.5);font-family:system-ui,"Malgun Gothic",sans-serif;animation:askIn .12s}#askBox>div{background:#23262e;color:#eee;border:1px solid #444b58;border-radius:12px;box-shadow:0 12px 40px rgba(0,0,0,.5);padding:20px 22px 16px;min-width:260px;max-width:min(440px,88vw);animation:askPop .14s}#askBox p{margin:0 0 18px;white-space:pre-line;line-height:1.55;font-size:15px}#askBox nav{display:flex;gap:8px;justify-content:flex-end}#askBox button{font:inherit;font-size:14px;padding:8px 16px;border-radius:8px;border:1px solid #555d6b;background:#323743;color:#eee;cursor:pointer;min-height:36px}#askBox button:hover{background:#3d4350}#askBox button.ok{background:#3b6fd8;border-color:#3b6fd8;color:#fff}#askBox button.ok:hover{background:#4a7ce4}#askBox button.ok.danger{background:#d04545;border-color:#d04545}#askBox button.ok.danger:hover{background:#dd5555}@keyframes askIn{from{opacity:0}}@keyframes askPop{from{transform:scale(.94);opacity:0}}'; document.head.appendChild(st); }
   return new Promise(res => {
     const old = document.getElementById('askBox'); if (old) old.remove();
     const bg = document.createElement('div'); bg.id = 'askBox';

@@ -38,5 +38,3 @@
 원작자 : 본인 (LemonyMEF)
 
 마인크래프트 텍스처 · 사운드는 사이트에 들어 있지 않고, 원하면 브라우저가 공식 미러에서 한 번 받아 모든 게임이 같이 써요.
-
-이모지 그림 : [Twemoji](https://github.com/jdecked/twemoji) (디스코드와 같은 이모지, 그림 [CC-BY 4.0](https://creativecommons.org/licenses/by/4.0/)), 글꼴 파일은 [twemoji-color-font](https://github.com/mrdrogdrog/twemoji-color-font) 15.0.3 (OFL-1.1)
