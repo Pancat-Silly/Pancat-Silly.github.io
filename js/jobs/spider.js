@@ -1,6 +1,6 @@
 // ===================== 스파이더 (spider) =====================
 // 직업 정의 → JOBS · 아이템 → ITEMS · 능력 → SK · 봇 행동 → BOT_JOB. 게임 엔진 쪽 훅(맞을 때·그리기 등)은 05~10 모듈에 그대로 있다
-JOBS.spider = { name: '스파이더', icon: '🕷️', desc: '소환형 · 벽을 타고 다니며 거미 떼를 불러요', kit: [['colony'], ['egg']], armor: 'chain' };
+JOBS.spider = { name: '스파이더', icon: '🕷️', desc: '소환형 · 벽을 타고 다니며 거미 떼를 불러요', kit: [['colony'], ['egg']], armor: 'chain', fist: { dmg: 6, spd: .9 } };
 
 Object.assign(ITEMS, {
   colony: { name: '군락', icon: '🕷️', use: 'skill', cd: 20, group: 'colony', cast: 'colony', lore: '거미 4마리를 던져요 · 곧 동굴거미 13마리로 쪼개져요', more: '약 3초 뒤에 쪼개지고, 동굴거미는 약 3초 동안 싸워요' },

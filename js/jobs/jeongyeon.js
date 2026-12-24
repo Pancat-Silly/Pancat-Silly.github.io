@@ -2,7 +2,7 @@
 // 직업 정의 → JOBS · 아이템 → ITEMS · 능력 → SK · 이벤트 → JOB_HOOK · 봇 행동 → BOT_JOB
 // 목숨마다 모드가 바뀐다: 홀수번째 목숨(사망 0·2·4 …) = 뱅학도령(꼬깔콘 안 씀) · 짝수번째 목숨(사망 1·3·5 …) = 정연집합(꼬깔콘 씀)
 // 모드별 능력은 SK.JY_MODES.<모드>.kit. 부활할 때 JOB_HOOK.respawn 이 그 모드 킷으로 핫바를 바꾼다
-// 뱅학도령: 노래(기본공격, 갈증 3칸 → 물병) · 돈 얻기(철집 부수기 미니게임) · 복권 긁기 · 백학이의 기운 · 미래로 영화관(맞은 사람 3초 얼림)
+// 뱅학도령: 노래(기본공격, 갈증 4칸 → 물병) · 돈 얻기(철집 부수기 미니게임) · 복권 긁기 · 백학이의 기운 · 미래로 영화관(맞은 사람 3초 얼림)
 // 정연집합: 머리 · 두 손에 꼬깔모 · 꼬깔콘(철 검 피해, 맞으면 꼬깔모 3개 사진) · 점프 공격(앞 5칸 / 5칸 안 적에게 뛰어올라 내리찍기, 맞으면 2개 사진) · 백학 공격(쿨타임 없음, 스킨 머리를 던짐, 맞을 때마다 나머지 사진 4장을 차례로 50%부터)
 // 에셋: sounds/jobs/jeongyeon/*.mp3, 그림·철집 구조물은 js/data/jeongyeon.js (JY_DATA), 원본은 tools/modjobs_done/jeongyeon/
 const JY_SND = ['song_hia', 'song_2', 'song_3', 'song_4', 'song_5', 'song_6', 'song_7', 'thirsty', 'drink', 'house_break', 'lotto_1', 'lotto_2', 'crane_potion', 'cinema'];
@@ -11,17 +11,17 @@ for (const n of JY_SND) SOUNDS['jy_' + n] = 'sounds/jobs/jeongyeon/' + n + '.mp3
 const JY_KIT_BH = [['jy_song'], ['jy_money'], ['jy_lotto'], ['jy_crane'], ['jy_cinema']];
 JOBS.jeongyeon = { name: '정연도령', icon: '🌽', desc: '변신형 · 부활할 때마다 뱅학도령 ↔ 정연집합으로 바뀌어요', kit: JY_KIT_BH, maxHp: 20, demo: [...JY_KIT_BH.map(k => k[0]), 'jy_water', 'jy_cone', 'jy_jump', 'jy_baekhak'], // demo = 능력 정보 시범 목록 (두 모드 다)
   groups: [ // 능력 정보: 모습마다 따로 (제목 · 아이템 · 그 모습만의 패시브)
-    { t: '🎵 뱅학도령 · 홀수번째 목숨', ids: [...JY_KIT_BH.map(k => k[0]), 'jy_water'], pas: [['💧', '갈증', '노래를 3번 부르면 노래가 물병으로 바뀌어요'], ['💰', '돈', '번 돈은 죽기 전까지 남아요']] },
+    { t: '🎵 뱅학도령 · 홀수번째 목숨', ids: [...JY_KIT_BH.map(k => k[0]), 'jy_water'], pas: [['💧', '갈증', '노래를 4번 부르면 노래가 물병으로 바뀌어요'], ['💰', '돈', '번 돈은 죽기 전까지 남아요']] },
     { t: '🌽 정연집합 · 짝수번째 목숨', ids: ['jy_cone', 'jy_jump', 'jy_baekhak'] },
   ] };
 
 Object.assign(ITEMS, {
-  jy_song: { name: '노래', icon: '🎤', use: 'skill', atk: true, cd: 4, group: 'jy_song', cast: 'jySong', lore: '주위 적을 때리고 멀리 밀쳐요', tags: ['⚔ 7', '📏 주위 3칸'] },
+  jy_song: { name: '노래', icon: '🎤', use: 'skill', atk: true, cd: 1.2, group: 'jy_song', cast: 'jySong', lore: '주위 적을 때리고 멀리 밀쳐요', tags: ['⚔ 6', '📏 주위 3칸'] },
   jy_water: { name: '물병', icon: '🥛', use: 'skill', cd: 0, group: 'jy_water', cast: 'jyDrink', lore: '3초 동안 마시면 다시 노래할 수 있어요' },
   jy_money: { name: '돈 얻기', icon: '💰', use: 'skill', cd: 12, group: 'jy_money', cast: 'jyMoney', lore: '철집을 연타로 부숴 돈을 벌어요', more: '9번 치면 부서지고 45만~55만원이 나와요' },
   jy_lotto: { name: '복권 긁기', icon: '🎟️', use: 'skill', cd: 4, group: 'jy_lotto', cast: 'jyLotto', lore: '100만원으로 복권을 긁어 버프나 300만원을 노려요', more: '꽝, 신속, 재생, 때리는 피해 +3, 받는 피해 -40%, 최대 체력 +6, 잭팟 300만원 중 하나예요 · 버프는 죽기 전까지, 같은 게 또 나오면 1단계 더 올라요' },
   jy_crane: { name: '백학이의 기운', icon: '🧪', use: 'skill', cd: 25, group: 'jy_crane', cast: 'jyCrane', lore: '6초 동안 빨라져요 (신속 2)' },
-  jy_cone: { name: '꼬깔콘', icon: '🔺', dmg: 5, spd: 1.6, sword: true, hide3p: true, col: [.93, .17, .2], lore: '맞은 사람 화면에 꼬깔모 사진이 떠요' },
+  jy_cone: { name: '꼬깔콘', icon: '🔺', dmg: 6, spd: 1.6, sword: true, hide3p: true, col: [.93, .17, .2], lore: '맞은 사람 화면에 꼬깔모 사진이 떠요' },
   jy_jump: { name: '점프 공격', icon: '⤵️', use: 'skill', cd: 6, group: 'jy_jump', cast: 'jyJump', lore: '뛰어올라 내리찍고 주위 적을 밀쳐요', tags: ['⚔ 6', '📏 5칸'], more: '5칸 안에 적이 있으면 그 적에게, 없으면 앞으로 뛰어요 · 내리찍은 곳 2.5칸 안의 적이 맞아요' },
   jy_baekhak: { name: '백학 공격', aim: true, icon: '🟦', use: 'skill', col: [.07, .17, .68], cd: 0, group: 'jy_baekhak', cast: 'jyBaekhak', holdThrow: 4, lore: '꾹 누르면 정연이 머리를 계속 던져요', tags: ['⚔ 1'], more: '0.2초마다 하나씩 던져요 · 맞은 사람 화면에 사진이 떠요' },
   jy_cinema: { name: '미래로 영화관', aim: true, icon: '🎬', use: 'skill', cd: 18, group: 'jy_cinema', cast: 'jyCinema', lore: '레이저에 맞은 사람은 3초 동안 멈춰요', tags: ['📏 40칸'], more: '멈춘 동안 위에서 자기 모습을 내려다봐요' },
@@ -49,7 +49,7 @@ Object.assign(SK, {
     bh: { name: '뱅학도령', color: '§e', hat: false, maxHp: 20, kit: JY_KIT_BH },
     jy: { name: '정연집합', color: '§6', hat: true, maxHp: 20, kit: [['jy_cone'], ['jy_jump'], ['jy_baekhak']] },
   },
-  JY_THIRST: 3, JY_SONG_R: 3, JY_SONG_DMG: 7, JY_SONG_KB: 2, JY_CLICKS: 9, JY_LOTTO_COST: 1000000, JY_FRZ_T: 60, JY_DRINK_T: 60, JY_LOTTO_T: 40,
+  JY_THIRST: 4, JY_SONG_R: 3, JY_SONG_DMG: 6, JY_SONG_KB: 2, JY_CLICKS: 9, JY_LOTTO_COST: 1000000, JY_FRZ_T: 60, JY_DRINK_T: 60, JY_LOTTO_T: 40,
   JY_SONG_COL: [[1, .45, .75], [.55, .75, 1], [1, .9, .4]],
   // 복권 결과 (w = 뽑힐 비율)
   JY_LOTTO: [
@@ -93,14 +93,14 @@ Object.assign(SK, {
     if (last) G.after(2, () => { if (p.alive && p.st.thirst <= 0 && p.inv.some(s => s && s.id === 'jy_song')) { SK.jySwap(p, 'jy_song', 'jy_water'); const cl = p.cdLeft('jy_song'); if (cl > 0) p.setCd('jy_water', cl / 20); SK.title(p, '', '§c목말라요… §f물병을 마셔요'); } }); // 물병은 노래 쿨타임을 이어받음 (바로 못 마심)
     SK.jyBar(p); return true;
   },
-  // 물병: 3초 컷씬(나를 도는 카메라) 뒤 갈증 3칸
+  // 물병: 3초 컷씬(나를 도는 카메라) 뒤 갈증 4칸
   jyDrink(p) {
     if (p.st.drink) return false; const tok = p.st.drink = G.tick + 1; SK.jyFreeze(p, SK.JY_DRINK_T); G.sound('jy_drink', p);
     if (SK.jyMine(p)) p.st.jyCam = { k: 'drink', t0: performance.now(), d: SK.JY_DRINK_T * 50, yaw: p.yaw };
     SK.jv(p, { m: p.st.jy, dr: SK.JY_DRINK_T }); // 물병을 입에 대고 마시는 팔 동작을 모두에게 (JOB_HOOK.arm)
     for (let i = 0; i < SK.JY_DRINK_T; i += 6) G.after(i, () => { if (p.st.drink === tok) { const d = lookVec(p.yaw, 0); SK.np('dust', p.x + d.x * .35, p.y + 1.45, p.z + d.z * .35, 3, [.3, .55, 1]); } });
     for (let i = 8; i < SK.JY_DRINK_T - 4; i += 5) G.after(i, () => { if (p.st.drink === tok) G.sound('drink_', p); }); // 꿀꺽꿀꺽 (마크 마시는 소리, 4틱마다처럼)
-    G.after(SK.JY_DRINK_T, () => { if (p.st.drink !== tok) return; p.st.drink = 0; SK.jv(p, { m: p.st.jy }); p.st.thirst = SK.JY_THIRST; SK.jySwap(p, 'jy_water', 'jy_song'); SK.title(p, '', '§b갈증이 풀렸어요 §f(3칸)'); SK.jyBar(p); });
+    G.after(SK.JY_DRINK_T, () => { if (p.st.drink !== tok) return; p.st.drink = 0; SK.jv(p, { m: p.st.jy }); p.st.thirst = SK.JY_THIRST; SK.jySwap(p, 'jy_water', 'jy_song'); SK.title(p, '', '§b갈증이 풀렸어요 §f(' + SK.JY_THIRST + '칸)'); SK.jyBar(p); });
     return 'nocd';
   },
 

@@ -163,10 +163,10 @@ const SK = {
 
 // ===================== mobs =====================
 const MOBT = {
-  spider: { hp: 7, atk: 2, kb: .3, spd: .35, sc: .6, w: 1.4, h: .9 },
+  spider: { hp: 7, atk: 1, kb: .3, spd: .35, sc: .6, w: 1.4, h: .9 },
   cave: { hp: 1, atk: 1, kb: .1, spd: .35, sc: .3, w: .7, h: .5 },
-  big: { hp: 40, atk: 4, kb: 0, spd: .25, sc: 1.5, w: 1.4, h: .9 },
-  dog: { hp: 15, atk: 3, kb: .3, spd: .5, sc: 1, w: .6, h: .85 },
+  big: { hp: 40, atk: 3, kb: 0, spd: .25, sc: 1.5, w: 1.4, h: .9 },
+  dog: { hp: 15, atk: 2, kb: .3, spd: .5, sc: 1, w: .6, h: .85 },
 };
 class Mob {
   constructor(id, type, owner, x, y, z) {

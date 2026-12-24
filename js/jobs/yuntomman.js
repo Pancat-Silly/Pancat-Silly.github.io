@@ -5,10 +5,10 @@ JOBS.yuntomman = { name: '윤톰맨', icon: '💣', desc: '미완성 직업 · �
 SOUNDS['윤톰맨'] = 'sounds/jobs/yuntomman/윤톰맨.mp3'; // 사용자가 보낸 효과음 (모든 능력에 씀)
 
 Object.assign(ITEMS, {
-  yt_blast: { name: '폭발', icon: '💥', dmg: 1, spd: .6, sword: true, col: [.75, .75, .8], lore: '내가 다칠수록 세지지만, 나도 4 피해를 받아요', tags: ['⚔ 3~12'], more: '3 + 잃은 체력 × 0.8 피해' },
-  yt_surprise: { name: '서프라이즈', icon: '🎁', use: 'skill', cd: 12, group: 'yt_surprise', cast: 'ytSurprise', lore: '모든 적을 때리고 위치를 알아내요', tags: ['⚔ 3', '📏 40칸'], more: '방어를 무시해요 · 위치는 2초 동안 보여요' },
+  yt_blast: { name: '폭발', icon: '💥', dmg: 1, spd: .6, sword: true, col: [.75, .75, .8], lore: '내가 다칠수록 세지지만, 나도 2 피해를 받아요', tags: ['⚔ 6~12'], more: '6 + 잃은 체력 × 0.45 피해' },
+  yt_surprise: { name: '서프라이즈', icon: '🎁', use: 'skill', cd: 12, group: 'yt_surprise', cast: 'ytSurprise', lore: '모든 적을 때리고 위치를 알아내요', tags: ['⚔ 4', '📏 40칸'], more: '방어를 무시해요 · 위치는 2초 동안 보여요' },
   yt_bomb: { name: '폭탄 설치', icon: '🧨', use: 'skill', cd: 20, group: 'yt_bomb', cast: 'ytBomb', lore: '3 피해를 받는 대신 내 모든 피해가 30% 올라요', more: '3번까지 쌓이고, 죽으면 사라져요' },
-  yt_ult: { name: '윤톰맨!', aim: true, icon: '🦞', use: 'skill', cd: 45, group: 'yt_ult', cast: 'ytUlt', lore: '적에게 돌격해 큰 피해를 주고 나도 죽어요', tags: ['📏 30칸'], more: '자폭까지 남은 시간이 10초로 줄어요 · 적에게 가까울수록 빨라져요 · 닿으면 최대 체력의 40% 피해, 체력이 절반 미만인 적은 바로 처치해요' },
+  yt_ult: { name: '윤톰맨!', aim: true, icon: '🦞', use: 'skill', cd: 45, group: 'yt_ult', cast: 'ytUlt', lore: '적에게 돌격해 큰 피해를 주고 나도 죽어요', tags: ['📏 30칸'], more: '자폭까지 남은 시간이 10초로 줄어요 · 적에게 가까울수록 빨라져요 · 닿으면 최대 체력의 절반 피해, 체력이 절반 미만인 적은 바로 처치해요' },
 });
 Object.assign(ITEM_ART, {
   yt_blast: { cube: ['block/tnt_side', 'block/tnt_top'] }, yt_surprise: { l: [['item/firework_rocket']] }, yt_bomb: { l: [['item/gunpowder']] }, yt_ult: { l: [['item/fire_charge']] },
@@ -22,7 +22,7 @@ Object.assign(SK, {
     const st = p.st, now = G.tick; if (st.dying || st.boomAt === undefined) { SK.jv(p, null); return; } const c = st.chase;
     SK.jv(p, { L: st.boomAt - now, b: st.bombs || 0, ch: c ? 1 : 0, cL: c ? c.until - now : 0, ct: c && c.t ? c.t.id : null, inv: st.inv ? 1 : 0 });
   },
-  ytBlastDmg(e, b) { const mx = SK.maxHpOf(e), lost = Math.max(0, mx - e.hp); return Math.min(12, 3 + lost * .8) * (1 + .3 * (b || 0)); }, // 폭발(기본 무기) 피해 지금 값
+  ytBlastDmg(e, b) { const mx = SK.maxHpOf(e), lost = Math.max(0, mx - e.hp); return Math.min(12, 6 + lost * .45) * (1 + .3 * (b || 0)); }, // 폭발(기본 무기) 피해 지금 값
   ytSnd(p) { G.sound('윤톰맨', p, 30, 1); },
   ytSelfHurt(p, n) { const a = Math.min(n, p.hp - 1); if (a > 0) SK.deal(p, a, p, 'magic'); }, // 체력 1 아래로는 안 내려감
   // 스스로 죽기 전에 무적(저항)을 풀고 죽는다
@@ -30,19 +30,19 @@ Object.assign(SK, {
   ytBoom(p) {
     const st = p.st; st.dying = true; st.boomAt = G.tick + 99999; // 중복 폭발 방지
     SK.ytSnd(p); SK.vfx(['r', p.x, p.y + .1, p.z, 12, [1, .4, .1], 48], ['r', p.x, p.y + 1.5, p.z, 12, [1, .2, .1], 48]); G.fx('explosion', p.x, p.y + 1, p.z);
-    SK.blast(p, p.x, p.y + .5, p.z, 12, 10 * SK.ytMult(p), 1.5, false);
+    SK.blast(p, p.x, p.y + .5, p.z, 12, 12 * SK.ytMult(p), 1.5, false);
     SK.title(p, '§c자폭!', '§7윤톰맨은 오늘도 일했다'); SK.ytDie(p);
   },
-  // 윤톰맨! 돌격이 적에게 닿았을 때: 체력 50% 미만이면 즉시 처치, 아니면 최대 체력 40% 피해, 0.3초 뒤 나도 사망
+  // 윤톰맨! 돌격이 적에게 닿았을 때: 체력 50% 미만이면 즉시 처치, 아니면 최대 체력 50% 피해, 0.3초 뒤 나도 사망
   ytChaseHit(p, t) {
     const st = p.st; st.dying = true; st.inv = false; st.chase = null; SK.jv(p, null); p.clearEff('speed'); p.clearEff('resistance');
-    const maxH = SK.maxHpOf(t); if (t.hp / maxH < .5) SK.deal(t, t.hp + 100, p, 'magic'); else SK.deal(t, maxH * .4 * SK.ytMult(p), p, 'melee', 1);
+    const maxH = SK.maxHpOf(t); if (t.hp / maxH < .5) SK.deal(t, t.hp + 100, p, 'magic'); else SK.deal(t, maxH * .5 * SK.ytMult(p), p, 'melee', 1);
     G.fx('explosion', t.x, t.y + 1, t.z); G.fx('flame', t.x, t.y + 1, t.z); SK.ytSnd(p);
     G.after(6, () => { if (p.alive) { p.clearEff('resistance'); SK.deal(p, 999, p, 'magic'); } });
   },
   ytSurprise(p) {
     const list = otherTargets(p, 40); if (!list.length) { p.actionbar && p.actionbar('§c40칸 안에 적이 없어요'); return false; }
-    SK.ytSnd(p); const dmg = 3 * SK.ytMult(p); let hitPlayer = false;
+    SK.ytSnd(p); const dmg = 4 * SK.ytMult(p); let hitPlayer = false;
     for (const t of list) { SK.deal(t, dmg, p, 'magic'); if (t.kind !== 'mob') { SK.effOn(t, 'glowing', 0, 2); hitPlayer = true; } G.fx('explosion', t.x, t.y + 1, t.z); G.fx('crit', t.x, t.y + 1.5, t.z); }
     if (hitPlayer && p.st.boomAt !== undefined) { p.st.boomAt += 20; SK.ytSync(p); } // 공격 시 자폭 +1초
     SK.title(p, '§e서프라이즈!', ''); return true;
@@ -83,13 +83,13 @@ JOB_HOOK.yuntomman = {
     // 남은 시간 · 능력 상태는 badge 가 본인 화면(#jobHud)과 다른 사람 머리 위에 늘 보여 줌
     if (left <= 100 && left % 20 === 0) { SK.mcs('count', p, [12, 7, 5, 4, 2, 0][Math.round(left / 20)]); SK.nr(p.x, p.y + .1, p.z, 2, [1, .2, .1], 16); }
   },
-  // 기본 무기: 잃은 체력이 많을수록 강해짐 (3 + 잃은 체력 × 0.8, 최대 12) + 자해 4 + 자폭 시간 +1초
+  // 기본 무기: 잃은 체력이 많을수록 강해짐 (6 + 잃은 체력 × 0.45, 최대 12) + 자해 2 + 자폭 시간 +1초
   hit(p, t) {
     const now = G.tick; if (p.st.lastBlast !== undefined && now - p.st.lastBlast < 30) return; p.st.lastBlast = now; // 공속 0.6 근사
-    const lost = Math.max(0, p.maxHp() - p.hp), dmg = Math.min(12, 3 + lost * .8) * SK.ytMult(p);
+    const lost = Math.max(0, p.maxHp() - p.hp), dmg = Math.min(12, 6 + lost * .45) * SK.ytMult(p);
     SK.ytSnd(p); SK.deal(t, dmg, p, 'melee', .5); G.fx('explosion', t.x, t.y + 1, t.z); if (lost >= 6) G.fx('flame', p.x, p.y + 1, p.z);
     if (t.kind !== 'mob' && p.st.boomAt !== undefined) { p.st.boomAt += 20; SK.ytSync(p); }
-    SK.ytSelfHurt(p, 4);
+    SK.ytSelfHurt(p, 2);
   },
   // 패시브: 마학 2008 — 남은 체력 비율 × 50% 확률로 회피 / 무적 중에는 피해를 되돌림
   hurt(p, amount, src) {

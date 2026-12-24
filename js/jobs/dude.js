@@ -3,7 +3,7 @@
 JOBS.dude = { name: 'dude', icon: '🎣', desc: '낙하형 · 높은 곳에서 철퇴로 내려찍고, 낚시로 포션을 얻어요', kit: [['mace'], ['rodwood']], maxHp: 40, tag: 'old' }; // tag: version label on the card (오리지널 category)
 
 Object.assign(ITEMS, {
-  mace: { name: '철퇴(밀도 1)', icon: '🔨', dmg: 6, spd: .6, mace: true, col: [.45, .45, .5], lore: '높이 떨어지며 때릴수록 더 아파요', more: '내려찍으면 주위 적도 밀쳐요' },
+  mace: { name: '철퇴(밀도 1)', icon: '🔨', dmg: 6, spd: .8, mace: true, col: [.45, .45, .5], lore: '높이 떨어지며 때릴수록 더 아파요', more: '내려찍으면 주위 적도 밀쳐요' },
   rodwood: { name: '나무 낚싯대', icon: '🎣', use: 'skill', cd: 20, group: 'fishingrod', cast: 'fish', col: [.5, .35, .2], lore: '33% 확률로 진주나무 크레이트를 낚아요' },
   crate: { name: '진주나무 크레이트', icon: '📦', use: 'skill', cd: 0, group: 'crate', cast: 'crate', consume: true, stack: true, lore: '열면 포션이나 장비가 하나 나와요', more: '10번 중 7번은 소형 회복 포션 5~15개 · 나머지는 아래 다른 아이템 중 하나' },
   pot_heal: { name: '소형 회복 포션', icon: '❤️', use: 'skill', cd: 20, group: 'hp_drink', cast: 'pot_heal', consume: true, stack: true, lore: '바로 회복해요', tags: ['❤️ +4'] },

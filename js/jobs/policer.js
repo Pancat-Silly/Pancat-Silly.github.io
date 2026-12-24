@@ -3,7 +3,7 @@
 JOBS.policer = { name: '폴리셔', icon: '🚓', desc: '강화형 · 경고한 뒤 잠깐 아주 강해져요', kit: [['baton']], off: 'riot_shield', armor: 'iron' };
 
 Object.assign(ITEMS, {
-  baton: { name: '진압봉', icon: '🏏', dmg: 6, spd: 2, use: 'skill', cd: 7, group: 'baton', cast: 'baton', step: .4, col: [.15, .15, .2], lore: '우클릭: "경찰이 온다" 경고 뒤 1.5초 동안 아주 강해져요', more: '15칸 안 적에게 경고가 떠요 · 1.4초 뒤 신속 6, 때리는 피해 +6 · 강해진 동안 내 위치가 보여요' },
+  baton: { name: '진압봉', icon: '🏏', dmg: 6, spd: 1, use: 'skill', cd: 7, group: 'baton', cast: 'baton', step: .4, col: [.15, .15, .2], lore: '우클릭: "경찰이 온다" 경고 뒤 1.5초 동안 아주 강해져요', more: '15칸 안 적에게 경고가 떠요 · 1.4초 뒤 신속 6, 때리는 피해 +3 · 강해진 동안 내 위치가 보여요' },
   riot_shield: { name: '진압 방패', icon: '🛡️', use: 'shield', kb: 1, col: [.6, .45, .3], lore: '우클릭으로 공격을 막아요' },
 });
 
@@ -12,7 +12,7 @@ Object.assign(SK, {
     const warned = otherPlayers(p, 15);
     for (const t of warned) G.send(t, { k: 'pol' });
     if (p === G.me) SK.policeWarn();
-    G.after(28, () => { if (!p.alive) return; p.addEff('speed', 5, 2); p.addEff('glowing', 5, 2); p.addEff('strength', 1, 2); for (const t of warned) G.send(t, { k: 'snd', n: '360b' }); if (p === G.me) AU.play('360b', {}); else AU.play('360b', { pos: p, range: 20 }); });
+    G.after(28, () => { if (!p.alive) return; p.addEff('speed', 5, 2); p.addEff('glowing', 5, 2); p.addEff('strength', 0, 2); for (const t of warned) G.send(t, { k: 'snd', n: '360b' }); if (p === G.me) AU.play('360b', {}); else AU.play('360b', { pos: p, range: 20 }); });
     G.after(58, () => { p.clearEff('speed'); p.clearEff('glowing'); p.clearEff('strength'); });
     return true;
   },

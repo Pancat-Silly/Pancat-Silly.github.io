@@ -3,7 +3,7 @@
 JOBS.suno = { name: '수노', icon: '💿', desc: '되감기형 · 적을 멈추고, 1.6초 전 자리로 돌아가요', kit: [['create'], ['wait'], ['study']] };
 
 Object.assign(ITEMS, {
-  create: { name: 'create', icon: '🪓', dmg: 8, spd: .9, kb: 1, axe: true, col: [.2, .2, .25], lore: '느리지만 센 도끼예요 (밀치기 1)' },
+  create: { name: 'create', icon: '🪓', dmg: 6, spd: 1.1, kb: 1, axe: true, col: [.2, .2, .25], lore: '적을 조금 더 밀치는 도끼예요 (밀치기 1)' },
   wait: { name: 'wait', icon: '💿', use: 'skill', cd: 8, group: 'wait', cast: 'wait', lore: '주위 적이 모두 1초 동안 못 움직여요', tags: ['📏 주위 20칸'], more: '나는 1초 동안 신속 2, 점프 강화 2' },
   study: { name: '공부좀 하고옴', icon: '📀', use: 'skill', cd: 15, group: 'study', cast: 'study', lore: '1.6초 전에 있던 곳으로 되감겨요', more: '되감는 동안 거의 안 다치지만 공격도 못 해요 · 끝나면 "이제 수노 돌려라"를 얻어요' },
   v4: { name: '무료 V4 이용권', icon: '🎫', use: 'skill', cd: 3, group: 'v4', cast: 'v4', consume: true, stack: true, lore: '1초 동안 빠르게 회복해요 (재생 5)' },

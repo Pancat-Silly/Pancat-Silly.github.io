@@ -117,7 +117,7 @@ const CHEAT = {
     policer: p => [{ n: '🚓 진압 강화', v: '신속 6 · 때리는 피해 +6', b: [['30초 켜기', () => { p.addEff('speed', 5, 30); p.addEff('strength', 1, 30); }]] }],
     viggle: p => [{ n: '🚀 360도 회전', v: p.st.spinArmed ? '준비됨' : '없음', b: [['바로 준비', () => { p.st.spinArmed = true; }]] }],
     jemwenti: p => { const now = G.tick, a = SK.jwAllayOn(p), b = p.st.barrier && p.st.barrier.until > now; return [
-      { n: '👻 알레이', v: a ? Math.ceil((p.st.allay.until - now) / 20) + '초' : '없음', b: [['부르기', () => { SK.jwUlt(p); }], ['+1분', () => { if (!SK.jwAllayOn(p)) return '알레이를 먼저 불러 주세요'; p.st.allay.until += 1200; p.st.allay.hp = 40; SK.jwSync(p); }]] },
+      { n: '👻 알레이', v: a ? Math.ceil((p.st.allay.until - now) / 20) + '초' : '없음', b: [['부르기', () => { SK.jwUlt(p); }], ['+1분', () => { if (!SK.jwAllayOn(p)) return '알레이를 먼저 불러 주세요'; p.st.allay.until += 1200; p.st.allay.hp = SK.JW_ALLAY_HP; SK.jwSync(p); }]] },
       { n: '🟣 그림자 방벽', v: b ? Math.ceil((p.st.barrier.until - now) / 20) + '초' : '없음', b: [['1분 켜기', () => { p.st.barrier = { until: G.tick + 1200 }; SK.jwSync(p); }]] }]; },
     yuntomman: p => [
       { n: '💣 자폭까지', v: p.st.boomAt === undefined ? '-' : Math.ceil((p.st.boomAt - G.tick) / 20) + '초', b: [30, 300].map(n => ['+' + n + '초', () => { if (p.st.dying) return '이미 자폭 중이에요'; p.st.boomAt = (p.st.boomAt === undefined ? G.tick + SK.YT_BOOM_T : p.st.boomAt) + n * 20; SK.ytSync(p); }]) },

@@ -21,7 +21,7 @@ JOBS.mole_bonchan = { name: '두더지본찬', icon: '🐀', desc: '미완성 �
 
 Object.assign(ITEMS, {
   // 지상
-  mole_slash: { name: '삼육베기', icon: '⚔️', use: 'skill', atk: true, cd: 3, group: 'mole_slash', cast: 'mbSlash', col: [.85, .87, .9], lore: '앞을 세 번 연달아 베어요', tags: ['⚔ 3 × 3번', '📏 3.5칸'] },
+  mole_slash: { name: '삼육베기', icon: '⚔️', use: 'skill', atk: true, cd: 2.5, group: 'mole_slash', cast: 'mbSlash', col: [.85, .87, .9], lore: '앞을 세 번 연달아 베어요', tags: ['⚔ 6 × 3번', '📏 3.5칸'] },
   mole_shield: { name: '그만좀 비판하고', icon: '🛡️', use: 'skill', cd: 12, group: 'mole_shield', cast: 'mbShield', col: [.95, .8, .2], lore: '보호막을 얻고, 3초 버티면 (수정됨)으로 바뀌어요', tags: ['💛 6'], more: '쿨타임은 보호막이 사라질 때부터 돌아요' },
   mole_edit: { name: '(수정됨)', icon: '📝', use: 'skill', group: 'mole_edit', cast: 'mbEdit', col: [1, .85, .3], lore: '보호막을 터뜨려 주위 적을 때려요', tags: ['⚔ 4', '📏 주위 2칸'], more: '3초 안에 안 쓰면 저절로 터져요 · 보호막이 깨지면 못 써요' },
   mole_desert: { name: '사막산림', icon: '🏜️', use: 'skill', cd: 10, group: 'mole_desert', cast: 'mbDesert', col: [.6, .45, .2], lore: '5초 동안 밖에서 오는 공격을 막는 결계를 쳐요', tags: ['📏 주위 3칸'], more: '안에 있던 적은 밖으로 밀려나요 · 밖에서 날아온 투사체는 사라져요' },
@@ -76,7 +76,7 @@ Object.assign(SK, {
   mbUp(p) { const m = p.st.mb; if (SK.mbStunned(p)) return false; if (m && (m.u || m.tr)) { p.actionbar('§c땅 위에서만 쓸 수 있어요 §7삽입/돌출로 나와요'); return false; } return true; }, // 지상 능력을 쓸 수 있는 때 (Ai 가 훔쳐 써도 됨)
   mbDown(p) { const m = SK.mb(p); return !!m.u && !m.tr && !m.dash && !m.hole && !m.ex; },
   // ---------- 지상 ----------
-  MB_SLASH_R: 3.5, MB_SLASH_DMG: 3, // 사용자 요청: 반경 +0.5칸 · 한 번에 3 피해
+  MB_SLASH_R: 3.5, MB_SLASH_DMG: 6, // 사용자 요청: 반경 +0.5칸 · 기본 피해 6
   mbSlash(p) {
     if (!SK.mbUp(p)) return false; G.sound('mb_triple_slash', p);
     const cut = n => {

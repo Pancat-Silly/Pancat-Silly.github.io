@@ -3,8 +3,8 @@
 JOBS.mefab3 = { name: '그랩', icon: '⛓️', desc: '끌어오기형 · 웅크려 힘을 모은 뒤 사슬로 적을 끌어와요', kit: [['stick_mace'], ['grab'], ['grabex']] };
 
 Object.assign(ITEMS, {
-  stick_mace: { name: '철퇴', icon: '🔨', dmg: 6, spd: 1, kb: 2, col: [.4, .3, .2], lore: '적을 세게 밀쳐요 (밀치기 2)' },
-  grab: { name: '그랩', aim: true, icon: '⛓️', use: 'skill', cd: 5, group: 'grab', cast: 'grab', lore: '1.1초 웅크렸다가 쓰면 사슬로 적을 끌어와요', tags: ['⚔ 5', '📏 20칸'] },
+  stick_mace: { name: '철퇴', icon: '🔨', dmg: 6, spd: 1.7, kb: 2, col: [.4, .3, .2], lore: '적을 세게 밀쳐요 (밀치기 2)' },
+  grab: { name: '그랩', aim: true, icon: '⛓️', use: 'skill', cd: 5, group: 'grab', cast: 'grab', lore: '1.1초 웅크렸다가 쓰면 사슬로 적을 끌어와요', tags: ['⚔ 6', '📏 20칸'] },
   grabex: { name: '그랩 폭발', icon: '🧨', use: 'skill', cd: 15, group: 'grabex', cast: 'grabex', lore: '다음 그랩이 끝날 때 내 주위가 터져요', tags: ['⚔ 6'] },
 });
 
@@ -39,7 +39,7 @@ Object.assign(SK, {
           const q = { x: g.o.x + g.d.x * s, y: g.o.y + g.d.y * s, z: g.o.z + g.d.z * s }; const dd = dist3(q, tc);
           if (dd <= 5 && (!g.los || SK.canSee(p, t))) { g.hooked.add(t.id); break; }
         }
-        if (g.hooked.has(t.id)) { G.damage(t, 5, { type: 'generic', by: p.id, nokb: true }); G.send(t, { k: 'pull', by: p.id }); G.sound('comeon', t, 'near'); G.sound('comeon', p, 'near'); }
+        if (g.hooked.has(t.id)) { G.damage(t, 6, { type: 'generic', by: p.id, nokb: true }); G.send(t, { k: 'pull', by: p.id }); G.sound('comeon', t, 'near'); G.sound('comeon', p, 'near'); }
       }
     }
     if (g.t >= 20) {

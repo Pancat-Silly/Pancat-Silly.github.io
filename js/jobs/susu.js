@@ -2,13 +2,13 @@
 // 직업 정의 → JOBS · 아이템 → ITEMS · 능력 → SK · 이벤트 → JOB_HOOK · 봇 행동 → BOT_JOB
 // 개발 도구 결과물(tools/modjobs_done/susu/)을 게임 코드로 옮긴 것. 동작은 결과물 코드와 같다
 // 각도 게이지(p.st.angle, 0~180°): 능력마다 60° 소모 · 0°면 전투불능 5초 뒤 180°로 회복 · 각도가 낮을수록 받는 피해 감소
-JOBS.susu = { name: '수수', icon: '🔺', desc: '미완성 직업 · 관리형 · 삼각형 각도를 써서 싸워요 · 0°가 되면 쓰러져요', kit: [['ss_shot'], ['ss_leap'], ['ss_half'], ['ss_ult']], maxHp: 20, wip: true };
+JOBS.susu = { name: '수수', icon: '🔺', desc: '미완성 직업 · 관리형 · 삼각형 각도를 써서 싸워요 · 0°가 되면 쓰러져요', kit: [['ss_shot'], ['ss_leap'], ['ss_half'], ['ss_ult']], maxHp: 20, fist: { dmg: 6, spd: 1.3 }, wip: true };
 
 Object.assign(ITEMS, {
-  ss_shot: { name: '삼각형의 한 꼭짓점', aim: true, icon: '▲', use: 'skill', cd: 3, group: 'ss_shot', cast: 'ssShot', lore: '각도 60°를 써서 쏴요 · 남은 각도가 클수록 강해요', tags: ['⚔ 6'], more: '180°면 레이저 + 폭발, 120°면 머리로 유도, 60°면 직선 · 머리에 맞으면 1.5배 · 웅크리고 쓰면 나도 3 피해를 받고 피해 +2' },
+  ss_shot: { name: '삼각형의 한 꼭짓점', aim: true, icon: '▲', use: 'skill', cd: 1.5, group: 'ss_shot', cast: 'ssShot', lore: '각도 60°를 써서 쏴요 · 남은 각도가 클수록 강해요', tags: ['⚔ 6'], more: '180°면 레이저 + 폭발, 120°면 머리로 유도, 60°면 직선 · 머리에 맞으면 1.5배 · 웅크리고 쓰면 나도 3 피해를 받고 피해 +2' },
   ss_leap: { name: '삼각 도약', icon: '💠', use: 'skill', cd: 10, group: 'ss_leap', cast: 'ssLeap', lore: '각도 60°를 써서 순간이동해요 (120° 이상일 때)', tags: ['📏 8칸'], more: '180°에서 쓰면 2초 동안 신속 2, 재생 2 · 120°면 2초 동안 신속 1' },
   ss_half: { name: '절반 조각기', icon: '✂️', use: 'skill', cd: 15, group: 'ss_half', cast: 'ssHalf', lore: '최대 체력 절반을 내고 각도를 180°로 채워요', more: '줄어든 최대 체력은 죽으면 돌아와요 · 체력이 6 이상이어야 해요 · 쓰러져 있어도 쓸 수 있어요' },
-  ss_ult: { name: '일루미나티 파워', icon: '👁️', use: 'skill', cd: 20, group: 'ss_ult', cast: 'ssUlt', lore: '모든 적을 맞히는 대신 바로 쓰러져요', tags: ['⚔ 4', '📏 40칸'], more: '피할 수 없고, 맞은 적은 3초 동안 느려져요 · 맞힌 플레이어 1명마다 최대 체력 +4 · 나는 3초 재생 3 · 각도를 전부 써요' },
+  ss_ult: { name: '일루미나티 파워', icon: '👁️', use: 'skill', cd: 20, group: 'ss_ult', cast: 'ssUlt', lore: '모든 적을 맞히는 대신 바로 쓰러져요', tags: ['⚔ 6', '📏 40칸'], more: '피할 수 없고, 맞은 적은 3초 동안 느려져요 · 맞힌 플레이어 1명마다 최대 체력 +4 · 나는 3초 재생 3 · 각도를 전부 써요' },
 });
 Object.assign(ITEM_ART, {
   ss_shot: { l: [['item/spectral_arrow']] }, ss_leap: { l: [['item/ender_pearl']] }, ss_half: { l: [['item/amethyst_shard']] }, ss_ult: { l: [['item/end_crystal']] },
@@ -106,7 +106,7 @@ Object.assign(SK, {
     SK.mcs('illu', p); const ops = [...SK.ssTri(p.x, p.y + .1, p.z, 2.5, SK.SS_CYAN), ...SK.ssTri(p.x, p.y + 2.2, p.z, 1.5, SK.SS_CYAN)];
     let n = 0;
     for (const t of list) { // 피할 수 없는 투사체: 벽과 상관없이 즉시 명중
-      ops.push(['l', p.x, p.y + 1.5, p.z, t.x, t.y + 1, t.z, SK.SS_CYAN, .6], ['p', 'dust', t.x, t.y + 1, t.z, 8, SK.SS_CYAN]); SK.deal(t, 4, p, 'magic');
+      ops.push(['l', p.x, p.y + 1.5, p.z, t.x, t.y + 1, t.z, SK.SS_CYAN, .6], ['p', 'dust', t.x, t.y + 1, t.z, 8, SK.SS_CYAN]); SK.deal(t, 6, p, 'magic');
       if (t.kind !== 'mob') { SK.effOn(t, 'slowness', 1, 3); n++; } // Darkness 3초는 게임에 없는 효과
     }
     SK.vfx(...ops); if (n > 0) SK.addMaxHp(p, 4 * n); p.addEff('regeneration', 2, 3);
