@@ -23,6 +23,7 @@ const PACK_SFX = {
   levelup: ['entity.player.levelup', ['random/levelup']], pop: ['entity.item.pickup', ['random/pop']], reel: ['entity.fishing_bobber.retrieve', ['entity/bobber/retrieve']],
   shield: ['item.shield.block', ['item/shield/block']], shieldbreak: ['item.shield.break', ['random/break']], smash: ['item.mace.smash_ground_heavy', ['item/mace/smash_ground_heavy']],
   pling: ['block.note_block.pling', ['note/pling']], // 구다윤 빔: 날아갈수록 올라가는 음
+  nbd: ['block.note_block.basedrum', ['note/bd']], // 능력이 안 써질 때 (Player.fail, 피치 0.5)
   nbell: ['block.note_block.bell', ['note/bell']], nchime: ['block.note_block.chime', ['note/icechime']], nflute: ['block.note_block.flute', ['note/flute']], nxylo: ['block.note_block.xylophone', ['note/xylobone']], nbit: ['block.note_block.bit', ['note/bit']], // 직업 능력 소리 (SK.MCS)
   teleport: ['entity.enderman.teleport', ['mob/endermen/portal']], evoke: ['entity.evoker.cast_spell', ['mob/evocation_illager/cast']], evokeprep: ['entity.evoker.prepare_summon', ['mob/evocation_illager/prepare_summon']],
   beacon: ['block.beacon.activate', ['block/beacon/activate']], amethyst: ['block.amethyst_block.chime', ['block/amethyst/shimmer']], soul: ['particle.soul_escape', ['enchant/soulspeed/soulspeed']],

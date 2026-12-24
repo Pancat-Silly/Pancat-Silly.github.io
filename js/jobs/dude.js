@@ -1,14 +1,14 @@
 // ===================== dude (old) (dude) =====================
 // 직업 정의 → JOBS · 아이템 → ITEMS · 능력 → SK · 봇 행동 → BOT_JOB. 게임 엔진 쪽 훅(맞을 때·그리기 등)은 05~10 모듈에 그대로 있다
-JOBS.dude = { name: 'dude', icon: '🎣', desc: '높이서 떨어지며 철퇴로 내려찍기 · 낚시로 포션 상자 얻기 · 체력 40', kit: [['mace'], ['rodwood']], maxHp: 40, tag: 'old' }; // tag: version label on the card (오리지널 category)
+JOBS.dude = { name: 'dude', icon: '🎣', desc: '낙하형 · 높은 곳에서 철퇴로 내려찍고, 낚시로 포션을 얻어요', kit: [['mace'], ['rodwood']], maxHp: 40, tag: 'old' }; // tag: version label on the card (오리지널 category)
 
 Object.assign(ITEMS, {
-  mace: { name: '철퇴(밀도 1)', icon: '🔨', dmg: 6, spd: .6, mace: true, col: [.45, .45, .5], lore: '6 피해 · 떨어지면서 때리면 떨어진 높이만큼 추가 피해 + 주위를 밀쳐요' },
-  rodwood: { name: '나무 낚싯대', icon: '🎣', use: 'skill', cd: 20, group: 'fishingrod', cast: 'fish', col: [.5, .35, .2], lore: '물고기를 낚아요 · 33% 확률로 진주나무 크레이트도 얻어요' },
-  crate: { name: '진주나무 크레이트', icon: '📦', use: 'skill', cd: 0, group: 'crate', cast: 'crate', consume: true, stack: true, lore: '열면 하나: 회복 포션 5~15개 · 철피부 포션 · 흑요석 피부 포션 · 신속 포션 · 애글릿 · 돛새치 부츠' },
-  pot_heal: { name: '소형 회복 포션', icon: '❤️', use: 'skill', cd: 20, group: 'hp_drink', cast: 'pot_heal', consume: true, stack: true, lore: '체력 4 바로 회복' },
-  pot_turtle: { name: '철피부 포션', icon: '🐢', use: 'skill', cd: 10, group: 'pot_t', cast: 'pot_turtle', consume: true, lore: '20초 동안 아주 느려지지만 받는 피해가 크게 줄어요 (구속 4 · 저항 3)' },
-  pot_fire: { name: '흑요석 피부 포션', icon: '🔥', use: 'skill', cd: 10, group: 'pot_f', cast: 'pot_fire', consume: true, lore: '3분 동안 불 · 용암 피해 없음' },
+  mace: { name: '철퇴(밀도 1)', icon: '🔨', dmg: 6, spd: .6, mace: true, col: [.45, .45, .5], lore: '높이 떨어지며 때릴수록 더 아파요', more: '내려찍으면 주위 적도 밀쳐요' },
+  rodwood: { name: '나무 낚싯대', icon: '🎣', use: 'skill', cd: 20, group: 'fishingrod', cast: 'fish', col: [.5, .35, .2], lore: '33% 확률로 진주나무 크레이트를 낚아요' },
+  crate: { name: '진주나무 크레이트', icon: '📦', use: 'skill', cd: 0, group: 'crate', cast: 'crate', consume: true, stack: true, lore: '열면 포션이나 장비가 하나 나와요', more: '10번 중 7번은 소형 회복 포션 5~15개 · 나머지는 아래 다른 아이템 중 하나' },
+  pot_heal: { name: '소형 회복 포션', icon: '❤️', use: 'skill', cd: 20, group: 'hp_drink', cast: 'pot_heal', consume: true, stack: true, lore: '바로 회복해요', tags: ['❤️ +4'] },
+  pot_turtle: { name: '철피부 포션', icon: '🐢', use: 'skill', cd: 10, group: 'pot_t', cast: 'pot_turtle', consume: true, lore: '20초 동안 느려지는 대신 덜 다쳐요', more: '구속 4 · 저항 3' },
+  pot_fire: { name: '흑요석 피부 포션', icon: '🔥', use: 'skill', cd: 10, group: 'pot_f', cast: 'pot_fire', consume: true, lore: '3분 동안 불과 용암에 안 다쳐요' },
   pot_swift: { name: '신속 포션', icon: '💨', use: 'skill', cd: 10, group: 'pot_s', cast: 'pot_swift', consume: true, lore: '3분 동안 빨라져요 (신속 1)' },
   aglet: { name: '애글릿', icon: '🔗', aglet: true, lore: '손에 들고 있으면 조금 빨라져요' },
   boots: { name: '돛새치 부츠', icon: '👢', use: 'skill', cd: 0, group: 'boots', cast: 'equipboots', consume: true, lore: '신으면 빨라지고 방어력이 올라가요' },

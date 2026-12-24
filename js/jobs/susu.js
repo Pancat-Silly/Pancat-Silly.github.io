@@ -2,13 +2,13 @@
 // 직업 정의 → JOBS · 아이템 → ITEMS · 능력 → SK · 이벤트 → JOB_HOOK · 봇 행동 → BOT_JOB
 // 개발 도구 결과물(tools/modjobs_done/susu/)을 게임 코드로 옮긴 것. 동작은 결과물 코드와 같다
 // 각도 게이지(p.st.angle, 0~180°): 능력마다 60° 소모 · 0°면 전투불능 5초 뒤 180°로 회복 · 각도가 낮을수록 받는 피해 감소
-JOBS.susu = { name: '수수', icon: '🔺', desc: '미완성 직업 · 딜러형 · 삼각형 각도(최대 180°)를 써서 능력 사용 · 0°가 되면 5초 쓰러짐', kit: [['ss_shot'], ['ss_leap'], ['ss_half'], ['ss_ult']], maxHp: 20, wip: true };
+JOBS.susu = { name: '수수', icon: '🔺', desc: '미완성 직업 · 관리형 · 삼각형 각도를 써서 싸워요 · 0°가 되면 쓰러져요', kit: [['ss_shot'], ['ss_leap'], ['ss_half'], ['ss_ult']], maxHp: 20, wip: true };
 
 Object.assign(ITEMS, {
-  ss_shot: { name: '삼각형의 한 꼭짓점', aim: true, icon: '▲', use: 'skill', cd: 3, group: 'ss_shot', cast: 'ssShot', lore: '각도 60° 써서 6 피해 (머리면 1.5배) · 쓰기 전 각도가 180°면 레이저+폭발, 120°면 머리 유도, 60°면 직선' },
-  ss_leap: { name: '삼각 도약', icon: '💠', use: 'skill', cd: 10, group: 'ss_leap', cast: 'ssLeap', lore: '각도 60° 써서 8칸 순간이동 · 쓰기 전 180°면 신속 · 재생 · 투명화 2, 120°면 신속 1 · 60°일 땐 못 써요' },
-  ss_half: { name: '절반 조각기', icon: '✂️', use: 'skill', cd: 15, group: 'ss_half', cast: 'ssHalf', lore: '최대 체력이 절반으로 줄고(죽기 전까지) 각도 180° 회복 · 체력 6 이상일 때 · 쓰러져 있어도 쓸 수 있어요' },
-  ss_ult: { name: '일루미나티 파워', icon: '👁️', use: 'skill', cd: 20, group: 'ss_ult', cast: 'ssUlt', lore: '각도를 모두 써서 바로 쓰러져요 · 40칸 안 모든 적에게 피할 수 없는 4 피해 + 느려짐 · 나는 3초 재생 3 · 맞힌 적 1명당 최대 체력 +4' },
+  ss_shot: { name: '삼각형의 한 꼭짓점', aim: true, icon: '▲', use: 'skill', cd: 3, group: 'ss_shot', cast: 'ssShot', lore: '각도 60°를 써서 쏴요 · 남은 각도가 클수록 강해요', tags: ['⚔ 6'], more: '180°면 레이저 + 폭발, 120°면 머리로 유도, 60°면 직선 · 머리에 맞으면 1.5배 · 웅크리고 쓰면 나도 3 피해를 받고 피해 +2' },
+  ss_leap: { name: '삼각 도약', icon: '💠', use: 'skill', cd: 10, group: 'ss_leap', cast: 'ssLeap', lore: '각도 60°를 써서 순간이동해요 (120° 이상일 때)', tags: ['📏 8칸'], more: '180°에서 쓰면 2초 신속 2 · 재생 2 · 120°면 2초 신속 1' },
+  ss_half: { name: '절반 조각기', icon: '✂️', use: 'skill', cd: 15, group: 'ss_half', cast: 'ssHalf', lore: '최대 체력 절반을 내고 각도를 180°로 채워요', more: '줄어든 최대 체력은 죽으면 돌아와요 · 체력이 6 이상이어야 해요 · 쓰러져 있어도 쓸 수 있어요' },
+  ss_ult: { name: '일루미나티 파워', icon: '👁️', use: 'skill', cd: 20, group: 'ss_ult', cast: 'ssUlt', lore: '모든 적을 맞히는 대신 바로 쓰러져요', tags: ['⚔ 4', '📏 40칸'], more: '피할 수 없고, 맞은 적은 3초 동안 느려져요 · 맞힌 플레이어 1명마다 최대 체력 +4 · 나는 3초 재생 3 · 각도를 전부 써요' },
 });
 Object.assign(ITEM_ART, {
   ss_shot: { l: [['item/spectral_arrow']] }, ss_leap: { l: [['item/ender_pearl']] }, ss_half: { l: [['item/amethyst_shard']] }, ss_ult: { l: [['item/end_crystal']] },
@@ -64,9 +64,9 @@ Object.assign(SK, {
   },
   ssShot(p) {
     const st = p.st, now = G.tick, bar = m => { p.actionbar && p.actionbar(m); };
-    if (st.down) { bar('§c전투불능 중에는 사용할 수 없습니다'); return false; }
-    if (now < st.lock) { bar('§7부활 직후에는 사용할 수 없습니다 (' + Math.ceil((st.lock - now) / 20) + '초)'); return false; }
-    if (st.angle < 60) { SK.ssCheck(p); return false; }
+    if (st.down) { bar('§c쓰러져 있어요 §7지금은 절반 조각기만 쓸 수 있어요'); return false; }
+    if (now < st.lock) { bar('§c방금 부활했어요 §7' + Math.ceil((st.lock - now) / 20) + '초 뒤에 쓸 수 있어요'); return false; }
+    if (st.angle < 60) { SK.ssCheck(p); if (!st.down) bar('§c각도가 60° 이상이어야 해요 §7절반 조각기로 채워요'); return false; }
     const tier = st.angle >= 180 ? 3 : st.angle >= 120 ? 2 : 1; let dmg = 6;
     if (p.sneaking && p.hp > 1) { SK.deal(p, Math.min(3, p.hp - 1), p, 'magic'); dmg += 2; G.fx('red', p.x, p.y + 1, p.z); bar('§c자해 강화 §f피해 +2'); } // 웅크린 채로 쓰면 나에게 3 피해, 대신 피해 +2
     st.angle = Math.max(0, st.angle - 60); SK.ssSync(p);
@@ -81,18 +81,18 @@ Object.assign(SK, {
   },
   ssLeap(p) {
     const st = p.st;
-    if (st.down) { p.actionbar && p.actionbar('§c전투불능 중에는 사용할 수 없습니다'); return false; }
-    if (st.angle < 120) { p.actionbar && p.actionbar('§c각도가 120° 이상이어야 사용할 수 있습니다'); return false; }
+    if (st.down) { p.actionbar && p.actionbar('§c쓰러져 있어요 §7지금은 절반 조각기만 쓸 수 있어요'); return false; }
+    if (st.angle < 120) { p.actionbar && p.actionbar('§c각도가 120° 이상이어야 해요 §7절반 조각기로 채워요'); return false; }
     const tier = st.angle >= 180 ? 3 : 2, fx = p.x, fy = p.y, fz = p.z;
-    const d = SK.blink(p, 8); if (!d || d < 1) { p.actionbar && p.actionbar('§7벽에 막혀 이동할 수 없습니다'); return false; }
+    const d = SK.blink(p, 8); if (!d || d < 1) { p.actionbar && p.actionbar('§c벽에 막혔어요 §7트인 쪽을 보고 써요'); return false; }
     st.angle = Math.max(0, st.angle - 60); SK.ssSync(p);
     if (tier === 3) { p.addEff('speed', 1, 2); p.addEff('regeneration', 1, 2); } else p.addEff('speed', 0, 2); // 투명화 2는 게임에 없는 효과
     SK.vfx(...SK.ssTri(fx, fy + .1, fz, 1.3, SK.SS_CYAN), ...SK.ssTri(p.x, p.y + .1, p.z, 1.3, SK.SS_CYAN), ['p', 'dust', p.x, p.y + 1, p.z, 8, SK.SS_CYAN]);
     SK.mcs('trileap', p); SK.ssCheck(p); return true;
   },
   ssHalf(p) {
-    if (p.hp < 6) { p.actionbar && p.actionbar('§c체력이 6 이상이어야 사용할 수 있습니다'); return false; }
-    const cost = p.maxHp() * .5; if (p.maxHp() - cost < 4) { p.actionbar && p.actionbar('§c최대 체력이 너무 낮아 사용할 수 없습니다'); return false; }
+    if (p.hp < 6) { p.actionbar && p.actionbar('§c체력이 6 이상이어야 해요'); return false; }
+    const cost = p.maxHp() * .5; if (p.maxHp() - cost < 4) { p.actionbar && p.actionbar('§c최대 체력이 너무 낮아요 §7부활하면 다시 쓸 수 있어요'); return false; }
     SK.addMaxHp(p, -cost); const excess = p.hp - p.maxHp(); if (excess > 0) SK.deal(p, excess, p, 'magic'); // 최대 체력의 절반만큼 최대 체력 감소
     p.st.angle = 180; SK.ssSync(p); SK.ssCheck(p);
     SK.np('dust', p.x, p.y + 1, p.z, 12, SK.SS_CYAN); SK.mcs('half', p);
@@ -100,9 +100,9 @@ Object.assign(SK, {
   },
   ssUlt(p) {
     const st = p.st;
-    if (st.down) { p.actionbar && p.actionbar('§c전투불능 중에는 사용할 수 없습니다'); return false; }
-    if (st.angle <= 0) { p.actionbar && p.actionbar('§c각도가 없습니다'); return false; }
-    const list = otherTargets(p, 40); if (!list.length) { p.actionbar && p.actionbar('§7주변에 적이 없습니다'); return false; }
+    if (st.down) { p.actionbar && p.actionbar('§c쓰러져 있어요 §7지금은 절반 조각기만 쓸 수 있어요'); return false; }
+    if (st.angle <= 0) { p.actionbar && p.actionbar('§c각도가 없어요 §7절반 조각기로 채워요'); return false; }
+    const list = otherTargets(p, 40); if (!list.length) { p.actionbar && p.actionbar('§c40칸 안에 적이 없어요'); return false; }
     SK.mcs('illu', p); const ops = [...SK.ssTri(p.x, p.y + .1, p.z, 2.5, SK.SS_CYAN), ...SK.ssTri(p.x, p.y + 2.2, p.z, 1.5, SK.SS_CYAN)];
     let n = 0;
     for (const t of list) { // 피할 수 없는 투사체: 벽과 상관없이 즉시 명중

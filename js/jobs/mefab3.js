@@ -1,11 +1,11 @@
 // ===================== 그랩 (mefab3) =====================
 // 직업 정의 → JOBS · 아이템 → ITEMS · 능력 → SK · 봇 행동 → BOT_JOB. 게임 엔진 쪽 훅(맞을 때·그리기 등)은 05~10 모듈에 그대로 있다
-JOBS.mefab3 = { name: '그랩', icon: '⛓️', desc: '끌어오기형 · 웅크려서 힘을 모은 뒤 사슬로 적을 끌어와요', kit: [['stick_mace'], ['grab'], ['grabex']] };
+JOBS.mefab3 = { name: '그랩', icon: '⛓️', desc: '끌어오기형 · 웅크려 힘을 모은 뒤 사슬로 적을 끌어와요', kit: [['stick_mace'], ['grab'], ['grabex']] };
 
 Object.assign(ITEMS, {
-  stick_mace: { name: '철퇴', icon: '🔨', dmg: 6, spd: 1, kb: 2, col: [.4, .3, .2], lore: '6 피해 · 세게 밀쳐요 (날카로움 9 · 밀치기 2)' },
-  grab: { name: '그랩', aim: true, icon: '⛓️', use: 'skill', cd: 5, group: 'grab', cast: 'grab', lore: '웅크린 채 1.1초 모은 뒤 사용 (웅크리기를 풀면 취소) · 보는 쪽으로 20칸 사슬을 던져 걸린 적에게 5 피해 + 내 앞으로 끌어와요' },
-  grabex: { name: '그랩 폭발', icon: '🧨', use: 'skill', cd: 15, group: 'grabex', cast: 'grabex', lore: '켜 두면 다음 그랩이 끝날 때 내 주위가 터져요 (6 피해)' },
+  stick_mace: { name: '철퇴', icon: '🔨', dmg: 6, spd: 1, kb: 2, col: [.4, .3, .2], lore: '적을 세게 밀쳐요 (밀치기 2)' },
+  grab: { name: '그랩', aim: true, icon: '⛓️', use: 'skill', cd: 5, group: 'grab', cast: 'grab', lore: '1.1초 웅크렸다가 쓰면 사슬로 적을 끌어와요', tags: ['⚔ 5', '📏 20칸'] },
+  grabex: { name: '그랩 폭발', icon: '🧨', use: 'skill', cd: 15, group: 'grabex', cast: 'grabex', lore: '다음 그랩이 끝날 때 내 주위가 터져요', tags: ['⚔ 6'] },
 });
 
 Object.assign(SK, {
@@ -19,7 +19,7 @@ Object.assign(SK, {
     } else if (st.charge > 0 && !p.sneaking) { p.actionbar('차징 : §c취소됨!'); st.charge = 0; }
   },
   grab(p) {
-    if ((p.st.charge || 0) < 22 && !CHEAT.has(p, 'charge')) { p.actionbar('§c아직 차징이 되지 않았습니다!'); AU.sfx('bass', p); p.st.charge = 0; p.setCd('grab', 2); return 'nocd'; }
+    if ((p.st.charge || 0) < 22 && !CHEAT.has(p, 'charge')) { p.fail('§c아직 힘이 덜 모였어요 §7웅크린 채 1.1초 기다려요'); p.st.charge = 0; p.setCd('grab', 2); return 'nocd'; }
     p.st.charge = 0;
     const o = { x: p.x, y: p.y + p.eye - .3, z: p.z }, d = lookVec(p.yaw, p.pitch);
     // players: original behaviour (chain ignores walls). bots: only hook targets they can actually see

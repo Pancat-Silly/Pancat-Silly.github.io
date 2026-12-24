@@ -1,11 +1,11 @@
 // ===================== Ai (ai) =====================
 // 직업 정의 → JOBS · 아이템 → ITEMS · 능력 → SK · 봇 행동 → BOT_JOB. 게임 엔진 쪽 훅(맞을 때·그리기 등)은 05~10 모듈에 그대로 있다
-JOBS.ai = { name: 'Ai', icon: '🤖', desc: '상대 체력에 비례해 때리고, 상대 능력을 훔쳐 쓰고, 순간이동해요', kit: [['ai_prompt'], ['ai_glasses'], ['big_data']] };
+JOBS.ai = { name: 'Ai', icon: '🤖', desc: '훔치기형 · 상대 능력을 훔쳐 쓰고 순간이동해요', kit: [['ai_prompt'], ['ai_glasses'], ['big_data']] };
 
 Object.assign(ITEMS, {
-  ai_prompt: { name: '프롬프트', icon: '⌨️', dmg: 1, spd: 1.6, sword: true, col: [.35, .8, 1], lore: '때리면 상대 지금 체력의 25% 피해 (상대 체력이 5 이하면 2)' },
-  ai_glasses: { name: 'ai 안경', aim: true, icon: '🥽', use: 'skill', cd: 10, group: 'ai_glasses', cast: 'aiGlasses', lore: '40칸 레이저(피해 없음) · 맞은 플레이어의 능력을 모두 1회용으로 훔쳐요 · 다 쓰면 안경이 돌아와요 · 같은 상대는 30초에 한 번, 빗나가면 1초 뒤 다시' },
-  big_data: { name: '빅데이터', icon: '💾', use: 'skill', cd: 30, group: 'big_data', cast: 'aiData', lore: '처음 쓰면 그 자리에 조각을 놓고, 다시 쓰면 조각으로 순간이동 + 체력 6 회복' },
+  ai_prompt: { name: '프롬프트', icon: '⌨️', dmg: 1, spd: 1.6, sword: true, col: [.35, .8, 1], lore: '상대의 지금 체력 25%만큼 피해를 줘요', more: '상대 체력이 5 이하면 2 피해' },
+  ai_glasses: { name: 'ai 안경', aim: true, icon: '🥽', use: 'skill', cd: 10, group: 'ai_glasses', cast: 'aiGlasses', lore: '레이저로 맞힌 플레이어의 능력을 훔쳐 한 번씩 써요', tags: ['📏 40칸'], more: '레이저는 피해가 없어요 · 훔친 능력을 다 쓰면 안경이 돌아와요 · 같은 상대는 30초에 한 번 · 빗나가면 1초 뒤 다시 쓸 수 있어요' },
+  big_data: { name: '빅데이터', icon: '💾', use: 'skill', cd: 30, group: 'big_data', cast: 'aiData', lore: '조각을 두고, 다시 쓰면 그곳으로 순간이동해요', tags: ['❤️ +6'], more: '돌아올 때 체력 6 회복' },
 });
 
 Object.assign(SK, {
@@ -18,8 +18,8 @@ Object.assign(SK, {
     for (const q of otherPlayers(p, 42)) { const vx = q.x - eye.x, vy = q.y + 1 - eye.y, vz = q.z - eye.z, dd = Math.hypot(vx, vy, vz) || 1; const dot = (vx * d.x + vy * d.y + vz * d.z) / dd; if (dot > bd && dd <= lim + 1) { t = q; bd = dot; } }
     const a = { x: eye.x + d.x * .5, y: eye.y - .25 + d.y * .5, z: eye.z + d.z * .5 }, b = t ? { x: t.x, y: t.y + 1.2, z: t.z } : { x: eye.x + d.x * lim, y: eye.y + d.y * lim, z: eye.z + d.z * lim };
     G.emitAndApply({ k: 'srbeam', a: [r1(a.x), r1(a.y), r1(a.z)], b: [r1(b.x), r1(b.y), r1(b.z)], c: [.3, .9, 1] }); if (t) G.sound('ai1', p, 30); // sound only when the beam hits a player
-    const fail = m => { p.actionbar && p.actionbar(m); p.setCd('ai_glasses', 1); return 'nocd'; };
-    if (!t) return fail('§7[ai 안경] 빗나감! 1초 뒤 다시 사용 가능');
+    const fail = m => { p.fail(m); p.setCd('ai_glasses', 1); return 'nocd'; };
+    if (!t) return fail('§c빗나갔어요 §71초 뒤에 다시 쓸 수 있어요');
     const last = (p.st.aiLast || (p.st.aiLast = {}))[t.id]; if (last !== undefined && G.tick - last < 600) return fail('§c[ai 안경] ' + t.name + ' 다시 훔치기까지 ' + Math.ceil((600 - (G.tick - last)) / 20) + '초');
     // what the target has: its real inventory (bots / me) or, for other players, its job kit
     const src = t.inv ? t.inv.slice(1).map(s => s && s.id) : ((JOBS[t.job] || {}).kit || []).slice(1).map(k => k && k[0]);

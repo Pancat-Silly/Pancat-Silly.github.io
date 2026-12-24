@@ -1,14 +1,14 @@
 // ===================== 윤톰맨 (yuntomman) =====================
 // 직업 정의 → JOBS · 아이템 → ITEMS · 능력 → SK · 이벤트 → JOB_HOOK · 봇 행동 → BOT_JOB
 // 개발 도구 결과물(tools/modjobs_done/yuntomman/)을 게임 코드로 옮긴 것. 동작은 결과물 코드와 같다
-JOBS.yuntomman = { name: '윤톰맨', icon: '💣', desc: '미완성 직업 · 자폭형 · 30초 뒤 자폭(때리면 늘어나요) · 다칠수록 세지는 폭발 공격 · 체력 15', kit: [['yt_blast'], ['yt_surprise'], ['yt_bomb'], ['yt_ult']], maxHp: 15, speedMul: 1.1, wip: true };
+JOBS.yuntomman = { name: '윤톰맨', icon: '💣', desc: '미완성 직업 · 자폭형 · 30초 뒤 자폭해요 · 때리면 시간이 늘어요', kit: [['yt_blast'], ['yt_surprise'], ['yt_bomb'], ['yt_ult']], maxHp: 15, speedMul: 1.1, wip: true };
 SOUNDS['윤톰맨'] = 'sounds/jobs/yuntomman/윤톰맨.mp3'; // 사용자가 보낸 효과음 (모든 능력에 씀)
 
 Object.assign(ITEMS, {
-  yt_blast: { name: '폭발', icon: '💥', dmg: 1, spd: .6, sword: true, col: [.75, .75, .8], lore: '다칠수록 세져요: 3 + 잃은 체력×0.8 피해 (최대 12) · 대신 나도 4 피해 · 적을 때리면 자폭 시간 +1초' },
-  yt_surprise: { name: '서프라이즈', icon: '🎁', use: 'skill', cd: 12, group: 'yt_surprise', cast: 'ytSurprise', lore: '40칸 안 모든 적에게 방어 무시 3 피해 + 위치 표시 · 맞히면 자폭 시간 +1초' },
-  yt_bomb: { name: '폭탄 설치', icon: '🧨', use: 'skill', cd: 20, group: 'yt_bomb', cast: 'ytBomb', lore: '나에게 3 피해 · 대신 내 모든 능력 피해 +30% (최대 3번, 죽으면 사라져요) · 설치한 만큼 TNT가 몸 주위를 떠다녀요' },
-  yt_ult: { name: '윤톰맨!', aim: true, icon: '🦞', use: 'skill', cd: 45, group: 'yt_ult', cast: 'ytUlt', lore: '자폭까지 10초로 줄이고 적에게 돌격 (가까울수록 빨라져요) · 닿으면 최대 체력 40% 피해, 상대 체력이 절반 미만이면 바로 처치 · 그 뒤 나도 죽어요' },
+  yt_blast: { name: '폭발', icon: '💥', dmg: 1, spd: .6, sword: true, col: [.75, .75, .8], lore: '내가 다칠수록 세지지만, 나도 4 피해를 받아요', tags: ['⚔ 3~12'], more: '3 + 잃은 체력 × 0.8 피해' },
+  yt_surprise: { name: '서프라이즈', icon: '🎁', use: 'skill', cd: 12, group: 'yt_surprise', cast: 'ytSurprise', lore: '모든 적을 때리고 위치를 알아내요', tags: ['⚔ 3', '📏 40칸'], more: '방어를 무시해요 · 위치는 2초 동안 보여요' },
+  yt_bomb: { name: '폭탄 설치', icon: '🧨', use: 'skill', cd: 20, group: 'yt_bomb', cast: 'ytBomb', lore: '3 피해를 받는 대신 내 모든 피해가 30% 올라요', more: '3번까지 쌓이고, 죽으면 사라져요' },
+  yt_ult: { name: '윤톰맨!', aim: true, icon: '🦞', use: 'skill', cd: 45, group: 'yt_ult', cast: 'ytUlt', lore: '적에게 돌격해 큰 피해를 주고 나도 죽어요', tags: ['📏 30칸'], more: '자폭까지 남은 시간이 10초로 줄어요 · 적에게 가까울수록 빨라져요 · 닿으면 최대 체력의 40% 피해, 체력이 절반 미만인 적은 바로 처치해요' },
 });
 Object.assign(ITEM_ART, {
   yt_blast: { cube: ['block/tnt_side', 'block/tnt_top'] }, yt_surprise: { l: [['item/firework_rocket']] }, yt_bomb: { l: [['item/gunpowder']] }, yt_ult: { l: [['item/fire_charge']] },
@@ -41,7 +41,7 @@ Object.assign(SK, {
     G.after(6, () => { if (p.alive) { p.clearEff('resistance'); SK.deal(p, 999, p, 'magic'); } });
   },
   ytSurprise(p) {
-    const list = otherTargets(p, 40); if (!list.length) { p.actionbar && p.actionbar('§7주변에 적이 없습니다'); return false; }
+    const list = otherTargets(p, 40); if (!list.length) { p.actionbar && p.actionbar('§c40칸 안에 적이 없어요'); return false; }
     SK.ytSnd(p); const dmg = 3 * SK.ytMult(p); let hitPlayer = false;
     for (const t of list) { SK.deal(t, dmg, p, 'magic'); if (t.kind !== 'mob') { SK.effOn(t, 'glowing', 0, 2); hitPlayer = true; } G.fx('explosion', t.x, t.y + 1, t.z); G.fx('crit', t.x, t.y + 1.5, t.z); }
     if (hitPlayer && p.st.boomAt !== undefined) { p.st.boomAt += 20; SK.ytSync(p); } // 공격 시 자폭 +1초
@@ -49,13 +49,13 @@ Object.assign(SK, {
   },
   ytBomb(p) {
     const n = p.st.bombs || 0;
-    if (n >= 3) { p.actionbar && p.actionbar('§7폭탄 설치는 최대 3중첩입니다'); return false; }
-    if (p.hp <= 3) { p.actionbar && p.actionbar('§c체력이 부족해서 설치할 수 없습니다'); return false; }
+    if (n >= 3) { p.actionbar && p.actionbar('§c폭탄은 3개까지만 설치할 수 있어요'); return false; }
+    if (p.hp <= 3) { p.actionbar && p.actionbar('§c체력이 3보다 많아야 설치할 수 있어요'); return false; }
     SK.ytSnd(p); SK.deal(p, 3, p, 'magic'); p.st.bombs = n + 1; SK.ytSync(p); G.fx('flame', p.x, p.y + 1, p.z); G.fx('poof', p.x, p.y + .5, p.z);
     p.actionbar && p.actionbar('§c폭탄 설치! §f피해량 +' + (p.st.bombs * 30) + '% §7(' + p.st.bombs + '/3)'); return true;
   },
   ytUlt(p) {
-    const t = SK.aimTarget(p, 30) || nearestOf(p, otherTargets(p, 30)); if (!t) { p.actionbar && p.actionbar('§7대상이 없습니다'); return false; }
+    const t = SK.aimTarget(p, 30) || nearestOf(p, otherTargets(p, 30)); if (!t) { p.actionbar && p.actionbar('§c30칸 안에 적이 없어요'); return false; }
     const now = G.tick; SK.ytSnd(p);
     p.st.boomAt = Math.min(p.st.boomAt === undefined ? now + SK.YT_CHASE_T : p.st.boomAt, now + SK.YT_CHASE_T); // 자폭 시간을 10초로 (이미 더 짧으면 그대로)
     p.st.chase = { t, until: now + SK.YT_CHASE_T }; SK.ytSync(p);

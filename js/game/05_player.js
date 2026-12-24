@@ -270,14 +270,23 @@ class Player {
     { const w = this.inv[this.sel]; if (w && w.dur !== undefined) { w.dur--; if (w.dur <= 0) { if (w.count > 1) { w.count--; w.dur = w.max; } else this.inv[this.sel] = w.base ? mkSlot(w.base) : null; AU.sfx('shieldbreak', this); this.msg('§c다이아몬드 검이 부서졌습니다' + (w.base && ITEMS[w.base] ? ' · ' + ITEMS[w.base].name + '으로 돌아가요' : '')); } } }
     this.attackTimer = 0;
   }
+  // 능력이 안 써질 때: 이유(할 일) + 소리 블록 베이스드럼(bd) 피치 0.5 (사용자 요청). 나에게만, 능력 시범에서는 조용히. 능력은 return p.fail('§c…') 로 쓰면 됨 (false = 쿨타임 없음)
+  fail(msg) {
+    if (msg) this.actionbar(msg); if (this !== G.me || DEMO._in) return false;
+    const now = performance.now(); if (now - (this._failT || 0) > 150) { this._failT = now; AU.sfx('nbd', null, 1, .5); } return false;
+  }
+  cdSec(D) { return D && D.group && this.cdLen[D.group] >= 40 ? Math.ceil(this.cdLeft(D.group) / 20) : 0; } // 핫바에 숫자로 보여 줄 남은 쿨타임(초). 2초보다 짧은 쿨타임은 숫자 · 실패 소리 없음
+  cdFail(D) { if (this.cdSec(D) && !D.atk && !(this.off && ITEMS[this.off.id].use === 'shield')) this.fail(); } // 쿨타임 중에 누름. 기본 공격(연타)과 보조손 방패로 막는 중에는 조용히
   // use: called on press
   usePress() {
     if (this.spectator || !this.alive || this.st.rewind || G.winCut) return;
     const slot = this.inv[this.sel]; const D = slot ? ITEMS[slot.id] : null;
     if (D && D.use === 'skill') {
-      if (this.cdLeft(D.group) > 0 || (this.st.dance && D.cast !== 'dance') || this.st.cutUntil > G.tick || this.st.frz > G.tick) return;
+      if (this.st.cutUntil > G.tick || this.st.frz > G.tick) return;
+      if (this.st.dance && D.cast !== 'dance') { this.fail('§c춤추는 중이에요 §7댄스를 다시 눌러 멈춰요'); return; }
+      if (this.cdLeft(D.group) > 0) { this.cdFail(D); return; }
       if (D.holdThrow) { if (G.tick - this.htAt < D.holdThrow) return; this.htAt = G.tick; } // 꾹 누르든 빠르게 여러 번 누르든 같은 간격 (정연집합 백학 공격)
-      const ok = SK[D.cast](this, slot); if (ok === false) { if (this.st.aiSteal) SK.aiAfterUse(this, slot, ok); return; } this.prot = 0;
+      const ok = SK[D.cast](this, slot); if (ok === false) { this.fail(); if (this.st.aiSteal) SK.aiAfterUse(this, slot, ok); return; } this.prot = 0;
       if (this.job === 'bilcorner' && SK.BIL_SKILLS.has(D.cast)) SK.addFollowers(this);
       if (D.cd && ok !== 'nocd') this.setCd(D.group, D.cd);
       if (D.consume) { slot.count--; if (slot.count <= 0) this.inv[this.sel] = null; }
@@ -285,7 +294,9 @@ class Player {
       this.swing++; this.swingT = 6;
       return 'used';
     }
-    if (D && D.use === 'crossbow') { if (this.cdLeft(D.group) > 0) return; const ok = SK.crossbow(this); if (this.st.aiSteal) SK.aiAfterUse(this, slot, ok ? true : false); if (ok) { this.setCd(D.group, D.cd); this.prot = 0; } return 'used'; }
+    if (D && D.use === 'crossbow') { if (this.cdLeft(D.group) > 0) { this.cdFail(D); return; } const ok = SK.crossbow(this); if (this.st.aiSteal) SK.aiAfterUse(this, slot, ok ? true : false); if (ok) { this.setCd(D.group, D.cd); this.prot = 0; } return 'used'; }
+    if (D && D.use === 'bow' && this.count('arrow') < 1) this.fail('§c화살이 없어요' + (this.job === 'randomizer' ? ' §7럭키 박스에서 나올 수 있어요' : ''));
+    if (D && D.use === 'gun') { if (this.st.dance) this.fail('§c춤추는 중이에요 §7댄스를 다시 눌러 멈춰요'); else if (this.count('dude_bullet') < 1) this.fail('§c총알이 없어요 §7탄피와 팔라듐으로 만들어요'); }
   }
   tickUse() {
     const slot = this.inv[this.sel]; const D = slot ? ITEMS[slot.id] : null;

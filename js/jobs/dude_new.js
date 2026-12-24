@@ -1,6 +1,6 @@
 // ===================== dude (New) (dude_new) =====================
 // 직업 정의 → JOBS · 아이템 → ITEMS · 능력 → SK · 봇 행동 → BOT_JOB. 게임 엔진 쪽 훅(맞을 때·그리기 등)은 05~10 모듈에 그대로 있다
-JOBS.dude_new = { name: 'dude', icon: '🎣', desc: '춤으로 모은 개구리에게 탄피 찾기 · 낚시를 시켜 버프와 총알을 만들고 한 방 권총 · 체력 40', kit: [['stone_sword'], ['dance'], ['pistol'], ['df_find'], ['df_fish']], maxHp: 40, keep: [5, 6, 7, 8], tag: 'New',
+JOBS.dude_new = { name: 'dude', icon: '🎣', desc: '준비형 · 춤으로 개구리를 모아 한 방 권총의 총알을 만들어요', kit: [['stone_sword'], ['dance'], ['pistol'], ['df_find'], ['df_fish']], maxHp: 40, keep: [5, 6, 7, 8], tag: 'New',
   demo: ['stone_sword', 'dance', 'df_find', 'df_fish', 'jinju_crate', 'casing', 'palladium', 'pistol'] }; // New variant of dude: picked on the dude card (not in JOB_ORDER)
 
 SOUNDS.df_run = 'sounds/jobs/dude_new/df_run.mp3'; // 사용자가 보낸 영상의 노래, "야! 제발 저리좀비켜"부터 30초 (저리좀비켜)
@@ -8,14 +8,14 @@ SOUNDS.jinju_crate = 'sounds/jobs/dude_new/jinju_crate.mp3'; // 사용자가 보
 
 // slot: 핫바에서 늘 들어가는 칸 (Player.addItem, 그 칸이 차 있으면 빈 칸). 크레이트 6번 · 총알 7번 · 탄피 8번 · 팔라듐 9번, 모두 개수 제한 없이 쌓임 (사용자 요청)
 Object.assign(ITEMS, {
-  dance: { name: '댄스', icon: '🕺', use: 'skill', cd: 15, group: 'dance', cast: 'dance', col: [.35, .75, .3], lore: '누르면 제자리 춤(못 움직임) · 2초에 개구리가 세 마리씩 모여요 · 다시 누르면 그만두고 모인 개구리를 데려와요 · 개구리는 탄피 찾기와 낚시 시키기에 써요' },
-  pistol: { name: '권총', icon: '🔫', use: 'gun', col: [.22, .22, .25], lore: '총알이 있을 때 꾹 눌러 조준(느려짐), 떼면 일직선으로 발사 · 플레이어를 맞히면 컷씬과 함께 바로 처치' },
-  df_find: { name: '땅에 떨어진 탄피 찾기', icon: '🔍', use: 'skill', cd: .25, group: 'df_find', cast: 'dfFind', col: [.8, .62, .3], lore: '개구리를 보내 한 마리마다 10% 확률로 탄피를 찾아요 · 쓸 때마다 보낼 개구리가 1마리 → 10% → 25% → 50% → 전부로 늘어요 (웅크리고 쓰면 1마리씩 더) · 1초 동안 안 쓰면 그만큼 보내요 · 보낸 개구리는 사라져요' },
-  df_fish: { name: '낚시 시키기', icon: '🎣', use: 'skill', cd: .25, group: 'df_fish', cast: 'dfFish', col: [.3, .55, .9], lore: '개구리를 낚시 보내요 · 3초마다 다 같이 낚고 한 마리마다 5% 확률로 진주나무 크레이트 · 낚시 중인 개구리가 25마리부터는 썩은 진주나무(꽝)가 섞여요 (25마리 1% → 100마리 이상 50%) · 낚시 보낸 개구리는 사라지지 않고 계속 낚아요 · 쓸 때마다 보낼 개구리가 1마리 → 10% → 25% → 50% → 전부로 늘어요 (웅크리고 쓰면 1마리씩 더) · 1초 동안 안 쓰면 그만큼 보내요' },
-  jinju_crate: { name: '진주나무 크레이트', icon: '📦', use: 'skill', cd: 2, group: 'jinju_crate', cast: 'dfCrate', consume: true, stack: true, slot: 5, col: [.9, .85, .8], lore: '가지고 있는 크레이트를 한꺼번에 전부 열어요 · 하나마다 회복(60%) · 신속(5초, 최대 3) · 체력 증가(죽기 전까지) 중 하나, 같은 게 또 나오면 1단계 더 높게 · 10% 확률로 팔라듐 · 썩은 진주나무는 꽝' },
-  dude_bullet: { name: '총알', icon: '🔸', stack: true, slot: 6, col: [.85, .7, .3], lore: '권총 총알 · 탄피 1개 + 팔라듐 1개로 만들어요' },
-  casing: { name: '탄피', icon: '🟤', use: 'skill', group: 'df_make', cast: 'dfMake', stack: true, slot: 7, col: [.78, .58, .25], lore: '팔라듐이 있을 때 사용하면 탄피 1개 + 팔라듐 1개로 총알 1개를 만들어요 · 웅크리고 쓰면 만들 수 있는 만큼 전부' },
-  palladium: { name: '팔라듐', icon: '🟧', use: 'skill', group: 'df_make', cast: 'dfMake', stack: true, slot: 8, col: [.95, .45, .25], aim: true, lore: '탄피가 있을 때 사용하면 탄피 1개 + 팔라듐 1개로 총알 1개를 만들어요 (웅크리고 쓰면 만들 수 있는 만큼 전부) · 두 번 연속으로 쓰면 저리좀비켜: 낚시 중인 개구리 10마리 + 팔라듐 1개로 5명이 벽을 뚫고 앞으로 달려가요 · 땅으로 떨어지지 않고 일직선 · 맞으면 4 피해, 닿아 있는 동안 계속 밀려남' },
+  dance: { name: '댄스', icon: '🕺', use: 'skill', cd: 15, group: 'dance', cast: 'dance', col: [.35, .75, .3], lore: '제자리에서 춤추면 개구리가 모여요', more: '2초에 세 마리씩 모여요 · 춤추는 동안 못 움직이고 다른 능력을 못 써요 · 다시 누르면 그만두고 모인 개구리를 데려와요' },
+  pistol: { name: '권총', icon: '🔫', use: 'gun', col: [.22, .22, .25], lore: '총알 1개로 플레이어를 바로 처치해요', more: '꾹 눌러 조준하고 떼면 쏴요 · 조준하는 동안 느려져요' },
+  df_find: { name: '땅에 떨어진 탄피 찾기', icon: '🔍', use: 'skill', cd: .25, group: 'df_find', cast: 'dfFind', col: [.8, .62, .3], lore: '개구리를 보내 탄피를 찾아요', more: '한 마리마다 10% 확률 · 보낸 개구리는 사라져요 · 누를 때마다 보낼 개구리가 1마리 → 10% → 25% → 50% → 전부로 늘어요 · 웅크리고 누르면 1마리씩 늘어요 · 1초 동안 안 누르면 출발해요' },
+  df_fish: { name: '낚시 시키기', icon: '🎣', use: 'skill', cd: .25, group: 'df_fish', cast: 'dfFish', col: [.3, .55, .9], lore: '개구리들이 3초마다 낚시해 크레이트를 얻어요', more: '한 마리마다 5% 확률 · 개구리는 사라지지 않고 계속 낚아요 · 25마리부터 썩은 진주나무(꽝)가 섞여요 (25마리 1% → 100마리 이상 50%) · 보낼 개구리 수는 탄피 찾기처럼 골라요' },
+  jinju_crate: { name: '진주나무 크레이트', icon: '📦', use: 'skill', cd: 2, group: 'jinju_crate', cast: 'dfCrate', consume: true, stack: true, slot: 5, col: [.9, .85, .8], lore: '가진 크레이트를 전부 열어 버프를 얻어요', more: '회복 60% · 신속 20% (5초, 최대 3단계) · 체력 증가 10% (죽기 전까지) · 팔라듐 10% · 같은 버프가 또 나오면 1단계 더 올라요 · 썩은 진주나무는 꽝이에요' },
+  dude_bullet: { name: '총알', icon: '🔸', stack: true, slot: 6, col: [.85, .7, .3], lore: '권총에 넣어요 · 탄피와 팔라듐으로 만들어요' },
+  casing: { name: '탄피', icon: '🟤', use: 'skill', group: 'df_make', cast: 'dfMake', stack: true, slot: 7, col: [.78, .58, .25], lore: '팔라듐 1개와 합쳐 총알 1개를 만들어요', more: '웅크리고 쓰면 만들 수 있는 만큼 전부 만들어요' },
+  palladium: { name: '팔라듐', icon: '🟧', use: 'skill', group: 'df_make', cast: 'dfMake', stack: true, slot: 8, col: [.95, .45, .25], aim: true, lore: '탄피 1개와 합쳐 총알 1개를 만들어요 · 빠르게 두 번 쓰면 저리좀비켜', more: '저리좀비켜: 낚시 중인 개구리 10마리와 팔라듐 1개로 5명이 벽을 뚫고 앞으로 달려가요 · 닿은 적은 계속 밀려나고 2초마다 4 피해를 받아요 · 웅크리고 쓰면 총알을 만들 수 있는 만큼 전부 만들어요' },
 });
 // 마크에 없는 아이템 그림 (늘 이 그림)
 ART.PIX.casing = { always: 1, P: { K: [74, 48, 16], D: [140, 96, 34], M: [196, 146, 58], L: [240, 204, 112], H: [40, 28, 14] }, S: [

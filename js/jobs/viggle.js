@@ -1,12 +1,12 @@
 // ===================== 비글 (viggle) =====================
 // 직업 정의 → JOBS · 아이템 → ITEMS · 능력 → SK · 봇 행동 → BOT_JOB. 게임 엔진 쪽 훅(맞을 때·그리기 등)은 05~10 모듈에 그대로 있다
-JOBS.viggle = { name: '비글', icon: '🚀', desc: '파괴형 · 해머로 때리고, 드론으로 날아오르고, 앞을 통째로 부숴요', kit: [['hammer'], ['drone'], ['destroy'], ['spinpot']] };
+JOBS.viggle = { name: '비글', icon: '🚀', desc: '파괴형 · 드론으로 날아오르고 앞을 통째로 부숴요', kit: [['hammer'], ['drone'], ['destroy'], ['spinpot']] };
 
 Object.assign(ITEMS, {
-  hammer: { name: '철거 해머', icon: '🔨', dmg: 7, spd: 1.2, kb: 1, hammer: true, col: [.75, .2, .15], lore: '7 피해 · 밀치기 1' },
-  drone: { name: '드론', icon: '🚀', use: 'skill', cd: 6.5, group: 'drone', cast: 'drone', lore: '하늘로 높이 솟구치며 주위 4칸 적에게 6 피해 · 떨어져도 낙하 피해 없음' },
-  destroy: { name: '다 부셔버려', icon: '💥', use: 'skill', cd: 10, group: 'destroy', cast: 'destroy', lore: '보는 방향 앞쪽 큰 구역(9×41×23)을 부수고 그 안의 적에게 6 피해 · 잠시 뒤 원래대로 돌아와요' },
-  spinpot: { name: '360도 회전', icon: '💫', use: 'skill', cd: 15, group: 'spinpot', cast: 'spinArm', lore: '켜 두면 다음 드론 꼭대기에서 0.5초 빙글 돌며 앞뒤 아래로 피해 포션(6)을 뿌려요' },
+  hammer: { name: '철거 해머', icon: '🔨', dmg: 7, spd: 1.2, kb: 1, hammer: true, col: [.75, .2, .15], lore: '적을 조금 더 밀쳐요 (밀치기 1)' },
+  drone: { name: '드론', icon: '🚀', use: 'skill', cd: 6.5, group: 'drone', cast: 'drone', lore: '하늘로 솟구치며 주위 적을 때려요', tags: ['⚔ 6', '📏 주위 4칸'], more: '떨어져도 낙하 피해가 없어요' },
+  destroy: { name: '다 부셔버려', icon: '💥', use: 'skill', cd: 10, group: 'destroy', cast: 'destroy', lore: '보는 방향 앞쪽을 통째로 부숴요', tags: ['⚔ 6'], more: '부수는 구역은 9×41×23칸 · 잠시 뒤 원래대로 돌아와요' },
+  spinpot: { name: '360도 회전', icon: '💫', use: 'skill', cd: 15, group: 'spinpot', cast: 'spinArm', lore: '다음 드론 꼭대기에서 돌며 피해 포션을 뿌려요', tags: ['⚔ 6'], more: '0.5초 동안 앞뒤 아래로 뿌려요' },
 });
 
 Object.assign(SK, {
@@ -32,7 +32,7 @@ Object.assign(SK, {
     AU.sfx('bow', p, .5, .7);
   },
   destroy(p) {
-    if (G.tick < (p.st.destroyUntil || 0)) { p.actionbar('§c아직 복구 중입니다'); return false; }
+    if (G.tick < (p.st.destroyUntil || 0)) { p.actionbar('§c아직 복구 중이에요 §7' + Math.ceil((p.st.destroyUntil - G.tick) / 20) + '초 뒤에 쓸 수 있어요'); return false; }
     const di = ((Math.round(p.yaw / (Math.PI / 2)) % 4) + 4) % 4; p.yaw = di * Math.PI / 2;
     G.emitAndApply({ k: 'vig', x: Math.floor(p.x), y: Math.floor(p.y + .1), z: Math.floor(p.z), d: di, by: p.id });
     p.st.destroyUntil = G.tick + 120 + VIG_N; G.sound('destroyall2b', p, 20, .75); return true;

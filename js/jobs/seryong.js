@@ -1,12 +1,12 @@
 // ===================== 세룡이 (seryong) =====================
 // 직업 정의 → JOBS · 아이템 → ITEMS · 능력 → SK · 봇 행동 → BOT_JOB. 게임 엔진 쪽 훅(맞을 때·그리기 등)은 05~10 모듈에 그대로 있다
-JOBS.seryong = { name: '세룡이', icon: '🐷', desc: '근접형 · 하늘에서 성진이 떨구기, 레이저 기절, 못 빠져나가는 감옥', kit: [['sr_sword'], ['sr_pig'], ['sr_laser'], ['sr_domain']] };
+JOBS.seryong = { name: '세룡이', icon: '🐷', desc: '근접형 · 레이저로 기절시키고 못 나가는 공간에 가둬요', kit: [['sr_sword'], ['sr_pig'], ['sr_laser'], ['sr_domain']] };
 
 Object.assign(ITEMS, {
-  sr_sword: { name: '세명컴고 입학증', icon: '🗡️', dmg: 6, spd: 1.6, sword: true, col: [.8, .85, .95], lore: '6 피해 · 처치할 때마다 더 세져요 (날카로움 +1, 죽기 전까지)' },
-  sr_pig: { name: '성진이 소환', aim: true, icon: '🐷', use: 'skill', cd: 7, group: 'sr_pig', cast: 'srPig', lore: '상대가 있던 자리에 성진이가 떨어져요 · 1.4초 뒤 바닥에 닿는 순간 펑! 1.6칸 안 5 피해 · 바닥 표시를 보고 피할 수 있어요' },
-  sr_laser: { name: '세명컴고가', aim: true, icon: '🔴', use: 'skill', cd: 9, group: 'sr_laser', cast: 'srLaser', lore: '일직선 40칸 레이저 · 처음 맞은 적은 3초 기절' },
-  sr_domain: { name: '귀멸의 세명컴고', icon: '🌀', use: 'skill', cd: 40, group: 'sr_domain', cast: 'srDomain', lore: '3초 안에 레이저를 맞힌 적이 있어야 써요 · 그 적 옆으로 돌진해 7초 동안 못 빠져나가는 공간을 열어요 (다른 사람은 밀려나요) · 나는 재생 3 + 힘 2 · 공간 안에서 처치하면 최대 체력 +5' },
+  sr_sword: { name: '세명컴고 입학증', icon: '🗡️', dmg: 6, spd: 1.6, sword: true, col: [.8, .85, .95], lore: '처치할 때마다 날카로움이 1 올라요 (죽기 전까지)' },
+  sr_pig: { name: '성진이 소환', aim: true, icon: '🐷', use: 'skill', cd: 7, group: 'sr_pig', cast: 'srPig', lore: '상대가 있던 자리에 1.4초 뒤 성진이가 떨어져요', tags: ['⚔ 5', '📏 20칸'], more: '떨어진 곳 1.6칸 안의 적이 맞아요 · 적은 바닥 표시를 보고 피할 수 있어요' },
+  sr_laser: { name: '세명컴고가', aim: true, icon: '🔴', use: 'skill', cd: 9, group: 'sr_laser', cast: 'srLaser', lore: '처음 맞은 적을 3초 동안 기절시켜요', tags: ['📏 40칸'] },
+  sr_domain: { name: '귀멸의 세명컴고', icon: '🌀', use: 'skill', cd: 40, group: 'sr_domain', cast: 'srDomain', lore: '세명컴고가로 맞힌 적을 7초 동안 가둬요 (3초 안에 사용)', more: '그 적 옆으로 돌진해요 · 다른 사람은 밖으로 밀려나요 · 나는 7초 동안 재생 3 · 힘 2 · 안에서 처치하면 최대 체력 +5' },
 });
 
 Object.assign(SK, {
@@ -15,7 +15,7 @@ Object.assign(SK, {
   // Everyone sees it (event); each client resolves the landing for its own players / mobs (no ping error).
   SJ_DROP: 20, SJ_LAND: 28, SJ_END: 64,
   srPig(p) {
-    const t = SK.aimTarget(p, 30) || nearestOf(p, otherTargets(p, 20)); if (!t) { p.actionbar && p.actionbar('§7대상이 없습니다'); return false; }
+    const t = SK.aimTarget(p, 30) || nearestOf(p, otherTargets(p, 20)); if (!t) { p.actionbar && p.actionbar('§c20칸 안에 적이 없어요'); return false; }
     const gy = SK.fangY(t.x, t.y + 1, t.z); G.emitAndApply({ k: 'srpig', x: r1(t.x), y: r1(gy === null ? t.y : gy), z: r1(t.z), by: p.id, yaw: r1(Math.random() * 6.28) });
     G.sound('seryong1', p); return true;
   },
@@ -50,7 +50,7 @@ Object.assign(SK, {
   // the target can't leave it, every other player is pushed out (each client moves its own players). Owner: Regen III + Strength II.
   srDomain(p) {
     const s = p.st.srStun; const t = s && G.tick <= s.until ? G.players().find(q => q.id === s.id && q.alive && !q.spectator) : null;
-    if (!t) { p.actionbar && p.actionbar('§c세명컴고가에 맞은 적이 있어야 사용할 수 있습니다'); return false; }
+    if (!t) { p.actionbar && p.actionbar('§c세명컴고가를 먼저 맞혀야 해요 §7맞힌 뒤 3초 안에 써요'); return false; }
     let dx = t.x - p.x, dz = t.z - p.z; const l = Math.hypot(dx, dz) || 1; dx /= l; dz /= l;
     SK.srLine({ x: p.x, y: p.y + 1, z: p.z }, { x: t.x, y: t.y + 1, z: t.z }, [.6, .1, .9], .4);
     p.x = p.px = t.x - dx * 1.5; p.y = p.py = t.y; p.z = p.pz = t.z - dz * 1.5; p.vx = p.vy = p.vz = 0; p.fallDist = 0;

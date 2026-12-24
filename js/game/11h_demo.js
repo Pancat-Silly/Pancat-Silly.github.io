@@ -73,8 +73,8 @@ const DEMO = {
     });
     if (this.onItem) this.onItem(id, this.i);
   },
-  // 설명글을 따로 안 쓴 능력(커스텀 · 업로드 직업, 새 직업)은 아이템 설명(lore)을 ' · ' 로 나눠 차례로
-  sayOf(id, n) { const L = String(ITEMS[id].lore || '').split(' · ').map(s => s.trim()).filter(Boolean).slice(0, 4); return L.map((s, i) => [1 + Math.floor(i * n / L.length), s]); },
+  // 설명글을 따로 안 쓴 능력(커스텀 · 업로드 직업, 새 직업)은 아이템 설명(lore + more)을 ' · ' 로 나눠 차례로
+  sayOf(id, n) { const D = ITEMS[id], L = [D.lore, D.more].filter(Boolean).join(' · ').split(' · ').map(s => s.trim()).filter(Boolean).slice(0, 4); return L.map((s, i) => [1 + Math.floor(i * n / L.length), s]); },
   fol(n, txt, cls) { if (!this.box) return; const e = document.createElement('div'); e.className = 'folpop modscr' + (cls ? ' ' + cls : ''); e.textContent = txt || '+' + n + ' 팔로워'; e.style.left = 8 + Math.random() * 70 + '%'; e.style.top = 15 + Math.random() * 45 + '%'; this.box.appendChild(e); setTimeout(() => e.remove(), 1300); }, // 창찬 팔로워 글자
   // ---------- what the demo player does ----------
   hold(id) { // put the item in hand (given if it is not in the kit)

@@ -258,7 +258,7 @@ const UI = {
   toLobby() {
     this.resetInput();
     G.phase = 'menu'; G.me = null; G.bots = []; G.mobs = []; G.arrows = []; G.match = false; G.winCut = null; AU.loop('360song', false);
-    $('pause').classList.add('hide'); $('hud').classList.add('hide'); $('menu').classList.remove('hide'); if (this.JP) this.jobPickClose(); this.job = this.jobSel && JOBS[this.jobSel] ? this.jobSel : null; this.page(DEV.on ? 'dev' : 'home'); if (DEV._up) DEV.sync(); this.layout();
+    $('pause').classList.add('hide'); $('hud').classList.add('hide'); $('menu').classList.remove('hide'); if (this.JP) this.jobPickClose(); else this.jobInfoClose(); this.job = this.jobSel && JOBS[this.jobSel] ? this.jobSel : null; this.page(DEV.on ? 'dev' : 'home'); if (DEV._up) DEV.sync(); this.layout();
     if (document.exitPointerLock) document.exitPointerLock();
     try { navigator.keyboard && navigator.keyboard.unlock(); } catch (x) { } if (!this.mobile && document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(() => { }); if (!this.mobile) SITE.toParent({ t: 'unfs' });
     if (G.practice) { G.practice = false; this.connect(); }
@@ -293,9 +293,10 @@ const UI = {
     const specB = this.specBtn = document.createElement('button'); specB.className = 'mcbtn'; specB.onclick = () => this.toggleSpec();
     $('pView').onclick = () => { R.third = (R.third + 1) % 3; this.mcRefresh(); };
     $('pView').classList.add('gameonly'); $('pStart').textContent = '게임 시작'; $('pLobby').textContent = DEV.on ? '개발 도구로 돌아가기' : '로비로 돌아가기';
+    const infoB = nav('내 능력 보기...', 'main'); infoB.onclick = () => { if (G.me) this.jobInfo(G.me.job); }; // 경기 중 · 봇전에서도 지금 능력의 설명과 시범
     this.PAGES = {
-      // [게임으로 돌아가기] / [게임 시작] / [관전하기][능력 바꾸기] / [호스트 설정][설정] / [로비로 돌아가기] (사용자 배치)
-      main: { t: '게임 메뉴', up: null, el: [[$('pResume'), 'pfull'], [$('pStart'), 'pfull'], specB, jobNav, nav('호스트 설정...', 'match', 'gameonly'), nav('설정...', 'set'), [$('pLobby'), 'pfull']] },
+      // [게임으로 돌아가기] / [내 능력 보기] / [게임 시작] / [관전하기][능력 바꾸기] / [호스트 설정][설정] / [로비로 돌아가기] (사용자 배치)
+      main: { t: '게임 메뉴', up: null, el: [[$('pResume'), 'pfull'], [infoB, 'pfull gameonly'], [$('pStart'), 'pfull'], specB, jobNav, nav('호스트 설정...', 'match', 'gameonly'), nav('설정...', 'set'), [$('pLobby'), 'pfull']] },
       log: { t: '채팅 로그', up: null, /* 채팅창 📜로만 열고, 닫으면 바로 게임으로 (사용자 요청: ESC 메뉴에는 없음) */ el: [CHLOG.page()] },
       match: { t: '호스트 설정', up: 'main', el: [byIn('pMode'), byIn('pUniq'), byIn('pGod'), byIn('pNoAI'), byIn('pNoCd'), [this.voteNav = nav('👑 방장 이전 투표...', 'vote'), 'pfull'], [CHEAT.btn(), 'pfull']] },
       ...CHEAT.pages(nav),
@@ -345,7 +346,7 @@ const UI = {
   },
   closeSettings() { document.body.classList.remove('setmenu'); $('pause').classList.add('hide'); },
   pause() { if (G.phase !== 'game') return; document.body.classList.remove('setmenu'); setTimeout(() => this.mcPage('main'), 0); this.modeSync(); $('pause').classList.remove('hide'); this.paused = true; this.keys = {}; this.mouse.l = this.mouse.r = false; },
-  resume() { if (this.JP) this.jobPickClose(); $('pause').classList.add('hide'); this.paused = false; if (!this.mobile) this.lock(); },
+  resume() { if (this.JP) this.jobPickClose(); else this.jobInfoClose(); $('pause').classList.add('hide'); this.paused = false; if (!this.mobile) this.lock(); },
   lock() { const cv = $('cv'); this.keyLock(); try { const p = cv.requestPointerLock && cv.requestPointerLock(); if (p && p.catch) p.catch(() => { }); } catch (e) { } },
   keyLock() {
     if (SITE.inFrame) { if (!this.mobile && SITE.autoFs()) SITE.toParent({ t: 'fs', lock: true, auto: 1 }); return; } // the top page goes browser-fullscreen + keyboard lock (Ctrl+W protection); the window keeps its size
@@ -370,7 +371,7 @@ const UI = {
   buildHotbar() {
     const hb = $('hotbar'); hb.innerHTML = '';
     for (let i = 0; i < 9; i++) {
-      const s = document.createElement('div'); s.className = 'slot'; s.innerHTML = '<span class="ic"></span><span class="cnt"></span><span class="cd"></span><span class="dur"><i></i></span><span class="key">' + (i + 1) + '</span>';
+      const s = document.createElement('div'); s.className = 'slot'; s.innerHTML = '<span class="ic"></span><span class="cnt"></span><span class="cd"></span><span class="dur"><i></i></span><span class="key">' + (i + 1) + '</span><span class="cdn"></span>';
       let lastTap = 0;
       s.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); if (!G.me) return; const now = performance.now(); if (G.me.sel === i && now - lastTap < 350) { G.me.usePress(); } G.me.sel = i; this.equip = 1; lastTap = now; });
       hb.appendChild(s);
@@ -434,7 +435,8 @@ const UI = {
     this.fireOv(me); this.burnFx();
     document.body.classList.toggle('apwin', !!G.winCut); // 승리 컷씬: 제목·이름표 말고 HUD 숨김
     this.drawHearts(me); this.specBar(me);
-    { const el = $('mtimer'), on = G.match && G.matchT0 && !G.winCut && !G.winShown; el.style.display = on ? '' : 'none'; if (on) { const left = Math.max(0, G.MATCH_MS - (Date.now() - G.matchT0)), sec = Math.ceil(left / 1000), t = '⏱ ' + (sec / 60 | 0) + ':' + String(sec % 60).padStart(2, '0'); if (el.textContent !== t) el.textContent = t; el.classList.toggle('low', sec <= 60); } } // 경기 남은 시간 (15분) TCTL.hotSync && TCTL.hotSync(me);
+    { const el = $('mtimer'), on = G.match && G.matchT0 && !G.winCut && !G.winShown; el.style.display = on ? '' : 'none'; if (on) { const left = Math.max(0, G.MATCH_MS - (Date.now() - G.matchT0)), sec = Math.ceil(left / 1000), t = '⏱ ' + (sec / 60 | 0) + ':' + String(sec % 60).padStart(2, '0'); if (el.textContent !== t) el.textContent = t; el.classList.toggle('low', sec <= 60); } } // 경기 남은 시간 (15분)
+    TCTL.hotSync(me);
     { const bh = this.hOf($('bottom')), k = bh + ':' + this.mobile; if (k !== this._abk) { this._abk = k; const ab = bh + 18; $('actionbar').style.bottom = ab + 'px'; this._lyb = ab + 26; } }
     { const el = $('jobHud'), h = me.spectator || !me.alive ? '' : SK.jobBadges(me, true); let nw = false; if (el._h !== h) { nw = true; el._h = h; el.innerHTML = h; el.style.display = h ? 'block' : 'none'; } if (el._b !== this._lyb) { el._b = this._lyb; el.style.bottom = this._lyb + 'px'; } const lb = this._lyb + (h ? this.hOf(el, nw) + 4 : 0) + 'px'; if ($('lyrics').style.bottom !== lb) $('lyrics').style.bottom = lb; } // 내 직업 상태 (#jobHud) · 가사는 그 위 // actionbar · 가사는 언제나 하트·핫바 위 (체력 40이면 하트가 2줄)
     // hotbar
@@ -445,6 +447,7 @@ const UI = {
       const ic = D ? ART.iconHTML(s.id) : ''; if (el._ic !== ic) { el._ic = ic; el.children[0].innerHTML = ic; el.title = D ? D.name : ''; }
       { const n = s && (s.count > 1 || D.stack) ? s.count : ''; if (el._n !== n) { el._n = n; el.children[1].textContent = n; } }
       const cd = D && D.group ? me.cdLeft(D.group) : 0; const cl = D && D.group ? me.cdLen[D.group] || 1 : 1; { const v = cd > 0 ? cd / cl * 100 : 0; if (el._cd !== v) { el._cd = v; el.children[2].style.height = v + '%'; } }
+      { const n = me.cdSec(D) || ''; if (el._cn !== n) { el._cn = n; el.children[5].textContent = n; } } // 남은 쿨타임(초)
       el.children[3].style.display = s && s.dur !== undefined ? 'block' : 'none'; if (s && s.dur !== undefined) { const f = s.dur / s.max; el.children[3].firstChild.style.width = f * 100 + '%'; el.children[3].firstChild.style.background = f > .5 ? '#3f3' : f > .2 ? '#fd2' : '#f33'; }
     }
     const off = $('offhand'); const oi = me.off ? ART.iconHTML(me.off.id) : ''; off.style.visibility = me.off ? 'visible' : 'hidden'; if (off._ic !== oi) { off._ic = oi; off.firstChild.innerHTML = oi; }

@@ -5,25 +5,25 @@
 // 지금 모드는 p.st.mode ('cha' | 'gu'), 모두에게는 SK.jv 상태 { m, g(기 모으는 중), b(경영학 무적) } → 다른 사람 머리 위 글자(badge) · 기 원 · 무적 반짝임
 // 에셋 사진(구다윤.png · 차영주.png, 머리 위 가면)은 사용자 요청으로 머리 위 글자로 바꿈 (본인에게는 안 보임)
 const GC_CHA = ['cyj_punch', 'cyj_glance', 'cyj_dash'], GC_GU = ['gdy_beam', 'gdy_scholar', 'gdy_mgmt'];
-JOBS.gudayun_chayeongju = { name: '구다윤&차영주', icon: '🎭', desc: '미완성 직업 · 이중인격형 · 차영주(저항 2 · 근접 · 도발) ↔ 구다윤(신속 1 · 점프 강화 1 · 빔)', kit: [['cyj_punch'], ['cyj_glance'], ['cyj_dash'], ['gc_swap']], maxHp: 20, wip: true,
+JOBS.gudayun_chayeongju = { name: '구다윤&차영주', icon: '🎭', desc: '미완성 직업 · 전환형 · 근접 차영주와 원거리 구다윤을 바꿔 가며 싸워요', kit: [['cyj_punch'], ['cyj_glance'], ['cyj_dash'], ['gc_swap']], maxHp: 20, wip: true,
   demo: [...GC_CHA, ...GC_GU, 'gc_swap'],
   groups: [
-    { t: '👊 차영주 모드 · 처음 모습', ids: GC_CHA, pas: [['🛡️', '단단한 몸', '차영주 모드인 동안 늘 저항 2']] },
-    { t: '🔆 구다윤 모드', ids: GC_GU, pas: [['👟', '가벼운 몸', '구다윤 모드인 동안 늘 신속 1 · 점프 강화 1'], ['🎯', '조준', '웅크리면 화면이 확대돼요']] },
+    { t: '👊 차영주 모드 · 처음 모습', ids: GC_CHA, pas: [['🛡️', '단단한 몸', '늘 덜 다쳐요 (저항 2)']] },
+    { t: '🔆 구다윤 모드', ids: GC_GU, pas: [['👟', '가벼운 몸', '늘 빠르고 높이 뛰어요 (신속 1 · 점프 강화 1)'], ['🎯', '조준', '웅크리면 화면이 확대돼요']] },
     { t: '🔄 공동 스킬', ids: ['gc_swap'] },
   ] };
 
 Object.assign(ITEMS, {
   // 차영주
-  cyj_punch: { name: '여기스터디사이버펀치', hl: '펀치', icon: '👊', use: 'skill', atk: true, cd: .8, group: 'cyj_punch', cast: 'gcPunch', lore: '[차영주] 기본 공격 (왼클릭 · 우클릭) · 보는 쪽 3칸 안 적 모두 · 가까울수록 강함 (3~8 피해)' },
-  cyj_glance: { name: '곁눈질', icon: '👀', use: 'skill', cd: 15, group: 'cyj_glance', cast: 'gcGlance', lore: '[차영주] 최대 5초 기 모으기 (구속 3 · 저항 2 · 다른 능력 못 씀) → 풀리면 6칸 안 적이 모은 시간만큼 도발 (나에게 끌려옴) · 모으는 중 다시 누르면 일찍 풀림 · 쿨타임은 풀 때부터' },
-  cyj_dash: { name: '차라리 영을 주지', icon: '💨', use: 'skill', cd: 6, group: 'cyj_dash', cast: 'gcDash', lore: '[차영주] 앞으로 3칸 대쉬 · 도착한 곳 2칸 안 적 1초 스턴' },
+  cyj_punch: { name: '여기스터디사이버펀치', hl: '펀치', icon: '👊', use: 'skill', atk: true, cd: .8, group: 'cyj_punch', cast: 'gcPunch', lore: '앞의 적을 모두 때려요 · 가까울수록 아파요', tags: ['⚔ 3~8', '📏 3칸'] },
+  cyj_glance: { name: '곁눈질', icon: '👀', use: 'skill', cd: 15, group: 'cyj_glance', cast: 'gcGlance', lore: '기를 모은 만큼 주위 적을 나에게 끌어와요', tags: ['📏 주위 6칸'], more: '5초까지 모을 수 있고, 다시 누르면 일찍 풀려요 · 모으는 동안 느려지고 덜 다쳐요 (구속 3, 저항 2) · 모으는 동안 다른 능력은 못 써요 · 쿨타임은 풀 때부터 돌아요' },
+  cyj_dash: { name: '차라리 영을 주지', icon: '💨', use: 'skill', cd: 6, group: 'cyj_dash', cast: 'gcDash', lore: '앞으로 대쉬하고, 도착한 곳의 적을 1초 스턴시켜요', tags: ['📏 3칸'], more: '도착한 곳 2칸 안의 적이 스턴에 걸려요' },
   // 구다윤
-  gdy_beam: { name: '여기스터디사이버평생빔', hl: '빔', aim: true, icon: '🔆', use: 'skill', atk: true, cd: 1.5, group: 'gdy_beam', cast: 'gcBeam', lore: '[구다윤] 기본 공격 (왼클릭 · 우클릭) · 빔 발사 · 멀리서 맞힐수록 강함 (2~10 피해, 35칸에서 최대) · 웅크리면 조준 (화면 확대) · 사거리 45칸' },
-  gdy_scholar: { name: '장학금 혜택', icon: '🎓', use: 'skill', cd: 20, group: 'gdy_scholar', cast: 'gcScholar', lore: '[구다윤] 모든 적 3초 발광 · 5초 동안 빔이 벽을 뚫고 바로 꽂힘' },
-  gdy_mgmt: { name: '경영학 67%', icon: '📊', use: 'skill', cd: 20, group: 'gdy_mgmt', cast: 'gcMgmt', lore: '[구다윤] 2초 동안 신속 2 + 무적 → 그 뒤 3초 구속 3 · 능력 봉인' },
+  gdy_beam: { name: '여기스터디사이버평생빔', hl: '빔', aim: true, icon: '🔆', use: 'skill', atk: true, cd: 1.5, group: 'gdy_beam', cast: 'gcBeam', lore: '멀리서 맞힐수록 아픈 빔을 쏴요', tags: ['⚔ 2~10', '📏 45칸'], more: '35칸부터 최대 피해' },
+  gdy_scholar: { name: '장학금 혜택', icon: '🎓', use: 'skill', cd: 20, group: 'gdy_scholar', cast: 'gcScholar', lore: '5초 동안 빔이 벽을 뚫고 바로 꽂혀요', more: '쓰는 순간 모든 적의 위치가 3초 동안 보여요' },
+  gdy_mgmt: { name: '경영학 67%', icon: '📊', use: 'skill', cd: 20, group: 'gdy_mgmt', cast: 'gcMgmt', lore: '2초 동안 무적이에요 · 그 뒤 3초는 느려지고 능력을 못 써요', more: '무적인 동안 신속 2 · 그 뒤 구속 3' },
   // 공동
-  gc_swap: { name: '여기스터디스왑교육원', hl: '스왑', icon: '🔄', use: 'skill', cd: 7, group: 'gc_swap', cast: 'gcSwap', lore: '차영주 ↔ 구다윤 모드 전환 · 지금 모드 능력이 진행 중이면 못 바꿈 · 바꾸면 기본 공격 빼고 능력 쿨타임 3초' },
+  gc_swap: { name: '여기스터디스왑교육원', hl: '스왑', icon: '🔄', use: 'skill', cd: 7, group: 'gc_swap', cast: 'gcSwap', lore: '차영주 ↔ 구다윤 모드를 바꿔요', more: '지금 모드의 능력이 진행 중이면 못 바꿔요 · 바꾸면 기본 공격 말고는 쿨타임 3초가 생겨요' },
 });
 Object.assign(ITEM_ART, {
   cyj_punch: { l: [['item/bone']], h: 1 }, cyj_glance: { l: [['item/ender_eye']] }, cyj_dash: { l: [['item/feather']] },
@@ -41,8 +41,8 @@ Object.assign(SK, {
   gcSync(p) { const st = p.st; SK.jv(p, { m: SK.gcMode(p), g: st.glance ? 1 : 0, b: G.tick < (st.bmEnd || 0) && G.tick < (st.bmInv || 0) ? Math.max(0, st.bmInv - G.tick) : 0 }); }, // b = 남은 무적 틱
   // 다른 능력을 못 쓰는 때: 기 모으는 중 · 경영학 후유증
   gcLocked(p) {
-    if (p.st.glance) { SK.gcBar(p, '§c기를 모으는 중에는 다른 스킬을 쓸 수 없습니다'); return true; }
-    if (G.tick < (p.st.lockUntil || 0)) { SK.gcBar(p, '§c경영학의 후유증으로 스킬을 쓸 수 없습니다'); return true; }
+    if (p.st.glance) { SK.gcBar(p, '§c기를 모으는 중이에요 §7곁눈질을 다시 누르면 풀려요'); return true; }
+    if (G.tick < (p.st.lockUntil || 0)) { SK.gcBar(p, '§c경영학 후유증이에요 §7' + Math.ceil((p.st.lockUntil - G.tick) / 20) + '초 뒤에 쓸 수 있어요'); return true; }
     return false;
   },
   // 지금 모드의 능력이 진행 중인지 (스왑 막기)
@@ -72,7 +72,7 @@ Object.assign(SK, {
     const st = p.st, g = st.glance; if (!g) return; st.glance = null; SK.gcSync(p);
     const secs = Math.min(5, (G.tick - g.start) / 20); p.clearEff('slowness'); p.setCd('cyj_glance', 15);
     SK.vfx(['r', p.x, p.y + .2, p.z, SK.GC_R_GLANCE, [.5, .7, 1], 40, 'mcspell'], ['r', p.x, p.y + .2, p.z, SK.GC_R_GLANCE / 2, [.5, .7, 1], 20, 'mcspell'], ['p', 'mcmagic', p.x, p.y + 1.2, p.z, 16]); G.sound('anvil_', p);
-    if (secs < .3) { SK.gcBar(p, '§7기가 흩어졌습니다'); return; }
+    if (secs < .3) { SK.gcBar(p, '§7기가 흩어졌어요'); return; }
     const list = otherTargets(p, SK.GC_R_GLANCE).filter(t => t.kind !== 'mob');
     st.taunt = { list, until: G.tick + Math.round(secs * 20) };
     SK.gcBar(p, '§b곁눈질! §f' + list.length + '명 도발 (' + secs.toFixed(1) + '초)');
@@ -104,7 +104,7 @@ Object.assign(SK, {
         SK.vfx(...Array.from({ length: n }, (_, i) => ['l', ...at(Math.min(len, i ? len * i / n : .6)), ...at(len * (i + 1) / n), SK.gcBeamCol(len * (i + 1) / n), .35, 'sq'])); }
       G.emitAndApply({ k: 'jev', j: 'gudayun_chayeongju', y: 'zap', by: p.id, p: [r1(end.x), r1(end.y), r1(end.z)], d: r1(len) }); // 바로 꽂히는 빔도 거리만큼 올라가는 음
       if (best) { const dmg = SK.gcBeamDmg(dist3(p, best)); SK.deal(best, dmg, p, 'magic', .5, e); SK.np('mcspark', best.x, best.y + 1, best.z, 18, SK.gcBeamCol(dist3(p, best))); SK.gcBar(p, '§b관통 빔! §f' + dmg + ' 피해'); }
-      else SK.gcBar(p, '§7관통 빔이 빗나갔습니다');
+      else SK.gcBar(p, '§7관통 빔이 빗나갔어요');
       return true;
     }
     SK.bolt(p, { speed: 1.8, gravity: 0, size: .35, life: Math.round(maxD / 36 * 20), color: SK.GC_BEAM, trail: 5, shape: 'gcShot',
@@ -138,7 +138,7 @@ Object.assign(SK, {
   },
   // ---------- 공동: 모드 전환 (1~3번 능력을 그 자리에서 바꿈) ----------
   gcSwap(p) {
-    if (SK.gcRunning(p)) { SK.gcBar(p, '§c스킬이 진행 중이라 스왑할 수 없습니다'); return false; }
+    if (SK.gcRunning(p)) { SK.gcBar(p, '§c능력이 진행 중이에요 §7끝난 뒤에 바꿀 수 있어요'); return false; }
     const mode = SK.gcMode(p), to = mode === 'cha' ? GC_GU : GC_CHA;
     SK.gcKit(p, mode === 'cha' ? 'gu' : 'cha');
     for (const id of to.slice(1)) p.setCd(id, Math.max(3, p.cdLeft(id) / 20)); // 기본 공격(첫 번째)은 빼고 3초

@@ -78,7 +78,7 @@ APVP.addJob({ ... });
 APVP.addJob({
   id: 'thunder',                  // 직업 id (필수)
   name: '천둥술사', icon: '⚡',     // 이름, 이모지 아이콘
-  desc: '번개형 · 창 + 낙뢰',        // 직업 선택 화면의 한 줄 설명
+  desc: '번개형 · 창 + 낙뢰',        // 직업 선택 화면의 한 줄 설명 (35자 안팎: 어떻게 싸우는 직업인지만. 체력 · 수치는 적지 않는다)
   maxHp: 20,                      // (선택) 최대 체력 2~100, 기본 20
   speed: 1,                       // (선택) 이동 속도 배율 0.3~3, 기본 1
   kit: ['thunder_spear', 'thunder_bolt', ['arrow']],   // 핫바 1번 칸부터. 기본 아이템 id도 넣을 수 있다. 최대 9칸
@@ -102,7 +102,11 @@ APVP.addJob({
 - 'bow' 활: 화살(기본 아이템 'arrow')이 있어야 쏜다. 당기는 시간에 따라 피해 6~10
 - 'shield' 방패: 보조손에 들려서 우클릭(모바일 사용 버튼)으로 막는다. 내구도 25, 세게 맞을수록 많이 닳는다
 - 'item' 기능 없는 아이템(재료, 표시용). count: true면 여러 개 쌓임
-모든 아이템: name, icon(이모지), lore(설명 한 줄), mc(마인크래프트 아이템 이름), img(선택: 그림 에셋 이름 → 핫바 아이콘과 손에 든 모습이 그 그림이 됨. 정사각형 투명 배경 그림이 좋다)
+모든 아이템: name, icon(이모지), lore(설명 한 줄), tags(선택: 수치 딱지), more(선택: 자세히), mc(마인크래프트 아이템 이름), img(선택: 그림 에셋 이름 → 핫바 아이콘과 손에 든 모습이 그 그림이 됨. 정사각형 투명 배경 그림이 좋다)
+  lore: 35자 안팎 한 줄, "~해요"체. 무엇을 하는지 + 꼭 알아야 할 조건만. 무기 피해와 쿨타임은 화면에 따로 나오니 적지 않는다. 예: '가장 가까운 적을 5초 동안 얼음벽에 가둬요'
+  tags: 능력의 피해 · 거리 · 회복 같은 숫자. 예: tags: ['⚔ 6', '📏 15칸', '❤️ +6']
+  more: 확률 · 예외 · 효과 단계 같은 나머지. ' · '로 나눠 적고, lore에 있는 말은 다시 쓰지 않는다. 능력 정보에서 그 줄을 눌러야 보인다
+  실패할 때(return false)는 api.actionbar로 왜 안 되는지와 할 일을 짧게 알려 준다. 예: '§c표식이 있는 적이 없어요 §7마법 그림자를 먼저 맞혀요' (실패 소리는 게임이 알아서 낸다)
   mc: 플레이어가 바닐라 리소스팩을 켰을 때 보일 마인크래프트 아이템. 모든 아이템에 꼭 넣는다.
       'diamond_sword', 'blaze_rod', 'fire_charge', 'ender_pearl', 'potion' 처럼 1.21.4 아이템 텍스처 이름(minecraft: 없이).
       블록 모양이면 'block/tnt' 또는 ['block/tnt_side', 'block/tnt_top'] (옆면, 윗면). 사용자가 아이템을 정해 줬으면 그걸 쓴다.
@@ -244,7 +248,7 @@ APVP.addJob({
     rage_axe: { type: 'weapon', name: '분노의 도끼', icon: '🪓', mc: 'iron_axe', damage: 7, speed: 0.9 },
     roar: { type: 'skill', name: '포효', icon: '📢', mc: 'goat_horn', cooldown: 15, lore: '주변 5칸 적 나약함 2 4초',
       use(p, api) {
-        const list = api.enemies(p, 5); if (!list.length) { api.actionbar(p, '§7주변에 적이 없습니다'); return false; }
+        const list = api.enemies(p, 5); if (!list.length) { api.actionbar(p, '§c5칸 안에 적이 없어요'); return false; }
         for (const t of list) api.effect(t, 'weakness', 2, 4);
         api.ring(p.x, p.y + 0.1, p.z, 5, [1, .2, .2]); api.synth({ wave: 'sawtooth', freq: 160, to: 60, dur: 0.6, vol: 0.6 }, p);
       } },

@@ -1,14 +1,14 @@
 // ===================== 창찬 (bilcorner) =====================
 // 직업 정의 → JOBS · 아이템 → ITEMS · 능력 → SK · 봇 행동 → BOT_JOB. 게임 엔진 쪽 훅(맞을 때·그리기 등)은 05~10 모듈에 그대로 있다
-JOBS.bilcorner = { name: '창찬', icon: '📱', desc: '능력을 쓸 때와 1초마다 팔로워가 늘어요 · 100명이면 매초 피해 · 그때 죽으면 50%로 쉰팝 각성', kit: [['chang'], ['gather'], ['bdash'], ['squid'], ['drug']] };
+JOBS.bilcorner = { name: '창찬', icon: '📱', desc: '모으기형 · 능력을 쓸수록 팔로워가 늘고, 100명이면 위험해져요', kit: [['chang'], ['gather'], ['bdash'], ['squid'], ['drug']] };
 
 Object.assign(ITEMS, {
-  chang: { name: '창', icon: '💧', dmg: 4, spd: 1.6, chang: true, col: [.4, .75, 1], lore: '4 피해 · 맞히면 주위에 "창!"' },
-  gather: { name: '전원 집합', icon: '🕳️', use: 'skill', cd: 12, group: 'gather', cast: 'gather', lore: '7.5칸 안 적을 내 쪽으로 빨아들인 뒤 터뜨려 날려 보내요 (6 피해)' },
-  bdash: { name: '돌진', icon: '🏃', use: 'skill', cd: 5, group: 'bdash', cast: 'bdash', lore: '앞으로 10칸 돌진 · 닿은 적에게 5 피해 + 살짝 밀쳐요' },
-  squid: { name: '오징어튀김', icon: '🦑', use: 'skill', cd: 6, group: 'squid', cast: 'squid', lore: '체력 6 회복' },
-  harder: { name: '더 세게', icon: '💢', use: 'skill', cd: 6, group: 'squid', cast: 'harder', lore: '쉰팝 각성 뒤 오징어튀김 대신 생겨요 · 주위 적에게 4 피해 + 밀치고, 내 힘이 한 단계 올라가요' },
-  drug: { name: '약물 복용', icon: '💊', use: 'skill', cd: 15, group: 'drug', cast: 'drug', lore: '6초 동안 아주 빨라지고(신속 3) 힘 1 · 받는 피해 감소(저항 2)' },
+  chang: { name: '창', icon: '💧', dmg: 4, spd: 1.6, chang: true, col: [.4, .75, 1], lore: '맞히면 주위에 "창!"' },
+  gather: { name: '전원 집합', icon: '🕳️', use: 'skill', cd: 12, group: 'gather', cast: 'gather', lore: '주위 적을 끌어모은 뒤 터뜨려 날려 보내요', tags: ['⚔ 6', '📏 주위 7.5칸'] },
+  bdash: { name: '돌진', icon: '🏃', use: 'skill', cd: 5, group: 'bdash', cast: 'bdash', lore: '앞으로 돌진하며 닿은 적을 밀쳐요', tags: ['⚔ 5', '📏 10칸'] },
+  squid: { name: '오징어튀김', icon: '🦑', use: 'skill', cd: 6, group: 'squid', cast: 'squid', lore: '체력을 회복해요', tags: ['❤️ +6'] },
+  harder: { name: '더 세게', icon: '💢', use: 'skill', cd: 6, group: 'squid', cast: 'harder', lore: '주위 적을 밀치고 내 힘이 한 단계 올라가요', tags: ['⚔ 4'], more: '쉰팝 각성 뒤 오징어튀김 대신 생겨요' },
+  drug: { name: '약물 복용', icon: '💊', use: 'skill', cd: 15, group: 'drug', cast: 'drug', lore: '6초 동안 신속 3 · 힘 1 · 저항 2를 얻어요' },
 });
 
 Object.assign(SK, {

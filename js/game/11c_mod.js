@@ -43,14 +43,14 @@ const MOD = {
     if (JOBS[id] && !JOBS[id].custom) { const nid = id + '_mod'; DEV.log('info', '"' + id + '" 는 이미 게임에 정식으로 들어간 직업이라 "' + nid + '" (모드 버전)으로 따로 불러와요'); id = nid; }
     const JOBKEYS = ['id', 'name', 'icon', 'desc', 'maxHp', 'speed', 'kit', 'items', 'offhand', 'armor', 'boots', 'sounds', 'tick', 'hit', 'hurt', 'kill', 'death', 'respawn', 'bot'];
     for (const k in def) if (!JOBKEYS.includes(k)) DEV.log('warn', '직업 "' + id + '": 알 수 없는 항목 "' + k + '" 은 무시돼요 (쓸 수 있는 항목: ' + JOBKEYS.join(', ') + ')');
-    const items = def.items || {}; const kit = []; const ITEMKEYS = ['type', 'name', 'icon', 'lore', 'damage', 'dmg', 'speed', 'spd', 'knockback', 'reach', 'color', 'cooldown', 'cd', 'use', 'consume', 'count', 'mc', 'img'];
+    const items = def.items || {}; const kit = []; const ITEMKEYS = ['type', 'name', 'icon', 'lore', 'tags', 'more', 'damage', 'dmg', 'speed', 'spd', 'knockback', 'reach', 'color', 'cooldown', 'cd', 'use', 'consume', 'count', 'mc', 'img'];
     // ✏️ edited official job (id -> <id>_mod): its items keep the official ids in the code, so they load as <item>_mod too (api.useItem / cooldown … translate)
     const al = MOD.alias[id] = {};
     for (const iid0 in items) {
       if (!/^[a-z][a-z0-9_]{1,30}$/.test(iid0)) throw new Error('아이템 id는 영어 소문자/숫자/_ 로 해 주세요: "' + iid0 + '"');
       const iid = id !== origId && ITEMS[iid0] && !ITEMS[iid0].custom ? iid0 + '_mod' : iid0; if (iid !== iid0) al[iid0] = iid;
       if (ITEMS[iid] && !ITEMS[iid].custom) throw new Error('이미 있는 기본 아이템 id예요: ' + iid + ' (다른 이름을 써 주세요)');
-      const I = items[iid0], D = { custom: true, name: I.name || iid, icon: I.icon || '❔', lore: I.lore || '' }; if (I.img) D.img = this.an(I.img);
+      const I = items[iid0], D = { custom: true, name: I.name || iid, icon: I.icon || '❔', lore: I.lore || '' }; if (Array.isArray(I.tags)) D.tags = I.tags.map(String).slice(0, 4); if (I.more) D.more = String(I.more); if (I.img) D.img = this.an(I.img);
       for (const k in I) if (!ITEMKEYS.includes(k)) DEV.log('warn', '아이템 "' + iid + '": 알 수 없는 항목 "' + k + '" 은 무시돼요');
       const type = I.type || (I.use ? 'skill' : 'weapon');
       if (type === 'weapon') { D.dmg = +I.damage || +I.dmg || 1; D.spd = +I.speed || +I.spd || 1.6; if (I.knockback) D.kb = +I.knockback; if (I.reach) D.reach = clamp(+I.reach, 2, 6) / 3 - 1; /* player reach = 3 * (1 + reach) */ D.sword = true; D.col = I.color || [.75, .75, .8]; }

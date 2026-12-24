@@ -43,7 +43,7 @@ const TCTL = {
     this.place(); UI.closeMenu && UI.closeMenu();
   },
   mkBtn(k) { const K = this.KEYS[k], el = document.createElement('div');
-    if (K.hot) { el.className = 'tb tdyn thot'; el.innerHTML = '<span class="ic">' + K.hot + '</span><span class="cd"></span><b>' + K.hot + '</b>'; return el; } el.className = 'tb tdyn' + (K.sm ? ' tsm' : ''); el.innerHTML = K.ic + (K.sm ? '' : '<small>' + K.name + '</small>'); return el; },
+    if (K.hot) { el.className = 'tb tdyn thot'; el.innerHTML = '<span class="ic">' + K.hot + '</span><span class="cd"></span><b>' + K.hot + '</b><span class="cdn"></span>'; return el; } el.className = 'tb tdyn' + (K.sm ? ' tsm' : ''); el.innerHTML = K.ic + (K.sm ? '' : '<small>' + K.name + '</small>'); return el; },
   mkDpad() {
     const el = document.createElement('div'); el.className = 'dpad tdyn';
     for (const [c, r, k, t] of [[0, 0, 'ul', '◤'], [1, 0, 'up', '▲'], [2, 0, 'ur', '◥'], [0, 1, 'left', '◀'], [1, 1, 'mid', '⇩'], [2, 1, 'right', '▶'], [1, 2, 'down', '▼']]) { const d = document.createElement('div'); d.className = 'dc dc-' + k; d.style.left = c * 56 + 'px'; d.style.top = r * 56 + 'px'; d.textContent = t; el.appendChild(d); }
@@ -70,7 +70,7 @@ const TCTL = {
   hotSync(me) { // 핫바 칸 버튼: 아이콘 · 고른 칸 · 쿨타임
     for (const k in this.els) { const K = this.KEYS[this.base(k)]; if (!K || !K.hot) continue; const el = this.els[k], i = K.hot - 1, s = me.inv[i], D = s ? ITEMS[s.id] : null;
       const ic = D ? ART.iconHTML(s.id) : '<small style="position:static;opacity:.5">' + K.hot + '</small>'; if (el._ic !== ic) { el._ic = ic; el.firstChild.innerHTML = ic; }
-      el.classList.toggle('sel', me.sel === i && !me.spectator); const cd = D && D.group ? me.cdLeft(D.group) : 0, cl = D && D.group ? me.cdLen[D.group] || 1 : 1; el.children[1].style.height = (cd > 0 ? cd / cl * 100 : 0) + '%'; }
+      el.classList.toggle('sel', me.sel === i && !me.spectator); const cd = D && D.group ? me.cdLeft(D.group) : 0, cl = D && D.group ? me.cdLen[D.group] || 1 : 1; el.children[1].style.height = (cd > 0 ? cd / cl * 100 : 0) + '%'; { const n = me.cdSec(D) || ''; if (el._cn !== n) { el._cn = n; el.children[3].textContent = n; } } }
   },
   addHotAll() { // 지금 핫바에 놓인 칸마다 버튼을 오른쪽에 세로로 한꺼번에 넣음
     const me = G.me; const idx = []; for (let i = 0; i < 9; i++) if (!me || me.inv[i]) idx.push(i); let row = 0;

@@ -1,14 +1,14 @@
 // ===================== 젬웬티 (jemwenti) =====================
 // 직업 정의 → JOBS · 아이템 → ITEMS · 능력 → SK · 이벤트 → JOB_HOOK · 봇 행동 → BOT_JOB
 // 개발 도구 결과물(tools/modjobs_done/jemwenti/)을 게임 코드로 옮긴 것. 동작은 결과물 코드와 같다
-JOBS.jemwenti = { name: '젬웬티', icon: '👻', desc: '미완성 직업 · 마법 그림자로 표식을 쌓아 한꺼번에 터뜨려요 · 알레이 소환', kit: [['jw_staff'], ['jw_shadow'], ['jw_blast'], ['jw_barrier'], ['jw_ult']], maxHp: 20, wip: true };
+JOBS.jemwenti = { name: '젬웬티', icon: '👻', desc: '미완성 직업 · 표식형 · 마법으로 표식을 쌓아 한꺼번에 터뜨려요', kit: [['jw_staff'], ['jw_shadow'], ['jw_blast'], ['jw_barrier'], ['jw_ult']], maxHp: 20, wip: true };
 
 Object.assign(ITEMS, {
-  jw_staff: { name: '강령술사의 지팡이', icon: '🪄', dmg: 5, spd: 1.6, sword: true, col: [.75, .75, .8], lore: '5 피해 · 알레이가 있으면 맞힌 적을 알레이가 한 번 더 때려요' },
-  jw_shadow: { name: '마법 그림자', aim: true, icon: '🌑', use: 'skill', cd: 5, group: 'jw_shadow', cast: 'jwShadow', lore: '앞으로 그림자 마법(2 피해) · 맞은 적에게 표식 +1, 맞히면 쿨타임 2초 줄어요 · 쓸 때 내 나쁜 효과가 사라져요' },
-  jw_blast: { name: '그림자 폭발', icon: '💥', use: 'skill', cd: 12, group: 'jw_blast', cast: 'jwBlast', lore: '표식이 있는 모든 적이 3초 뒤 터져요 (6 피해) · 표식 5개인 적은 바로 처치 · 터진 표식 수만큼 5초 힘 · 표식은 사라져요' },
-  jw_barrier: { name: '그림자 방벽', icon: '🛡️', use: 'skill', cd: 20, group: 'jw_barrier', cast: 'jwBarrier', lore: '6초 동안 다음 공격 1번을 막고, 막은 피해의 절반을 되돌려줘요' },
-  jw_ult: { name: '유령님 한턴해요', icon: '👻', use: 'skill', cd: 45, group: 'jw_ult', cast: 'jwUlt', lore: '15초 동안 벽을 뚫고 나는 알레이 3마리 소환 · 내가 받는 피해의 절반을 대신 맞고, 내 공격마다 3 피해를 더해요' },
+  jw_staff: { name: '강령술사의 지팡이', icon: '🪄', dmg: 5, spd: 1.6, sword: true, col: [.75, .75, .8], lore: '알레이가 있으면 맞힌 적을 한 번 더 때려요' },
+  jw_shadow: { name: '마법 그림자', aim: true, icon: '🌑', use: 'skill', cd: 5, group: 'jw_shadow', cast: 'jwShadow', lore: '맞히면 표식을 남기고 쿨타임이 2초 줄어요', tags: ['⚔ 2'], more: '표식은 한 명에 5개까지, 15초 동안 남아요 · 쓰는 순간 내 구속 · 나약함 · 독이 사라져요' },
+  jw_blast: { name: '그림자 폭발', icon: '💥', use: 'skill', cd: 12, group: 'jw_blast', cast: 'jwBlast', lore: '표식이 있는 적이 3초 뒤 터져요 · 표식 5개면 바로 처치', tags: ['⚔ 6'], more: '터진 표식 수만큼 5초 동안 힘이 올라요 (최대 힘 5) · 쓰면 표식은 사라져요' },
+  jw_barrier: { name: '그림자 방벽', icon: '🛡️', use: 'skill', cd: 20, group: 'jw_barrier', cast: 'jwBarrier', lore: '6초 안에 받는 공격 1번을 막고 절반을 되돌려줘요' },
+  jw_ult: { name: '유령님 한턴해요', icon: '👻', use: 'skill', cd: 45, group: 'jw_ult', cast: 'jwUlt', lore: '15초 동안 나를 돕는 알레이 3마리를 불러요', more: '내가 받는 피해의 절반을 대신 맞아요 (체력 40) · 내가 맞힐 때마다 3 피해를 더하고 나는 체력 1 회복 · 알레이가 쓰러지면 체력 5 회복' },
 });
 Object.assign(ITEM_ART, {
   jw_staff: { l: [['item/bone']], h: 1 }, jw_shadow: { l: [['item/echo_shard']] }, jw_blast: { l: [['item/nether_star']] }, jw_barrier: { l: [['item/phantom_membrane']] }, jw_ult: { l: [['item/ghast_tear']] },
@@ -52,7 +52,7 @@ Object.assign(SK, {
   // 그림자 폭발: 표식이 있는 적마다 3초 뒤 폭발 6 (표식 5개면 처형), 표식 수만큼 힘 5초, 표식 소모
   jwBlast(p) {
     const now = G.tick, list = Object.values(p.st.marks || {}).filter(m => m.t && m.t.hp > 0 && now <= m.until && m.n > 0);
-    if (!list.length) { p.actionbar && p.actionbar('§7표식이 있는 적이 없습니다'); return false; }
+    if (!list.length) { p.actionbar && p.actionbar('§c표식이 있는 적이 없어요 §7마법 그림자를 먼저 맞혀요'); return false; }
     let total = 0; for (const m of list) total += m.n; const lv = Math.min(SK.JW_MAX_MARK, total);
     p.addEff('strength', lv - 1, 5); p.st.marks = {}; p.st.blasts = list.map(m => ({ id: m.t.id, until: now + 60, x: m.n >= SK.JW_MAX_MARK })); SK.jwSync(p);
     SK.mcs('doom', p); SK.title(p, '§5그림자 폭발', '§f힘 ' + lv + ' · 표식 ' + total + '개');
@@ -88,9 +88,9 @@ Object.assign(SK, {
 JOB_HOOK.jemwenti = {
   tick(p) { // durations (state only: what everyone sees is drawn by vis)
     const st = p.st, now = G.tick, v = st.allay;
-    if (v) { if (now >= v.until) { st.allay = null; p.actionbar && p.actionbar('§7알레이가 사라졌습니다'); } else if (now % 20 === 0) v.hp = Math.min(40, v.hp + 1); } // 알레이: 초당 체력 회복 / 지속시간
+    if (v) { if (now >= v.until) { st.allay = null; p.actionbar && p.actionbar('§7알레이가 사라졌어요'); } else if (now % 20 === 0) v.hp = Math.min(40, v.hp + 1); } // 알레이: 초당 체력 회복 / 지속시간
     if (st.marks) for (const id of Object.keys(st.marks)) { const m = st.marks[id]; if (!m.t || m.t.hp <= 0 || now > m.until) delete st.marks[id]; } // 표식 지속시간
-    if (st.barrier && now > st.barrier.until) { st.barrier = null; p.actionbar && p.actionbar('§7그림자 방벽이 사라졌습니다'); } // 그림자 방벽
+    if (st.barrier && now > st.barrier.until) { st.barrier = null; p.actionbar && p.actionbar('§7그림자 방벽이 사라졌어요'); } // 그림자 방벽
   },
   // every client: allays circling over the 젬웬티, marks over the marked enemies, the barrier aura
   vis(e, s, age, now) {
