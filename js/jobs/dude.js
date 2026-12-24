@@ -7,7 +7,7 @@ Object.assign(ITEMS, {
   rodwood: { name: '나무 낚싯대', icon: '🎣', use: 'skill', cd: 20, group: 'fishingrod', cast: 'fish', col: [.5, .35, .2], lore: '33% 확률로 진주나무 크레이트를 낚아요' },
   crate: { name: '진주나무 크레이트', icon: '📦', use: 'skill', cd: 0, group: 'crate', cast: 'crate', consume: true, stack: true, lore: '열면 포션이나 장비가 하나 나와요', more: '10번 중 7번은 소형 회복 포션 5~15개 · 나머지는 아래 다른 아이템 중 하나' },
   pot_heal: { name: '소형 회복 포션', icon: '❤️', use: 'skill', cd: 20, group: 'hp_drink', cast: 'pot_heal', consume: true, stack: true, lore: '바로 회복해요', tags: ['❤️ +4'] },
-  pot_turtle: { name: '철피부 포션', icon: '🐢', use: 'skill', cd: 10, group: 'pot_t', cast: 'pot_turtle', consume: true, lore: '20초 동안 느려지는 대신 덜 다쳐요', more: '구속 4 · 저항 3' },
+  pot_turtle: { name: '철피부 포션', icon: '🐢', use: 'skill', cd: 10, group: 'pot_t', cast: 'pot_turtle', consume: true, lore: '20초 동안 느려지는 대신 덜 다쳐요', tags: ['🛡️ 받는 피해 -60%'], more: '이동 속도는 구속 4' },
   pot_fire: { name: '흑요석 피부 포션', icon: '🔥', use: 'skill', cd: 10, group: 'pot_f', cast: 'pot_fire', consume: true, lore: '3분 동안 불과 용암에 안 다쳐요' },
   pot_swift: { name: '신속 포션', icon: '💨', use: 'skill', cd: 10, group: 'pot_s', cast: 'pot_swift', consume: true, lore: '3분 동안 빨라져요 (신속 1)' },
   aglet: { name: '애글릿', icon: '🔗', aglet: true, lore: '손에 들고 있으면 조금 빨라져요' },

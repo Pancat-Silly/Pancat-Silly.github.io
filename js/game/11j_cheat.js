@@ -100,7 +100,7 @@ const CHEAT = {
       { n: '🥤 갈증', v: (p.st.thirst ?? SK.JY_THIRST) + '/' + SK.JY_THIRST, b: [['가득 채우기', () => { if (p.st.drink) return '물을 마시는 중이에요'; p.st.thirst = SK.JY_THIRST; if (!p.inv.some(s => s && s.id === 'jy_song')) SK.jySwap(p, 'jy_water', 'jy_song'); }]] }] : [])],
     mole_bonchan: p => { const m = p.st.mb, u = m && m.u; return [{ n: '🕳️ 지하 시간', v: u ? Math.ceil(Math.max(0, m.ug) / 20) + '초' : '지상', b: [30, 300].map(n => ['+' + n + '초', () => { if (!(p.st.mb && p.st.mb.u)) return '땅속에 있을 때만 늘릴 수 있어요'; p.st.mb.ug += n * 20; SK.mbSync(p); }]) }]; },
     seryong: p => [
-      { n: '🎓 입학증 날카로움', v: '+' + (p.st.srKills || 0), b: [...[1, 5, 20].map(n => ['+' + n, () => { p.st.srKills = (p.st.srKills || 0) + n; }]), ['0으로', () => { p.st.srKills = 0; }]] },
+      { n: '🎓 입학증 처치 수', v: (p.st.srKills || 0) + ' (피해 +' + (p.st.srKills ? .5 * p.st.srKills + .5 : 0) + ')', b: [...[1, 5, 20].map(n => ['+' + n, () => { p.st.srKills = (p.st.srKills || 0) + n; }]), ['0으로', () => { p.st.srKills = 0; }]] },
       { n: '👹 귀멸 최대 체력', v: '+' + (p.st.srHp || 0), b: [['+5', () => { p.st.srHp = (p.st.srHp || 0) + 5; p.heal(5); }], ['+20', () => { p.st.srHp = (p.st.srHp || 0) + 20; p.heal(20); }]] }],
     slime: p => [{ n: '🟦 몸 크기 (체력)', v: Math.ceil(p.hp), b: [['아주 작게', 2], ['작게', 8], ['보통', 20], ['거대', 40]].map(([t, n]) => [t, () => { p.st.modHp = Math.max(0, n - 20); p.hp = n; p.updAttr(); }]) }, CHEAT.it(p, 'slimeball')],
     bilcorner: p => [
@@ -114,7 +114,7 @@ const CHEAT = {
     spider: p => [{ n: '🕷️ 거미', v: G.mobs.filter(m => m.owner === p.id && m.type !== 'dog').length + '마리', b: [['거미 떼 부르기', () => { SK.colony(p); }], ['큰 거미 부르기', () => { SK.egg(p); }]] }],
     summoner: p => [{ n: '🐕 개', v: G.mobs.filter(m => m.owner === p.id && m.type === 'dog').length + '마리', b: [['2마리 더 부르기', () => { const old = G.mobs.filter(m => m.type === 'dog' && m.owner === p.id && m.alive); if (old.length >= 20) return '개는 20마리까지만 부를 수 있어요'; for (const m of old) m.owner = '-'; SK.dogs(p); for (const m of old) m.owner = p.id; }], ['1분 더 있게 하기', () => { for (const m of G.mobs) if (m.type === 'dog' && m.owner === p.id) m.life += 1200; }]] }],
     rusher: p => [{ n: '🌩️ 번개 자국', v: p.st.trailUntil > G.tick ? Math.ceil((p.st.trailUntil - G.tick) / 20) + '초' : '없음', b: [['1분 동안 남기기', () => { p.st.trailUntil = G.tick + 1200; p.st.trailLast = null; }]] }],
-    policer: p => [{ n: '🚓 진압 강화', v: '신속 6 · 힘 2', b: [['30초 켜기', () => { p.addEff('speed', 5, 30); p.addEff('strength', 1, 30); }]] }],
+    policer: p => [{ n: '🚓 진압 강화', v: '신속 6 · 때리는 피해 +6', b: [['30초 켜기', () => { p.addEff('speed', 5, 30); p.addEff('strength', 1, 30); }]] }],
     viggle: p => [{ n: '🚀 360도 회전', v: p.st.spinArmed ? '준비됨' : '없음', b: [['바로 준비', () => { p.st.spinArmed = true; }]] }],
     jemwenti: p => { const now = G.tick, a = SK.jwAllayOn(p), b = p.st.barrier && p.st.barrier.until > now; return [
       { n: '👻 알레이', v: a ? Math.ceil((p.st.allay.until - now) / 20) + '초' : '없음', b: [['부르기', () => { SK.jwUlt(p); }], ['+1분', () => { if (!SK.jwAllayOn(p)) return '알레이를 먼저 불러 주세요'; p.st.allay.until += 1200; p.st.allay.hp = 40; SK.jwSync(p); }]] },

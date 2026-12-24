@@ -3,7 +3,7 @@
 JOBS.policer = { name: '폴리셔', icon: '🚓', desc: '강화형 · 경고한 뒤 잠깐 아주 강해져요', kit: [['baton']], off: 'riot_shield', armor: 'iron' };
 
 Object.assign(ITEMS, {
-  baton: { name: '진압봉', icon: '🏏', dmg: 6, spd: 2, use: 'skill', cd: 7, group: 'baton', cast: 'baton', step: .4, col: [.15, .15, .2], lore: '우클릭: "경찰이 온다" 경고 뒤 1.5초 동안 아주 강해져요', more: '15칸 안 적에게 경고가 떠요 · 1.4초 뒤 신속 6 · 힘 2 · 강해진 동안 내 위치가 보여요' },
+  baton: { name: '진압봉', icon: '🏏', dmg: 6, spd: 2, use: 'skill', cd: 7, group: 'baton', cast: 'baton', step: .4, col: [.15, .15, .2], lore: '우클릭: "경찰이 온다" 경고 뒤 1.5초 동안 아주 강해져요', more: '15칸 안 적에게 경고가 떠요 · 1.4초 뒤 신속 6, 때리는 피해 +6 · 강해진 동안 내 위치가 보여요' },
   riot_shield: { name: '진압 방패', icon: '🛡️', use: 'shield', kb: 1, col: [.6, .45, .3], lore: '우클릭으로 공격을 막아요' },
 });
 

@@ -1,5 +1,5 @@
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;height:100%;overflow:hidden;background:#000;color:#fff;font-family:system-ui,-apple-system,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif;user-select:none;-webkit-user-select:none;touch-action:none;overscroll-behavior:none}
+html,body{margin:0;height:100%;overflow:hidden;background:#000;color:#fff;font-family:Twemoji,system-ui,-apple-system,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif;user-select:none;-webkit-user-select:none;touch-action:none;overscroll-behavior:none}
 #cv{position:fixed;inset:0;width:100%;height:100%;display:block;image-rendering:pixelated}
 .hide{display:none!important}
 .sh{text-shadow:2px 2px 0 #3f3f3f}
@@ -59,7 +59,7 @@ input[type=text]{font:inherit;background:#000;color:#fff;border:2px solid #a0a0a
 .slot .cnt{position:absolute;right:3px;bottom:0;font-size:15px;font-weight:700;text-shadow:2px 2px 0 #3f3f3f}
 .slot .cd{position:absolute;left:0;top:0;width:100%;background:rgba(255,255,255,.45)}
 .slot .dur{position:absolute;left:4px;right:4px;bottom:3px;height:3px;background:#000;display:none}.slot .dur i{display:block;height:100%}
-.cdn{position:absolute;left:3px;bottom:1px;font-size:12px;line-height:1.1;font-weight:700;color:#fff;text-shadow:1px 1px 0 #222,-1px -1px 0 #222,1px -1px 0 #222,-1px 1px 0 #222;pointer-events:none}.tb.thot .cdn{left:10px;bottom:6px}
+.cdn{position:absolute;right:3px;top:2px;font-size:12px;line-height:1.1;font-weight:700;color:#fff;text-shadow:1px 1px 0 #222,-1px -1px 0 #222,1px -1px 0 #222,-1px 1px 0 #222;pointer-events:none}.tb.thot .cdn{right:10px;top:6px}
 .slot .key{position:absolute;left:3px;top:1px;font-size:10px;color:#ccc;opacity:.7}
 #offhand{background:rgba(0,0,0,.45);border:3px solid #222}
 body.apwin #bottom,body.apwin #cross,body.apwin #info,body.apwin #effects,body.apwin #prompt,body.apwin #atkind,body.apwin #touch,body.apwin #pauseBtn,body.apwin #lyrics,body.apwin #jobHud{display:none!important}
@@ -222,9 +222,9 @@ body.mobile #chatbar{left:auto;right:max(8px,env(safe-area-inset-right));width:m
 body.mobile #actionbar{bottom:128px}
 @media (max-width:520px){body.mobile .slot,body.mobile #offhand{width:36px;height:36px}body.mobile .slot .ic{font-size:19px}}
 /* site version: refresh notice (SITE.verNotice) + labels */
-#siteVerNote{position:fixed;left:50%;top:12px;transform:translateX(-50%);z-index:2147483647;background:rgba(16,16,16,.94);border:2px solid #55ff55;border-radius:4px;padding:10px 14px;color:#fff;font:14px system-ui,sans-serif;text-align:center;box-shadow:0 4px 16px rgba(0,0,0,.6);max-width:calc(100vw - 32px)}
+#siteVerNote{position:fixed;left:50%;top:12px;transform:translateX(-50%);z-index:2147483647;background:rgba(16,16,16,.94);border:2px solid #55ff55;border-radius:4px;padding:10px 14px;color:#fff;font:14px Twemoji,system-ui,sans-serif;text-align:center;box-shadow:0 4px 16px rgba(0,0,0,.6);max-width:calc(100vw - 32px)}
 #siteVerNote .svt{color:#ffff55;font-weight:bold}#siteVerNote .svt b{color:#55ff55}#siteVerNote .svs{font-size:12px;color:#aaa;margin:4px 0 8px}
-#sitePatch{position:fixed;inset:0;z-index:2147483646;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;font:14px system-ui,sans-serif}
+#sitePatch{position:fixed;inset:0;z-index:2147483646;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;font:14px Twemoji,system-ui,sans-serif}
 #sitePatch .spin{background:rgba(16,16,16,.96);border:2px solid #55ff55;border-radius:4px;padding:14px 16px;color:#fff;width:min(520px,calc(100vw - 32px));max-height:calc(100vh - 48px);display:flex;flex-direction:column;box-shadow:0 6px 24px rgba(0,0,0,.6)}
 #sitePatch .spt{color:#ffff55;font-weight:bold;font-size:18px;text-align:center}#sitePatch .sps{font-size:12px;color:#aaa;text-align:center;margin:4px 0 10px}#sitePatch .sps b{color:#55ff55}
 #sitePatch .spl{overflow:auto;flex:1;min-height:0;padding-right:4px}#sitePatch .spg{margin-bottom:12px}#sitePatch .spgh{color:#ffff55;font-weight:bold;font-size:15px;border:1px solid #444;background:#222;padding:6px 8px;cursor:pointer;user-select:none}#sitePatch .spgh:hover{background:#2c2c2c}#sitePatch .spgh small{color:#aaa;font-weight:normal;font-size:12px}#sitePatch .spg[open]>.spgh{margin-bottom:4px}#sitePatch .spg{margin-bottom:6px}#sitePatch .spv{margin:2px 0 4px 4px}#sitePatch .spvh{color:#55ff55;font-weight:bold;cursor:pointer;user-select:none;padding:2px 0}#sitePatch .spvh:hover{color:#8f8}#sitePatch .spvh small{color:#888;font-weight:normal;margin-left:6px}
@@ -384,7 +384,7 @@ body.mobile #hvPop{bottom:auto;top:60px;right:6px;font-size:11px}
 @media(min-aspect-ratio:1/1) and (max-height:480px){.mhd{padding-top:calc(5px + var(--sat));padding-bottom:5px}.mtop{top:calc(8px + var(--sat))}.mlogo{margin-bottom:2vh}#jpCats{padding-top:8px;gap:6px}.jimain{padding-top:8px;gap:10px}}
 
 /* 4중인격 첫 실행 외부 다운로드 화면 (APDL, 랜덤블록 .rdl과 같은 모양) */
-.apdl{position:fixed;inset:0;z-index:150000;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.6);font:14px system-ui,'Malgun Gothic',sans-serif}
+.apdl{position:fixed;inset:0;z-index:150000;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.6);font:14px Twemoji,system-ui,'Malgun Gothic',sans-serif}
 .apdl .apw{width:min(460px,94vw);max-height:94vh;overflow:auto;display:flex;flex-direction:column;gap:8px;background:#c6c6c6;border:3px solid;border-color:#fff #555 #555 #fff;border-radius:4px;padding:8px 10px;color:#3f3f3f;box-shadow:0 0 0 2px #000}
 .apdl h3{margin:2px 0 0;font-size:18px;font-weight:normal;color:#222;text-align:center}
 .apdl p{margin:0;font-size:13px;color:#333;line-height:1.45;text-align:center}
@@ -392,7 +392,7 @@ body.mobile #hvPop{bottom:auto;top:60px;right:6px;font-size:11px}
 .apdo input{width:20px;height:20px;margin:2px 0 0;flex:none;accent-color:#3d8a3d}
 .apdo div{display:flex;flex-direction:column;gap:3px;min-width:0}.apdo b{font-size:15px;font-weight:normal}.apdo small{font-size:12px;line-height:1.4;color:#eee}
 .apdh{font-weight:normal;font-size:15px;color:#222;margin-top:4px}
-.apdp{position:relative;height:16px;background:#555;border:1px solid #222}.apdp i{position:absolute;left:0;top:0;bottom:0;background:#5a9;transition:width .15s}.apdp em{position:relative;display:block;text-align:center;font:normal 11px/16px system-ui,sans-serif;color:#fff;text-shadow:1px 1px 0 #000;font-style:normal}
+.apdp{position:relative;height:16px;background:#555;border:1px solid #222}.apdp i{position:absolute;left:0;top:0;bottom:0;background:#5a9;transition:width .15s}.apdp em{position:relative;display:block;text-align:center;font:normal 11px/16px Twemoji,system-ui,sans-serif;color:#fff;text-shadow:1px 1px 0 #000;font-style:normal}
 .apdp.bad i{background:#a44}
 #roomPop.hide{display:none}#roomPop .apw{gap:12px;padding:14px;word-break:keep-all}#roomPop p b{font-weight:bold}.rpf{display:flex;flex-direction:column;gap:4px;font-size:14px;color:#222}.rpf select{width:100%;box-sizing:border-box;padding:10px;font:inherit;font-size:15px;color:#fff;background:#6f6f6f;border:2px solid;border-color:#aaa #333 #333 #aaa}/* 방 설정 팝업 (11g_lobby.js roomPopTick) */
 .pkup{z-index:210000}.pkup .apw{gap:12px;padding:14px;word-break:keep-all}.pkup p b{font-weight:bold}/* 게임에 들어갈 때 리소스팩 새로 받기 팝업 (PKUP), 부팅 화면 위 */

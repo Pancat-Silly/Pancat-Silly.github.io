@@ -7,8 +7,8 @@ Object.assign(ITEMS, {
   gather: { name: '전원 집합', icon: '🕳️', use: 'skill', cd: 12, group: 'gather', cast: 'gather', lore: '주위 적을 끌어모은 뒤 터뜨려 날려 보내요', tags: ['⚔ 6', '📏 주위 7.5칸'] },
   bdash: { name: '돌진', icon: '🏃', use: 'skill', cd: 5, group: 'bdash', cast: 'bdash', lore: '앞으로 돌진하며 닿은 적을 밀쳐요', tags: ['⚔ 5', '📏 10칸'] },
   squid: { name: '오징어튀김', icon: '🦑', use: 'skill', cd: 6, group: 'squid', cast: 'squid', lore: '체력을 회복해요', tags: ['❤️ +6'] },
-  harder: { name: '더 세게', icon: '💢', use: 'skill', cd: 6, group: 'squid', cast: 'harder', lore: '주위 적을 밀치고 내 힘이 한 단계 올라가요', tags: ['⚔ 4'], more: '쉰팝 각성 뒤 오징어튀김 대신 생겨요' },
-  drug: { name: '약물 복용', icon: '💊', use: 'skill', cd: 15, group: 'drug', cast: 'drug', lore: '6초 동안 신속 3 · 힘 1 · 저항 2를 얻어요' },
+  harder: { name: '더 세게', icon: '💢', use: 'skill', cd: 6, group: 'squid', cast: 'harder', lore: '주위 적을 밀치고, 쓸 때마다 때리는 피해가 3씩 올라요', tags: ['⚔ 4'], more: '쉰팝 각성 뒤 오징어튀김 대신 생겨요' },
+  drug: { name: '약물 복용', icon: '💊', use: 'skill', cd: 15, group: 'drug', cast: 'drug', lore: '6초 동안 빨라지고, 세지고, 덜 다쳐요', tags: ['⚔ 때리는 피해 +3', '🛡️ 받는 피해 -40%'], more: '이동 속도는 신속 3' },
 });
 
 Object.assign(SK, {

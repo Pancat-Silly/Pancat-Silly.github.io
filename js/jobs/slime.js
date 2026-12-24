@@ -6,7 +6,7 @@ Object.assign(ITEMS, {
   slime_axe: { name: '돌 도끼', icon: '🪓', dmg: 7, spd: .8, axe: true, slime: true, col: [.55, .55, .55], lore: '체력이 많을수록 세게, 멀리 때려요' },
   slime_shield: { name: '방패', icon: '🛡️', use: 'shield', col: [.6, .45, .3] },
   cutter: { name: '절단기', icon: '✂️', use: 'skill', cd: .5, group: 'cutter', cast: 'cutter', lore: '주위 모두에게서 슬라임볼을 떨어뜨려요', tags: ['⚔ 1', '📏 주위 4칸'], more: '나도 1 피해를 받고 3초 동안 빨라져요 · 슬라임볼은 3칸 안에서 떨어져요' },
-  slimeball: { name: '슬라임볼', icon: '🟢', use: 'skill', cd: .5, group: 'slime', cast: 'slimeball', consume: true, stack: true, pick: true, lore: '먹으면 2.5초 동안 덜 다쳐요 (저항 1)', tags: ['❤️ +1'] },
+  slimeball: { name: '슬라임볼', icon: '🟢', use: 'skill', cd: .5, group: 'slime', cast: 'slimeball', consume: true, stack: true, pick: true, lore: '먹으면 2.5초 동안 받는 피해가 20% 줄어요', tags: ['❤️ +1'] },
 });
 
 Object.assign(SK, {

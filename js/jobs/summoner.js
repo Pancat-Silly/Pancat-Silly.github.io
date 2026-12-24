@@ -5,8 +5,8 @@ JOBS.summoner = { name: '소환사', icon: '🐕', desc: '소환형 · 개를 �
 Object.assign(ITEMS, {
   sstaff: { name: '소환사의 지팡이', icon: '🪄', dmg: 5, spd: 1.6, staff: true, col: [.55, .4, .75], lore: '맞힌 적을 개가 먼저 노려요' },
   dogs: { name: '개 소환', icon: '🐕', use: 'skill', cd: 30, group: 'dogs', cast: 'dogs', lore: '10초 동안 같이 싸우는 개 2마리를 불러요', more: '플레이어는 1.5초마다 물어요 · 바로 옆에 거미가 있으면 거미부터 물어요 (0.5초마다 10 피해)' },
-  fangl: { name: '송곳니 (직선)', aim: true, icon: '🦷', use: 'skill', cd: 6, group: 'fangl', cast: 'fangLine', lore: '가까운 적 쪽으로 송곳니가 줄지어 솟아요', tags: ['⚔ 3', '📏 12칸'], more: '맞은 적은 3초 동안 느려지고 약해져요 · 송곳니는 2초 동안 남아요' },
-  fangc: { name: '송곳니 (원형)', icon: '⭕', use: 'skill', cd: 6, group: 'fangc', cast: 'fangCircle', lore: '내 주위에 송곳니가 원 모양으로 솟아요', tags: ['⚔ 3', '📏 주위 3칸'], more: '맞은 적은 3초 동안 느려지고 약해져요 · 송곳니는 1초 동안 남아요' },
+  fangl: { name: '송곳니 (직선)', aim: true, icon: '🦷', use: 'skill', cd: 6, group: 'fangl', cast: 'fangLine', lore: '가까운 적 쪽으로 송곳니가 줄지어 솟아요', tags: ['⚔ 3', '📏 12칸'], more: '맞은 적은 3초 동안 느려지고 때리는 피해 -4 · 송곳니는 2초 동안 남아요' },
+  fangc: { name: '송곳니 (원형)', icon: '⭕', use: 'skill', cd: 6, group: 'fangc', cast: 'fangCircle', lore: '내 주위에 송곳니가 원 모양으로 솟아요', tags: ['⚔ 3', '📏 주위 3칸'], more: '맞은 적은 3초 동안 느려지고 때리는 피해 -4 · 송곳니는 1초 동안 남아요' },
 });
 
 Object.assign(SK, {

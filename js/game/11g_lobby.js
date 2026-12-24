@@ -12,7 +12,7 @@ const JOB_PASSIVE = {
   slime: [['🟦', '말랑한 몸', '체력이 많을수록 크고 세고 빠르고 높이 뛰어요']],
   summoner: [['🐕', '충견', '나를 때린 적도 10초 동안 개들이 먼저 물어요']],
   ai: [['👓', '1회용 능력', '훔친 능력은 죽으면 사라지고 ai 안경이 돌아와요']],
-  bilcorner: [['📱', '팔로워', '1초마다 1~2명, 능력을 쓸 때마다 6명쯤 늘어요'], ['💀', '팔로워 100명', '1초마다 2 피해를 받아요 · 이때 죽으면 50%로 쉰팝 각성', '피해는 갑옷과 저항을 무시해요 · 각성하면 체력이 가득 차고 최대 체력은 12가 돼요 · 발광 · 힘 1 · 신속 1 · 오징어튀김이 더 세게로 바뀌어요']],
+  bilcorner: [['📱', '팔로워', '1초마다 1~2명, 능력을 쓸 때마다 6명쯤 늘어요'], ['💀', '팔로워 100명', '1초마다 2 피해를 받아요 · 이때 죽으면 50%로 쉰팝 각성', '피해는 갑옷과 저항을 무시해요 · 각성하면 체력이 가득 차고 최대 체력은 12가 돼요 · 때리는 피해 +3, 신속 1 · 내 위치가 늘 보여요 · 오징어튀김이 더 세게로 바뀌어요']],
   dude: [['🐸', '개구리 다리', '늘 높이 뛰어요 (점프 강화 2)']],
   dude_new: [['🐸', '모은 개구리', '죽어도 남지만, 낚시 중이던 개구리는 50~75%가 사라져요']],
   jemwenti: [['💜', '영혼 폭발', '적을 처치하면 주위가 터지고 쿨타임이 2초 줄어요', '쓰러진 자리 5칸 안의 적에게 3 피해 · 모든 능력의 쿨타임이 줄어요']],
@@ -137,7 +137,7 @@ Object.assign(UI, {
     const J = JOBS[id]; if (!J) return; const el = $('jobInfo'), play = DEMO.itemsOf(id), bg = $('jiBg'), cv = $('cv');
     if (!DEMO.on) { try { R.frame(0, 0); bg.width = 480; bg.height = Math.max(1, Math.round(480 * cv.height / Math.max(1, cv.width))); bg.getContext('2d').drawImage(cv, 0, 0, bg.width, bg.height); } catch (e) { } } // the canvas moves into the demo box: keep a still picture of what was behind
     $('jiT').innerHTML = '<i>' + esc(J.icon) + '</i> ' + esc(J.name) + this.jobTags(J);
-    const row = (iid, kind, extra) => { const D = ITEMS[iid]; if (!D) return ''; const chips = [kind && '<em class="k">' + kind + '</em>', D.dmg && D.dmg > 1 && '<em title="피해">⚔ ' + D.dmg + '</em>', ...(D.tags || []).map(t => '<em>' + esc(t) + '</em>'), D.cd >= 1 && '<em title="쿨타임">⏱ ' + D.cd + '초</em>', D.consume && '<em>1회용</em>'].filter(Boolean).join('');
+    const row = (iid, kind, extra) => { const D = ITEMS[iid]; if (!D) return ''; const chips = [kind && '<em class="k">' + kind + '</em>', itemDmg(D) > 1 && '<em title="피해">⚔ ' + itemDmg(D) + '</em>', ...(D.tags || []).map(t => '<em>' + esc(t) + '</em>'), D.cd >= 1 && '<em title="쿨타임">⏱ ' + D.cd + '초</em>', D.consume && '<em>1회용</em>'].filter(Boolean).join('');
       return this.jiRow({ id: iid, ic: ART.iconHTML(iid), name: itemNameHTML(iid), chips, txt: D.lore, more: D.more, play: play.includes(iid), x: extra }); };
     const GR = J.groups, kit = GR ? GR.flatMap(g => g.ids) : J.kit.filter(Boolean).map(k => k[0]), ex = (JOB_EXTRA[id] || []).filter(i => ITEMS[i] && !kit.includes(i)); let first = true;
     const kitRow = i => { const D = ITEMS[i]; if (!D) return ''; const w = !D.use || (D.dmg && D.use === 'skill'); const k = w && D.dmg ? (first ? '주 무기' : '무기') : D.atk ? '기본 공격' : D.use === 'skill' ? '능력' : D.use ? '무기' : '아이템'; if (w && D.dmg) first = false; return row(i, k); };

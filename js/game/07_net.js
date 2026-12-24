@@ -254,7 +254,7 @@ const NET = {
     this.nvDone = ver; this.blob({ nv: ver });
     let d = document.getElementById('netVerNote'); if (d) d.remove();
     d = document.createElement('div'); d.id = 'netVerNote';
-    d.style.cssText = 'position:fixed;left:50%;top:14%;transform:translateX(-50%);z-index:2147483000;background:rgba(0,0,0,.82);color:#fff;border:2px solid #ffd54a;border-radius:10px;padding:12px 20px;font:600 16px/1.5 sans-serif;text-align:center;pointer-events:none;text-shadow:0 1px 0 #000';
+    d.style.cssText = 'position:fixed;left:50%;top:14%;transform:translateX(-50%);z-index:2147483000;background:rgba(0,0,0,.82);color:#fff;border:2px solid #ffd54a;border-radius:10px;padding:12px 20px;font:600 16px/1.5 Twemoji,sans-serif;text-align:center;pointer-events:none;text-shadow:0 1px 0 #000';
     document.body.appendChild(d);
     const end = performance.now() + 5000;
     const tick = () => { const s = Math.ceil((end - performance.now()) / 1000); d.innerHTML = '🆕 새 버전이 나왔어요! <b style="color:#ffd54a">v' + String(ver).replace(/[^0-9.\-]/g, '') + '</b><br><span style="font-weight:400;font-size:14px">' + Math.max(0, s) + '초 뒤에 모두 새로고침돼요</span>'; if (s > 0) setTimeout(tick, 200); else this.reloadAll(); };

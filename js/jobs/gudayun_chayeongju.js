@@ -8,7 +8,7 @@ const GC_CHA = ['cyj_punch', 'cyj_glance', 'cyj_dash'], GC_GU = ['gdy_beam', 'gd
 JOBS.gudayun_chayeongju = { name: '구다윤&차영주', icon: '🎭', desc: '미완성 직업 · 전환형 · 근접 차영주와 원거리 구다윤을 바꿔 가며 싸워요', kit: [['cyj_punch'], ['cyj_glance'], ['cyj_dash'], ['gc_swap']], maxHp: 20, wip: true,
   demo: [...GC_CHA, ...GC_GU, 'gc_swap'],
   groups: [
-    { t: '👊 차영주 모드 · 처음 모습', ids: GC_CHA, pas: [['🛡️', '단단한 몸', '늘 덜 다쳐요 (저항 2)']] },
+    { t: '👊 차영주 모드 · 처음 모습', ids: GC_CHA, pas: [['🛡️', '단단한 몸', '받는 피해가 늘 40% 줄어요']] },
     { t: '🔆 구다윤 모드', ids: GC_GU, pas: [['👟', '가벼운 몸', '늘 빠르고 높이 뛰어요 (신속 1 · 점프 강화 1)'], ['🎯', '조준', '웅크리면 화면이 확대돼요']] },
     { t: '🔄 공동 스킬', ids: ['gc_swap'] },
   ] };
@@ -16,7 +16,7 @@ JOBS.gudayun_chayeongju = { name: '구다윤&차영주', icon: '🎭', desc: '�
 Object.assign(ITEMS, {
   // 차영주
   cyj_punch: { name: '여기스터디사이버펀치', hl: '펀치', icon: '👊', use: 'skill', atk: true, cd: .8, group: 'cyj_punch', cast: 'gcPunch', lore: '앞의 적을 모두 때려요 · 가까울수록 아파요', tags: ['⚔ 3~8', '📏 3칸'] },
-  cyj_glance: { name: '곁눈질', icon: '👀', use: 'skill', cd: 15, group: 'cyj_glance', cast: 'gcGlance', lore: '기를 모은 만큼 주위 적을 나에게 끌어와요', tags: ['📏 주위 6칸'], more: '5초까지 모을 수 있고, 다시 누르면 일찍 풀려요 · 모으는 동안 느려지고 덜 다쳐요 (구속 3, 저항 2) · 모으는 동안 다른 능력은 못 써요 · 쿨타임은 풀 때부터 돌아요' },
+  cyj_glance: { name: '곁눈질', icon: '👀', use: 'skill', cd: 15, group: 'cyj_glance', cast: 'gcGlance', lore: '기를 모은 만큼 주위 적을 나에게 끌어와요', tags: ['📏 주위 6칸'], more: '5초까지 모을 수 있고, 다시 누르면 일찍 풀려요 · 모으는 동안 느려지고(구속 3) 받는 피해가 40% 줄어요 · 모으는 동안 다른 능력은 못 써요 · 쿨타임은 풀 때부터 돌아요' },
   cyj_dash: { name: '차라리 영을 주지', icon: '💨', use: 'skill', cd: 6, group: 'cyj_dash', cast: 'gcDash', lore: '앞으로 대쉬하고, 도착한 곳의 적을 1초 스턴시켜요', tags: ['📏 3칸'], more: '도착한 곳 2칸 안의 적이 스턴에 걸려요' },
   // 구다윤
   gdy_beam: { name: '여기스터디사이버평생빔', hl: '빔', aim: true, icon: '🔆', use: 'skill', atk: true, cd: 1.5, group: 'gdy_beam', cast: 'gcBeam', lore: '멀리서 맞힐수록 아픈 빔을 쏴요', tags: ['⚔ 2~10', '📏 45칸'], more: '35칸부터 최대 피해' },

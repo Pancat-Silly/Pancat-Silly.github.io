@@ -6,7 +6,7 @@ JOBS.susu = { name: '수수', icon: '🔺', desc: '미완성 직업 · 관리형
 
 Object.assign(ITEMS, {
   ss_shot: { name: '삼각형의 한 꼭짓점', aim: true, icon: '▲', use: 'skill', cd: 3, group: 'ss_shot', cast: 'ssShot', lore: '각도 60°를 써서 쏴요 · 남은 각도가 클수록 강해요', tags: ['⚔ 6'], more: '180°면 레이저 + 폭발, 120°면 머리로 유도, 60°면 직선 · 머리에 맞으면 1.5배 · 웅크리고 쓰면 나도 3 피해를 받고 피해 +2' },
-  ss_leap: { name: '삼각 도약', icon: '💠', use: 'skill', cd: 10, group: 'ss_leap', cast: 'ssLeap', lore: '각도 60°를 써서 순간이동해요 (120° 이상일 때)', tags: ['📏 8칸'], more: '180°에서 쓰면 2초 신속 2 · 재생 2 · 120°면 2초 신속 1' },
+  ss_leap: { name: '삼각 도약', icon: '💠', use: 'skill', cd: 10, group: 'ss_leap', cast: 'ssLeap', lore: '각도 60°를 써서 순간이동해요 (120° 이상일 때)', tags: ['📏 8칸'], more: '180°에서 쓰면 2초 동안 신속 2, 재생 2 · 120°면 2초 동안 신속 1' },
   ss_half: { name: '절반 조각기', icon: '✂️', use: 'skill', cd: 15, group: 'ss_half', cast: 'ssHalf', lore: '최대 체력 절반을 내고 각도를 180°로 채워요', more: '줄어든 최대 체력은 죽으면 돌아와요 · 체력이 6 이상이어야 해요 · 쓰러져 있어도 쓸 수 있어요' },
   ss_ult: { name: '일루미나티 파워', icon: '👁️', use: 'skill', cd: 20, group: 'ss_ult', cast: 'ssUlt', lore: '모든 적을 맞히는 대신 바로 쓰러져요', tags: ['⚔ 4', '📏 40칸'], more: '피할 수 없고, 맞은 적은 3초 동안 느려져요 · 맞힌 플레이어 1명마다 최대 체력 +4 · 나는 3초 재생 3 · 각도를 전부 써요' },
 });

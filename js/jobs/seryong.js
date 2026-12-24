@@ -3,10 +3,10 @@
 JOBS.seryong = { name: '세룡이', icon: '🐷', desc: '근접형 · 레이저로 기절시키고 못 나가는 공간에 가둬요', kit: [['sr_sword'], ['sr_pig'], ['sr_laser'], ['sr_domain']] };
 
 Object.assign(ITEMS, {
-  sr_sword: { name: '세명컴고 입학증', icon: '🗡️', dmg: 6, spd: 1.6, sword: true, col: [.8, .85, .95], lore: '처치할 때마다 날카로움이 1 올라요 (죽기 전까지)' },
+  sr_sword: { name: '세명컴고 입학증', icon: '🗡️', dmg: 6, spd: 1.6, sword: true, col: [.8, .85, .95], lore: '처치할 때마다 피해가 올라요 (죽기 전까지)', more: '첫 처치에 +1, 그다음부터 +0.5씩' },
   sr_pig: { name: '성진이 소환', aim: true, icon: '🐷', use: 'skill', cd: 7, group: 'sr_pig', cast: 'srPig', lore: '상대가 있던 자리에 1.4초 뒤 성진이가 떨어져요', tags: ['⚔ 5', '📏 20칸'], more: '떨어진 곳 1.6칸 안의 적이 맞아요 · 적은 바닥 표시를 보고 피할 수 있어요' },
   sr_laser: { name: '세명컴고가', aim: true, icon: '🔴', use: 'skill', cd: 9, group: 'sr_laser', cast: 'srLaser', lore: '처음 맞은 적을 3초 동안 기절시켜요', tags: ['📏 40칸'] },
-  sr_domain: { name: '귀멸의 세명컴고', icon: '🌀', use: 'skill', cd: 40, group: 'sr_domain', cast: 'srDomain', lore: '세명컴고가로 맞힌 적을 7초 동안 가둬요 (3초 안에 사용)', more: '그 적 옆으로 돌진해요 · 다른 사람은 밖으로 밀려나요 · 나는 7초 동안 재생 3 · 힘 2 · 안에서 처치하면 최대 체력 +5' },
+  sr_domain: { name: '귀멸의 세명컴고', icon: '🌀', use: 'skill', cd: 40, group: 'sr_domain', cast: 'srDomain', lore: '세명컴고가로 맞힌 적을 7초 동안 가둬요 (3초 안에 사용)', more: '그 적 옆으로 돌진해요 · 다른 사람은 밖으로 밀려나요 · 나는 7초 동안 재생 3, 때리는 피해 +6 · 안에서 처치하면 최대 체력 +5' },
 });
 
 Object.assign(SK, {
@@ -74,7 +74,7 @@ Object.assign(SK, {
   },
   // a kill by this local 세룡이: sharpness +1 for the rest of this life; inside the open space also max HP +5 and heal 5
   srKill(p, pos) {
-    p.st.srKills = (p.st.srKills || 0) + 1; AU.sfx('levelup', p, .6); p.actionbar && p.actionbar('§b세명컴고 입학증 §f날카로움 +' + p.st.srKills);
+    p.st.srKills = (p.st.srKills || 0) + 1; AU.sfx('levelup', p, .6); p.actionbar && p.actionbar('§b세명컴고 입학증 §f피해 +' + (.5 * p.st.srKills + .5));
     const dm = G.domains.find(d => d.by === p.id); if (dm && pos && Math.hypot(pos.x - dm.x, pos.z - dm.z) <= dm.r + .8) { p.st.srHp = (p.st.srHp || 0) + 5; p.hp = Math.min(p.maxHp(), p.hp + 5); p.actionbar && p.actionbar('§c귀멸 처치! §a최대체력 +5 §7(누적 +' + p.st.srHp + ')'); }
   },
 });

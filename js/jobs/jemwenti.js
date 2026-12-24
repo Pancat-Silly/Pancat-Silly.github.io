@@ -5,8 +5,8 @@ JOBS.jemwenti = { name: '젬웬티', icon: '👻', desc: '미완성 직업 · �
 
 Object.assign(ITEMS, {
   jw_staff: { name: '강령술사의 지팡이', icon: '🪄', dmg: 5, spd: 1.6, sword: true, col: [.75, .75, .8], lore: '알레이가 있으면 맞힌 적을 한 번 더 때려요' },
-  jw_shadow: { name: '마법 그림자', aim: true, icon: '🌑', use: 'skill', cd: 5, group: 'jw_shadow', cast: 'jwShadow', lore: '맞히면 표식을 남기고 쿨타임이 2초 줄어요', tags: ['⚔ 2'], more: '표식은 한 명에 5개까지, 15초 동안 남아요 · 쓰는 순간 내 구속 · 나약함 · 독이 사라져요' },
-  jw_blast: { name: '그림자 폭발', icon: '💥', use: 'skill', cd: 12, group: 'jw_blast', cast: 'jwBlast', lore: '표식이 있는 적이 3초 뒤 터져요 · 표식 5개면 바로 처치', tags: ['⚔ 6'], more: '터진 표식 수만큼 5초 동안 힘이 올라요 (최대 힘 5) · 쓰면 표식은 사라져요' },
+  jw_shadow: { name: '마법 그림자', aim: true, icon: '🌑', use: 'skill', cd: 5, group: 'jw_shadow', cast: 'jwShadow', lore: '맞히면 표식을 남기고 쿨타임이 2초 줄어요', tags: ['⚔ 2'], more: '표식은 한 명에 5개까지, 15초 동안 남아요 · 쓰는 순간 내 구속, 나약함, 독이 사라져요' },
+  jw_blast: { name: '그림자 폭발', icon: '💥', use: 'skill', cd: 12, group: 'jw_blast', cast: 'jwBlast', lore: '표식이 있는 적이 3초 뒤 터져요 · 표식 5개면 바로 처치', tags: ['⚔ 6'], more: '터진 표식 1개마다 5초 동안 때리는 피해 +3 (최대 +15) · 쓰면 표식은 사라져요' },
   jw_barrier: { name: '그림자 방벽', icon: '🛡️', use: 'skill', cd: 20, group: 'jw_barrier', cast: 'jwBarrier', lore: '6초 안에 받는 공격 1번을 막고 절반을 되돌려줘요' },
   jw_ult: { name: '유령님 한턴해요', icon: '👻', use: 'skill', cd: 45, group: 'jw_ult', cast: 'jwUlt', lore: '15초 동안 나를 돕는 알레이 3마리를 불러요', more: '내가 받는 피해의 절반을 대신 맞아요 (체력 40) · 내가 맞힐 때마다 3 피해를 더하고 나는 체력 1 회복 · 알레이가 쓰러지면 체력 5 회복' },
 });
@@ -55,7 +55,7 @@ Object.assign(SK, {
     if (!list.length) { p.actionbar && p.actionbar('§c표식이 있는 적이 없어요 §7마법 그림자를 먼저 맞혀요'); return false; }
     let total = 0; for (const m of list) total += m.n; const lv = Math.min(SK.JW_MAX_MARK, total);
     p.addEff('strength', lv - 1, 5); p.st.marks = {}; p.st.blasts = list.map(m => ({ id: m.t.id, until: now + 60, x: m.n >= SK.JW_MAX_MARK })); SK.jwSync(p);
-    SK.mcs('doom', p); SK.title(p, '§5그림자 폭발', '§f힘 ' + lv + ' · 표식 ' + total + '개');
+    SK.mcs('doom', p); SK.title(p, '§5그림자 폭발', '§f때리는 피해 +' + lv * 3 + ' · 표식 ' + total + '개');
     for (const m of list) {
       const t = m.t; let lx = t.x, lz = t.z;
       if (t.kind !== 'mob') SK.effOn(t, 'glowing', 0, 3);

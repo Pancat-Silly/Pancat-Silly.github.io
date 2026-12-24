@@ -13,6 +13,7 @@ const EFF = {
 };
 const roman = a => String(a + 1); // 효과 단계 표시: 로마 숫자 대신 그냥 숫자 (사용자 요청)
 
+const itemDmg = D => D && D.dmg ? D.dmg + (D.sharp ? .5 * D.sharp + .5 : 0) : 0; // 화면에 보여 줄 실제 피해 (날카로움 포함, 05_player attack과 같은 식)
 // item: name, icon, dmg (total attack damage incl. base 1), spd (attack speed), kb (knockback ench), sharp, reach(+%), use, cd, group, cast, consume
 const ITEMS = {
   fist: { name: '맨손', icon: '✊', dmg: 1, spd: 4 },
