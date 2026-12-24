@@ -3,12 +3,12 @@
 JOBS.bilcorner = { name: '창찬', icon: '📱', desc: '모으기형 · 능력을 쓸수록 팔로워가 늘고, 100명이면 위험해져요', kit: [['chang'], ['gather'], ['bdash'], ['squid'], ['drug']] };
 
 Object.assign(ITEMS, {
-  chang: { name: '창', icon: '💧', dmg: 6, spd: 1.1, chang: true, col: [.4, .75, 1], lore: '맞히면 주위에 "창!"' },
+  chang: { name: '창', icon: '💧', dmg: 4, spd: 1.6, chang: true, col: [.4, .75, 1], lore: '맞히면 주위에 "창!"' },
   gather: { name: '전원 집합', icon: '🕳️', use: 'skill', cd: 12, group: 'gather', cast: 'gather', lore: '주위 적을 끌어모은 뒤 터뜨려 날려 보내요', tags: ['⚔ 6', '📏 주위 7.5칸'] },
   bdash: { name: '돌진', icon: '🏃', use: 'skill', cd: 5, group: 'bdash', cast: 'bdash', lore: '앞으로 돌진하며 닿은 적을 밀쳐요', tags: ['⚔ 5', '📏 10칸'] },
-  squid: { name: '오징어튀김', icon: '🦑', use: 'skill', cd: 6, group: 'squid', cast: 'squid', lore: '체력을 회복해요', tags: ['❤️ +4'] },
+  squid: { name: '오징어튀김', icon: '🦑', use: 'skill', cd: 6, group: 'squid', cast: 'squid', lore: '체력을 회복해요', tags: ['❤️ +6'] },
   harder: { name: '더 세게', icon: '💢', use: 'skill', cd: 6, group: 'squid', cast: 'harder', lore: '주위 적을 밀치고, 쓸 때마다 때리는 피해가 3씩 올라요', tags: ['⚔ 4'], more: '쉰팝 각성 뒤 오징어튀김 대신 생겨요' },
-  drug: { name: '약물 복용', icon: '💊', use: 'skill', cd: 15, group: 'drug', cast: 'drug', lore: '6초 동안 빨라지고 덜 다쳐요', tags: ['🛡️ 받는 피해 -20%'], more: '이동 속도는 신속 3' },
+  drug: { name: '약물 복용', icon: '💊', use: 'skill', cd: 15, group: 'drug', cast: 'drug', lore: '6초 동안 빨라지고, 세지고, 덜 다쳐요', tags: ['⚔ 때리는 피해 +3', '🛡️ 받는 피해 -40%'], more: '이동 속도는 신속 3' },
 });
 
 Object.assign(SK, {
@@ -63,14 +63,14 @@ Object.assign(SK, {
     if (p.st.dash && (s.go >= 10 || r.hx || r.hz)) p.st.dash = null;
     p.vx = p.vz = 0; p.vy = 0; p.fallDist = 0;
   },
-  squid(p) { if (p.hp >= p.maxHp()) { } p.heal(4); G.sound('chang_6b', p); G.fx('heart', p.x, p.y + 2, p.z); return true; },
+  squid(p) { if (p.hp >= p.maxHp()) { } p.heal(6); G.sound('chang_6b', p); G.fx('heart', p.x, p.y + 2, p.z); return true; },
   harder(p) {
     G.sound('chang_2b', p);
     for (const t of otherTargets(p, 4)) { const dx = t.x - p.x, dz = t.z - p.z, l = Math.hypot(dx, dz) || 1; G.damage(t, 4, { type: 'melee', by: p.id, dx: dx / l, dz: dz / l, kbx: 2, fx: p.x, fz: p.z }); }
     const cur = p.effects.strength ? p.effects.strength.amp : -1; p.effects.strength = { amp: cur + 1, t: 2e6, max: 2e6 };
     G.fx('explosion', p.x, p.y + 1, p.z); return true;
   },
-  drug(p) { p.addEff('speed', 2, 6); p.addEff('resistance', 0, 6); G.sound('chang_12b', p); return true; },
+  drug(p) { p.addEff('speed', 2, 6); p.addEff('strength', 0, 6); p.addEff('resistance', 1, 6); G.sound('chang_12b', p); return true; },
 });
 
 BOT_JOB.bilcorner = (b, I, ai, t, dist, r, wantYaw) => {

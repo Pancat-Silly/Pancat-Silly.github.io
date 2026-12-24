@@ -3,7 +3,7 @@
 JOBS.viggle = { name: '비글', icon: '🚀', desc: '파괴형 · 드론으로 날아오르고 앞을 통째로 부숴요', kit: [['hammer'], ['drone'], ['destroy'], ['spinpot']] };
 
 Object.assign(ITEMS, {
-  hammer: { name: '철거 해머', icon: '🔨', dmg: 6, spd: 1.3, kb: 1, hammer: true, col: [.75, .2, .15], lore: '적을 조금 더 밀쳐요 (밀치기 1)' },
+  hammer: { name: '철거 해머', icon: '🔨', dmg: 7, spd: 1.2, kb: 1, hammer: true, col: [.75, .2, .15], lore: '적을 조금 더 밀쳐요 (밀치기 1)' },
   drone: { name: '드론', icon: '🚀', use: 'skill', cd: 6.5, group: 'drone', cast: 'drone', lore: '하늘로 솟구치며 주위 적을 때려요', tags: ['⚔ 6', '📏 주위 4칸'], more: '떨어져도 낙하 피해가 없어요' },
   destroy: { name: '다 부셔버려', icon: '💥', use: 'skill', cd: 10, group: 'destroy', cast: 'destroy', lore: '보는 방향 앞쪽을 통째로 부숴요', tags: ['⚔ 6'], more: '부수는 구역은 9×41×23칸 · 잠시 뒤 원래대로 돌아와요' },
   spinpot: { name: '360도 회전', icon: '💫', use: 'skill', cd: 15, group: 'spinpot', cast: 'spinArm', lore: '다음 드론 꼭대기에서 돌며 피해 포션을 뿌려요', tags: ['⚔ 6'], more: '0.5초 동안 앞뒤 아래로 뿌려요' },

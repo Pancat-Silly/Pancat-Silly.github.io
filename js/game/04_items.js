@@ -17,7 +17,7 @@ const itemDmg = D => D && D.dmg ? D.dmg + (D.sharp ? .5 * D.sharp + .5 : 0) : 0;
 // item: name, icon, dmg (total attack damage incl. base 1), spd (attack speed), kb (knockback ench), sharp, reach(+%), use, cd, group, cast, consume
 const ITEMS = {
   fist: { name: '맨손', icon: '✊', dmg: 1, spd: 4 },
-  stone_sword: { name: '돌 검', icon: '🗡️', dmg: 6, spd: .9, sword: true, col: [.55, .55, .55] },
+  stone_sword: { name: '돌 검', icon: '🗡️', dmg: 5, spd: 1.6, sword: true, col: [.55, .55, .55] },
   iron_sword: { name: '철 검', icon: '🗡️', dmg: 6, spd: 1.6, sword: true, col: [.85, .85, .85] },
   bow: { name: '활', icon: '🏹', use: 'bow', col: [.5, .35, .2] },
   arrow: { name: '화살', icon: '➶', stack: true },

@@ -206,8 +206,7 @@ class Player {
     this.x = clamp(this.x, 1, G.world.sx - 1); this.z = clamp(this.z, 1, G.world.sz - 1); this.y = clamp(this.y, -5, 70);
   }
   // ---------- combat ----------
-  bare(h) { const F = JOBS[this.job] && JOBS[this.job].fist; return F && !(h.dmg > 1) ? F : h; } // 무기 없는 직업(JOBS.<id>.fist = { dmg, spd })은 무엇을 들든 왼클릭이 이 피해
-  atkCdTicks() { return Math.max(1, 20 / (this.bare(this.held()).spd || 4)); }
+  atkCdTicks() { const h = this.held(); return Math.max(1, 20 / (h.spd || 4)); }
   charge() { return clamp((this.attackTimer + 0.5) / this.atkCdTicks(), 0, 1); }
   // distance from my eye to the closest point of t's hitbox
   reachTo(t) { const ex = this.x, ey = this.y + this.eye, ez = this.z, hw = t.w / 2; const cx = clamp(ex, t.x - hw, t.x + hw), cy = clamp(ey, t.y, t.y + t.h), cz = clamp(ez, t.z - hw, t.z + hw); return Math.hypot(cx - ex, cy - ey, cz - ez); }
@@ -245,7 +244,7 @@ class Player {
     else { const f = this.findTarget(opt); if (f.ice) { G.breakIce(f.ice.x, f.ice.y, f.ice.z, true); this.attackTimer = 0; return; } best = f.t; }
     if (!best) { this.attackTimer = 0; return; }
     const h = this.held(); const ch = this.charge();
-    let dmg = this.atkBase + ((this.bare(h).dmg || 1) - 1) + 3 * this.eff('strength') - 4 * this.eff('weakness');
+    let dmg = this.atkBase + ((h.dmg || 1) - 1) + 3 * this.eff('strength') - 4 * this.eff('weakness');
     let ench = h.sharp ? 0.5 * h.sharp + 0.5 : 0; if (this.job === 'seryong' && this.st.srKills && this.held().sword) ench += 0.5 * this.st.srKills + 0.5; if (this.st.modDmg) ench += this.st.modDmg; // 세명컴고 입학증: +1 sharpness per kill · mod api.bonusDamage
     dmg = Math.max(0, dmg) * (0.2 + ch * ch * 0.8) + ench * ch;
     const crit = ch > 0.9 && this.fallDist > 0 && !this.onGround && !this.sprinting;
@@ -253,7 +252,7 @@ class Player {
     if (h.mace && this.fallDist > 1.5) { dmg += SK.maceBonus(this.fallDist); this.fallDist = 0; this.vy = 0.01; SK.maceSmash(this, best); }
     let kbx = (h.kb || 0) + this.kbAtk; const sprintHit = this.sprinting && ch > 0.9; if (sprintHit) kbx += 1;
     const dx = best.x - this.x, dz = best.z - this.z, dl = Math.hypot(dx, dz) || 1;
-    if (this.inv[this.sel] && this.inv[this.sel].id === 'ai_prompt') { const pre = best.hp || 0; dmg = Math.max(dmg, Math.max(5, pre * .3) * (0.2 + ch * ch * 0.8)); G.particles('crit', best.x, best.y + 1, best.z); } // 프롬프트: 30% of the target's current health, at least 5
+    if (this.inv[this.sel] && this.inv[this.sel].id === 'ai_prompt') { const pre = best.hp || 0; dmg = Math.max(dmg, (pre <= 5 ? 2 : pre * .25) * (0.2 + ch * ch * 0.8)); G.particles('crit', best.x, best.y + 1, best.z); } // 프롬프트: 25% of the target's current health
     G.damage(best, dmg, { type: 'melee', by: this.id, dx: dx / dl, dz: dz / dl, kbx, axe: !!h.axe, fx: this.x, fz: this.z, crit });
     jobHook(this, 'hit', best, dmg); if (MOD.defs[this.job]) MOD.fire(this, 'hit', best, dmg);
     if (PACK.on) AU.sfx(crit ? 'atk_crit' : sprintHit ? 'atk_kb' : ch > .9 ? 'atk_strong' : 'atk_weak', this, .8);

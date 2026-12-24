@@ -3,7 +3,7 @@
 JOBS.ai = { name: 'Ai', icon: '🤖', desc: '훔치기형 · 상대 능력을 훔쳐 쓰고 순간이동해요', kit: [['ai_prompt'], ['ai_glasses'], ['big_data']] };
 
 Object.assign(ITEMS, {
-  ai_prompt: { name: '프롬프트', icon: '⌨️', dmg: 1, spd: 1.6, sword: true, col: [.35, .8, 1], lore: '상대의 지금 체력 30%만큼 피해를 줘요', tags: ['⚔ 5~'], more: '체력 20이면 6 피해 · 체력이 적어도 5 피해는 줘요' },
+  ai_prompt: { name: '프롬프트', icon: '⌨️', dmg: 1, spd: 1.6, sword: true, col: [.35, .8, 1], lore: '상대의 지금 체력 25%만큼 피해를 줘요', more: '상대 체력이 5 이하면 2 피해' },
   ai_glasses: { name: 'ai 안경', aim: true, icon: '🥽', use: 'skill', cd: 10, group: 'ai_glasses', cast: 'aiGlasses', lore: '레이저로 맞힌 플레이어의 능력을 훔쳐 한 번씩 써요', tags: ['📏 40칸'], more: '레이저는 피해가 없어요 · 훔친 능력을 다 쓰면 안경이 돌아와요 · 같은 상대는 30초에 한 번 · 빗나가면 1초 뒤 다시 쓸 수 있어요' },
   big_data: { name: '빅데이터', icon: '💾', use: 'skill', cd: 30, group: 'big_data', cast: 'aiData', lore: '조각을 두고, 다시 쓰면 그곳으로 순간이동해요', tags: ['❤️ +6'], more: '돌아올 때 체력 6 회복' },
 });

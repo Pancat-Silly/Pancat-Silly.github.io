@@ -4,18 +4,18 @@
 JOBS.jemwenti = { name: '젬웬티', icon: '👻', desc: '미완성 직업 · 표식형 · 마법으로 표식을 쌓아 한꺼번에 터뜨려요', kit: [['jw_staff'], ['jw_shadow'], ['jw_blast'], ['jw_barrier'], ['jw_ult']], maxHp: 20, wip: true };
 
 Object.assign(ITEMS, {
-  jw_staff: { name: '강령술사의 지팡이', icon: '🪄', dmg: 6, spd: .9, sword: true, col: [.75, .75, .8], lore: '알레이가 있으면 맞힌 적을 한 번 더 때려요' },
+  jw_staff: { name: '강령술사의 지팡이', icon: '🪄', dmg: 5, spd: 1.6, sword: true, col: [.75, .75, .8], lore: '알레이가 있으면 맞힌 적을 한 번 더 때려요' },
   jw_shadow: { name: '마법 그림자', aim: true, icon: '🌑', use: 'skill', cd: 5, group: 'jw_shadow', cast: 'jwShadow', lore: '맞히면 표식을 남기고 쿨타임이 2초 줄어요', tags: ['⚔ 2'], more: '표식은 한 명에 5개까지, 15초 동안 남아요 · 쓰는 순간 내 구속, 나약함, 독이 사라져요' },
-  jw_blast: { name: '그림자 폭발', icon: '💥', use: 'skill', cd: 12, group: 'jw_blast', cast: 'jwBlast', lore: '표식이 있는 적이 3초 뒤 터져요 · 표식 5개면 바로 처치', tags: ['⚔ 6'], more: '터진 표식 1개마다 5초 동안 때리는 피해 +3 (최대 +6) · 쓰면 표식은 사라져요' },
+  jw_blast: { name: '그림자 폭발', icon: '💥', use: 'skill', cd: 12, group: 'jw_blast', cast: 'jwBlast', lore: '표식이 있는 적이 3초 뒤 터져요 · 표식 5개면 바로 처치', tags: ['⚔ 6'], more: '터진 표식 1개마다 5초 동안 때리는 피해 +3 (최대 +15) · 쓰면 표식은 사라져요' },
   jw_barrier: { name: '그림자 방벽', icon: '🛡️', use: 'skill', cd: 20, group: 'jw_barrier', cast: 'jwBarrier', lore: '6초 안에 받는 공격 1번을 막고 절반을 되돌려줘요' },
-  jw_ult: { name: '유령님 한턴해요', icon: '👻', use: 'skill', cd: 45, group: 'jw_ult', cast: 'jwUlt', lore: '15초 동안 나를 돕는 알레이 3마리를 불러요', more: '내가 맞힐 때마다 2 피해를 더해요 · 내가 받는 피해의 25%를 대신 맞아요 (체력 10) · 알레이가 쓰러지면 체력 2 회복' },
+  jw_ult: { name: '유령님 한턴해요', icon: '👻', use: 'skill', cd: 45, group: 'jw_ult', cast: 'jwUlt', lore: '15초 동안 나를 돕는 알레이 3마리를 불러요', more: '내가 받는 피해의 절반을 대신 맞아요 (체력 40) · 내가 맞힐 때마다 3 피해를 더하고 나는 체력 1 회복 · 알레이가 쓰러지면 체력 5 회복' },
 });
 Object.assign(ITEM_ART, {
   jw_staff: { l: [['item/bone']], h: 1 }, jw_shadow: { l: [['item/echo_shard']] }, jw_blast: { l: [['item/nether_star']] }, jw_barrier: { l: [['item/phantom_membrane']] }, jw_ult: { l: [['item/ghast_tear']] },
 });
 
 Object.assign(SK, {
-  JW_SKILLS: ['jw_shadow', 'jw_blast', 'jw_barrier', 'jw_ult'], JW_ALLAY_N: 3, JW_ALLAY_HP: 10, JW_ALLAY_DMG: 2, JW_MAX_MARK: 5, JW_MARK_T: 300, // 알레이 수 · 적 한 명당 표식 최대 · 표식 지속 15초
+  JW_SKILLS: ['jw_shadow', 'jw_blast', 'jw_barrier', 'jw_ult'], JW_ALLAY_N: 3, JW_MAX_MARK: 5, JW_MARK_T: 300, // 알레이 수 · 적 한 명당 표식 최대 · 표식 지속 15초
   JW_ALLAY: [.6, .8, 1], JW_PURPLE: [.5, .1, .8],
   // what everyone sees (JOB_HOOK.jemwenti.vis): allays circling, marks over the marked enemies, the barrier aura (ticks left from now)
   jwSync(p) {
@@ -28,11 +28,11 @@ Object.assign(SK, {
   jwAllayOn(p) { const v = p.st.allay; return !!v && G.tick < v.until && v.hp > 0; },
   // 알레이 위치: 내 머리 위를 날아다님 (블록 통과 · 모델은 R.drawAllays)
   jwAllayPos(p, i, now) { const a = now * .12 + i * (Math.PI * 2 / SK.JW_ALLAY_N); return { x: p.x + Math.cos(a) * 1.6, y: p.y + 2.6 + Math.sin(now * .2 + i * 2) * .3, z: p.z + Math.sin(a) * 1.6 }; },
-  // 알레이 추가타: 벽을 통과해 날아가서 0.5초 뒤 방어 무시 2 피해 (무적 시간 때문에 바로 주면 무시되므로 10틱 늦춤)
+  // 알레이 추가타: 벽을 통과해 날아가서 0.5초 뒤 방어 무시 3 피해 + 내 체력 1 회복 (무적 시간 때문에 바로 주면 무시되므로 10틱 늦춤)
   jwAllayStrike(p, t) {
     if (!SK.jwAllayOn(p)) return; const v = p.st.allay; v.next = ((v.next || 0) + 1) % SK.JW_ALLAY_N;
     v.hits[v.next] = { id: t.id, t0: G.tick }; SK.jwSync(p); // 그 알레이가 날아갔다 돌아오는 모습 (10틱에 닿음)
-    G.after(10, () => { if (!p.alive || !t || t.hp <= 0) return; SK.deal(t, SK.JW_ALLAY_DMG, p, 'magic'); SK.np('dust', t.x, t.y + 1, t.z, 4, SK.JW_ALLAY); });
+    G.after(10, () => { if (!p.alive || !t || t.hp <= 0) return; SK.deal(t, 3, p, 'magic'); p.heal(1); SK.np('dust', t.x, t.y + 1, t.z, 4, SK.JW_ALLAY); });
   },
   // 마법 그림자에 맞은 적에게 표식 +1
   jwMark(p, t) {
@@ -40,7 +40,7 @@ Object.assign(SK, {
     const m = st.marks[t.id] || { t, n: 0, until: 0 }; m.t = t; m.n = Math.min(SK.JW_MAX_MARK, m.n + 1); m.until = G.tick + SK.JW_MARK_T; st.marks[t.id] = m;
     SK.np('dust', t.x, t.y + 2.3, t.z, 4 + m.n * 2, SK.JW_PURPLE); SK.jwSync(p); p.actionbar && p.actionbar('§5표식 §f' + m.n + '/' + SK.JW_MAX_MARK + ' §7(' + (t.name || '적') + ')');
   },
-  jwAllayDown(p) { p.heal(2); p.st.allay = null; SK.jwSync(p); SK.np('dust', p.x, p.y + 2.6, p.z, 12, SK.JW_ALLAY); p.actionbar && p.actionbar('§b알레이가 쓰러졌다 §a체력 +2'); },
+  jwAllayDown(p) { p.heal(5); p.st.allay = null; SK.jwSync(p); SK.np('dust', p.x, p.y + 2.6, p.z, 12, SK.JW_ALLAY); p.actionbar && p.actionbar('§b알레이가 쓰러졌다 §a체력 +5'); },
   // 마법 그림자: 직선 투사체 2 피해, 맞히면 표식 +1 · 쿨타임 -2초 · 알레이 추가타. 쓸 때 내 디버프 제거
   jwShadow(p) {
     for (const n of ['slowness', 'weakness', 'poison', 'glowing']) p.clearEff(n);
@@ -53,7 +53,7 @@ Object.assign(SK, {
   jwBlast(p) {
     const now = G.tick, list = Object.values(p.st.marks || {}).filter(m => m.t && m.t.hp > 0 && now <= m.until && m.n > 0);
     if (!list.length) { p.actionbar && p.actionbar('§c표식이 있는 적이 없어요 §7마법 그림자를 먼저 맞혀요'); return false; }
-    let total = 0; for (const m of list) total += m.n; const lv = Math.min(2, total); /* 때리는 피해 최대 +6 */
+    let total = 0; for (const m of list) total += m.n; const lv = Math.min(SK.JW_MAX_MARK, total);
     p.addEff('strength', lv - 1, 5); p.st.marks = {}; p.st.blasts = list.map(m => ({ id: m.t.id, until: now + 60, x: m.n >= SK.JW_MAX_MARK })); SK.jwSync(p);
     SK.mcs('doom', p); SK.title(p, '§5그림자 폭발', '§f때리는 피해 +' + lv * 3 + ' · 표식 ' + total + '개');
     for (const m of list) {
@@ -77,7 +77,7 @@ Object.assign(SK, {
     return true;
   },
   jwUlt(p) {
-    const now = G.tick; p.st.allay = { since: now, until: now + 300, hp: SK.JW_ALLAY_HP, next: 0, hits: [] }; SK.jwSync(p);
+    const now = G.tick; p.st.allay = { since: now, until: now + 300, hp: 40, next: 0, hits: [] }; SK.jwSync(p);
     SK.mcs('allay', p); const ops = [['r', p.x, p.y + .1, p.z, 2, SK.JW_ALLAY, 24]];
     for (let i = 0; i < SK.JW_ALLAY_N; i++) { const q = SK.jwAllayPos(p, i, now); ops.push(['p', 'dust', q.x, q.y, q.z, 8, SK.JW_ALLAY]); } SK.vfx(...ops);
     SK.title(p, '§b유령님 한턴해요!', '§7알레이 ' + SK.JW_ALLAY_N + '마리 소환');
@@ -88,7 +88,7 @@ Object.assign(SK, {
 JOB_HOOK.jemwenti = {
   tick(p) { // durations (state only: what everyone sees is drawn by vis)
     const st = p.st, now = G.tick, v = st.allay;
-    if (v) { if (now >= v.until) { st.allay = null; p.actionbar && p.actionbar('§7알레이가 사라졌어요'); } else if (now % 20 === 0) v.hp = Math.min(SK.JW_ALLAY_HP, v.hp + 1); } // 알레이: 초당 체력 회복 / 지속시간
+    if (v) { if (now >= v.until) { st.allay = null; p.actionbar && p.actionbar('§7알레이가 사라졌어요'); } else if (now % 20 === 0) v.hp = Math.min(40, v.hp + 1); } // 알레이: 초당 체력 회복 / 지속시간
     if (st.marks) for (const id of Object.keys(st.marks)) { const m = st.marks[id]; if (!m.t || m.t.hp <= 0 || now > m.until) delete st.marks[id]; } // 표식 지속시간
     if (st.barrier && now > st.barrier.until) { st.barrier = null; p.actionbar && p.actionbar('§7그림자 방벽이 사라졌어요'); } // 그림자 방벽
   },
@@ -122,7 +122,7 @@ JOB_HOOK.jemwenti = {
       SK.jwSync(p); G.sound('shieldbreak_', p, 20, .7); SK.np('dust', p.x, p.y + 1, p.z, 12, [.4, .1, .6]); p.actionbar && p.actionbar('§5그림자 방벽 §f반사!');
       return;
     }
-    if (SK.jwAllayOn(p)) { const cut = amount * .25; p.heal(cut); p.st.allay.hp -= cut; SK.np('dust', p.x, p.y + 2.6, p.z, 6, SK.JW_ALLAY); if (p.st.allay.hp <= 0) SK.jwAllayDown(p); } // 알레이가 받는 피해의 25%를 대신 맞음 (공유 체력 10)
+    if (SK.jwAllayOn(p)) { const half = amount * .5; p.heal(half); p.st.allay.hp -= half; SK.np('dust', p.x, p.y + 2.6, p.z, 6, SK.JW_ALLAY); if (p.st.allay.hp <= 0) SK.jwAllayDown(p); } // 알레이가 받는 피해의 50%를 대신 맞음 (공유 체력 40)
   },
   // 특성: 처치하면 영혼 폭발(5칸 3 피해) + 모든 스킬 쿨타임 2초 감소
   kill(p, victim, pos) {

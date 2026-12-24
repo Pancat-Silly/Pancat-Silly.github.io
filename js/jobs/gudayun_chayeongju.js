@@ -15,7 +15,7 @@ JOBS.gudayun_chayeongju = { name: '구다윤&차영주', icon: '🎭', desc: '�
 
 Object.assign(ITEMS, {
   // 차영주
-  cyj_punch: { name: '여기스터디사이버펀치', hl: '펀치', icon: '👊', use: 'skill', atk: true, cd: 1, group: 'cyj_punch', cast: 'gcPunch', lore: '앞의 적을 모두 때려요 · 가까울수록 아파요', tags: ['⚔ 3~6', '📏 3칸'] },
+  cyj_punch: { name: '여기스터디사이버펀치', hl: '펀치', icon: '👊', use: 'skill', atk: true, cd: .8, group: 'cyj_punch', cast: 'gcPunch', lore: '앞의 적을 모두 때려요 · 가까울수록 아파요', tags: ['⚔ 3~8', '📏 3칸'] },
   cyj_glance: { name: '곁눈질', icon: '👀', use: 'skill', cd: 15, group: 'cyj_glance', cast: 'gcGlance', lore: '기를 모은 만큼 주위 적을 나에게 끌어와요', tags: ['📏 주위 6칸'], more: '5초까지 모을 수 있고, 다시 누르면 일찍 풀려요 · 모으는 동안 느려지고(구속 3) 받는 피해가 40% 줄어요 · 모으는 동안 다른 능력은 못 써요 · 쿨타임은 풀 때부터 돌아요' },
   cyj_dash: { name: '차라리 영을 주지', icon: '💨', use: 'skill', cd: 6, group: 'cyj_dash', cast: 'gcDash', lore: '앞으로 대쉬하고, 도착한 곳의 적을 1초 스턴시켜요', tags: ['📏 3칸'], more: '도착한 곳 2칸 안의 적이 스턴에 걸려요' },
   // 구다윤
@@ -31,7 +31,7 @@ Object.assign(ITEM_ART, {
 });
 
 Object.assign(SK, {
-  GC_R_GLANCE: 6, GC_BEAM_FULL: 35, GC_PIERCE_T: 100, GC_PUNCH_MIN: 3, GC_PUNCH_MAX: 6, // 곁눈질 범위 · 빔 최대 피해 거리 · 장학금 벽 통과 5초 · 펀치 피해
+  GC_R_GLANCE: 6, GC_BEAM_FULL: 35, GC_PIERCE_T: 100, GC_PUNCH_MIN: 3, GC_PUNCH_MAX: 8, // 곁눈질 범위 · 빔 최대 피해 거리 · 장학금 벽 통과 5초 · 펀치 피해
   GC_BLUE: [.4, .7, 1], GC_BEAM: [.3, .8, 1],
   gcMode(p) { return p.st.mode || 'cha'; },
   gcBeamDmg(d) { return Math.round((2 + 8 * Math.min(d / SK.GC_BEAM_FULL, 1)) * 10) / 10; },
