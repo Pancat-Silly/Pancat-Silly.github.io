@@ -22,9 +22,17 @@ const R = {
     else b.box(mm, -.008, -.02, -.34, .008, -.008, .34, str);
   },
   // handheld pictures stand with their left side forward like MC (axe blade away from the holder); back = the other way (fishing rod)
+  // 절단기 (마크 stonecutter 모델): 9/16 높이 몸통(옆 그림은 아래 9줄만) + 윗면 + 가운데 톱날(양쪽에서 보임)
+  drawCutter(b, m, A) {
+    const w = .14, h = .28 * 9 / 16, S = 1 / ATL, uv = t => [(t % ATL) * S, Math.floor(t / ATL) * S], [u, v] = uv(A.cube[0]), [p, q] = uv(A.cube[1]);
+    b._c(m, -w, 0, -w, w, h, w); for (let f = 0; f < 6; f++) { if (b.full()) return; const s = BOX_S[f]; if (f < 4) b._f(f, u, v + S * 7 / 16, u + S, v + S, s, s, s, b.am); else if (f === 4) b._f(f, p, q, p + S, q + S, s, s, s, b.am); else b._f(f, u, v + S * 14 / 16, u + S, v + S, s, s, s, b.am); }
+    if (A.saw < 0) return; const [a, c] = uv(A.saw), x = w * 14 / 16, y = h + .28 * 7 / 16, u0 = a + S / 16, u1 = a + S * 15 / 16, v0 = c + S * 9 / 16, v1 = c + S;
+    b.quadM(m, -x, h, 0, x, h, 0, x, y, 0, -x, y, 0, u0, v0, u1, v1, 1, 1, 1); b.quadM(m, x, h, 0, -x, h, 0, -x, y, 0, x, y, 0, u0, v0, u1, v1, 1, 1, 1);
+  },
   drawArt(b, m, A, aim, back) {
     if (A.banner) { const s = .02, top = .95, w = 20 * s / 2; const pole = [.55, .4, .25]; b.box(m, -.02, -.25, -.02, .02, top + .06, .02, pole); b.box(m, -.02, top, -w - .03, .02, top + .03, w + .03, pole);
       for (const [x0, x1, y, c] of A.runs) b.box(m, -.012, top - (y + 1) * s, -w + x0 * s, .012, top - y * s, -w + x1 * s, c); return; }
+    if (A.saw !== undefined) return this.drawCutter(b, m, A);
     if (A.cube) { b.box(m, -.14, 0, -.14, .14, .28, .14, [1, 1, 1], A.cube[0]); b.box(m, -.141, .28, -.141, .141, .282, .141, [1, 1, 1], A.cube[1]); return; }
     if (A.pic) { (this.picQ || (this.picQ = [])).push({ m, A, aim }); return; } // own picture of a custom job: drawn with its own texture (flushPics)
     const s = A.h ? .045 : .032, f = A.h && !aim && !back; let mm = aim ? M4.RX(M4.T(m, 0, .1, 0), Math.PI / 4) : A.h ? M4.RX(M4.T(m, 0, .3, 0), (f ? 1 : -1) * Math.PI / 4) : M4.T(m, 0, .26, 0);

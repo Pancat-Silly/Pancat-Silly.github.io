@@ -1,12 +1,11 @@
 // ===================== 4중인격 ESC 메뉴 (#pause): 게임 메뉴 · 설정 · 호스트 설정 =====================
-// 게임 메뉴 = 큰 버튼(아이콘 · 이름 · 둘째 줄은 꼭 필요한 말만). 설정 줄 = 왼쪽 이름, 오른쪽 스위치 · 선택 버튼 · 슬라이더.
-// 넓은 화면(PC · 가로 폰)은 왼쪽 분류(#pNav)로 바로 옮겨 다니고, 좁은 화면(세로 폰)은 분류 버튼(.pgo)을 눌러 한 단계씩 들어감.
+// 게임 메뉴 = 막대 없이 가운데 제목 글자 + 큰 버튼(아이콘 · 이름 · 둘째 줄은 꼭 필요한 말만). 설정 줄 = 왼쪽 이름, 오른쪽 스위치 · 선택 버튼 · 슬라이더.
+// 설정 = 내 설정 ── 구분선 ── 호스트 설정 (· 치트를 쓸 수 있으면 치트). 넓은 화면(PC · 가로 폰)은 왼쪽 분류(#pNav)로 바로 옮겨 다니고,
+// 좁은 화면(세로 폰)은 설정 첫 페이지의 분류 버튼(.pnv)을 눌러 한 단계씩 들어감.
 // 넓은지는 css 의 @container(#pause 크기)가 정함: 화면을 CSS로 90° 돌린 폰에서도 맞음. JS는 mcWide()로 물어봄.
 Object.assign(UI, {
-  NAV: { // [페이지, 아이콘, 이름]
-    set: [['set', '⚙️', '일반'], ['sound', '🔊', '소리'], ['video', '🖥️', '화면'], ['ctrl', '🎮', '조작'], ['pack', '🎨', '리소스팩']],
-    host: [['match', '👑', '경기'], ['vote', '🗳️', '방장 투표'], ['cheat', '⚡', '치트'], ['chItem', '🎒', '아이템'], ['chJob', '⭐', '직업 특성'], ['chStat', '❤️', '체력 · 효과'], ['chMove', '🧭', '이동 · 경기']],
-  },
+  NAV: [['set', '⚙️', '일반'], ['sound', '🔊', '소리'], ['video', '🖥️', '화면'], ['ctrl', '🎮', '조작'], ['pack', '🎨', '리소스팩'], null, ['match', '👑', '호스트 설정'], ['cheat', '⚡', '치트']], // 설정의 분류 [페이지, 아이콘, 이름] · null = 구분선 (그 아래는 게임 안에서만)
+  mcTab(pg) { while (pg && !this.NAV.some(n => n && n[0] === pg)) pg = this.PAGES[pg] && this.PAGES[pg].up; return pg; }, // 그 페이지가 속한 분류
   mcPause() {
     const inner = document.querySelector('#pause .inner'), PCT = new Set(['vol', 'vSfx', 'vAb']);
     const mk = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html !== undefined) e.innerHTML = html; return e; };
@@ -38,6 +37,7 @@ Object.assign(UI, {
     const act = (fn, cls) => { const b = mk('button', cls || ''); b.onclick = fn; return b; };
     const nav = (txt, pg, cls) => { const m = /^(\p{Extended_Pictographic}️?)\s*(.*?)(\.\.\.)?$/u.exec(txt); return big(act(() => { AU.sfx('click'); this.mcPage(pg); }, 'pgo' + (cls ? ' ' + cls : '')), m ? m[1] : '▶', m ? m[2] : txt); };
     const main = (ic, t, pg, sub, cls) => { const b = nav(ic + ' ' + t, pg, cls); b.classList.remove('pgo'); return big(b, ic, t, sub); };
+    const tab = pg => { const [, ic, t] = this.NAV.find(n => n && n[0] === pg); return nav(ic + ' ' + t, pg, 'pnv'); }; // 분류 버튼: 왼쪽 분류가 없는 좁은 화면에서만
     const head = (t, cls) => mk('div', 'phead' + (cls ? ' ' + cls : ''), t);
     const kbBox = [];
     if (!this.mobile) {
@@ -46,39 +46,38 @@ Object.assign(UI, {
       const rs = act(() => { localStorage.removeItem('apvp_keys'); this.kbLoad(); this.kbShow(); }, 'mcbtn pconly'); rs.textContent = '키 설정 초기화'; kbBox.push([rs, 'pfull']);
     }
     const jobNav = this.pjNav = act(() => { if (!G.match || CHEAT.ok()) this.pauseJobs(); }), specB = this.specBtn = act(() => this.toggleSpec());
-    const infoB = this.infoBtn = act(() => { if (G.me) this.jobInfo(G.me.job); }); // 경기 중 · 봇전에서도 지금 능력의 설명과 시범
+    const infoB = this.infoBtn = act(() => { if (G.me) this.jobInfo(G.me.job); }, 'mcbtn pinf'), jobRow = mk('div', 'pjob'); infoB.textContent = 'ⓘ'; jobRow.append(jobNav, infoB); // ⓘ = 지금 능력의 설명과 시범 (경기 중 · 봇전에서도)
     $('pView').onchange = e => { R.third = +e.target.value; };
     big($('pResume'), '▶', '게임으로 돌아가기'); big($('pLobby'), '🚪', DEV.on ? '개발 도구로 돌아가기' : '로비로 돌아가기'); big($('pDeskX'), '🖥️', '게임 끄고 바탕화면으로');
     this.PAGES = {
-      // [게임으로 돌아가기] / [내 능력 보기] / [게임 시작] / [관전하기][능력 바꾸기] / [호스트 설정][설정] / [로비로 돌아가기] (사용자 배치)
-      main: { t: '게임 메뉴', up: null, el: [[$('pResume'), 'pfull'], [infoB, 'pfull gameonly'], [$('pStart'), 'pfull'], specB, jobNav, main('👑', '호스트 설정', 'match', '', 'gameonly'), main('⚙️', '설정', 'set', ''), [$('pLobby'), 'pfull']] },
+      // [게임으로 돌아가기] / [게임 시작] / [관전하기][능력 바꾸기 · ⓘ] / [설정] / [로비로 돌아가기] (사용자 배치)
+      main: { t: '게임 메뉴', up: null, el: [[$('pResume'), 'pfull'], [$('pStart'), 'pfull'], specB, jobRow, [main('⚙️', '설정', 'set', ''), 'pfull'], [$('pLobby'), 'pfull']] },
       log: { t: '채팅 로그', up: null, /* 채팅창 📜로만 열고, 닫으면 바로 게임으로 (사용자 요청: ESC 메뉴에는 없음) */ el: [CHLOG.page()] },
-      match: { t: '호스트 설정', g: 'host', up: 'main', el: [[note, 'pfull pnote'], [byIn('pMode'), 'pfull'], [byIn('pUniq'), 'pfull'], [byIn('pGod'), 'pfull'], [byIn('pNoAI'), 'pfull'], [byIn('pNoCd'), 'pfull'], [nav('🗳️ 방장 이전 투표', 'vote'), 'pfull'], [CHEAT.btn(), 'pfull']] },
+      match: { t: '호스트 설정', up: 'set', el: [[note, 'pfull pnote'], [byIn('pMode'), 'pfull'], [byIn('pUniq'), 'pfull'], [byIn('pGod'), 'pfull'], [byIn('pNoAI'), 'pfull'], [byIn('pNoCd'), 'pfull'], [nav('🗳️ 방장 이전 투표', 'vote'), 'pfull'], [CHEAT.btn(), 'pfull']] },
       ...CHEAT.pages(nav),
-      vote: { t: '방장 이전 투표', g: 'host', up: 'match', el: [[this.voteBox = Object.assign(mk('div'), { id: 'pVote' }), 'pfull']] },
-      set: { t: '설정', g: 'set', up: 'main', el: [[byIn('pView'), 'pfull'], [byIn('pP2P'), 'pfull'], ...this.NAV.set.slice(1).map(([pg, ic, t]) => [nav(ic + ' ' + t, pg), 'pfull']), [$('pDeskX'), 'pfull gameonly']] },
-      pack: { t: '리소스팩', g: 'set', up: 'set', el: [[$('packBox'), 'pfull']] },
-      sound: { t: '소리 설정', g: 'set', up: 'set', el: [[byIn('vol'), 'pfull'], [byIn('vSfx'), 'pfull'], [byIn('vAb'), 'pfull']] },
-      video: { t: '화면 설정', g: 'set', up: 'set', el: ['pFov', 'pRes', 'pHp', 'pBob', 'pDeath', 'pLock', 'pWinMode'].map(id => [byIn(id), 'pfull']) },
-      ctrl: { t: '조작 설정', g: 'set', up: 'set', el: [...['sens', 'pAssist', 'pCtl', 'pMove', 'pSneakM', 'pEdit'].map(id => [byIn(id), 'pfull']), ...kbBox] },
+      vote: { t: '방장 이전 투표', up: 'match', el: [[this.voteBox = Object.assign(mk('div'), { id: 'pVote' }), 'pfull']] },
+      set: { t: '설정', up: 'main', el: [[byIn('pView'), 'pfull'], [byIn('pP2P'), 'pfull'], ...['sound', 'video', 'ctrl', 'pack'].map(pg => [tab(pg), 'pfull']), [$('pDeskX'), 'pfull gameonly'], [mk('div', 'pline pnv'), 'pfull gameonly'], [tab('match'), 'pfull gameonly'], [this.chNav = tab('cheat'), 'pfull gameonly']] },
+      pack: { t: '리소스팩', up: 'set', el: [[$('packBox'), 'pfull']] },
+      sound: { t: '소리 설정', up: 'set', el: [[byIn('vol'), 'pfull'], [byIn('vSfx'), 'pfull'], [byIn('vAb'), 'pfull']] },
+      video: { t: '화면 설정', up: 'set', el: ['pFov', 'pRes', 'pHp', 'pBob', 'pDeath', 'pLock', 'pWinMode'].map(id => [byIn(id), 'pfull']) },
+      ctrl: { t: '조작 설정', up: 'set', el: [...['sens', 'pAssist', 'pCtl', 'pMove', 'pSneakM', 'pEdit'].map(id => [byIn(id), 'pfull']), ...kbBox] },
     };
-    for (const k of ['cheat', 'chItem', 'chJob', 'chStat', 'chMove']) this.PAGES[k].g = 'host';
     for (const k in this.PAGES) this.PAGES[k].el = this.PAGES[k].el.map(e => { const [el, cls] = Array.isArray(e) ? e : [e]; if (!el) return null; if (cls) el.classList.add(...cls.split(' ')); el.dataset.pg = k; grid.appendChild(el); return el; }).filter(Boolean);
     inner.textContent = ''; inner.appendChild(grid); // 페이지에 안 들어간 것은 버림
-    $('pNav').onclick = e => { const b = e.target.closest('[data-go]'); if (b) { AU.sfx('click'); this.mcPage(b.dataset.go); } };
+    $('pNav').onclick = e => { const b = e.target.closest('[data-go]'); if (!b) return; AU.sfx('click'); if (b.dataset.go) this.mcPage(b.dataset.go); else if (document.body.classList.contains('setmenu')) this.closeSettings(); else this.mcPage('main'); };
     $('pClose').onclick = () => this.mcBack();
   },
   mcWide() { return getComputedStyle($('pNav')).display !== 'none'; },
-  // 한 단계 뒤로 (↩ 버튼 · Esc). 왼쪽 분류가 보이면 분류끼리는 같은 단계라 바로 게임 메뉴로
+  // 한 단계 뒤로 (↩ 버튼 · Esc). 왼쪽 분류가 보이면 분류끼리는 같은 단계라 바로 게임 메뉴로 (분류 안의 페이지는 그 분류로)
   mcBack() {
     const set = document.body.classList.contains('setmenu'), P = this.PAGES[this.pg]; let up = P && P.up;
-    if (up && P.g && this.mcWide()) up = 'main'; if (set && (this.pg === 'set' || up === 'main')) up = null;
+    if (up && this.mcTab(this.pg) === this.pg && this.mcWide()) up = 'main'; if (set && (this.pg === 'set' || up === 'main')) up = null;
     if (up) this.mcPage(up); else if (set) this.closeSettings(); else this.resume();
   },
   mcPage(pg) {
     CHEAT.onPage(pg); this.pg = pg; const P = this.PAGES[pg], root = $('pause'); $('pTitle').textContent = P.t;
     for (const k in this.PAGES) for (const el of this.PAGES[k].el) el.classList.toggle('pon', k === pg);
-    root.classList.toggle('pmainpg', pg === 'main'); root.classList.toggle('pside', !!P.g); { const c = $('pClose'); c.textContent = pg === 'main' ? '✕' : '↩'; c.title = pg === 'main' ? '게임으로 돌아가기' : '뒤로'; }
+    const tb = this.mcTab(pg); root.classList.toggle('pmainpg', pg === 'main'); root.classList.toggle('pside', !!tb); root.classList.toggle('ptab', tb === pg); { const c = $('pClose'); c.textContent = P.up ? '↩' : '✕'; c.title = P.up ? '뒤로' : '닫기'; }
     this.mcRefresh(); root.querySelector('.pgrid').scrollTop = 0; if (pg === 'log') CHLOG.draw(true);
     const on = $('pNav').querySelector('.on'); if (on && on.scrollIntoView) on.scrollIntoView({ block: 'nearest' });
   },
@@ -86,9 +85,10 @@ Object.assign(UI, {
     $('pView').value = R.third | 0; for (const lb of document.querySelectorAll('#pause .mcw')) if (lb._mcShow) lb._mcShow(); this.kbShow();
     if (this.voteBox && this.pg === 'vote') this.voteDraw();
     CHEAT.refresh(); const big = this._big, me = G.me, host = G.isHost(), lock = G.match && !CHEAT.ok(); if (!big) return;
-    { const g = this.PAGES[this.pg] && this.PAGES[this.pg].g, h = !g ? '' : this.NAV[g].filter(([p]) => !/^ch/.test(p) || CHEAT.ok()).map(([p, ic, t]) => '<button class="mcbtn' + (p === this.pg ? ' on' : '') + '" data-go="' + p + '"><i>' + ic + '</i><span>' + t + '</span></button>').join(''), n = $('pNav'); if (n._h !== h) { n._h = h; n.innerHTML = h; } }
+    { const tb = this.mcTab(this.pg), set = document.body.classList.contains('setmenu'), L = set ? this.NAV.slice(0, this.NAV.indexOf(null)) : this.NAV.filter(n => !n || n[0] !== 'cheat' || CHEAT.ok()), n = $('pNav'); this.chNav.classList.toggle('off', !CHEAT.ok());
+      const h = !tb ? '' : '<button class="mcbtn nback" data-go=""><i>↩</i><span>' + (set ? '닫기' : '게임 메뉴') + '</span></button>' + L.map(x => !x ? '<div class="pline"></div>' : '<button class="mcbtn' + (x[0] === tb ? ' on' : '') + '" data-go="' + x[0] + '"><i>' + x[1] + '</i><span>' + x[2] + '</span></button>').join(''); if (n._h !== h) { n._h = h; n.innerHTML = h; } }
     $('pSub').textContent = this.pg !== 'main' || G.phase !== 'game' ? '' : (G.practice ? '연습 (봇전)' : G.match ? '경기 중' : '자유대전') + (!G.practice && host ? ' · 👑 방장' : '');
-    if (me && JOBS[me.job]) big(this.infoBtn, JOBS[me.job].icon, '내 능력 보기', esc(JOBS[me.job].name));
+    if (me && JOBS[me.job]) { const t = '내 능력 보기: ' + JOBS[me.job].name; if (this.infoBtn.title !== t) { this.infoBtn.title = t; this.infoBtn.setAttribute('aria-label', t); } }
     this.pjNav.classList.toggle('dis', !!lock); big(this.pjNav, '🎲', '능력 바꾸기', lock ? '경기 중에는 못 바꿔요' : '');
     { // 방장에게 게임 시작 강조
       const st = $('pStart'), end = G.match && !G.practice, no = !G.practice && !host, go = !G.match && !G.practice && host; st.classList.toggle('hostgo', go); st.classList.toggle('dis', no);

@@ -10,7 +10,7 @@ const TCTL = {
   KEYS: {
     dpad: { name: 'PE 방향키' }, atk: { ic: '⚔️', name: '공격' }, use: { ic: '✋', name: '사용/방어' }, jump: { ic: '⤒', name: '점프' },
     sneak: { ic: '⇩', name: '웅크리기' }, sprint: { ic: '»', name: '달리기' }, more: { ic: '⋯', name: '메뉴', sm: 1 }, chat: { ic: '💬', name: '채팅', sm: 1 },
-    tab: { ic: '📋', name: '점수판', sm: 1 }, view: { ic: '👁', name: '시점', sm: 1 }, swap: { ic: '⇄', name: '보조손', sm: 1 }, land: { ic: '⛶', name: '가로 전체화면', sm: 1 },
+    tab: { ic: '📋', name: '점수판', sm: 1 }, view: { ic: '👁', name: '시점', sm: 1 }, land: { ic: '⛶', name: '가로 전체화면', sm: 1 },
     slotL: { ic: '◀', name: '이전 칸', sm: 1 }, slotR: { ic: '▶', name: '다음 칸', sm: 1 },
     // 핫바 칸 버튼: 그 칸에 놓인 능력(아이템) 아이콘이 뜨고, 누르면 그 칸으로 바꿈 (hotSync가 아이콘·쿨타임을 채움)
     ...Object.fromEntries([1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => ['hot' + n, { ic: n + '', name: n + '번 칸 (핫바)', hot: n }])),
@@ -55,9 +55,9 @@ const TCTL = {
     const T = UI.touch, down = {
       atk: () => { T.attackHold = true; G.me && G.me.attack(UI.atkOpt()); }, use: () => { T.use = true; G.me && G.me.usePress(); }, jump: () => { T.jump = true; },
       sneak: () => { if (this.sneakHold) T.sneak = true; else { UI.sneakToggle = !UI.sneakToggle; this.lockSync(); } }, sprint: () => { UI.sprintLock = !UI.sprintLock; this.lockSync(); },
-      more: () => { const m = $('tMenu'); if (m.classList.contains('hide')) { m.classList.remove('hide'); el.classList.add('on'); clearTimeout(this.menuT); this.menuT = setTimeout(() => UI.closeMenu(), 5000); } else UI.closeMenu(); },
+      more: () => { const m = $('tMenu'); if (m.classList.contains('hide')) { m.classList.remove('hide'); $('tChat').style.display = this.copies('chat').length ? 'none' : ''; /* 채팅 버튼이 따로 없는 배치에서만 */ $('tTab').classList.toggle('lock', !!UI.tabOpen); el.classList.add('on'); clearTimeout(this.menuT); this.menuT = setTimeout(() => UI.closeMenu(), 5000); } else UI.closeMenu(); },
       chat: () => setTimeout(() => UI.openChat(), 50), tab: () => { UI.tabOpen = !UI.tabOpen; $('tab').classList.toggle('hide', !UI.tabOpen); }, view: () => { R.third = (R.third + 1) % 3; },
-      swap: () => { const me = G.me; if (me) { const t = me.off; me.off = me.inv[me.sel]; me.inv[me.sel] = t; } }, land: () => UI.toggleLand(),
+      land: () => UI.toggleLand(),
       slotL: () => { const me = G.me; if (me) me.sel = (me.sel + 8) % 9; }, slotR: () => { const me = G.me; if (me) me.sel = (me.sel + 1) % 9; },
     }[this.base(k)] || (this.KEYS[this.base(k)].hot ? () => { const me = G.me; if (!me) return; const i = this.KEYS[this.base(k)].hot - 1; if (me.spectator) UI.specJump(i); else { me.sel = i; UI.equip = 1; } } : null), up = { atk: () => { T.attackHold = false; }, use: () => { T.use = false; }, jump: () => { T.jump = false; }, sneak: () => { if (this.sneakHold) T.sneak = false; } }[this.base(k)];
     if (k === 'dpad') return this.bindDpad(el);

@@ -1,5 +1,5 @@
 // ===================== 4중인격 치트 (사용자 요청) =====================
-// 방장이 ESC → 호스트 설정에서 '치트 활성화'를 3번 누르면 켜지고 버튼이 '치트 메뉴'로 바뀜. 켜지는 순간 방에 있는 모두에게 토템 소리 + 맨 위에 '치트 활성화됨!' 3초.
+// 방장이 ESC → 설정 → 호스트 설정에서 '치트 활성화'를 3번 누르면 켜지고 버튼이 '치트 메뉴'로 바뀜. 켜지는 순간 방에 있는 모두에게 토템 소리 + 맨 위에 '치트 활성화됨!' 3초.
 // · 상태 on · all(모두에게 열어 주기)은 방장이 정하고, 이벤트 {k:'cheat'}로 바로, presence ch: [켜짐, 모두]로 계속 알림 → 늦게 들어온 사람 · 방장이 바뀐 뒤에도 유지 (onPresence → sync)
 // · 쓸 수 있는 사람 = ok(): 방장, all이면 모두. 모든 기능은 내 플레이어(G.me)에만 적용되고 각자 자기 화면에서 처리됨 (모두 모으기만 방장이 이벤트로)
 // · 계속 켜 두는 것(무적 · 쿨타임 없음 · 날기 …)은 f 에 있고 엔진이 CHEAT.has(p, 이름)으로 물어봄. 치트가 꺼지거나 권한이 없어지면 바로 안 먹힘
@@ -17,13 +17,13 @@ const CHEAT = {
     const could = this.ok(), me = G.me;
     if (ev.a === 'on') { this.on = true; this.all = false; this.banner(); }
     else if (ev.a === 'off') { this.reset(); if (G.phase === 'game') UI.chat('§e치트가 꺼졌어요'); }
-    else if (ev.a === 'all') { this.on = true; this.all = !!ev.v; if (G.phase === 'game') UI.chat(ev.v ? '§6방장이 치트 메뉴를 모두에게 열어 줬어요 §7· 메뉴 → 호스트 설정 → 치트 메뉴' : '§e이제 치트 메뉴는 방장만 쓸 수 있어요'); }
+    else if (ev.a === 'all') { this.on = true; this.all = !!ev.v; if (G.phase === 'game') UI.chat(ev.v ? '§6방장이 치트 메뉴를 모두에게 열어 줬어요 §7· 메뉴 → 설정 → 치트' : '§e이제 치트 메뉴는 방장만 쓸 수 있어요'); }
     else if (ev.a === 'tp' && G.phase === 'game' && me && !G.winCut) for (const p of [me, ...G.bots]) if (p.id !== ev.by && p.alive && !p.spectator) { const a = Math.random() * 6.28; this.tp(p, ev.p[0], ev.p[1], ev.p[2], Math.cos(a) * 1.5, Math.sin(a) * 1.5); }
     if (could && !this.ok()) this.drop(); this.redraw();
   },
   sync(ch) { // 방장 presence 를 따름
     const on = !!(ch && ch[0]), all = !!(ch && ch[1]); if (on === this.on && all === this.all) return; const could = this.ok(), was = this.on; this.on = on; this.all = all; if (could && !this.ok()) this.drop();
-    if (on && !was) setTimeout(() => { if (this.on && G.phase === 'game' && performance.now() - this.banT > 5000) UI.chat('§6이 방은 치트가 켜져 있어요' + (this.all ? ' §7· 메뉴 → 호스트 설정 → 치트 메뉴' : '')); }, 1500); // 켜진 뒤에 들어온 사람
+    if (on && !was) setTimeout(() => { if (this.on && G.phase === 'game' && performance.now() - this.banT > 5000) UI.chat('§6이 방은 치트가 켜져 있어요' + (this.all ? ' §7· 메뉴 → 설정 → 치트' : '')); }, 1500); // 켜진 뒤에 들어온 사람
     this.redraw();
   },
   banner() {
@@ -47,7 +47,7 @@ const CHEAT = {
   pages(nav) {
     const box = this.box = {}, mk = k => { const d = box[k] = document.createElement('div'); d.className = 'chbox'; d.onclick = e => { const b = e.target.closest('[data-c]'); if (b && !b.classList.contains('dis')) this.click(b); }; return [d, 'pfull']; };
     return {
-      cheat: { t: '치트 메뉴', up: 'match', el: [mk('cheat'), nav('🎒 아이템 받기...', 'chItem'), nav('⭐ 내 직업 특성...', 'chJob'), nav('❤️ 체력 · 전투 · 효과...', 'chStat'), nav('🧭 이동 · 경기...', 'chMove')] },
+      cheat: { t: '치트', up: 'set', el: [mk('cheat'), nav('🎒 아이템 받기...', 'chItem'), nav('⭐ 내 직업 특성...', 'chJob'), nav('❤️ 체력 · 전투 · 효과...', 'chStat'), nav('🧭 이동 · 경기...', 'chMove')] },
       chItem: { t: '아이템 받기', up: 'cheat', el: [mk('chItem')] }, chJob: { t: '내 직업 특성', up: 'cheat', el: [mk('chJob')] },
       chStat: { t: '체력 · 전투 · 효과', up: 'cheat', el: [mk('chStat')] }, chMove: { t: '이동 · 경기', up: 'cheat', el: [mk('chMove')] },
     };
@@ -66,7 +66,7 @@ const CHEAT = {
   pg_cheat() {
     if (!G.isHost()) return '<p>방장이 치트 메뉴를 열어 줘서 쓸 수 있어요 · 내 플레이어에게만 적용돼요</p>'; if (G.practice) return '<p>내 플레이어에게만 적용돼요</p>' + this.row([this.b('치트 끄기', () => this.off())]);
     return this.row([this.b('👥 다른 사람도 치트 메뉴 쓰게 하기: ' + (this.all ? '켜짐' : '꺼짐'), () => this.send({ a: 'all', v: this.all ? 0 : 1 }), this.all ? 'on' : '')])
-      + '<p>' + (this.all ? '방에 있는 모두가 호스트 설정에서 나와 똑같이 치트를 쓸 수 있어요' : '지금은 방장인 나만 쓸 수 있어요 · 켜면 모두의 호스트 설정에 치트 메뉴가 열려요') + '</p>' + this.row([this.b('치트 끄기', () => this.off())]);
+      + '<p>' + (this.all ? '방에 있는 모두가 설정 → 치트에서 나와 똑같이 치트를 쓸 수 있어요' : '지금은 방장인 나만 쓸 수 있어요 · 켜면 모두의 설정에 치트 탭이 생겨요') + '</p>' + this.row([this.b('치트 끄기', () => this.off())]);
   },
   off() { this.send({ a: 'off' }); UI.mcPage('match'); },
   // ---------- 아이템 ----------

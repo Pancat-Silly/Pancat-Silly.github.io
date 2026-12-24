@@ -261,11 +261,12 @@ const PACK = {
     for (const id in ITEM_ART) {
       const A = ITEM_ART[id];
       if (A.cube) { // isometric icon + atlas tiles for the held cube
-        const [sd, tp] = A.cube; if (!img[sd] || !img[tp]) continue;
+        const [sd, tp, saw] = A.cube; if (!img[sd] || !img[tp]) continue; // saw: 절단기 (몸통이 9/16 높이라 윗면을 7px 내리고, 가운데에 톱날)
         const c = document.createElement('canvas'); c.width = c.height = 32; const x = c.getContext('2d'); x.imageSmoothingEnabled = false;
         const face = (bm, m, dark) => { x.setTransform(...m); x.drawImage(bm, 0, 0, bm.width, Math.min(bm.width, bm.height), 0, 0, 16, 16); if (dark) { x.globalCompositeOperation = 'source-atop'; x.fillStyle = 'rgba(0,0,0,' + dark + ')'; x.fillRect(0, 0, 16, 16); x.globalCompositeOperation = 'source-over'; } };
-        face(img[sd], [1, .5, 0, 1, 0, 8], .2); face(img[sd], [1, -.5, 0, 1, 16, 16], .4); face(img[tp], [1, .5, -1, .5, 16, 0], 0); x.setTransform(1, 0, 0, 1, 0, 0);
-        this.art[id] = { icon: c.toDataURL(), cube: [put(sd), put(tp)] }; continue;
+        face(img[sd], [1, .5, 0, 1, 0, 8], .2); face(img[sd], [1, -.5, 0, 1, 16, 16], .4); face(img[tp], [1, .5, -1, .5, 16, saw ? 7 : 0], 0);
+        if (saw && img[saw]) { const w = Math.min(img[saw].width, img[saw].height) / 16; x.setTransform(1, .5, 0, 1, 8, -5); x.drawImage(img[saw], w, 9 * w, 14 * w, 7 * w, 1, 9, 14, 7); } x.setTransform(1, 0, 0, 1, 0, 0);
+        this.art[id] = { icon: c.toDataURL(), cube: [put(sd), put(tp)] }; if (saw) this.art[id].saw = put(saw) ?? -1; continue;
       }
       if (!A.l.every(l => img[l[0]])) continue;
       const out = new Uint8ClampedArray(16 * 16 * 4);
@@ -312,7 +313,7 @@ const ITEM_ART = {
   luckybox: { l: [['item/honeycomb']] }, baghak: { l: [['item/filled_map']] }, pot_res: POT(0x9146F0), pot_spd: POT(0x33EBFF), dia_sword: { l: [['item/diamond_sword']], h: 1 },
   create: { cube: ['block/jukebox_side', 'block/jukebox_top'] }, wait: { l: [['item/music_disc_wait']] }, study: { l: [['item/music_disc_chirp']] }, v4: { l: [['item/cooked_cod']] }, runsuno: { l: [['item/music_disc_pigstep']] },
   stick_mace: { l: [['item/mace']], h: 1 }, grab: { l: [['item/tripwire_hook']] }, grabex: { cube: ['block/tnt_side', 'block/tnt_top'] },
-  slime_axe: { l: [['item/stone_axe']], h: 1 }, cutter: { cube: ['block/stonecutter_side', 'block/stonecutter_top'] }, slimeball: { l: [['item/slime_ball']] },
+  slime_axe: { l: [['item/stone_axe']], h: 1 }, cutter: { cube: ['block/stonecutter_side', 'block/stonecutter_top', 'block/stonecutter_saw'] } /* 셋째 = 톱날: 마크 모델처럼 높이 9/16 몸통 + 위로 솟은 톱날 */, slimeball: { l: [['item/slime_ball']] },
   hammer: { l: [['item/mace']], h: 1 }, drone: { l: [['item/firework_rocket']] }, destroy: { cube: ['block/tnt_side', 'block/tnt_top'] }, spinpot: POT(0xA9656A, 'item/splash_potion'),
   mace: { l: [['item/mace']], h: 1 }, rodwood: { l: [['item/fishing_rod']], h: 1 }, dance: { l: [['item/music_disc_cat']] }, dude_bullet: { l: [['item/gold_nugget']] }, df_find: { l: [['item/spyglass']] }, df_fish: { l: [['item/fishing_rod']], h: 1 }, jinju_crate: { cube: ['block/stripped_pale_oak_log', 'block/stripped_pale_oak_log_top'] }, crate: { cube: ['block/stripped_birch_log', 'block/stripped_birch_log_top'] },
   pot_heal: POT(0xF82423), pot_turtle: POT(0x8B71A0), pot_fire: POT(0xFF9900), pot_swift: POT(0x33EBFF), aglet: { l: [['item/yellow_candle']] },

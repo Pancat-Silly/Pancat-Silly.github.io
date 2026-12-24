@@ -126,7 +126,7 @@ const UI = {
     if (c === b.list) { this.tabOpen = true; $('tab').classList.remove('hide'); }
     if (c === b.view) R.third = (R.third + 1) % 3;
     if (c === b.spawn) this.setSpawn();
-    if (c === b.swap && me) { const t = me.off; me.off = me.inv[me.sel]; me.inv[me.sel] = t; }
+    if (c === b.swap) this.swapOff();
     if (c === b.chat) { this.openChat(); return true; }
     if (c === b.fwd) { const n = performance.now(); if (n - this.lastW < 280) this.sprintW = true; this.lastW = n; }
   },
@@ -218,9 +218,9 @@ const UI = {
     const mine = G.myVote && G.myVote[0] === tgt, can = !G.isHost() && !mine, locked = !!document.pointerLockElement;
     const k = tgt + L.length + V.need + left + mine + can + locked + G.phase; el.classList.remove('hide'); if (k === el._k) return; el._k = k;
     el.innerHTML = '<span class="hvt">👑 방장 이전 투표</span><span class="hvb"><b>' + esc(tgt === G.nid ? '나' : G.plainName(tgt)) + '</b> ' + L.length + '/' + V.need + '표 · ' + left + '초</span>'
-      + (mine ? '<small>✔ 투표했어요</small>' : !can ? '<small>' + (G.isHost() ? '내가 방장이에요' : '') + '</small>' : locked ? '<small>' + (this.mobile ? '☰' : 'Esc') + ' → 호스트 설정에서 투표</small>' : '<button class="mcbtn" data-vote="' + esc(tgt) + '">찬성</button>');
+      + (mine ? '<small>✔ 투표했어요</small>' : !can ? '<small>' + (G.isHost() ? '내가 방장이에요' : '') + '</small>' : locked ? '<small>' + (this.mobile ? '☰' : 'Esc') + ' → 설정 → 호스트 설정에서 투표</small>' : '<button class="mcbtn" data-vote="' + esc(tgt) + '">찬성</button>');
   },
-  // ESC → 호스트 설정 → 방장 이전 투표 (경기 중에도)
+  // ESC → 설정 → 호스트 설정 → 방장 이전 투표 (경기 중에도)
   voteDraw() {
     const el = this.voteBox; if (!el) return; const V = G.voteInfo(), rows = [{ id: G.nid, name: this.name, me: 1, H: G.isHost(), pg: NET.pingMe() }, ...[...G.remotes.values()].map(r => ({ id: r.id, name: r.name, H: G.isRemoteHost(r), pg: NET.pingOf(r.peer) }))];
     const k = rows.map(r => r.id + r.H + (V.tally[r.id] || []).length + r.pg).join() + (G.myVote && G.myVote[0]) + V.can; if (k === el._k) return; el._k = k;
@@ -334,7 +334,7 @@ const UI = {
   drawHearts(me) {
     const cv = $('heartsC'); const max = me.maxHp(), hp = me.hp > 0 ? Math.ceil(me.hp) : 0; /* rounded up like MC: alive = at least half a heart */ const n0 = Math.ceil(max / 2), ab = Math.ceil(me.st.abs || 0), n = n0 + Math.ceil(ab / 2); /* ab: 흡수 보호막 = 노란 하트 */ const rows = Math.ceil(n / 10);
     const key = Math.ceil(hp) + '/' + ab + '/' + max + '/' + me.eff('poison') + '/' + (me.hurtTime > 0 ? 1 : 0) + '/' + (G.tick >> 2 & 1) * (hp <= 4 ? 1 : 0); if (key === this._hk) return; this._hk = key;
-    const S = this.mobile ? 2 : 3, P = 8; cv.width = 10 * P * S + S; cv.height = (rows * (P + 1) + 1) * S; const g = cv.getContext('2d');
+    const S = this.mobile ? 2 : 3, P = 8; if (!me.alive || this._hj !== me.job) { this._hr = 0; this._hj = me.job; } if (rows > this._hr) this._hr = rows; $('heartsRow').style.minHeight = (this._hr * (P + 1) + 1) * S + 'px'; /* 하트 줄이 줄었다 늘었다 해도 (슬라임 · 보호막) 그 위 글이 오르내리지 않게: 이번 목숨에서 가장 많았던 줄 수만큼 자리를 잡아 둠 */ cv.width = 10 * P * S + S; cv.height = (rows * (P + 1) + 1) * S; const g = cv.getContext('2d');
     const H = ['.XX.XX.', 'XrwXrrX', 'XwrrrrX', 'XrrrrrX', '.XrrrX.', '..XrX..', '...X...'];
     const red = me.eff('poison') ? '#8A9A1E' : '#E01818';
     for (let i = 0; i < n; i++) {
@@ -377,8 +377,8 @@ const UI = {
     this.drawHearts(me); this.specBar(me);
     { const el = $('mtimer'), on = G.match && G.matchT0 && !G.winCut && !G.winShown; el.style.display = on ? '' : 'none'; if (on) { const left = Math.max(0, G.MATCH_MS - (Date.now() - G.matchT0)), sec = Math.ceil(left / 1000), t = '⏱ ' + (sec / 60 | 0) + ':' + String(sec % 60).padStart(2, '0'); if (el.textContent !== t) el.textContent = t; el.classList.toggle('low', sec <= 60); } } // 경기 남은 시간 (15분)
     TCTL.hotSync(me);
-    { const bh = this.hOf($('bottom')), k = bh + ':' + this.mobile; if (k !== this._abk) { this._abk = k; const ab = bh + 18; $('actionbar').style.bottom = ab + 'px'; this._lyb = ab + 26; } }
-    { const el = $('jobHud'), h = me.spectator || !me.alive ? '' : SK.jobBadges(me, true); let nw = false; if (el._h !== h) { nw = true; el._h = h; el.innerHTML = h; el.style.display = h ? 'block' : 'none'; } if (el._b !== this._lyb) { el._b = this._lyb; el.style.bottom = this._lyb + 'px'; } const lb = this._lyb + (h ? this.hOf(el, nw) + 4 : 0) + 'px'; if ($('lyrics').style.bottom !== lb) $('lyrics').style.bottom = lb; } // 내 직업 상태 (#jobHud) · 가사는 그 위 // actionbar · 가사는 언제나 하트·핫바 위 (체력 40이면 하트가 2줄)
+    { const bh = this.hOf($('bottom')); if (bh !== this._abk) { this._abk = bh; $('hud').style.setProperty('--ab', 'calc(max(6px, env(safe-area-inset-bottom)) + ' + (bh + 3) + 'px)'); } } // 액션바 · 직업 상태 · 가사 · 아이템 이름 (#abox): 늘 하트 바로 위 한자리
+    { const el = $('jobHud'), h = me.spectator || !me.alive ? '' : SK.jobBadges(me, true); if (el._h !== h) { el._h = h; el.innerHTML = h; el.style.display = h ? 'block' : 'none'; const jh = h ? this.hOf(el, true) : 0; if (jh !== this._jh) { this._jh = jh; $('hud').style.setProperty('--jh', jh + 'px'); } } } // 내 직업 상태 (#jobHud): 하트 바로 위, 액션바는 그 위 줄
     // hotbar
     const hb = $('hotbar').children;
     for (let i = 0; i < 9; i++) {
@@ -401,7 +401,7 @@ const UI = {
     const ch = me.charge(); $('atkind').style.display = ch < 1 && !me.spectator ? 'block' : 'none'; $('atkind').firstChild.style.width = ch * 100 + '%';
     // title
     const T = this.titleS; let op = 0; if (T) { const e = now - T.t0; if (e < T.fi) op = e / T.fi; else if (e < T.fi + T.st) op = 1; else if (e < T.fi + T.st + T.fo) op = 1 - (e - T.fi - T.st) / T.fo; else this.titleS = null; } $('title').style.opacity = op;
-    $('actionbar').style.opacity = this.abS && now - this.abS < 2000 ? 1 : this.abS && now - this.abS < 2500 ? 1 - (now - this.abS - 2000) / 500 : 0;
+    { const o = this.abS && now - this.abS < 2000 ? 1 : this.abS && now - this.abS < 2500 ? 1 - (now - this.abS - 2000) / 500 : 0, s = $('actionbar').style; s.opacity = o; s.display = o > 0 ? 'block' : 'none'; } // 안 보일 땐 자리도 비움 (아이템 이름이 하트 바로 위로)
     // chat fade
     for (const c of $('chat').children) { const age = now - +c.dataset.t; c.style.opacity = this.chatOpen ? 1 : age < 9000 ? 1 : Math.max(0, 1 - (age - 9000) / 1000); }
     // effects
@@ -410,7 +410,8 @@ const UI = {
     const ik = JOBS[me.job].name + me.deaths + me.spectator + G.match + NET.status + (G.practice ? '' : NET.netLine()) + (me.st.grabArmed ? 1 : 0) + (me.st.spinArmed ? 1 : 0) + Math.max(0, Math.ceil(((me.prot || 0) - G.tick) / 20)); if (ik !== this._ik) { this._ik = ik; $('info').innerHTML = mcfmt('§e' + JOBS[me.job].icon + ' ' + JOBS[me.job].name + '§r  ·  사망 ' + me.deaths + (G.match ? '/10' : '  §b[자유대전]§r') + (me.spectator ? ' §c(관전)' : '') + (me.st.grabArmed ? '  §a[그랩 폭발 준비]' : '') + (me.st.spinArmed ? '  §d[360도 회전 준비]' : '') + (G.tick < (me.prot || 0) ? '  §b[스폰 보호 ' + Math.ceil((me.prot - G.tick) / 20) + '초 · 공격하면 해제]' : '')) + '<br><small>' + esc(G.practice ? '연습 모드 (봇)' : NET.status) + (!G.practice && NET.netLine() ? '<br>' + esc(NET.netLine()) : '') + '</small>'; }
     // pad prompt
     const pr = $('prompt'); if (me.onPad && !me.spectator) { const k = PAD_ORDER.indexOf(me.onPad); pr.style.display = 'block'; pr.innerHTML = me.pad === k ? mcfmt('§a✔ ' + PAD_KO[me.onPad] + ' 스폰포인트') : mcfmt((this.mobile ? '' : '§e[E] ') + '§f' + PAD_KO[me.onPad] + ' 스폰포인트 설정'); pr.onclick = () => this.setSpawn(); } else pr.style.display = 'none';
-    $('tSpawn') && ($('tSpawn').style.display = me.onPad && PAD_ORDER.indexOf(me.onPad) !== me.pad ? 'flex' : 'none');
+    { const sp = this.mobile && !me.spectator && me.onPad && PAD_ORDER.indexOf(me.onPad) !== me.pad, h = me.inv[me.sel]; $('tSpawn').style.display = sp ? 'flex' : 'none'; if (sp) pr.style.display = 'none'; /* 같은 말이 두 번 뜨지 않게 */
+      const of = this.mobile && !me.spectator && h && ITEMS[h.id].use === 'shield'; $('tOff').style.display = of ? 'flex' : 'none'; $('itemname').style.visibility = sp || of ? 'hidden' : ''; /* 버튼 자리와 겹치지 않게 */ } // 모바일: 방패를 손에 들면 보조손으로 옮기는 버튼
     // crosshair
     const hIt = me.inv[me.sel] && ITEMS[me.inv[me.sel].id], gun = hIt && hIt.use === 'gun'; // 권총 in hand: crosshair even in PE (it fires straight where you look)
     const aimIt = hIt && (hIt.aim || hIt.use === 'crossbow'); // 보는 방향으로 쏘는 능력(ITEMS.aim: 투사체 · 레이저 · 조준 대상) · 쇠뇌: PE 에서도 십자선
@@ -418,7 +419,7 @@ const UI = {
     $('cross').style.display = me.spectator || !me.alive || (this.mobile && TCTL.scheme === 'pe' && !gun && !bowAim && !aimIt) ? 'none' : 'block'; // PE touch mode: no crosshair (Bedrock)
     if (G.tick !== this._ct) { this._ct = G.tick; const on = me.spectator ? false : gun || bowAim ?!!SK.aimTarget(me, 80) : !!me.findTarget(this.atkOpt()).t; $('cross').classList.toggle('on', on); }
     // dude 댄스 가사 (mine, above the actionbar)
-    { const h = LYR.mine(me), el = $('lyrics'); if (el._h !== h) { el._h = h; el.innerHTML = h; } el.style.display = h ? 'block' : 'none'; }
+    { const h = LYR.mine(me), el = $('lyrics'); if (el._h !== h) { el._h = h; el.innerHTML = h; } el.style.display = h ? 'block' : 'none'; $('abox').classList.toggle('ly', !!h); }
     // tags (hp above head)
     this.tags();
     if (this.tabOpen) this.drawTab();
@@ -535,9 +536,10 @@ const UI = {
   openChat() { if (NET.mode === 'off') { this.chat('§7(연습 모드에서는 채팅이 혼자 보여요)'); } this.chatOpen = true; document.body.classList.add('chatting'); $('chatbar').classList.remove('hide'); WHIS.fill(); $('chatin').value = ''; try { $('chatin').focus({ preventScroll: true }); } catch (e) { $('chatin').focus(); } if (document.exitPointerLock) document.exitPointerLock(); this.keys = {}; },
   closeChat() { if (!this.chatOpen) return; this.chatOpen = false; document.body.classList.remove('chatting'); $('chatbar').classList.add('hide'); $('chatin').blur(); if (!this.mobile && G.phase === 'game') this.lock(); },
   sendChat() { if (!G.me) return this.closeChat(); const m = $('chatin').value.trim().slice(0, 120); if (m && !WHIS.send(m)) { NET.emit({ k: 'chat', m }); this.chat('<' + G.nameOf(G.me.id) + '§f> ' + m, true); } this.closeChat(); },
+  swapOff() { const me = G.me; if (me) { const t = me.off; me.off = me.inv[me.sel]; me.inv[me.sel] = t; } }, // 손 ↔ 보조손 (PC F키 · 모바일은 방패를 들었을 때 버튼)
   bindTouch() {
     const btn = (id, down, up) => { const el = $(id); el.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); AU.init(); el.classList.add('on'); down && down(); el.setPointerCapture && el.setPointerCapture(e.pointerId); }); const u = e => { el.classList.remove('on'); up && up(); }; el.addEventListener('pointerup', u); el.addEventListener('pointercancel', u); };
-    btn('tSpawn', () => this.setSpawn());
+    btn('tSpawn', () => this.setSpawn()); btn('tOff', () => this.swapOff());
     const menu = $('tMenu');
     const closeMenu = () => { menu.classList.add('hide'); for (const e of TCTL.copies('more')) e.classList.remove('on'); clearTimeout(TCTL.menuT); };
     this.closeMenu = closeMenu;
@@ -547,8 +549,6 @@ const UI = {
     $('tChat').addEventListener('pointerdown', e => e.stopPropagation());
     $('tChat').addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); this.openChat(); });
     btn('tLand', () => this.toggleLand());
-    btn('tSwap', () => { const me = G.me; if (me) { const t = me.off; me.off = me.inv[me.sel]; me.inv[me.sel] = t; } });
-    btn('tEditM', () => { this.pause(); TCTL.openEditor(); });
     TCTL.init();
   },
 };
