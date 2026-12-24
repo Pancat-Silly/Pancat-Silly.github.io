@@ -1,10 +1,10 @@
 // ===================== 4중인격 ESC 메뉴 (#pause): 게임 메뉴 · 설정 · 호스트 설정 =====================
 // 게임 메뉴 = 막대 없이 가운데 제목 글자 + 큰 버튼(아이콘 · 이름 · 둘째 줄은 꼭 필요한 말만). 설정 줄 = 왼쪽 이름, 오른쪽 스위치 · 선택 버튼 · 슬라이더.
-// 설정 = 내 설정 ── 구분선 ── 호스트 설정 (· 치트를 쓸 수 있으면 치트). 넓은 화면(PC · 가로 폰)은 왼쪽 분류(#pNav)로 바로 옮겨 다니고,
+// 설정 = 호스트 설정 (· 치트를 쓸 수 있으면 치트) ── 구분선 ── 내 설정 (사용자 요청: 호스트 설정이 일반보다 위). 넓은 화면(PC · 가로 폰)은 왼쪽 분류(#pNav)로 바로 옮겨 다니고,
 // 좁은 화면(세로 폰)은 설정 첫 페이지의 분류 버튼(.pnv)을 눌러 한 단계씩 들어감.
 // 넓은지는 css 의 @container(#pause 크기)가 정함: 화면을 CSS로 90° 돌린 폰에서도 맞음. JS는 mcWide()로 물어봄.
 Object.assign(UI, {
-  NAV: [['set', '⚙️', '일반'], ['sound', '🔊', '소리'], ['video', '🖥️', '화면'], ['ctrl', '🎮', '조작'], ['pack', '🎨', '리소스팩'], null, ['match', '👑', '호스트 설정'], ['cheat', '⚡', '치트']], // 설정의 분류 [페이지, 아이콘, 이름] · null = 구분선 (그 아래는 게임 안에서만)
+  NAV: [['match', '👑', '호스트 설정'], ['cheat', '⚡', '치트'], null, ['set', '⚙️', '일반'], ['sound', '🔊', '소리'], ['video', '🖥️', '화면'], ['ctrl', '🎮', '조작'], ['pack', '🎨', '리소스팩']], // 설정의 분류 [페이지, 아이콘, 이름] · null = 구분선 (그 위는 게임 안에서만)
   mcTab(pg) { while (pg && !this.NAV.some(n => n && n[0] === pg)) pg = this.PAGES[pg] && this.PAGES[pg].up; return pg; }, // 그 페이지가 속한 분류
   mcPause() {
     const inner = document.querySelector('#pause .inner'), PCT = new Set(['vol', 'vSfx', 'vAb']);
@@ -56,7 +56,7 @@ Object.assign(UI, {
       match: { t: '호스트 설정', up: 'set', el: [[note, 'pfull pnote'], [byIn('pMode'), 'pfull'], [byIn('pUniq'), 'pfull'], [byIn('pGod'), 'pfull'], [byIn('pNoAI'), 'pfull'], [byIn('pNoCd'), 'pfull'], [nav('🗳️ 방장 이전 투표', 'vote'), 'pfull'], [CHEAT.btn(), 'pfull']] },
       ...CHEAT.pages(nav),
       vote: { t: '방장 이전 투표', up: 'match', el: [[this.voteBox = Object.assign(mk('div'), { id: 'pVote' }), 'pfull']] },
-      set: { t: '설정', up: 'main', el: [[byIn('pView'), 'pfull'], [byIn('pP2P'), 'pfull'], ...['sound', 'video', 'ctrl', 'pack'].map(pg => [tab(pg), 'pfull']), [$('pDeskX'), 'pfull gameonly'], [mk('div', 'pline pnv'), 'pfull gameonly'], [tab('match'), 'pfull gameonly'], [this.chNav = tab('cheat'), 'pfull gameonly']] },
+      set: { t: '설정', up: 'main', el: [[tab('match'), 'pfull gameonly'], [this.chNav = tab('cheat'), 'pfull gameonly'], [mk('div', 'pline pnv'), 'pfull gameonly'], [byIn('pView'), 'pfull'], [byIn('pP2P'), 'pfull'], ...['sound', 'video', 'ctrl', 'pack'].map(pg => [tab(pg), 'pfull']), [$('pDeskX'), 'pfull gameonly']] },
       pack: { t: '리소스팩', up: 'set', el: [[$('packBox'), 'pfull']] },
       sound: { t: '소리 설정', up: 'set', el: [[byIn('vol'), 'pfull'], [byIn('vSfx'), 'pfull'], [byIn('vAb'), 'pfull']] },
       video: { t: '화면 설정', up: 'set', el: ['pFov', 'pRes', 'pHp', 'pBob', 'pDeath', 'pLock', 'pWinMode'].map(id => [byIn(id), 'pfull']) },
@@ -85,7 +85,7 @@ Object.assign(UI, {
     $('pView').value = R.third | 0; for (const lb of document.querySelectorAll('#pause .mcw')) if (lb._mcShow) lb._mcShow(); this.kbShow();
     if (this.voteBox && this.pg === 'vote') this.voteDraw();
     CHEAT.refresh(); const big = this._big, me = G.me, host = G.isHost(), lock = G.match && !CHEAT.ok(); if (!big) return;
-    { const tb = this.mcTab(this.pg), set = document.body.classList.contains('setmenu'), L = set ? this.NAV.slice(0, this.NAV.indexOf(null)) : this.NAV.filter(n => !n || n[0] !== 'cheat' || CHEAT.ok()), n = $('pNav'); this.chNav.classList.toggle('off', !CHEAT.ok());
+    { const tb = this.mcTab(this.pg), set = document.body.classList.contains('setmenu'), L = set ? this.NAV.slice(this.NAV.indexOf(null) + 1) : this.NAV.filter(n => !n || n[0] !== 'cheat' || CHEAT.ok()), n = $('pNav'); this.chNav.classList.toggle('off', !CHEAT.ok());
       const h = !tb ? '' : '<button class="mcbtn nback" data-go=""><i>↩</i><span>' + (set ? '닫기' : '게임 메뉴') + '</span></button>' + L.map(x => !x ? '<div class="pline"></div>' : '<button class="mcbtn' + (x[0] === tb ? ' on' : '') + '" data-go="' + x[0] + '"><i>' + x[1] + '</i><span>' + x[2] + '</span></button>').join(''); if (n._h !== h) { n._h = h; n.innerHTML = h; } }
     $('pSub').textContent = this.pg !== 'main' || G.phase !== 'game' ? '' : (G.practice ? '연습 (봇전)' : G.match ? '경기 중' : '자유대전') + (!G.practice && host ? ' · 👑 방장' : '');
     if (me && JOBS[me.job]) { const t = '내 능력 보기: ' + JOBS[me.job].name; if (this.infoBtn.title !== t) { this.infoBtn.title = t; this.infoBtn.setAttribute('aria-label', t); } }

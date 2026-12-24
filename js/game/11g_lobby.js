@@ -37,7 +37,7 @@ Object.assign(UI, {
     if (DEV.on || NET.mode === 'off' || !NET.online || this._rpGen === NET.gen) { if (!NET.online) this._rpAt = 0; return; }
     if (!this._rpAt) this._rpAt = Date.now(); if (NET.mode !== 'p2p' && Date.now() - this._rpAt < 1500) return; // 같은 브라우저 탭 · 방: 먼저 와 있는 사람이 보일 시간
     const hid = id => { const x = $(id); return !x || x.classList.contains('hide'); };
-    const no = !G.isHost() || G.remotes.size || this._rpDone.has(NET.rc) || G.phase !== 'menu' || this.pgNow !== 'home' || !hid('jobPick') || !hid('jobInfo') || !hid('pause');
+    const no = !G.isHost() || G.remotes.size || this._rpDone.has(NET.rc) || G.phase !== 'menu' || this.pgNow !== 'home' || !hid('jobPick') || !hid('jobInfo') || !hid('pause') || TCTL.editing;
     if (no) { this._rpGen = NET.gen; this._rpAt = 0; this._rpDone.add(NET.rc); return; }
     if ($('boot') || $('apDl') || $('pkUp') || $('sitePatch') || $('askBox') || !hid('newJobPop')) return; // 먼저 뜬 창이 닫히면
     this._rpGen = NET.gen; this._rpAt = 0; this._rpDone.add(NET.rc); this.modeSync(); $('rpRoom').textContent = NET.rc; el.classList.remove('hide');

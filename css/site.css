@@ -198,6 +198,8 @@ body.tedit #touch .tdyn{outline:2px dashed rgba(255,255,0,.8);outline-offset:4px
 body.tedit .dc-ul,body.tedit .dc-ur{opacity:.5}
 #tEdit{position:absolute;left:50%;top:max(8px,env(safe-area-inset-top));transform:translateX(-50%);z-index:6;display:flex;flex-wrap:wrap;gap:5px;justify-content:center;align-items:center;background:rgba(0,0,0,.78);border:2px solid #fff;border-radius:8px;padding:6px;max-width:94%;font-size:13px;color:#fff}
 #tEdit.hide{display:none}#tEdit button,#tEdit select{font-size:13px;padding:5px 8px;border-radius:6px;border:1px solid #aaa;background:#333;color:#fff}
+/* 타이틀 화면에서 연 배치 편집: HUD 중 버튼 · 핫바 자리 · ☰ 만 */
+body.tedmenu #hud>*:not(#touch):not(#bottom):not(#pauseBtn),body.tedmenu #tAsk{display:none!important}body.tedmenu #pauseBtn,body.tedmenu #bottom *{pointer-events:none!important}body.tedmenu #offhand{visibility:hidden!important}
 #teSel{width:100%;text-align:center;font-size:12px;color:#ff8}
 #tMenu{position:absolute;right:max(10px,env(safe-area-inset-right));top:max(110px,calc(env(safe-area-inset-top) + 102px));display:flex;flex-direction:column;z-index:4;background:rgba(30,27,25,.95);border:2px solid #0c0c0c;box-shadow:inset 2px 2px 0 #5f5954,inset -2px -2px 0 #1a1817;padding:4px}#tMenu.hide{display:none}
 .tmi{display:flex;align-items:center;gap:10px;min-height:44px;box-sizing:border-box;padding:0 14px 0 10px;font-size:15px;font-weight:600;color:#fff;white-space:nowrap;touch-action:none}.tmi+.tmi{border-top:1px solid #4b4743}.tmi i{width:1.4em;text-align:center;font-style:normal;font-size:18px}

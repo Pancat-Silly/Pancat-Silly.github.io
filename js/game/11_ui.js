@@ -463,7 +463,7 @@ const UI = {
   toggleLand() { SITE.setLand(!SITE.land, true); }, // fullscreen + orientation lock: SITE (11e_desk.js)
   layout() {
     if (typeof DESK !== 'undefined' && DESK.active()) { DESK.sync(); return; }
-    const rot = G.phase === 'game' && SITE.landCss();
+    const rot = (G.phase === 'game' || TCTL.fromMenu) && SITE.landCss();
     this.rot = rot; document.body.classList.toggle('rot', rot); document.body.classList.toggle('land', SITE.land);
     const a = $('app'); if (rot) { a.style.width = innerHeight + 'px'; a.style.height = innerWidth + 'px'; a.style.left = innerWidth + 'px'; } else { a.style.width = a.style.height = a.style.left = ''; }
     $('btnLand').classList.toggle('sel', SITE.land);

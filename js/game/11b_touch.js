@@ -124,8 +124,16 @@ const TCTL = {
     tz.addEventListener('pointerup', end); tz.addEventListener('pointercancel', end);
   },
   // ---------- editor ----------
+  // 타이틀 화면(게임 밖)의 설정에서도 열 수 있음: 버튼과 편집 막대가 #hud 안에 있어서 그동안만 메뉴 대신 HUD를 보여 줌 (body.tedmenu, 하트 · 핫바는 자리 참고용)
+  fromMenu: false,
+  menuMode(on) {
+    this.fromMenu = on; const b = document.body.classList; b.toggle('tedmenu', on); if (on) b.remove('apwin', 'apspec'); // 지난 경기에서 남은 HUD 숨김
+    $('menu').classList.toggle('hide', on); $('hud').classList.toggle('hide', !on); UI.layout();
+    if (on) { UI.buildHotbar(); UI.drawHearts({ maxHp: () => 20, hp: 20, st: {}, eff: () => 0, hurtTime: 0, alive: true, job: null }); this.build(); }
+    else { UI.openSettings(); UI.mcPage('ctrl'); } // 열었던 조작 설정으로
+  },
   openEditor() {
-    if (!UI.mobile) return; this.editing = true; this.sel = null; UI.paused = true; $('pause').classList.add('hide'); $('tEdit').classList.remove('hide'); UI.closeMenu && UI.closeMenu();
+    if (!UI.mobile) return; if (G.phase !== 'game') this.menuMode(true); this.editing = true; this.sel = null; UI.paused = true; $('pause').classList.add('hide'); $('tEdit').classList.remove('hide'); UI.closeMenu && UI.closeMenu();
     for (const k in this.KEYS) if (!this.lay[k]) { /* listed in the add menu */ }
     this.editBar(); this.place();
   },
@@ -146,7 +154,7 @@ const TCTL = {
   remove() { if (!this.sel) return; delete this.lay[this.sel]; this.sel = null; this.build(); this.editBar(); },
   addKey(k) { if (!k || !this.KEYS[k] || (k === 'dpad' && this.lay.dpad)) return; if (this.lay[k]) { let n = 2; while (this.lay[k + '#' + n]) n++; k = k + '#' + n; } this.lay[k] = { x: .5, y: .45, s: 1 }; this.sel = k; this.build(); this.editBar(); },
   reset() { this.lay = JSON.parse(JSON.stringify(this.DEF[this.scheme])); this.sel = null; this.build(); this.editBar(); },
-  closeEditor() { this.editing = false; this.sel = null; this.save(); this.syncPause(); $('tEdit').classList.add('hide'); this.place(); UI.paused = false; UI.resetInput(); },
+  closeEditor() { this.editing = false; this.sel = null; this.save(); this.syncPause(); $('tEdit').classList.add('hide'); this.place(); UI.paused = false; UI.resetInput(); if (this.fromMenu) this.menuMode(false); },
   init() {
     this.load(); this.build(); this.bindZone();
     $('teMinus').onclick = () => this.size(-.1); $('tePlus').onclick = () => this.size(.1); $('teDel').onclick = () => this.remove(); $('teReset').onclick = () => { askBox('이 조작 방식의 버튼 배치를 처음 상태로 되돌릴까요?', { ok: '되돌리기' }).then(y => { if (y) this.reset(); }); };
