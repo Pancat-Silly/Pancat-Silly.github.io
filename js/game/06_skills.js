@@ -25,7 +25,7 @@ const SK = {
   },
   onDeath(p) { if (p === G.me) AU.loop('360song', false); SK.danceEnd(p, false); if (p.job !== 'dude_new') p.frogs = p.frogF = 0; /* Ai가 훔쳐 모은 개구리는 죽으면 사라짐 */ },
   crossbow(p) {
-    if (p.count('arrow') < 1) { p.actionbar('§c화살이 없어요'); return false; }
+    if (p.count('arrow') < 1) return p.fail('§c화살이 없어요');
     p.take('arrow', 1);
     const eye = { x: p.x, y: p.y + p.eye - .1, z: p.z };
     [-10, 0, 10].forEach((a, i) => { const v = lookVec(p.yaw + a * D2R, p.pitch); G.spawnArrow(p, eye, v, 3.15, { burst: true, noPick: true }); });
