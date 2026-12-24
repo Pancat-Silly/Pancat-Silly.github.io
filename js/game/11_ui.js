@@ -228,6 +228,7 @@ const UI = {
       + rows.map(r => { const vs = (V.tally[r.id] || []).length, mine = G.myVote && G.myVote[0] === r.id, ok = V.can && !r.H && !G.isHost();
         return '<button class="mcbtn' + (mine ? ' on' : '') + (ok ? '' : ' dis') + '" data-vote="' + esc(r.id) + '">' + (r.H ? '👑 ' : '') + esc(r.name) + (r.me ? ' (나)' : '') + (r.H ? ' · 방장' : vs ? ' · ' + vs + '/' + V.need + '표' : '') + (mine ? ' · ✔ 투표함' : '') + ' ' + NET.pingHTML(r.pg) + '</button>'; }).join('');
     for (const b of el.querySelectorAll('[data-vote]')) b.onclick = () => { if (b.classList.contains('dis')) return; AU.sfx('click'); G.vote(b.dataset.vote); el._k = null; this.voteDraw(); };
+    this.mcFit();
   },
   async connect() { if (!DEV.on && !SITE.p2pNow()) { NET.disconnect(); NET.status = '🔒 P2P 멀티플레이 꺼짐 · ⚙️ 설정에서 켤 수 있어요 (연습 모드는 가능)'; this.menuDirty = true; return; } if (DEV.on) { NET.disconnect(); NET.status = '🛠 개발 도구: 오프라인 (연습 모드만)'; this.menuDirty = true; return; } NET.status = '연결 중…'; this.menuDirty = true; G.hov = G.myVote = null; CHEAT.reset(); G.remotes.clear(); G.rmobs.clear(); await NET.connect(this.room); this.menuDirty = true; },
   enter(practice, botJobs) {

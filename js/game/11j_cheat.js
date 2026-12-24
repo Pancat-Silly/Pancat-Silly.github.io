@@ -45,7 +45,7 @@ const CHEAT = {
   redraw() { UI.menuDirty = true; if (UI.paused && UI.PAGES) UI.mcRefresh(); },
   // ---------- 치트 메뉴 ----------
   pages(nav) {
-    const box = this.box = {}, mk = k => { const d = box[k] = document.createElement('div'); d.className = 'chbox'; d.onclick = e => { const b = e.target.closest('[data-c]'); if (b && !b.classList.contains('dis')) this.click(b); }; return [d, 'pfull']; };
+    const box = this.box = {}, mk = k => { const d = box[k] = document.createElement('div'); d.className = 'chbox' + (k === 'cheat' ? '' : ' ch2'); d.onclick = e => { const b = e.target.closest('[data-c]'); if (b && !b.classList.contains('dis')) this.click(b); }; return [d, 'pfull']; };
     return {
       cheat: { t: '치트', up: 'set', el: [mk('cheat'), nav('🎒 아이템 받기...', 'chItem'), nav('⭐ 내 직업 특성...', 'chJob'), nav('❤️ 체력 · 전투 · 효과...', 'chStat'), nav('🧭 이동 · 경기...', 'chMove')] },
       chItem: { t: '아이템 받기', up: 'cheat', el: [mk('chItem')] }, chJob: { t: '내 직업 특성', up: 'cheat', el: [mk('chJob')] },
@@ -56,7 +56,7 @@ const CHEAT = {
   // 그리기 도우미: 누르면 할 일을 fns 에 모으고 버튼에는 번호만
   b(html, fn, cls) { this.fns.push(fn); return '<button class="mcbtn' + (cls ? ' ' + cls : '') + '" data-c="' + (this.fns.length - 1) + '">' + html + '</button>'; },
   h(t, v) { return '<div class="chh"><b>' + t + '</b>' + (v !== undefined && v !== '' ? '<i>' + v + '</i>' : '') + '</div>'; },
-  row(L) { return '<div class="chr">' + L.join('') + '</div>'; },
+  row(L, cls = '') { return '<div class="chr' + cls + '">' + L.join('') + '</div>'; },
   tog(name, k) { return this.b(name + ': ' + (this.f[k] ? '켜짐' : '꺼짐'), () => { this.f[k] = !this.f[k]; if (k === 'nocd' && this.f[k]) G.me.cds = {}; }, this.f[k] ? 'on' : ''); },
   pick(L, cur, set) { return this.row(L.map(([t, v]) => this.b(t, () => set(v), v === cur ? 'on' : ''))); },
   draw() {
@@ -80,7 +80,7 @@ const CHEAT = {
   pg_chItem(p) {
     const jobs = UI.botPool(), cur = this.job && (this.job === '*' || JOBS[this.job]) ? this.job : p.job, ids = cur === '*' ? this.COMMON.filter(id => ITEMS[id]) : this.itemsOf(cur);
     const ic = id => ART.iconHTML(id) + ' ';
-    return this.h('지금 핫바', '누르면 버려요') + this.row(p.inv.map((s, i) => s ? this.b(ic(s.id) + (s.count > 1 ? s.count : ''), () => { const D = ITEMS[s.id]; if (p.st.aiSteal) delete p.st.aiSteal.ids[s.id]; p.inv[i] = null; return D.name + ' 버렸어요'; }, 'sm') : '<span class="che"></span>'))
+    return this.h('지금 핫바', '누르면 버려요') + this.row(p.inv.map((s, i) => s ? this.b(ic(s.id) + (s.count > 1 ? s.count : ''), () => { const D = ITEMS[s.id]; if (p.st.aiSteal) delete p.st.aiSteal.ids[s.id]; p.inv[i] = null; return D.name + ' 버렸어요'; }, 'sm') : '<span class="che"></span>'), ' ch9')
       + this.row([this.b('기본 능력으로 되돌리기', () => { const fr = p.frogs, ff = p.frogF, hp = p.hp; SK.onDeath(p); p.giveKit(true); jobHook(p, 'respawn'); p.frogs = fr; p.frogF = ff; p.hp = Math.min(p.maxHp(), hp); return '핫바를 처음 상태로 되돌렸어요'; })])
       + this.h('한 번에 받는 개수', '겹치는 아이템만') + this.pick([['1개', 1], ['10개', 10], ['64개', 64]], this.amt, v => { this.amt = v; })
       + this.h('어떤 직업의 아이템?', cur === '*' ? '공용 무기' : JOBS[cur].name + (cur === p.job ? ' (내 직업)' : '')) + this.row([this.b('⚔️', () => { this.job = '*'; }, 'sm' + (cur === '*' ? ' on' : '')), ...jobs.map(j => this.b(esc(JOBS[j].icon), () => { this.job = j; }, 'sm' + (cur === j ? ' on' : '')))])

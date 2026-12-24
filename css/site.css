@@ -117,11 +117,12 @@ body.mobile #jobHud .jb{font-size:14px}body.mobile #jobHud .jb small{font-size:1
 #debug{left:10px;top:70px;font:12px monospace;background:rgba(0,0,0,.5);padding:4px;display:none}
 #pauseBtn{right:max(10px,env(safe-area-inset-right));top:max(60px,calc(env(safe-area-inset-top) + 52px));pointer-events:auto;font-size:18px;padding:6px 12px;display:none}
 /* ESC 메뉴 (11l_menu.js): 위 막대 없음. 게임 메뉴 = 가운데 제목 글자 + 버튼, 설정 = 왼쪽 분류(넓을 때만) + 내용 한 줄씩 */
-#pause{--sat:env(safe-area-inset-top);--sar:env(safe-area-inset-right);--sab:env(safe-area-inset-bottom);--sal:env(safe-area-inset-left);--rh:56px;position:fixed;inset:0;background:rgba(14,12,10,.93);display:flex;z-index:5;font-family:inherit;color:#fff;word-break:keep-all;overflow-wrap:anywhere;scrollbar-color:#77716b transparent;container:pause/size;touch-action:pan-y}
+#pause{--sat:env(safe-area-inset-top);--sar:env(safe-area-inset-right);--sab:env(safe-area-inset-bottom);--sal:env(safe-area-inset-left);--rh:56px;position:fixed;inset:0;background:rgba(14,12,10,.93);display:flex;align-items:center;justify-content:center;z-index:5;font-family:inherit;color:#fff;word-break:keep-all;overflow-wrap:anywhere;scrollbar-color:#77716b transparent;touch-action:pan-y}
+.pwin{container:pause/size;width:100%;height:100%;box-sizing:border-box;display:grid;grid-template:"hd hd" auto "nav in" minmax(0,1fr) "ft ft" auto/auto minmax(0,1fr)}#pause .mhd{grid-area:hd}#pNav{grid-area:nav}#pause .inner{grid-area:in}.pfoot{grid-area:ft;display:none}
 #pause.pmainpg{background:rgba(14,12,10,.7)}body.setmenu #pause{background:rgba(14,12,10,.95)}
 #pause .mhd{background:none;border:0;box-shadow:none;width:100%;max-width:760px;box-sizing:border-box;margin:0 auto;padding:calc(14px + var(--sat)) calc(16px + var(--sar)) 0 calc(16px + var(--sal))}#pause .mhd h2{font-size:24px}#pause .mhd>small{display:block;white-space:nowrap;font-size:15px;color:#ffe08a}
 #pause.pmainpg .mhd{flex-direction:column;gap:4px;padding-bottom:2px}#pause.pmainpg .mhd h2{font-size:32px;text-shadow:3px 3px 0 #1c1c1c}#pause.pmainpg #pClose{display:none}
-#pause .pmain{flex:1;min-width:0;min-height:0;display:flex;flex-direction:column}#pause .inner{flex:1 1 auto;min-height:0;display:flex;justify-content:center}#pause.pmainpg .pmain{justify-content:center}#pause.pmainpg .inner{flex-grow:0}
+#pause .inner{min-width:0;min-height:0;display:flex;justify-content:center}#pause.pmainpg .pwin{display:flex;flex-direction:column;justify-content:center}#pause.pmainpg .inner{flex:0 1 auto}#pause.pside .mhd{max-width:none}
 #pause .pgrid{width:100%;max-width:760px;display:grid;grid-template-columns:1fr 1fr;gap:8px;align-content:start;overflow-y:auto;-webkit-overflow-scrolling:touch;touch-action:pan-y;padding:16px calc(16px + var(--sar)) calc(20px + var(--sab)) calc(16px + var(--sal));box-sizing:border-box}
 #pause.pmainpg .pgrid{max-width:640px;gap:10px}#pause .pjob{display:flex;gap:6px}#pause .pjob .mbig{flex:1;min-width:0}#pause .pjob .mcbtn.pinf{flex:none;width:62px;padding:0;font-size:28px;font-weight:400}
 html body #pause .pgrid>.off{display:none!important}#pause .pline{height:3px;margin:8px 0;background:#6b655f}
@@ -162,9 +163,8 @@ html body #pause .pgrid > *:not(.pon){display:none!important}#pause .pfull{grid-
   .pside #pNav{display:flex;flex-direction:column;gap:6px;flex:none;width:210px;overflow-y:auto;touch-action:pan-y;box-sizing:border-box;padding:16px 10px 16px calc(12px + var(--sal));border-right:3px solid #0c0c0c;background:rgba(0,0,0,.3)}
   #pause #pNav .mcbtn{flex:none;justify-content:flex-start;gap:12px;min-height:50px;font-size:17px;text-align:left}#pNav i{flex:none;width:1.4em;text-align:center;font-style:normal;font-size:20px;text-shadow:none}
   #pause #pNav .mcbtn.on{background:#e4dfd9;color:#191817;text-shadow:none;box-shadow:inset 2px 2px 0 #fff,inset -2px -3px 0 #9d968e}
-  html body #pause.pside .pgrid>.pnv,html body #pause.pside .pgrid>.chon,#pause.ptab .mhd{display:none!important}
-  #pause #pNav .nback{margin-bottom:6px;background:#3a3633;box-shadow:inset 2px 2px 0 #5f5954,inset -2px -3px 0 #242120}#pNav .pline{flex:none;margin:4px 2px}
-  #pause.pside .pgrid{padding-left:20px;margin-right:auto}#pause.pside .mhd{padding-left:20px;margin-left:0}
+  html body #pause.pside .pgrid>.pnv,html body #pause.pside .pgrid>.chon{display:none!important}
+  #pNav .pline{flex:none;margin:4px 2px}#pause.pside .pgrid{padding-left:20px;margin-right:auto}
 }
 /* 세로 폰: 두 칸짜리 · 긴 선택은 아래 줄로 */
 @container pause (max-width:639px){
@@ -176,8 +176,35 @@ html body #pause .pgrid > *:not(.pon){display:none!important}#pause .pfull{grid-
 @container pause (max-height:480px){
   #pause .mhd{padding-top:calc(6px + var(--sat))}#pause .mhd h2{font-size:20px}#pause.pmainpg .mhd{flex-direction:row;justify-content:center;align-items:baseline;gap:12px}#pause.pmainpg .mhd h2{font-size:24px}#pause .pjob .mcbtn.pinf{width:48px;font-size:23px}#pause .pgrid{padding-top:8px;padding-bottom:calc(8px + var(--sab));gap:6px}#pause.pmainpg .pgrid{max-width:720px;gap:6px}
   #pause .mcbtn.mbig{min-height:46px;padding:3px 14px}.mbig i{font-size:21px}.mbig b{font-size:16px}.mbig span{gap:0}.mbig small{font-size:13px}#pause .mcw{min-height:48px;padding:4px 12px}#pause .mcl b{font-size:16px}
-  .pside #pNav{width:176px;padding-top:6px;padding-bottom:6px;gap:3px}#pause #pNav .nback{margin-bottom:2px}#pNav .pline{margin:2px}#pause #pNav .mcbtn{min-height:42px;font-size:15px;padding:3px 8px;gap:8px}
+  .pside #pNav{width:176px;padding-top:6px;padding-bottom:6px;gap:3px}#pNav .pline{margin:2px}#pause #pNav .mcbtn{min-height:42px;font-size:15px;padding:3px 8px;gap:8px}
 }
+/* PC 설정: 화면의 80% 창 + 맨 아래 흰 닫기 버튼, 스크롤 없음 (넘치면 mcFit 이 .f1 → .f2 → zoom 으로 촘촘하게) */
+body:not(.mobile) #pause.pside{background:rgba(0,0,0,.6)}
+body:not(.mobile) .pside .pwin{width:max(80%,min(100%,720px));height:max(80%,min(100%,420px));background:#1c1917;border:3px solid #0c0c0c;outline:2px solid #6b655f;box-shadow:0 12px 60px rgba(0,0,0,.7);grid-template:"nav hd" auto "nav in" minmax(0,1fr) "ft ft" auto/auto minmax(0,1fr)}
+body:not(.mobile) .pside .pfoot{display:flex;justify-content:center;padding:10px 16px;border-top:3px solid #0c0c0c;background:rgba(0,0,0,.3)}body:not(.mobile) #pause.pside #pClose.x{display:none}
+#pause #pDone{width:min(420px,100%);min-height:46px;font-size:18px;color:#191817;text-shadow:none;background:#f7f5f2;box-shadow:inset 2px 2px 0 #fff,inset -2px -3px 0 #b5aea6}
+@container pause (min-width:640px){
+  body:not(.mobile) #pause.ptab .mhd{display:none}body:not(.mobile) #pause.pside .mhd{padding:12px 20px 0}
+  body:not(.mobile) #pause.pside .pgrid{grid-template-columns:repeat(12,minmax(0,1fr));max-width:1040px;margin:0 auto;padding:16px 20px}
+  body:not(.mobile) #pause.pside .pgrid>*{grid-column:span 6}body:not(.mobile) #pause.pside .pgrid>.pfull{grid-column:1/-1}body:not(.mobile) #pause.pside .pgrid>.ph{grid-column:span 6}
+  body:not(.mobile) #pause.pside .pgrid>.mckb{grid-column:span 4}body:not(.mobile) #pause.pside .pgrid>.pkh{grid-column:span 9;align-self:end}body:not(.mobile) #pause.pside .pgrid>.pkr{grid-column:span 3}
+  /* 짝이 없는 반 칸은 한 줄로 */
+  body.practice:not(.mobile) #pause.pside .pgrid>#pCheat,body:not(.mobile):not(.practice) #pause.pside .pgrid>.ph:has(+ .chon),body:not(.mobile):not(.inframe) #pause.pside .pgrid>.ph:has(+ #pWinMode),body.setmenu:not(.mobile) #pause.pside .pgrid>.ph:has(+ #pWinMode){grid-column:1/-1}
+  body:not(.mobile) #pVote{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:6px}body:not(.mobile) #pVote p{grid-column:1/-1;margin:0}body:not(.mobile) #pause #pVote .mcbtn{margin:0}
+}
+@container pause (min-width:820px){body:not(.mobile) #pause.pside .pgrid>.mckb{grid-column:span 3}}
+@container pause (min-width:680px){
+  body:not(.mobile) .ch2{columns:2;column-gap:28px}.ch2 .chh{break-after:avoid}.ch2 .chr,.ch2 .chg{break-inside:avoid}.ch2 .chn{column-span:all}body:not(.mobile) .ch2>.chh:first-child{margin-top:0}
+}
+@container pause (min-width:1000px) and (min-height:640px){body:not(.mobile) #pause.pside .pgrid:not(.f1){gap:10px}body:not(.mobile) #pause.pside .pgrid:not(.f1) .mcw:not(.mckb){min-height:62px}}
+#pause .mckb{gap:8px;padding:8px 10px}#pause .mckb .mcl b{font-size:16px;overflow-wrap:normal}
+body:not(.mobile) .ch9{display:grid;grid-template-columns:repeat(9,minmax(0,1fr))}body:not(.mobile) #pause .ch9>*{min-width:0;width:auto;padding:0!important}
+body:not(.mobile) #pause.pside .pgrid.f1{gap:5px;padding-top:8px;padding-bottom:8px}#pause .f1 .mcw{min-height:44px;padding:2px 12px}#pause .f1 .mcw.mckb{padding:2px 10px}#pause .f1 .mcbtn:not(.mx){min-height:42px;padding:3px 12px}#pause .f1 .mseg button{min-height:32px}#pause .f1 input[type=range]{height:34px}
+#pause .f1 .phead{padding:4px 2px 2px}.f1 .chh{margin:8px 2px 4px}.f1 .chr,.f1 .chg{gap:4px;margin-bottom:4px}#pause .f1 .chbox p{margin-bottom:4px}.f1 .che{height:42px}
+#pause .f1 #packBox{gap:6px;padding:10px 14px;line-height:1.4}#pause .f1 #packBox label{min-height:32px}
+body:not(.mobile) #pause.pside .pgrid.f2{gap:4px}#pause .f2 .mcw{min-height:36px;padding:0 10px}#pause .f2 .mcw.mckb{padding:0 8px}#pause .f2 .mcl b{font-size:15px}#pause .f2 .mcbtn:not(.mx){min-height:34px;padding:1px 10px;font-size:15px}#pause .f2 .mseg button{min-height:26px;padding:1px 12px}#pause .f2 input[type=range]{height:30px}
+.f2 .mbig i{font-size:19px}.f2 .mbig b{font-size:15px}#pause .f2 kbd{font-size:14px;padding:1px 7px 3px}.f2 .chh{margin:5px 2px 3px}.f2 .che{height:34px}
+#pause #pNav.f1{gap:3px;padding-top:8px;padding-bottom:8px}#pause #pNav.f1 .mcbtn{min-height:40px;font-size:16px}#pause #pNav.f1 .pline{margin:2px}#pause #pNav.f2 .mcbtn{min-height:33px;font-size:15px}
 /* touch */
 #touch{position:fixed;inset:0;display:none;touch-action:none}
 body.mobile #touch{display:block;pointer-events:auto;z-index:1}
@@ -248,7 +275,7 @@ body.deskonly #app,body.deskonly #boot,body.deskonly #newJobPop{display:none!imp
 body.dkmob #dkIcons{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));align-content:start;right:16px;top:max(20px,env(safe-area-inset-top));gap:12px 4px;overflow:auto}body.dkmob .dkIcon{width:auto}body.dkmob .dkbtns button{width:48px}
 @media (max-width:560px){.smg{grid-template-columns:repeat(4,1fr)}#dkStart span,.dktn{display:none}.dkTask{flex:0 1 46px}.dkrow{gap:12px}}
 #pause .praconly{display:none!important}body.practice #pause .praconly{display:flex!important}
-#pWinMode{display:none}body.inframe #pWinMode{display:flex}
+body:not(.inframe) #pause #pWinMode{display:none}
 body:not(.inframe) .frameonly{display:none!important}
 body.setmenu #pause .gameonly,body.setmenu #pResume,body.setmenu #pWinMode{display:none!important}
 body.rot #app{inset:auto;top:0;transform-origin:0 0;transform:rotate(90deg)}
