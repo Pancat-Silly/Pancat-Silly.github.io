@@ -35,7 +35,7 @@ const UI = {
     document.body.classList.toggle('mobile', this.mobile);
     try { const s = JSON.parse(localStorage.getItem('apvp') || '{}'); this.name = s.name || ''; this.skinName = s.skin || ''; this.deathMode = s.death || 'simple'; this.persona = s.persona | 0; this.sens = s.sens || 1; this.pcLock = s.pcLock !== false; R.fov = clamp(+s.fov || 70, 30, 110); this.vol = s.vol === undefined ? .8 : s.vol; AU.vSfx = s.vSfx === undefined ? 1 : +s.vSfx; AU.vAb = s.vAb === undefined ? 1 : +s.vAb; this.room = s.room || 'main'; this.botLv = s.botLv === undefined ? 1 : clamp(s.botLv | 0, 0, 2); this.botJobs = Array.isArray(s.botJobs) ? s.botJobs.filter(j => typeof j === 'string').slice(0, this.BOT_MAX) : null; } catch (e) { this.room = 'main'; this.vol = .8; }
     if (!this.name) this.name = '플레이어' + randi(100, 999);
-    $('nick').value = this.name; $('skinName').value = this.skinName || ''; $('room').value = this.room; $('sens').value = this.sens; $('pFov').value = R.fov; $('fovv').textContent = R.fov; $('vol').value = this.vol; $('vSfx').value = AU.vSfx; $('vAb').value = AU.vAb;
+    $('nick').value = this.name; $('skinName').value = this.skinName || ''; $('room').value = this.room; $('sens').value = this.sens; $('pFov').value = R.fov; $('vol').value = this.vol; $('vSfx').value = AU.vSfx; $('vAb').value = AU.vAb;
     this.buildMenu(); this.bindInput(); this.buildHotbar(); this.layout();
     { const sb = $('specBar'), f = e => { const t = e.target.closest('[data-si]'); if (!t) return; e.preventDefault(); e.stopPropagation(); this.specJump(+t.dataset.si); }; sb.addEventListener('pointerdown', f); }
     setInterval(() => { if (G.phase === 'menu' && this.menuDirty) { this.menuDirty = false; this.refreshMenu(); } this.votePop(); this.roomPopTick(); }, 300);
@@ -97,11 +97,11 @@ const UI = {
     if (G.phase === 'game') this.chat('§e테스트 옵션: 무적 ' + (this.god ? '켜짐' : '꺼짐') + ' · 봇 AI ' + (this.botAI ? '켜짐' : '꺼짐') + ' · 쿨타임 ' + (this.noCd ? '없음' : '있음'));
   },
   packStatus(msg) {
-    const st = $('packSt'); if (!st) return; const on = $('packOn'), del = $('packDel'), get = $('packGet'); get.disabled = PACK.busy; get.textContent = PACK.has ? '🔄 바닐라 리소스팩 다시 받기' : '⬇️ 바닐라 리소스팩 받아서 적용';
+    const st = $('packSt'); if (!st) return; const on = $('packOn'), del = $('packDel'), get = $('packGet'); get.disabled = PACK.busy; get.textContent = PACK.has ? '🔄 다시 받기' : '⬇️ 받아서 적용';
     on.disabled = !PACK.has || PACK.busy; on.checked = PACK.on; del.disabled = !PACK.has || PACK.busy;
     const upd = $('packUpd'), nm = PACK.missing().length; if (upd) { upd.style.display = nm ? '' : 'none'; upd.disabled = PACK.busy; upd.textContent = '✨ 리소스팩 업데이트 (새 텍스처 ' + nm + '개)'; }
     if (msg) { st.textContent = msg; return; }
-    st.textContent = PACK.has ? ('저장됨: ' + (PACK.data.name || 'ZIP') + ' · 텍스처 ' + PACK.data.nt + '개 · 소리 ' + PACK.data.ns + '개 · ' + (PACK.on ? '사용 중' : '꺼짐')) : '불러온 리소스팩 없음 · 기본 텍스처/효과음 사용 중';
+    st.textContent = PACK.has ? ('저장됨: ' + (PACK.data.name || 'ZIP') + ' · 텍스처 ' + PACK.data.nt + '개 · 소리 ' + PACK.data.ns + '개 · ' + (PACK.on ? '사용 중' : '꺼짐')) : '받은 리소스팩 없음 · 기본 그림과 소리를 쓰는 중';
   },
   initPack() {
     $('packGet').onclick = () => PACK.download();
@@ -149,7 +149,7 @@ const UI = {
     for (const k of ['uniq', 'pUniq', 'rpUniq']) $(k).onchange = e => this.pickRoom(G.ffa, e.target.value === '1');
     $('upFile').onchange = async e => { const f = e.target.files[0]; e.target.value = ''; await UPJ.upload(f); this.refreshMenu(); };
     $('pGod').onchange = e => this.setTest('god', e.target.checked); $('pNoAI').onchange = e => this.setTest('noai', e.target.checked); $('pNoCd').onchange = e => this.setTest('nocd', e.target.checked);
-    $('pFov').oninput = e => { R.fov = +e.target.value; $('fovv').textContent = R.fov; this.save(); };
+    $('pFov').oninput = e => { R.fov = +e.target.value; this.save(); };
     $('vol').oninput = e => { this.vol = +e.target.value; AU.setVol('vol', this.vol); this.save(); };
     for (const k of ['vSfx', 'vAb']) $(k).oninput = e => { AU.setVol(k, +e.target.value); this.save(); };
     $('pResume').onclick = () => this.resume();
@@ -164,9 +164,8 @@ const UI = {
     // 자동 전체화면: entering the game goes browser-fullscreen + keyboard lock (Ctrl+W protection). Off: never forced
     this.setAutoFs = v => { this.pcLock = !!v; SITE.setAutoFs(this.pcLock); this.save(); for (const id of ['pLock', 'setFs']) { const c = $(id); if (c) c.checked = this.pcLock; } if (typeof DESK !== 'undefined') DESK.refreshStart(); if (!this.pcLock) { try { navigator.keyboard && navigator.keyboard.unlock(); } catch (x) { } if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(() => { }); } };
     document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement) { try { navigator.keyboard && navigator.keyboard.unlock(); } catch (x) { } } });
-    $('pHelp').onclick = () => $('help2').classList.toggle('hide');
     // settings from the job selection screen (⚙️) reuse the pause panel without the in-game rows
-    $('mGear').onclick = () => this.openSettings(); $('pClose').onclick = () => this.closeSettings();
+    $('mGear').onclick = () => this.openSettings();
     $('pP2P').checked = SITE.p2pNow(); $('pP2P').onchange = e => { SITE.setP2PNow(e.target.checked); if (DEV.on) return; if (e.target.checked) { if (!G.practice) this.connect(); } else { NET.disconnect(); NET.status = '🔒 P2P 멀티플레이 꺼짐 · ⚙️ 설정에서 켤 수 있어요 (연습 모드는 가능)'; G.remotes.clear(); this.menuDirty = true; } };
     document.body.classList.toggle('inframe', SITE.inFrame);
     $('pWinMode').onclick = () => { this.resume(); SITE.toParent({ t: 'win' }); };
@@ -263,69 +262,10 @@ const UI = {
     try { navigator.keyboard && navigator.keyboard.unlock(); } catch (x) { } if (!this.mobile && document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(() => { }); if (!this.mobile) SITE.toParent({ t: 'unfs' });
     if (G.practice) { G.practice = false; this.connect(); }
   },
+  // ESC 메뉴(mcPause · mcPage · mcBack · mcRefresh · kbShow)는 11l_menu.js
   openSettings() { this.modeSync(); $('pP2P').checked = SITE.p2pNow(); document.body.classList.add('setmenu'); $('pause').classList.remove('hide'); this.mcPage('set'); },
-  // Minecraft-style options: every row becomes one stone button — toggles read "이름: 켜짐", choices cycle on click, sliders fill the button
-  mcPause() {
-    const pct = new Set(['vol', 'vSfx', 'vAb']);
-    for (const lb of document.querySelectorAll('#pause .inner > label')) {
-      const inp = lb.querySelector('input,select'); if (!inp) continue;
-      const name = [...lb.childNodes].filter(n => n.nodeType === 3).map(n => n.textContent).join(' ').replace(/\s+/g, ' ').trim();
-      const nm0 = inp.id === 'sens' ? (this.mobile ? '터치 감도' : '마우스 감도') : null;
-      const sp = document.createElement('span'); sp.className = 'mcl'; lb.prepend(sp); [...lb.childNodes].forEach(n => { if (n.nodeType === 3) n.remove(); });
-      lb.classList.add('mcw'); const kind = inp.tagName === 'SELECT' ? 'sel' : inp.type === 'range' ? 'rng' : 'chk'; if (kind === 'rng') lb.classList.add('mcr');
-      const show = () => { let v; if (kind === 'chk') v = inp.checked ? '켜짐' : '꺼짐'; else if (kind === 'sel') v = inp.options[inp.selectedIndex] ? inp.options[inp.selectedIndex].text : ''; else { const x = +inp.value; v = pct.has(inp.id) ? Math.round(x * 100) + '%' : inp.step && +inp.step < 1 ? x.toFixed(2) : String(Math.round(x)); }
-        sp.textContent = (nm0 || name) + ': ' + v; lb.classList.toggle('dis', !!inp.disabled); };
-      inp.addEventListener('input', show); inp.addEventListener('change', show);
-      if (kind === 'sel') lb.addEventListener('click', e => { if (inp.disabled || e.target === inp) return; e.preventDefault(); inp.selectedIndex = (inp.selectedIndex + 1) % inp.options.length; inp.dispatchEvent(new Event('change', { bubbles: true })); show(); try { AU && AU.click && AU.click(); } catch (_) { } });
-      lb._mcShow = show; show();
-    }
-    // staged screens like Minecraft: 게임 메뉴 -> 설정... -> 화면 설정... / 조작 설정... ; 완료 is pinned at the bottom and goes back one step
-    const inner = document.querySelector('#pause .inner'); const mid = document.createElement('div'); mid.className = 'pmid'; const grid = document.createElement('div'); grid.className = 'pgrid'; mid.appendChild(grid);
-    inner.insertBefore(mid, $('pClose')); inner.appendChild($('pClose'));
-    const byIn = id => { const e = $(id); return e && (e.closest('label') || e); };
-    const nav = (txt, pg, cls) => { const b = document.createElement('button'); b.className = 'mcbtn' + (cls ? ' ' + cls : ''); b.textContent = txt; b.onclick = () => this.mcPage(pg); return b; };
-    $('help2').remove(); $('pHelp').remove(); // 조작법 is gone: the key list lives in 조작 설정
-    const sensL = byIn('sens'); if (sensL && sensL._mcShow) { sensL.dataset.nm = 1; }
-    const kbBox = []; if (!this.mobile) { for (const [a, nm] of this.BINDS) { const bt = document.createElement('button'); bt.className = 'mcbtn mckb pconly'; bt.dataset.act = a; bt.onclick = () => this.kbAsk(bt); kbBox.push(bt); }
-      const rs = document.createElement('button'); rs.className = 'mcbtn pconly'; rs.textContent = '키 설정 초기화'; rs.onclick = () => { localStorage.removeItem('apvp_keys'); this.kbLoad(); this.kbShow(); }; kbBox.push([rs, 'pfull']); }
-    // 랜덤블록처럼 간단하게: 게임 메뉴는 돌아가기 · 능력 바꾸기 · 경기 설정 · 시점 · 설정 · 로비 · 바탕화면만, 나머지는 한 단계 안쪽
-    const jobNav = this.pjNav = nav('능력 바꾸기...', 'main'); jobNav.onclick = () => { if (!G.match || CHEAT.ok()) this.pauseJobs(); };
-    const specB = this.specBtn = document.createElement('button'); specB.className = 'mcbtn'; specB.onclick = () => this.toggleSpec();
-    $('pView').onclick = () => { R.third = (R.third + 1) % 3; this.mcRefresh(); };
-    $('pView').classList.add('gameonly'); $('pStart').textContent = '게임 시작'; $('pLobby').textContent = DEV.on ? '개발 도구로 돌아가기' : '로비로 돌아가기';
-    const infoB = nav('내 능력 보기...', 'main'); infoB.onclick = () => { if (G.me) this.jobInfo(G.me.job); }; // 경기 중 · 봇전에서도 지금 능력의 설명과 시범
-    this.PAGES = {
-      // [게임으로 돌아가기] / [내 능력 보기] / [게임 시작] / [관전하기][능력 바꾸기] / [호스트 설정][설정] / [로비로 돌아가기] (사용자 배치)
-      main: { t: '게임 메뉴', up: null, el: [[$('pResume'), 'pfull'], [infoB, 'pfull gameonly'], [$('pStart'), 'pfull'], specB, jobNav, nav('호스트 설정...', 'match', 'gameonly'), nav('설정...', 'set'), [$('pLobby'), 'pfull']] },
-      log: { t: '채팅 로그', up: null, /* 채팅창 📜로만 열고, 닫으면 바로 게임으로 (사용자 요청: ESC 메뉴에는 없음) */ el: [CHLOG.page()] },
-      match: { t: '호스트 설정', up: 'main', el: [byIn('pMode'), byIn('pUniq'), byIn('pGod'), byIn('pNoAI'), byIn('pNoCd'), [this.voteNav = nav('👑 방장 이전 투표...', 'vote'), 'pfull'], [CHEAT.btn(), 'pfull']] },
-      ...CHEAT.pages(nav),
-      vote: { t: '방장 이전 투표', up: 'match', el: [[this.voteBox = Object.assign(document.createElement('div'), { id: 'pVote' }), 'pfull']] },
-      set: { t: '설정', up: 'main', el: [[$('pView'), 'pfull'], byIn('pP2P'), nav('볼륨 설정...', 'sound'), nav('화면 설정...', 'video'), nav('조작 설정...', 'ctrl'), nav('리소스팩...', 'pack'), nav('조작법 · 규칙...', 'help'), [$('pDeskX'), 'pfull gameonly']] },
-      pack: { t: '리소스팩', up: 'set', el: [[$('packBox'), 'pfull']] },
-      help: { t: '조작법 · 규칙', up: 'set', el: [[$('helpBox'), 'pfull']] },
-      sound: { t: '볼륨 설정', up: 'set', el: [[byIn('vol'), 'pfull'], byIn('vSfx'), byIn('vAb')] },
-      video: { t: '화면 설정', up: 'set', el: [byIn('pFov'), byIn('pRes'), byIn('pHp'), byIn('pBob'), byIn('pDeath'), byIn('pLock'), $('pWinMode')] },
-      ctrl: { t: '조작 설정', up: 'set', el: [[sensL, this.mobile ? '' : 'pfull'], byIn('pAssist'), byIn('pCtl'), byIn('pMove'), byIn('pSneakM'), $('pEdit'), ...kbBox] },
-    };
-    for (const k in this.PAGES) this.PAGES[k].el = this.PAGES[k].el.map(e => { const [el, cls] = Array.isArray(e) ? e : [e]; if (!el) return null; if (cls) el.classList.add(...cls.split(' ')); el.dataset.pg = k; grid.appendChild(el); return el; }).filter(Boolean);
-    for (const el of [...inner.children]) if (el !== mid && el !== $('pClose') && el !== $('pTitle')) el.remove(); // nothing left outside the pages
-    $('pClose').onclick = () => { const P = this.PAGES[this.pg]; const top = document.body.classList.contains('setmenu') ? 'set' : 'main'; if (!P || this.pg === top) { if (top === 'set') this.closeSettings(); else this.resume(); } else if (P.up) this.mcPage(P.up); else this.resume(); };
-  },
-  mcPage(pg) { CHEAT.onPage(pg); this.pg = pg; const P = this.PAGES[pg]; $('pTitle').textContent = P.t; for (const k in this.PAGES) for (const el of this.PAGES[k].el) el.classList.toggle('pon', k === pg);
-    const top = document.body.classList.contains('setmenu') ? 'set' : 'main'; $('pClose').classList.toggle('phide', pg === 'main'); $('pClose').textContent = '완료'; this.mcRefresh(); const g = document.querySelector('#pause .pgrid'); if (g) g.scrollTop = 0; if (pg === 'log') CHLOG.draw(true); },
-  mcRefresh() { for (const lb of document.querySelectorAll('#pause .mcw')) if (lb._mcShow) lb._mcShow(); this.kbShow();
-    const v = $('pView'); if (v) v.textContent = '시점: ' + ['1인칭', '3인칭 (뒤)', '3인칭 (앞)'][R.third | 0];
-    if (this.voteBox && this.pg === 'vote') this.voteDraw();
-    CHEAT.refresh(); const jlk = G.match && !CHEAT.ok();
-    const jn = this.pjNav; if (jn) { jn.classList.toggle('dis', !!jlk); jn.textContent = jlk ? '능력 바꾸기 (경기 중에는 못 바꿔요)' : '능력 바꾸기...'; jn.title = jlk ? '경기 시작 전(사망 수를 세지 않는 동안)에만 바꿀 수 있어요' : ''; }
-    { const st = $('pStart'), host = G.isHost(), end = G.match && !G.practice, hostGo = !G.match && !G.practice && host; if (st) { st.classList.toggle('hostgo', hostGo); st.classList.toggle('dis', !G.practice && !host); st.innerHTML = end ? (host ? '<span class="hgi">👑</span> 게임 종료 <span class="hgi">■</span>' : '게임 종료 (방장만)') : hostGo ? '<span class="hgi">👑</span> 게임 시작 <span class="hgi">▶</span>' : !G.practice && !host ? '게임 시작 (방장만)' : '게임 시작'; st.title = end ? '경기를 끝내고 자유대전 모드로 돌아가요 (탈락·관전하던 사람도 다시 참가)' : hostGo ? '방장인 내가 눌러서 모두의 경기를 시작해요 (사망 수 초기화 · 이후 능력 변경 불가)' : ''; } } // 방장에게 게임 시작/종료 강조
-    const sb = this.specBtn, me = G.me; if (sb && me) { const out = G.match && (me.deaths >= 11 || me.lateSpec); sb.textContent = me.spectator ? (out ? (me.lateSpec ? '관전 중 (경기 끝나면 참가)' : '관전 중 (탈락)') : '관전 끝내기') : '관전하기'; sb.classList.toggle('dis', !!(me.spectator && out)); }
-    if (this.JP && this.JP.now && jlk) this.jobPickClose(); }, // the match started while 능력 바꾸기 was open
   // 관전하기: fly around and watch (nobody can hit you). 관전 끝내기 = back at the spawn pad (not after being knocked out of a match)
   toggleSpec() { const me = G.me; if (!me || G.phase !== 'game') return; if (me.spectator) { if (G.match && (me.deaths >= 11 || me.lateSpec)) return; me.spectator = false; me.respawn(); this.chat('§7관전을 끝냈어요'); } else { SK.onDeath(me); me.spectator = true; me.alive = true; me.hp = me.maxHp(); me.vx = me.vy = me.vz = 0; this.chat('§7관전 중 · 메뉴에서 관전 끝내기'); if (G.match) G.checkWin(); } this.resume(); },
-  kbShow() { for (const bt of document.querySelectorAll('#pause .mckb')) { const a = bt.dataset.act; const nm = this.BINDS.find(x => x[0] === a)[1]; const c = this.kb[a]; const dup = c && Object.entries(this.kb).some(([k, v]) => k !== a && v === c);
-    bt.innerHTML = this.kbWait === bt ? '<span style="color:#ffff60">&gt; ' + nm + ': 키를 누르세요 &lt;</span>' : '<span>' + nm + ': <span style="color:' + (dup ? '#ff5555' : '#fff') + '">' + this.keyName(c) + '</span></span>'; } },
   // MC style: click a binding, then press any key or mouse button (Esc = 없음 / cancel)
   kbAsk(bt) { if (this.kbWait) return; this.kbWait = bt; this.kbShow();
     const done = c => { removeEventListener('keydown', kd, true); removeEventListener('mousedown', md, true); setTimeout(() => { this.kbWait = null; this.kbShow(); }, 0); if (c !== undefined) { this.kb[bt.dataset.act] = c; this.kbSave(); } this.keys = {}; };
@@ -560,7 +500,7 @@ const UI = {
       if (e.code === 'F5') R.third = (R.third + 1) % 3;
       if (e.code === 'F3') { this.debug = !this.debug; $('debug').style.display = this.debug ? 'block' : 'none'; }
       if (e.code === 'Enter') { e.preventDefault(); this.openChat(); }
-      if (e.code === 'Escape') { if (this.paused && this.PAGES && this.pg && this.PAGES[this.pg] && this.PAGES[this.pg].up) this.mcPage(this.PAGES[this.pg].up); else if (this.paused) this.resume(); else { this.pause(); if (document.exitPointerLock) document.exitPointerLock(); } }
+      if (e.code === 'Escape') { if (this.paused) { if (this.PAGES && this.pg) this.mcBack(); else this.resume(); } else { this.pause(); if (document.exitPointerLock) document.exitPointerLock(); } }
     });
     addEventListener('keyup', e => { if (this.kbWait) return; this.keys[e.code] = false; this.release(e.code); });
     addEventListener('blur', () => { this.keys = {}; this.mouse.l = this.mouse.r = false; });
