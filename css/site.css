@@ -118,8 +118,10 @@ body.mobile #jobHud .jb{font-size:14px}body.mobile #jobHud .jb small{font-size:1
 #pauseBtn{right:max(10px,env(safe-area-inset-right));top:max(60px,calc(env(safe-area-inset-top) + 52px));pointer-events:auto;font-size:18px;padding:6px 12px;display:none}
 /* ESC 메뉴 (11l_menu.js): 위 막대 없음. 게임 메뉴 = 가운데 제목 글자 + 버튼, 설정 = 왼쪽 분류(넓을 때만) + 내용 한 줄씩 */
 #pause{--sat:env(safe-area-inset-top);--sar:env(safe-area-inset-right);--sab:env(safe-area-inset-bottom);--sal:env(safe-area-inset-left);--rh:56px;position:fixed;inset:0;background:rgba(14,12,10,.93);display:flex;align-items:center;justify-content:center;z-index:5;font-family:inherit;color:#fff;word-break:keep-all;overflow-wrap:anywhere;scrollbar-color:#77716b transparent;touch-action:pan-y}
-.pwin{container:pause/size;width:100%;height:100%;box-sizing:border-box;display:grid;grid-template:"hd hd" auto "nav in" minmax(0,1fr) "ft ft" auto/auto minmax(0,1fr)}#pause .mhd{grid-area:hd}#pNav{grid-area:nav}#pause .inner{grid-area:in}.pfoot{grid-area:ft;display:none}
-#pause.pmainpg{background:rgba(14,12,10,.7)}body.setmenu #pause{background:rgba(14,12,10,.95)}
+.pwin{container:pause/size;width:100%;height:100%;box-sizing:border-box;display:grid;grid-template:"hd hd" auto "nav in" minmax(0,1fr)/auto minmax(0,1fr)}#pause .mhd{grid-area:hd}#pNav{grid-area:nav}#pause .inner{grid-area:in}
+#pause.pmainpg{background:rgba(14,12,10,.7)}
+/* 설정 배경: 거무스름하게 + 블러, 뒤쪽 화면(첫 화면 버튼 · HUD · 터치 버튼)은 숨김 (안에 visibility 를 따로 켜는 것이 있어 opacity 로) */
+#pause.pside{background:rgba(20,20,21,.74);-webkit-backdrop-filter:blur(16px) saturate(.4);backdrop-filter:blur(16px) saturate(.4)}#pause.pside :is(.phead,.pnote,.chh,.chn){text-shadow:1px 1px 0 #1c1c1c}body:has(#pause.pside:not(.hide)) :is(#menu,#hud){opacity:0!important}
 #pause .mhd{background:none;border:0;box-shadow:none;width:100%;max-width:760px;box-sizing:border-box;margin:0 auto;padding:calc(14px + var(--sat)) calc(16px + var(--sar)) 0 calc(16px + var(--sal))}#pause .mhd h2{font-size:24px}#pause .mhd>small{display:block;white-space:nowrap;font-size:15px;color:#ffe08a}
 #pause.pmainpg .mhd{flex-direction:column;gap:4px;padding-bottom:2px}#pause.pmainpg .mhd h2{font-size:32px;text-shadow:3px 3px 0 #1c1c1c}#pause.pmainpg #pClose{display:none}
 #pause .inner{min-width:0;min-height:0;display:flex;justify-content:center}#pause.pmainpg .pwin{display:flex;flex-direction:column;justify-content:center}#pause.pmainpg .inner{flex:0 1 auto}#pause.pside .mhd{max-width:none}
@@ -178,14 +180,12 @@ html body #pause .pgrid > *:not(.pon){display:none!important}#pause .pfull{grid-
   #pause .mcbtn.mbig{min-height:46px;padding:3px 14px}.mbig i{font-size:21px}.mbig b{font-size:16px}.mbig span{gap:0}.mbig small{font-size:13px}#pause .mcw{min-height:48px;padding:4px 12px}#pause .mcl b{font-size:16px}
   .pside #pNav{width:176px;padding-top:6px;padding-bottom:6px;gap:3px}#pNav .pline{margin:2px}#pause #pNav .mcbtn{min-height:42px;font-size:15px;padding:3px 8px;gap:8px}
 }
-/* PC 설정: 화면의 80% 창 + 맨 아래 흰 닫기 버튼, 스크롤 없음 (넘치면 mcFit 이 .f1 → .f2 → zoom 으로 촘촘하게) */
-body:not(.mobile) #pause.pside{background:rgba(0,0,0,.6)}
-body:not(.mobile) .pside .pwin{width:max(80%,min(100%,720px));height:max(80%,min(100%,420px));background:#1c1917;border:3px solid #0c0c0c;outline:2px solid #6b655f;box-shadow:0 12px 60px rgba(0,0,0,.7);grid-template:"nav hd" auto "nav in" minmax(0,1fr) "ft ft" auto/auto minmax(0,1fr)}
-body:not(.mobile) .pside .pfoot{display:flex;justify-content:center;padding:10px 16px;border-top:3px solid #0c0c0c;background:rgba(0,0,0,.3)}body:not(.mobile) #pause.pside #pClose.x{display:none}
-#pause #pDone{width:min(420px,100%);min-height:46px;font-size:18px;color:#191817;text-shadow:none;background:#f7f5f2;box-shadow:inset 2px 2px 0 #fff,inset -2px -3px 0 #b5aea6}
+/* PC 설정: 화면 가운데 80%, 창 틀 없음, 왼쪽 분류 맨 아래에 흰 닫기 버튼, 스크롤 없음 (넘치면 mcFit 이 .f1 → .f2 → zoom 으로 촘촘하게) */
+body:not(.mobile) .pside .pwin{width:max(80%,min(100%,720px));height:max(80%,min(100%,420px));grid-template:"nav hd" auto "nav in" minmax(0,1fr)/auto minmax(0,1fr)}body:not(.mobile) .pside #pNav{background:none;border:0}
+#pause #pNav .nx{margin-top:auto;justify-content:center;font-size:18px;color:#191817;text-shadow:none;background:#f7f5f2;box-shadow:inset 2px 2px 0 #fff,inset -2px -3px 0 #b5aea6}body.mobile #pause #pNav .nx{display:none}
 @container pause (min-width:640px){
   body:not(.mobile) #pause.ptab .mhd{display:none}body:not(.mobile) #pause.pside .mhd{padding:12px 20px 0}
-  body:not(.mobile) #pause.pside .pgrid{grid-template-columns:repeat(12,minmax(0,1fr));max-width:1040px;margin:0 auto;padding:16px 20px}
+  body:not(.mobile) #pause.pside .pgrid{grid-template-columns:repeat(12,minmax(0,1fr));max-width:1320px;margin:0;padding:16px 0 16px 20px}
   body:not(.mobile) #pause.pside .pgrid>*{grid-column:span 6}body:not(.mobile) #pause.pside .pgrid>.pfull{grid-column:1/-1}body:not(.mobile) #pause.pside .pgrid>.ph{grid-column:span 6}
   body:not(.mobile) #pause.pside .pgrid>.mckb{grid-column:span 4}body:not(.mobile) #pause.pside .pgrid>.pkh{grid-column:span 9;align-self:end}body:not(.mobile) #pause.pside .pgrid>.pkr{grid-column:span 3}
   /* 짝이 없는 반 칸은 한 줄로 */
