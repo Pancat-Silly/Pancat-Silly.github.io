@@ -59,7 +59,7 @@ input[type=text]{font:inherit;background:#000;color:#fff;border:2px solid #a0a0a
 .slot .cnt{position:absolute;right:3px;bottom:0;font-size:15px;font-weight:700;text-shadow:2px 2px 0 #3f3f3f}
 .slot .cd{position:absolute;left:0;top:0;width:100%;background:rgba(255,255,255,.45)}
 .slot .dur{position:absolute;left:4px;right:4px;bottom:3px;height:3px;background:#000;display:none}.slot .dur i{display:block;height:100%}
-.cdn{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:700;color:#fff;text-shadow:2px 2px 0 #222,-1px -1px 0 #222,1px -1px 0 #222,-1px 1px 0 #222;pointer-events:none}
+.cdn{position:absolute;left:3px;bottom:1px;font-size:12px;line-height:1.1;font-weight:700;color:#fff;text-shadow:1px 1px 0 #222,-1px -1px 0 #222,1px -1px 0 #222,-1px 1px 0 #222;pointer-events:none}.tb.thot .cdn{left:10px;bottom:6px}
 .slot .key{position:absolute;left:3px;top:1px;font-size:10px;color:#ccc;opacity:.7}
 #offhand{background:rgba(0,0,0,.45);border:3px solid #222}
 body.apwin #bottom,body.apwin #cross,body.apwin #info,body.apwin #effects,body.apwin #prompt,body.apwin #atkind,body.apwin #touch,body.apwin #pauseBtn,body.apwin #lyrics,body.apwin #jobHud{display:none!important}
