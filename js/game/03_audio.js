@@ -62,8 +62,7 @@ const AU = {
       case 'hurt': tone(320, 'square', .005, .12, .25, 160); noise(700, 1, 'bandpass', .003, .1, .6); break;
       case 'swing': noise(1800, .7, 'bandpass', .02, .12, .35, .8); break;
       case 'hat': noise(9000 * pitch, 2, 'highpass', .001, .05, .9); break;
-      case 'nbd': tone(150, 'sine', .003, .2, .9, 50); noise(500 * pitch, 1, 'lowpass', .002, .06, .5); break; // 소리 블록 베이스드럼 (리소스팩 없을 때)
-      case 'bass': tone(90 * pitch, 'triangle', .005, .25, .6); break;
+      case 'bass': tone(90 * pitch, 'triangle', .005, .25, .6); if (pitch <= .5) tone(180 * pitch, 'triangle', .005, .22, .5); break; // 피치 0.5(실패 소리)는 45Hz라 폰에서도 들리게 한 옥타브 위를 겹침
       case 'anvil': tone(880, 'square', .002, .4, .2); tone(1320, 'square', .002, .3, .15); noise(3000, 3, 'bandpass', .002, .2, .7); break;
       case 'glass': for (let i = 0; i < 3; i++) noise(4000 + i * 1500, 6, 'bandpass', .002 + i * .02, .12, .8); break;
       case 'explode': noise(300, .5, 'lowpass', .005, 1.0, 1.6, .5); tone(60, 'sine', .005, .6, .6, 30); break;
