@@ -188,7 +188,8 @@ Object.assign(SK, {
     const p = G.entity(m.owner), s = m.sc; SK.mcs('scfall', m); if (!p || !s || s.clone || p.job !== 'scratch') return;
     const c = SK.sc(p), n = Math.ceil(c.n / 2), k = Math.ceil(c.sp.length / 2), out = [...Array(n).fill('sc_code')]; c.n -= n; c.tb = false; c.tc = 0;
     for (let i = 0; i < k; i++) { const id = c.sp.splice(randi(0, c.sp.length - 1), 1)[0]; out.push(Object.keys(SC_SP).find(q => SC_SP[q] === id)); }
-    for (const it of out) { let x = m.x + rand(-.9, .9), z = m.z + rand(-.9, .9); if (SK.solid(x, m.y + .6, z)) { x = m.x; z = m.z; } SK.scDrop(p, it, x, m.y + .6, z); }
+    const o = s.gp || m, open = (x, z) => !SK.solid(x, o.y + .6, z) && [1, 2].some(d => SK.solid(x, o.y + .5 - d, z)); // 마지막으로 밟은 땅 위에 (용암에 빠졌으면 빠지기 직전 자리, 주울 수 있게)
+    for (const it of out) { let x = o.x + rand(-.9, .9), z = o.z + rand(-.9, .9); if (!open(x, z)) { x = o.x; z = o.z; } SK.scDrop(p, it, x, o.y + .6, z); }
     p.actionbar('§c고양이가 쓰러졌어요 §f블록 ' + out.length + '개가 쏟아졌어요!');
   },
   // ---------- 고양이 ----------
@@ -231,7 +232,7 @@ Object.assign(SK, {
     }
     if (r.hy && m.vy > 0) m.vy = 0; if (m.onGround && m.vy < 0) m.vy = 0; if (jump) m.vy = .42; else if (!s.fly) m.vy = (m.vy - .08) * .98; if (r.hx) m.vx = 0; if (r.hz) m.vz = 0;
     if (!v) { const k = g0 ? .546 : .91; m.vx *= k; m.vz *= k; } s.walk += Math.hypot(m.x - x0, m.z - z0);
-    if (aabbBlocks(G.world, m, d => d.lava) || m.y < -20) m.hurt(4, { type: 'lava', nokb: true });
+    if (aabbBlocks(G.world, m, d => d.lava) || m.y < -20) m.hurt(4, { type: 'lava', nokb: true }); else if (m.onGround) s.gp = { x: m.x, y: m.y, z: m.z };
   },
   scEx(m) { const s = m.sc, id = s.pause > G.tick ? 'stop' : s.prog[s.pc]; m.ex = [s.fr || (s.mv && Math.floor(s.walk / 1.1) % 2) ? 1 : 0, id ? SC_ID.indexOf(id) : -1, r1(s.g), (s.hid ? 1 : 0) | (G.tick < s.turbo ? 2 : 0) | (s.pause > G.tick ? 4 : 0) | (s.roll || (s.saw && s.mv) ? 8 : 0), r1(m.hp / m.maxHp)]; },
 });
