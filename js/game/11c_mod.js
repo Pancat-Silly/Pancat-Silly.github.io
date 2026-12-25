@@ -141,7 +141,7 @@ const MOD = {
   // take jobs out again (dev tool: the code was applied again, or 새로 시작)
   dropJobs(ids) {
     for (const id of ids) { const J = JOBS[id], D = this.defs[id]; if (!J || !J.custom || J.builtin) continue; const al = this.alias[id] || {}; for (const i0 in (D && D.items) || {}) { const i = al[i0] || i0; if (ITEMS[i] && ITEMS[i].custom) { delete ITEMS[i]; delete ITEM_ART[i]; } }
-      delete JOBS[id]; delete this.defs[id]; delete this.src[id]; delete this.alias[id]; const k = JOB_ORDER.indexOf(id); if (k >= 0) JOB_ORDER.splice(k, 1); UI.jobIds = UI.jobIds.filter(x => x !== id); if (UI.job === id) UI.job = null; if (UI.jobSel === id) UI.jobSel = null; if (UI.botJobs) UI.botJobs = UI.botJobs.filter(x => x !== id); }
+      delete JOBS[id]; delete this.defs[id]; delete this.src[id]; delete this.alias[id]; const k = JOB_ORDER.indexOf(id); if (k >= 0) JOB_ORDER.splice(k, 1); UI.jobIds = UI.jobIds.filter(x => x !== id); if (UI.job === id) UI.job = null; if (UI.jobSel === id) UI.jobSel = null; if (UI.botL) UI.botL = UI.botL.filter(o => o.j !== id); }
     UI.menuDirty = true;
   },
   async decodeAll() { for (const n in this.sounds) if (!AU.buf[n]) await this.addSound(n, this.sounds[n]); },

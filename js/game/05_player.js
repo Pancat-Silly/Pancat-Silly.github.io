@@ -61,11 +61,11 @@ class Player {
   // slime: sprint-jump boost and air control scale with body size like every other slime stat (a 0.5-size slime no longer flies 2x as far as a normal player)
   sizeK() { return this.job === 'slime' ? this.scale : 1; }
   clearEff(n) { if (n) delete this.effects[n]; else this.effects = {}; }
-  maxHp() { const J = JOBS[this.job]; const base = this.st && this.st.awaken ? 12 : J && J.maxHp ? J.maxHp : 20; return base + 4 * this.eff('health_boost') + (this.st && this.st.srHp || 0) + (this.st && this.st.modHp || 0); }
+  maxHp() { const J = JOBS[this.job]; const base = this.st && this.st.awaken ? 12 : this.cfg && this.cfg.hp || J && J.maxHp || 20; /* cfg = 봇전 설정에서 정한 봇 능력치 (08_bot botApply) */ return base + 4 * this.eff('health_boost') + (this.st && this.st.srHp || 0) + (this.st && this.st.modHp || 0); }
   cdLeft(g) { return Math.max(0, (this.cds[g] || 0) - G.tick); }
-  setCd(g, sec) { if ((UI.noCd && this === G.me && G.practice) || CHEAT.has(this, 'nocd')) return; /* 쿨타임 없음 (dev tool · 치트) */ this.cds[g] = G.tick + Math.round(sec * 20); this.cdLen[g] = Math.round(sec * 20); }
+  setCd(g, sec) { if ((UI.noCd && this === G.me && G.practice) || CHEAT.has(this, 'nocd')) return; /* 쿨타임 없음 (dev tool · 치트) */ if (this.cfg) sec *= this.cfg.cdk; this.cds[g] = G.tick + Math.round(sec * 20); this.cdLen[g] = Math.round(sec * 20); }
   updAttr() {
-    const J = JOBS[this.job]; const hp = clamp(this.hp, 1, 40);
+    const J = JOBS[this.job], C = this.cfg; const hp = clamp(C && C.hp ? this.hp * (J.maxHp || 20) / C.hp : this.hp, 1, 40); // 슬라임 크기: 체력을 바꾼 봇은 남은 비율로 (체력 200이 거대해지지 않게)
     const sl = this.job === 'slime';
     this.scale = sl ? 0.1 * hp : 1;
     this.gravity = sl ? 0.008 * hp : 0.08;
@@ -74,7 +74,7 @@ class Player {
     this.safeFall = sl ? 0.3 * hp : 3;
     this.reach = sl ? 0.3 * hp : 3 * (1 + (this.held().reach || 0));
     this.blockReach = sl ? 0.3 * hp : 4.5;
-    let spd = sl ? 0.01 * hp : 0.1; if (J.speedMul) spd *= J.speedMul; spd += this.bootsBonus; if (this.held().aglet) spd += 0.05; if (CHEAT.has(this, 'speed')) spd *= CHEAT.f.speed; this.baseSpd = spd;
+    let spd = sl ? 0.01 * hp : 0.1; if (J.speedMul) spd *= J.speedMul; spd += this.bootsBonus; if (this.held().aglet) spd += 0.05; if (CHEAT.has(this, 'speed')) spd *= CHEAT.f.speed; if (C) spd *= C.spd; this.baseSpd = spd;
     this.sneakSpd = sl ? 0.03 * hp : 0.3;
     this.atkBase = sl ? 0.1 * hp : 1;
     this.kbAtk = sl ? (hp >= 10 ? 0.1 * (hp - 9) : 0) : 0;
@@ -321,6 +321,7 @@ class Player {
     if (G.tick < (this.prot || 0) && src.type !== 'void') return false;
     if (src.by && src.by !== this.id && G.sameTeam(src.by, this.id)) return false;
     if (src.type !== 'void') { const HG = JOB_HOOK[this.job]; if ((HG && HG.guard && HG.guard(this, amt, src)) || (G.barriers.length && SK.barred(this, src))) return false; } // 직업 무적 (JOB_HOOK.<id>.guard) · 결계 (G.barriers)
+    if (src.by) amt *= botDmg(this.id, src.by); // 봇전 설정: 봇마다 정한 공격력
     if (this.st.rewind && src.type !== 'void') { }
     const blockable = src.type === 'melee' || src.type === 'proj' || src.type === 'explosion' || src.type === 'mob';
     if (blockable && this.blocking && src.fx !== undefined) {

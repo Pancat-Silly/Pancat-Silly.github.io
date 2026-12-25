@@ -33,7 +33,7 @@ const UI = {
     this.kbLoad(); setTimeout(() => this.mcPause(), 0);
     this.mobile = matchMedia('(pointer: coarse)').matches || ('ontouchstart' in window && navigator.maxTouchPoints > 0);
     document.body.classList.toggle('mobile', this.mobile);
-    try { const s = JSON.parse(localStorage.getItem('apvp') || '{}'); this.name = s.name || ''; this.skinName = s.skin || ''; this.deathMode = s.death || 'simple'; this.persona = s.persona | 0; this.sens = s.sens || 1; this.pcLock = s.pcLock !== false; R.fov = clamp(+s.fov || 70, 30, 110); this.vol = s.vol === undefined ? .8 : s.vol; AU.vSfx = s.vSfx === undefined ? 1 : +s.vSfx; AU.vAb = s.vAb === undefined ? 1 : +s.vAb; this.room = s.room || 'main'; this.botLv = s.botLv === undefined ? 1 : clamp(s.botLv | 0, 0, 2); this.botJobs = Array.isArray(s.botJobs) ? s.botJobs.filter(j => typeof j === 'string').slice(0, this.BOT_MAX) : null; } catch (e) { this.room = 'main'; this.vol = .8; }
+    try { const s = JSON.parse(localStorage.getItem('apvp') || '{}'); this.name = s.name || ''; this.skinName = s.skin || ''; this.deathMode = s.death || 'simple'; this.persona = s.persona | 0; this.sens = s.sens || 1; this.pcLock = s.pcLock !== false; R.fov = clamp(+s.fov || 70, 30, 110); this.vol = s.vol === undefined ? .8 : s.vol; AU.vSfx = s.vSfx === undefined ? 1 : +s.vSfx; AU.vAb = s.vAb === undefined ? 1 : +s.vAb; this.room = s.room || 'main'; this.botLv = s.botLv === undefined ? 1 : clamp(s.botLv | 0, 0, 2); this.botLoad(s); } catch (e) { this.room = 'main'; this.vol = .8; }
     if (!this.name) this.name = '플레이어' + randi(100, 999);
     $('nick').value = this.name; $('skinName').value = this.skinName || ''; $('room').value = this.room; $('sens').value = this.sens; $('pFov').value = R.fov; $('vol').value = this.vol; $('vSfx').value = AU.vSfx; $('vAb').value = AU.vAb;
     this.buildMenu(); this.bindInput(); this.buildHotbar(); this.layout();
@@ -51,44 +51,11 @@ const UI = {
   },
   pickRoom(ffa, uniq) {
     if (!G.isHost()) { this.modeUI(); return; }
-    G.setMode(ffa, 0, uniq); NET.emit({ k: 'mode', ffa: G.ffa, uniq: G.uniq, t: G.modeT });
+    G.setMode(ffa, 0, uniq); if (G.practice && this.roomFfa !== null && this.botAdv) { this.botFfa = G.ffa; this.save(); } NET.emit({ k: 'mode', ffa: G.ffa, uniq: G.uniq, t: G.modeT });
     UI.chat('§e방 설정: ' + (G.ffa ? '개인전 (모두가 적)' : '팀전 (같은 인격끼리 아군)') + ' · ' + (G.uniq ? '직업당 1명' : '직업 중복 가능'));
   },
   jobCat: null, // 'orig' | 'new': last tab opened in 능력 선택 (로비 화면·능력 선택·능력 정보는 11g_lobby.js)
-  // ---------- 봇전 설정 화면 (#botSetup): bot squares (job per bot, duplicates ok) + ＋ / ✕ / 🎲 일괄 랜덤 + 난이도 ----------
-  BOT_MAX: 15, botJobs: null,
-  botPool() { return this.jobIds.filter(id => JOBS[id]); }, // every job of 능력 선택 (JOB_ORDER + custom · uploaded · dev-tool jobs)
-  botRandJobs(n) { const pool = this.botPool(); let bag = []; const out = []; for (let i = 0; i < n; i++) { if (!bag.length) bag = pool.slice().sort(() => Math.random() - .5); out.push(bag.pop()); } return out; },
-  botSetup(on) {
-    if (!on) { this.page('home'); return; }
-    const pool = this.botPool(); if (!this.botJobs) this.botJobs = this.botRandJobs(3);
-    this.botJobs = this.botJobs.map(j => JOBS[j] ? j : this.botRandJobs(1)[0]).filter(Boolean); // a saved job that no longer exists (mod job …) -> random
-    if (!pool.length) this.botJobs = [];
-    this.page('bot');
-  },
-  renderBotSetup() {
-    const L = this.botJobs, lvT = ['쉬움', '보통', '어려움'];
-    document.querySelectorAll('#botSetup .bslv .mcbtn').forEach(b => b.classList.toggle('sel', +b.dataset.lv === this.botLv));
-    $('bsLvNote').textContent = ['판단 · 조준 · 공격 · 스킬 사용이 많이 느려요', '판단 · 조준 · 공격 · 스킬 사용이 조금 느려요', '봇이 가장 빠르게 판단하고 싸워요'][this.botLv];
-    $('bsN').textContent = L.length + '/' + this.BOT_MAX + '명';
-    let h = L.map((id, i) => { const J = JOBS[id]; return '<div class="bsbot" data-i="' + i + '" title="눌러서 능력 바꾸기"><span class="bsx" data-x="' + i + '" title="이 봇 빼기">✕</span><small>' + esc(this.botName(i)) + '</small><span class="bsic">' + J.icon + '</span><b>' + esc(J.name) + '</b>' + (J.tag ? '<small class="bstag">' + esc(J.tag) + '</small>' : '') + '</div>'; }).join('');
-    if (L.length < this.BOT_MAX) h += '<button class="mcbtn bsadd" title="봇 추가">＋</button>';
-    $('bsList').innerHTML = h;
-    $('bsGo').disabled = !L.length; $('bsSub').textContent = L.length ? '내 능력 ' + this.myJobText() + ' · 봇 ' + L.length + '명 · ' + lvT[this.botLv] : '봇을 한 명 이상 넣어 주세요';
-  },
-  botName(i) { const n = BOT_NAMES[i % BOT_NAMES.length]; return i < BOT_NAMES.length ? n : n + (1 + (i / BOT_NAMES.length | 0)); },
-  botPickOpen(i) { this.jobPick({ title: this.botName(i) + '의 능력', cur: this.botJobs[i], done: id => { this.botJobs[i] = id || this.botRandJobs(1)[0]; this.save(); this.renderBotSetup(); } }); },
-  bindBotSetup() {
-    document.querySelectorAll('#botSetup .bslv .mcbtn').forEach(b => b.onclick = () => { AU.sfx('click'); this.botLv = +b.dataset.lv; this.save(); this.renderBotSetup(); });
-    $('bsList').onclick = e => {
-      const x = e.target.closest('.bsx'); if (x) { AU.sfx('click'); this.botJobs.splice(+x.dataset.x, 1); this.save(); this.renderBotSetup(); return; }
-      if (e.target.closest('.bsadd')) { AU.sfx('click'); if (this.botJobs.length < this.BOT_MAX) { const j = this.botRandJobs(1)[0]; if (j) this.botJobs.push(j); } this.save(); this.renderBotSetup(); return; }
-      const c = e.target.closest('.bsbot'); if (c) { AU.sfx('click'); this.botPickOpen(+c.dataset.i); }
-    };
-    $('bsRand').onclick = () => { AU.sfx('click'); this.botJobs = this.botRandJobs(this.botJobs.length || 3); this.save(); this.renderBotSetup(); };
-    $('bsBack').onclick = () => { AU.sfx('click'); this.botSetup(false); };
-    $('bsGo').onclick = () => { if (!this.botJobs.length) return; this.save(); this.enter(true, this.botJobs.slice()); };
-  },
+  // 봇전 설정 화면(봇마다 능력 · 팀 · 난이도 · 능력치)은 11m_bots.js
   // practice / dev tool test options: 무적 (I take no damage) and 봇 AI 끄기 (bots stand still as training dummies)
   god: false, botAI: true, noCd: false,
   setTest(k, v) {
@@ -131,7 +98,7 @@ const UI = {
     if (c === b.fwd) { const n = performance.now(); if (n - this.lastW < 280) this.sprintW = true; this.lastW = n; }
   },
   release(c) { const b = this.kb; if (c === b.attack) this.mouse.l = false; if (c === b.use) this.mouse.r = false; if (c === b.list) { this.tabOpen = false; $('tab').classList.add('hide'); } },
-  save() { try { localStorage.setItem('apvp', JSON.stringify({ name: this.name, skin: this.skinName, death: this.deathMode, persona: this.persona, sens: this.sens, pcLock: this.pcLock, botLv: this.botLv, botJobs: this.botJobs, fov: R.fov, vol: this.vol, vSfx: AU.vSfx, vAb: AU.vAb, room: this.room })); } catch (e) { } },
+  save() { try { localStorage.setItem('apvp', JSON.stringify({ name: this.name, skin: this.skinName, death: this.deathMode, persona: this.persona, sens: this.sens, pcLock: this.pcLock, botLv: this.botLv, bots: this.botL || undefined, botAdv: this.botAdv, botFfa: this.botFfa, fov: R.fov, vol: this.vol, vSfx: AU.vSfx, vAb: AU.vAb, room: this.room })); } catch (e) { } },
   // ---------- menu ----------
   buildMenu() {
     const pe = $('personas'); pe.innerHTML = '';
@@ -195,7 +162,7 @@ const UI = {
     if (this.JP) { const k = JSON.stringify(taken) + this.jobIds.length; if (k !== this._jpK) { this._jpK = k; this.jobPickDraw(); } }
     $('netstat').textContent = NET.status; this.modeSync();
     this.plistDraw();
-    this.homeUI(); if (this.pgNow === 'bot' && this.botJobs) this.renderBotSetup();
+    this.homeUI(); if (this.pgNow === 'bot' && this.botL) this.renderBotSetup();
   },
   // 멀티플레이 설정 → 접속 상태: 나 포함 모든 사람 + 핑 + 방장 이전 투표
   plistDraw() {
@@ -231,7 +198,7 @@ const UI = {
     this.mcFit();
   },
   async connect() { if (!DEV.on && !SITE.p2pNow()) { NET.disconnect(); NET.status = '🔒 P2P 멀티플레이 꺼짐 · ⚙️ 설정에서 켤 수 있어요 (연습 모드는 가능)'; this.menuDirty = true; return; } if (DEV.on) { NET.disconnect(); NET.status = '🛠 개발 도구: 오프라인 (연습 모드만)'; this.menuDirty = true; return; } NET.status = '연결 중…'; this.menuDirty = true; G.hov = G.myVote = null; CHEAT.reset(); G.remotes.clear(); G.rmobs.clear(); await NET.connect(this.room); this.menuDirty = true; },
-  enter(practice, botJobs) {
+  enter(practice, bots) { // bots = 봇전 설정의 UI.botPlay() 또는 능력 이름 목록(개발 도구: 팀은 랜덤, 난이도는 UI.botLv)
     if (!practice && this.job && NET.mode !== 'off' && this.takenJobs()[this.job]) { this.toast('이미 <b>' + esc(this.takenJobs()[this.job]) + '</b> 님이 쓰고 있는 능력이에요 · 능력을 바꿔 주세요 (한 능력당 1명)'); this.menuDirty = true; return; }
     document.body.classList.toggle('practice', !!practice || DEV.on);
     if (!this.job || !JOBS[this.job]) { this.job = this.randomJob(); this.jobT = Date.now(); } /* 🎲 랜덤 */ if (this.JP) this.jobPickClose(); AU.init(); this.name = ($('nick').value || this.name).slice(0, 16); this.save();
@@ -239,18 +206,18 @@ const UI = {
     this.resetInput();
     if (practice) CHEAT.reset(); CHEAT.f = {};
     G.practice = practice; G.winCut = null; G.bots = []; G.mobs = []; G.arrows = []; G.drops = []; G.chains = []; G.vigs = []; G.match = false; G.kills = {};
-    if (practice) { NET.disconnect(); NET.status = '연습 모드'; G.remotes.clear(); G.rmobs.clear(); }
+    if (practice) { NET.disconnect(); NET.status = '연습 모드'; G.remotes.clear(); G.rmobs.clear(); if (bots && bots[0] && bots[0].lv) { if (this.roomFfa === null) this.roomFfa = G.ffa; G.setMode(this.botAdv && this.botFfa, G.modeT); } }
     G.resetWorld();
     const me = new Player(G.nid, this.name, this.persona, this.job); me.skin = this.skinName; G.me = me; me.respawn();
     if (practice) {
-      // 봇전 설정 화면: the chosen job per bot. Dev tool (devPlay): botCount random jobs other than mine
+      // 봇전 설정 화면: every bot as set there. Dev tool (devPlay): job names only
       const pool = JOB_ORDER.filter(j => j !== this.job).sort(() => Math.random() - .5);
-      const jobs = botJobs && botJobs.length ? botJobs.filter(j => JOBS[j]) : Array.from({ length: this.botCount }, (_, i) => pool[i % pool.length]); this.botCount = jobs.length;
-      for (let i = 0; i < jobs.length; i++) { const b = new Player('bot' + i, this.botName(i), randi(0, 4), jobs[i], true); b.skin = BOT_SKINS[i % BOT_SKINS.length]; b.pad = (me.pad + 1 + i) % 4; b.respawn(); G.bots.push(b); }
+      const L = (bots && bots.length ? bots : Array.from({ length: this.botCount }, (_, i) => pool[i % pool.length])).map((o, i) => typeof o === 'string' ? { j: o, n: i } : o).filter(o => JOBS[o.j]); this.botCount = L.length;
+      for (let i = 0; i < L.length; i++) { const o = L[i], b = new Player('bot' + i, this.botName(o.n), o.t === undefined ? randi(0, 4) : o.t, o.j, true); if (o.lv) botApply(b, o); b.skin = BOT_SKINS[o.n % BOT_SKINS.length]; b.pad = (me.pad + 1 + i) % 4; b.respawn(); G.bots.push(b); }
       G.match = true; G.matchT0 = Date.now(); G.winShown = false;
     }
     G.phase = 'game'; $('menu').classList.add('hide'); $('hud').classList.remove('hide'); this.layout();
-    this.buildHotbar(); this.chat('§e[' + JOBS[this.job].name + '] §f직업으로 입장했습니다. ' + (practice ? '봇 ' + this.botCount + '명과 대전합니다.' : '바닥의 색 콘크리트 위에서 §e' + (this.mobile ? '[스폰]' : '[E]') + '§f로 스폰포인트를 찍을 수 있어요.'));
+    this.buildHotbar(); this.chat('§e[' + JOBS[this.job].name + '] §f직업으로 입장했습니다. ' + (practice ? (n => n ? '우리 팀 봇 ' + n + '명과 함께 적 봇 ' + (this.botCount - n) + '명과 대전합니다.' : '봇 ' + this.botCount + '명과 대전합니다.')(G.bots.filter(b => !G.ffa && b.persona === this.persona).length) : '바닥의 색 콘크리트 위에서 §e' + (this.mobile ? '[스폰]' : '[E]') + '§f로 스폰포인트를 찍을 수 있어요.'));
     if (!practice) { this.chat('§7메뉴(' + (this.mobile ? '☰' : 'Esc') + ') → 방장이 "게임 시작"을 누르면 모두의 사망 수가 초기화되고 15분 경기가 시작돼요. 경기 중에 들어온 사람은 관전, 끝나면 다시 자유대전이에요.'); if (!G.match) this.title('§b자유대전 모드', '§7게임 시작을 기다리는 중...'); }
     if (!this.mobile) this.lock();
   },
@@ -261,7 +228,7 @@ const UI = {
     $('pause').classList.add('hide'); $('hud').classList.add('hide'); $('menu').classList.remove('hide'); if (this.JP) this.jobPickClose(); else this.jobInfoClose(); this.job = this.jobSel && JOBS[this.jobSel] ? this.jobSel : null; this.page(DEV.on ? 'dev' : 'home'); if (DEV._up) DEV.sync(); this.layout();
     if (document.exitPointerLock) document.exitPointerLock();
     try { navigator.keyboard && navigator.keyboard.unlock(); } catch (x) { } if (!this.mobile && document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(() => { }); if (!this.mobile) SITE.toParent({ t: 'unfs' });
-    if (G.practice) { G.practice = false; this.connect(); }
+    if (G.practice) { G.practice = false; if (this.roomFfa !== null) { G.setMode(this.roomFfa, G.modeT); this.roomFfa = null; } /* 봇전의 게임 모드는 봇전에만 */ this.connect(); }
   },
   // ESC 메뉴(mcPause · mcPage · mcBack · mcRefresh · kbShow)는 11l_menu.js
   openSettings() { this.modeSync(); $('pP2P').checked = SITE.p2pNow(); document.body.classList.add('setmenu'); $('pause').classList.remove('hide'); this.mcPage('set'); },

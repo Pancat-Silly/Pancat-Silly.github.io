@@ -226,7 +226,7 @@ class Mob {
   burst() { if (this.type !== 'big' || this._burst) return; this._burst = true; const o = G.entity(this.owner) || { id: this.owner }; for (let i = 0; i < 13; i++) { const a = i / 13 * Math.PI * 2; const c = G.spawnMob('cave', o, this.x, this.y + .3, this.z); c.vx = Math.cos(a) * .35; c.vz = Math.sin(a) * .35; c.vy = .35; c.life = 81; } }
   hurt(a, src) {
     if (!this.alive) return false;
-    if (src.by && G.sameTeam(src.by, this.owner)) return false;
+    if (src.by && G.sameTeam(src.by, this.owner)) return false; if (src.by) a *= botDmg(this.owner, src.by);
     if (this.type !== 'dog' && this.type !== 'cat' && src.by && !src.mob && G.players().some(p => p.id === src.by)) a = Math.max(a, this.hp); // 스파이더's spiders die in one hit from a player
     if (this.invul > 10) return false; this.invul = 20; this.hurtTime = 10; this.hp -= a;
     if (!src.nokb && src.dx !== undefined) { const one = s => { this.vx = this.vx / 2 + src.dx * s; this.vz = this.vz / 2 + src.dz * s; if (this.onGround) this.vy = Math.min(.4, this.vy / 2 + s); }; one(.4); if (src.kbx) one(src.kbx * .5); }

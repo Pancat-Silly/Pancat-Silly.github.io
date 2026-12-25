@@ -113,12 +113,24 @@ function botFollow(b, I, ai, t) {
   if (n[1] > cy && (b.onGround || b.hx)) I.jump = true; else if (b.hx && b.onGround && !lad) I.jump = true;
   return true;
 }
-// 봇 난이도 (UI.botLv): 2 어려움 = the original speed; 1 보통 / 0 쉬움 decide every 2nd / 3rd tick (holding the last inputs
-// in between), turn slower, react and attack later and use skills less often.
-const BOT_LV = [{ every: 3, turn: .12, react: 3, atk: [6, .45], tgt: 45, skill: 3 }, { every: 2, turn: .2, react: 2, atk: [4, .6], tgt: 30, skill: 2 }, { every: 1, turn: .3, react: 1, atk: [2, .8], tgt: 15, skill: 1 }];
+// 봇 세부 난이도 (봇전 설정에서 봇마다, UI.botL[].lv = [판단 속도, 조준, 공격, 능력 사용]): 1~5단계, 공격 · 능력은 0 = 안 함. 쉬움 = 전부 2 · 보통 = 3 · 어려움 = 4(원래 봇 속도) · 5 = 어려움보다 셈.
+// 판단: every 틱마다 한 번 생각(사이에는 마지막 입력 유지) · react 부활 뒤 첫 반응 · tgt 상대를 다시 고르는 간격 · pause 맞고 나서 멈칫하는 동안(hurtTime이 이보다 크면)
+// 조준: turn 고개 돌리는 빠르기 · 공격: atk [간격 틱, 확률] · 능력: skill 분의 1 확률로 생각 · 5단계는 쿨타임 25% 짧게(cdk)
+const BOT_DT = [
+  { name: '판단 속도', min: 1, v: [null, { every: 5, react: 5, tgt: 60, pause: 3 }, { every: 3, react: 3, tgt: 45, pause: 4 }, { every: 2, react: 2, tgt: 30, pause: 4 }, { every: 1, react: 1, tgt: 15, pause: 4 }, { every: 1, react: .3, tgt: 5, pause: 7 }] },
+  { name: '조준', min: 1, v: [null, { turn: .07 }, { turn: .12 }, { turn: .2 }, { turn: .3 }, { turn: .5 }] },
+  { name: '공격', min: 0, v: [{ atk: null }, { atk: [10, .3] }, { atk: [6, .45] }, { atk: [4, .6] }, { atk: [2, .8] }, { atk: [1, 1] }] },
+  { name: '능력 사용', min: 0, v: [{ skill: 0 }, { skill: 6 }, { skill: 3 }, { skill: 2 }, { skill: 1 }, { skill: 1, cdk: .75 }] },
+];
+const botLevel = lv => Object.assign({}, ...BOT_DT.map((D, i) => D.v[lv[i]]));
+const BOT_LV = [2, 3, 4].map(n => botLevel([n, n, n, n])); // UI.botLv 0 쉬움 · 1 보통 · 2 어려움 (봇마다 정한 값 b.L이 없을 때: 개발 도구 테스트)
+// 봇전 설정의 봇 하나(UI.botL 항목) → 플레이어: b.L = 난이도, b.cfg = 능력치 { hp 최대 체력(null = 능력 기본), dmg 주는 피해 배수, spd 이동 속도 배수, cdk 쿨타임 배수 } (05_player maxHp · updAttr · setCd, botDmg)
+function botApply(b, o) { b.L = botLevel(o.lv); b.cfg = { hp: o.hp || null, dmg: o.dmg || 1, spd: o.spd || 1, cdk: b.L.cdk || 1 }; }
+// src.by 가 준 피해에 곱할 배수 (봇이 부른 거미 · 개 · 투사체도 by = 봇)
+function botDmg(id, by) { if (!by || by === id || !G.practice) return 1; const b = G.bots.find(q => q.id === by); return b && b.cfg ? b.cfg.dmg : 1; }
 function botThink(b) {
   if (DEMO._in) return; // 능력 시범의 상대는 DEMO.direct 가 움직임 (여기서 입력을 지우면 가만히 서 있음)
-  const I = b.inp; const L = BOT_LV[UI.botLv === undefined ? 2 : UI.botLv] || BOT_LV[2];
+  const I = b.inp; const L = b.L || BOT_LV[UI.botLv === undefined ? 2 : UI.botLv] || BOT_LV[2];
   const ai0 = b.ai; if (ai0 && ai0.last && b.alive && !b.spectator && UI.botAI !== false && (ai0.t + 1) % L.every !== 0) { ai0.t++; Object.assign(I, ai0.last); if (ai0.foll && ai0.target && ai0.target.alive) { I.jump = false; botFollow(b, I, ai0, ai0.target); ai0.last.f = I.f; ai0.last.s = I.s; ai0.last.sprint = I.sprint; } /* keep walking along the path (looking at the enemy instead walked into walls) */ else if (ai0.target) { const t = ai0.target; b.yaw = lerpA(b.yaw, yawTo(t.x - b.x, t.z - b.z), L.turn * .5); } return; } // between decisions: keep doing the same thing
   I.f = 0; I.s = 0; I.jump = false; I.sprint = false; I.use = false;
   if (!b.alive || b.spectator) return;
@@ -143,7 +155,7 @@ function botDecide(b, I, ai, L) {
   if (near) { ai.path = null; ai.pathT0 = -99; }
   if (!near && botFollow(b, I, ai, t)) {
     ai.foll = true;
-    if (dist < reach + .3 && Math.abs(dy) < 2.5 && b.charge() >= .95 && ai.t % L.atk[0] < L.every && Math.random() < L.atk[1] && SK.canSee(b, t)) { b.yaw = wantYaw; b.attack(); }
+    if (L.atk && dist < reach + .3 && Math.abs(dy) < 2.5 && b.charge() >= .95 && ai.t % L.atk[0] < L.every && Math.random() < L.atk[1] && SK.canSee(b, t)) { b.yaw = wantYaw; b.attack(); }
     if (ai.t < ai.react) return;
   } else {
   if (!ai.target) return;
@@ -151,7 +163,7 @@ function botDecide(b, I, ai, L) {
   // movement
   if (dist > reach * .85) { I.f = 1; I.sprint = dist > 5; } else if (dist < .8) I.f = -.25; else I.f = .15; // only step back when really inside each other (both backing off at 1.3 looked like magnets pushing apart)
   if (ai.t % 60 === 0) ai.strafe *= -1; if (dist < 6) I.s = ai.strafe * .6;
-  if (b.hurtTime > 4) { I.f = 0; I.s = 0; I.sprint = false; } // knocked back: pause a moment, then come again
+  if (b.hurtTime > L.pause) { I.f = 0; I.s = 0; I.sprint = false; } // knocked back: pause a moment, then come again
   if (b.hx && b.onGround) I.jump = true;
   if (dy > .8 && dist < 3 && b.onGround) I.jump = true;
   // stuck detection: no progress toward the target for 2s -> walk sideways around for a while
@@ -163,14 +175,14 @@ function botDecide(b, I, ai, L) {
   const sy = Math.sin(b.yaw), cy = Math.cos(b.yaw); const mvx = -sy * I.f - cy * I.s, mvz = cy * I.f - sy * I.s;
   for (const k of [0.8, 1.6]) { if (!groundBelow(b.x + mvx * k, b.y, b.z + mvz * k, 3)) { I.f = I.f > 0 ? 0 : I.f; I.s = -I.s; I.sprint = false; if (ai.detour > 0) ai.dside = -ai.dside; if (!groundBelow(b.x - mvx, b.y, b.z - mvz, 3)) { I.f = 0; I.s = 0; } break; } }
   // attack
-  if (dist < reach + .3 && Math.abs(dy) < 2.5 && b.charge() >= .95 && ai.t % L.atk[0] < L.every && Math.random() < L.atk[1]) b.attack();
-  if (b.charge() > .95 && !b.onGround && b.vy < 0 && dist < reach) b.attack();
+  if (L.atk && dist < reach + .3 && Math.abs(dy) < 2.5 && b.charge() >= .95 && ai.t % L.atk[0] < L.every && Math.random() < L.atk[1]) b.attack();
+  if (L.atk && b.charge() > .95 && !b.onGround && b.vy < 0 && dist < reach) b.attack();
   if (dist < reach && b.onGround && Math.random() < .02) I.jump = true; // crit jumps
   // shield
   if (b.off && dist < 3.5 && b.charge() < .6 && Math.random() < .5 && !b.held().use) I.use = true;
   if (ai.t < ai.react) return;
   }
-  if (L.skill > 1 && Math.random() > 1 / L.skill) { if (b.job !== 'mefab3') I.sneak = false; return; } // slower bots think about skills less often
+  if (!L.skill || (L.skill > 1 && Math.random() > 1 / L.skill)) { if (b.job !== 'mefab3') I.sneak = false; return; } // slower bots think about skills less often
   const r = Math.random();
   const jb = BOT_JOB[b.job]; // 직업별 봇 행동 (js/jobs/<직업>.js)
   if (jb) jb(b, I, ai, t, dist, r, wantYaw);

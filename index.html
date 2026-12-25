@@ -5,10 +5,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>팬캣실리의 프로젝트</title>
-<link rel="stylesheet" href="css/site.css?v=2026.12.25-3-1">
+<link rel="stylesheet" href="css/site.css?v=2026.12.25-4-1">
 </head>
 <body>
-<div id="boot" data-n="90"><div class="bootin">
+<div id="boot" data-n="91"><div class="bootin">
   <div class="boott">팬캣실리의 프로젝트</div>
   <div class="bootbar"><div id="bootBar"></div></div>
   <div class="bootrow"><span id="bootMsg">에셋 받는 중…</span><span id="bootPct"></span></div>
@@ -195,19 +195,36 @@
     <div id="dvTut" class="hide"><div id="dvSpot"></div><div id="dvCard" role="dialog" aria-label="튜토리얼"></div></div>
   </section>
   <section class="mpg hide" id="botSetup">
-    <header class="mhd"><button class="mcbtn mx" id="bsBack" title="돌아가기">✕</button><h2>봇전 설정</h2></header>
+    <header class="mhd"><button class="mcbtn mx" id="bsBack" title="돌아가기">✕</button><h2>봇전 설정</h2><div class="mseg" id="bsLvl"><button data-v="0">간단</button><button data-v="1">고급</button></div></header>
     <div class="mbody">
-    <div class="box">
-      <h3>봇 난이도</h3>
-      <div class="row bslv"><button class="mcbtn" data-lv="0">쉬움</button><button class="mcbtn" data-lv="1">보통</button><button class="mcbtn" data-lv="2">어려움</button></div>
-      <div id="bsLvNote" style="font-size:12px;color:#ccc"></div>
+      <div class="bsL">
+        <div class="box">
+          <div class="bsrow"><span>게임 모드</span><div class="mseg" id="bsMode"><button data-v="0">팀전</button><button data-v="1">개인전</button></div></div>
+          <div class="bsrow" id="bsMineR"><span>내 팀</span><div class="bstm" id="bsMine"></div></div>
+        </div>
+        <div class="box">
+          <h3><span>봇 <span id="bsN"></span></span><button class="mcbtn" id="bsRand">🎲 능력 일괄 랜덤</button></h3>
+          <div class="bsrow"><span id="bsAllT">난이도</span><div class="mseg" id="bsAll"></div></div>
+          <div id="bsList"></div>
+        </div>
+      </div>
+      <aside id="bsEd">
+        <div class="behd"><button class="mcbtn mx" id="beX" title="봇 목록으로">✕</button><b id="beNm"></b><button class="mcbtn" id="beDel">이 봇 빼기</button></div>
+        <div id="beBody">
+          <button class="mcbtn" id="beJob" title="능력 바꾸기"></button>
+          <h4 id="beTeamH">팀</h4>
+          <div class="bstm" id="beTeam"></div>
+          <h4>난이도</h4>
+          <div class="mseg" id="bePre"></div>
+          <div id="beDt"></div>
+          <h4>능력치</h4>
+          <div id="beSt"></div>
+          <p id="beNote"></p>
+          <div class="beft"><button class="mcbtn" id="beReset">기본값으로</button><button class="mcbtn" id="beCopy" title="난이도와 능력치만 (능력 · 팀은 그대로)">모든 봇에게 똑같이</button></div>
+        </div>
+      </aside>
     </div>
-    <div class="box" style="margin-top:10px">
-      <h3>봇 <span id="bsN"></span> <button class="mcbtn" id="bsRand" style="float:right;padding:2px 10px;font-size:13px">🎲 능력 일괄 랜덤</button></h3>
-      <div id="bsList"></div>
-    </div>
-    </div>
-    <footer class="mft"><div class="mfl" id="bsSub">봇 칸을 눌러 능력을 고르고, ＋로 봇을 더해요</div><button class="mcbtn mgo" id="bsGo">시작 <i>▶</i></button></footer>
+    <footer class="mft"><div class="mfl" id="bsSub"></div><button class="mcbtn mgo" id="bsGo">시작 <i>▶</i></button></footer>
   </section>
 </div>
 <div id="pause" class="hide">
@@ -283,95 +300,96 @@
   <div class="row" style="margin-top:10px"><button class="mcbtn" id="njDown" style="flex:1">🛠 개발 도구 창 열기</button><button class="mcbtn" id="njClose">닫기</button></div>
   <div id="njMsg" style="font-size:12px;color:#8f8;margin-top:6px"></div>
 </div></div>
-<script src="js/game/00_load.js?v=2026.12.25-3-1"></script>
-<script src="js/game/00_pre.js?v=2026.12.25-3-1"></script>
-<script src="js/data/version.js?v=2026.12.25-3-1"></script>
-<script src="js/data/apvp_assets.js?v=2026.12.25-3-1"></script>
-<script src="js/data/apvp_extra_snd.js?v=2026.12.25-3-1"></script>
-<script src="js/data/cnr_data.js?v=2026.12.25-3-1"></script>
-<script src="js/data/rbs_data.js?v=2026.12.25-3-1"></script>
-<script src="js/data/rbs_assets.js?v=2026.12.25-3-1"></script>
-<script src="js/data/rbs_icon.js?v=2026.12.25-3-1"></script>
-<script src="js/data/snow_data.js?v=2026.12.25-3-1"></script>
-<script src="js/data/dances.js?v=2026.12.25-3-1"></script>
-<script src="js/data/frog.js?v=2026.12.25-3-1"></script>
-<script src="js/data/seongjin.js?v=2026.12.25-3-1"></script>
-<script src="js/data/scratch_cat.js?v=2026.12.25-3-1"></script>
-<script src="js/data/scratch_boom.js?v=2026.12.25-3-1"></script>
-<script src="js/data/dfrun.js?v=2026.12.25-3-1"></script>
-<script src="js/data/jeongyeon.js?v=2026.12.25-3-1"></script>
-<script src="js/game/00_wall.js?v=2026.12.25-3-1"></script>
-<script src="js/game/01_core.js?v=2026.12.25-3-1"></script>
-<script src="js/game/01b_dance.js?v=2026.12.25-3-1"></script>
-<script src="js/game/02_gfx.js?v=2026.12.25-3-1"></script>
-<script src="js/game/02b_skin.js?v=2026.12.25-3-1"></script>
-<script src="js/game/03_audio.js?v=2026.12.25-3-1"></script>
-<script src="js/game/03b_pack.js?v=2026.12.25-3-1"></script>
-<script src="js/game/04_items.js?v=2026.12.25-3-1"></script>
-<script src="js/game/05_player.js?v=2026.12.25-3-1"></script>
-<script src="js/game/06_skills.js?v=2026.12.25-3-1"></script>
-<script src="js/jobs/rusher.js?v=2026.12.25-3-1"></script>
-<script src="js/jobs/policer.js?v=2026.12.25-3-1"></script>
-<script src="js/jobs/spider.js?v=2026.12.25-3-1"></script>
-<script src="js/jobs/360.js?v=2026.12.25-3-1"></script>
-<script src="js/jobs/ice_wizard.js?v=2026.12.25-3-1"></script>
-<script src="js/jobs/randomizer.js?v=2026.12.25-3-1"></script>
-<script src="js/jobs/suno.js?v=2026.12.25-3-1"></script>
-<script src="js/jobs/mefab3.js?v=2026.12.25-3-1"></script>
-<script src="js/jobs/slime.js?v=2026.12.25-3-1"></script>
-<script src="js/jobs/viggle.js?v=2026.12.25-3-1"></script>
-<script src="js/jobs/summoner.js?v=2026.12.25-3-1"></script>
-<script src="js/jobs/seryong.js?v=2026.12.25-3-1"></script>
-<script src="js/jobs/ai.js?v=2026.12.25-3-1"></script>
-<script src="js/jobs/bilcorner.js?v=2026.12.25-3-1"></script>
-<script src="js/jobs/dude.js?v=2026.12.25-3-1"></script>
-<script src="js/jobs/dude_new.js?v=2026.12.25-3-1"></script>
-<script src="js/jobs/jemwenti.js?v=2026.12.25-3-1"></script>
-<script src="js/jobs/susu.js?v=2026.12.25-3-1"></script>
-<script src="js/jobs/yuntomman.js?v=2026.12.25-3-1"></script>
-<script src="js/jobs/jeongyeon.js?v=2026.12.25-3-1"></script>
-<script src="js/jobs/gudayun_chayeongju.js?v=2026.12.25-3-1"></script>
-<script src="js/jobs/mole_bonchan.js?v=2026.12.25-3-1"></script>
-<script src="js/jobs/scratch.js?v=2026.12.25-3-1"></script>
-<script src="js/game/06b_lyrics.js?v=2026.12.25-3-1"></script>
-<script src="js/game/07_net.js?v=2026.12.25-3-1"></script>
-<script src="js/game/08_bot.js?v=2026.12.25-3-1"></script>
-<script src="js/game/09_game.js?v=2026.12.25-3-1"></script>
-<script src="js/game/10_render.js?v=2026.12.25-3-1"></script>
-<script src="js/game/10b_dcam.js?v=2026.12.25-3-1"></script>
-<script src="js/game/11_ui.js?v=2026.12.25-3-1"></script>
-<script src="js/game/11b_touch.js?v=2026.12.25-3-1"></script>
-<script src="js/game/11c_mod.js?v=2026.12.25-3-1"></script>
-<script src="js/game/11d_prompt.js?v=2026.12.25-3-1"></script>
-<script src="js/game/11e_desk.js?v=2026.12.25-3-1"></script>
-<script src="js/game/11f_upload.js?v=2026.12.25-3-1"></script>
-<script src="js/game/11g_lobby.js?v=2026.12.25-3-1"></script>
-<script src="js/game/11h_demo.js?v=2026.12.25-3-1"></script>
-<script src="js/game/11i_devtool.js?v=2026.12.25-3-1"></script>
-<script src="js/game/11j_cheat.js?v=2026.12.25-3-1"></script>
-<script src="js/game/11k_rejoin.js?v=2026.12.25-3-1"></script>
-<script src="js/game/11l_menu.js?v=2026.12.25-3-1"></script>
-<script src="js/game/12_main.js?v=2026.12.25-3-1"></script>
-<script src="js/game/20_rbs_tex.js?v=2026.12.25-3-1"></script>
-<script src="js/game/20b_rbs_text.js?v=2026.12.25-3-1"></script>
-<script src="js/game/21_rbs_blocks.js?v=2026.12.25-3-1"></script>
-<script src="js/game/22_rbs_items.js?v=2026.12.25-3-1"></script>
-<script src="js/game/23_rbs_world.js?v=2026.12.25-3-1"></script>
-<script src="js/game/24_rbs_player.js?v=2026.12.25-3-1"></script>
-<script src="js/game/25_rbs_game.js?v=2026.12.25-3-1"></script>
-<script src="js/game/26_rbs_bot.js?v=2026.12.25-3-1"></script>
-<script src="js/game/26b_rbs_nav.js?v=2026.12.25-3-1"></script>
-<script src="js/game/27_rbs_render.js?v=2026.12.25-3-1"></script>
-<script src="js/game/28_rbs_audio.js?v=2026.12.25-3-1"></script>
-<script src="js/game/29_rbs_input.js?v=2026.12.25-3-1"></script>
-<script src="js/game/29b_rbs_touch.js?v=2026.12.25-3-1"></script>
-<script src="js/game/31_rbs_ui.js?v=2026.12.25-3-1"></script>
-<script src="js/game/32_rbs_gui.js?v=2026.12.25-3-1"></script>
-<script src="js/game/33_rbs_pack.js?v=2026.12.25-3-1"></script>
-<script src="js/game/34_rbs_main.js?v=2026.12.25-3-1"></script>
-<script src="js/game/35_rmode.js?v=2026.12.25-3-1"></script>
-<script src="js/game/36_cnr.js?v=2026.12.25-3-1"></script>
-<script src="js/game/37_snow.js?v=2026.12.25-3-1"></script>
-<script src="js/game/99_boot.js?v=2026.12.25-3-1"></script>
+<script src="js/game/00_load.js?v=2026.12.25-4-1"></script>
+<script src="js/game/00_pre.js?v=2026.12.25-4-1"></script>
+<script src="js/data/version.js?v=2026.12.25-4-1"></script>
+<script src="js/data/apvp_assets.js?v=2026.12.25-4-1"></script>
+<script src="js/data/apvp_extra_snd.js?v=2026.12.25-4-1"></script>
+<script src="js/data/cnr_data.js?v=2026.12.25-4-1"></script>
+<script src="js/data/rbs_data.js?v=2026.12.25-4-1"></script>
+<script src="js/data/rbs_assets.js?v=2026.12.25-4-1"></script>
+<script src="js/data/rbs_icon.js?v=2026.12.25-4-1"></script>
+<script src="js/data/snow_data.js?v=2026.12.25-4-1"></script>
+<script src="js/data/dances.js?v=2026.12.25-4-1"></script>
+<script src="js/data/frog.js?v=2026.12.25-4-1"></script>
+<script src="js/data/seongjin.js?v=2026.12.25-4-1"></script>
+<script src="js/data/scratch_cat.js?v=2026.12.25-4-1"></script>
+<script src="js/data/scratch_boom.js?v=2026.12.25-4-1"></script>
+<script src="js/data/dfrun.js?v=2026.12.25-4-1"></script>
+<script src="js/data/jeongyeon.js?v=2026.12.25-4-1"></script>
+<script src="js/game/00_wall.js?v=2026.12.25-4-1"></script>
+<script src="js/game/01_core.js?v=2026.12.25-4-1"></script>
+<script src="js/game/01b_dance.js?v=2026.12.25-4-1"></script>
+<script src="js/game/02_gfx.js?v=2026.12.25-4-1"></script>
+<script src="js/game/02b_skin.js?v=2026.12.25-4-1"></script>
+<script src="js/game/03_audio.js?v=2026.12.25-4-1"></script>
+<script src="js/game/03b_pack.js?v=2026.12.25-4-1"></script>
+<script src="js/game/04_items.js?v=2026.12.25-4-1"></script>
+<script src="js/game/05_player.js?v=2026.12.25-4-1"></script>
+<script src="js/game/06_skills.js?v=2026.12.25-4-1"></script>
+<script src="js/jobs/rusher.js?v=2026.12.25-4-1"></script>
+<script src="js/jobs/policer.js?v=2026.12.25-4-1"></script>
+<script src="js/jobs/spider.js?v=2026.12.25-4-1"></script>
+<script src="js/jobs/360.js?v=2026.12.25-4-1"></script>
+<script src="js/jobs/ice_wizard.js?v=2026.12.25-4-1"></script>
+<script src="js/jobs/randomizer.js?v=2026.12.25-4-1"></script>
+<script src="js/jobs/suno.js?v=2026.12.25-4-1"></script>
+<script src="js/jobs/mefab3.js?v=2026.12.25-4-1"></script>
+<script src="js/jobs/slime.js?v=2026.12.25-4-1"></script>
+<script src="js/jobs/viggle.js?v=2026.12.25-4-1"></script>
+<script src="js/jobs/summoner.js?v=2026.12.25-4-1"></script>
+<script src="js/jobs/seryong.js?v=2026.12.25-4-1"></script>
+<script src="js/jobs/ai.js?v=2026.12.25-4-1"></script>
+<script src="js/jobs/bilcorner.js?v=2026.12.25-4-1"></script>
+<script src="js/jobs/dude.js?v=2026.12.25-4-1"></script>
+<script src="js/jobs/dude_new.js?v=2026.12.25-4-1"></script>
+<script src="js/jobs/jemwenti.js?v=2026.12.25-4-1"></script>
+<script src="js/jobs/susu.js?v=2026.12.25-4-1"></script>
+<script src="js/jobs/yuntomman.js?v=2026.12.25-4-1"></script>
+<script src="js/jobs/jeongyeon.js?v=2026.12.25-4-1"></script>
+<script src="js/jobs/gudayun_chayeongju.js?v=2026.12.25-4-1"></script>
+<script src="js/jobs/mole_bonchan.js?v=2026.12.25-4-1"></script>
+<script src="js/jobs/scratch.js?v=2026.12.25-4-1"></script>
+<script src="js/game/06b_lyrics.js?v=2026.12.25-4-1"></script>
+<script src="js/game/07_net.js?v=2026.12.25-4-1"></script>
+<script src="js/game/08_bot.js?v=2026.12.25-4-1"></script>
+<script src="js/game/09_game.js?v=2026.12.25-4-1"></script>
+<script src="js/game/10_render.js?v=2026.12.25-4-1"></script>
+<script src="js/game/10b_dcam.js?v=2026.12.25-4-1"></script>
+<script src="js/game/11_ui.js?v=2026.12.25-4-1"></script>
+<script src="js/game/11b_touch.js?v=2026.12.25-4-1"></script>
+<script src="js/game/11c_mod.js?v=2026.12.25-4-1"></script>
+<script src="js/game/11d_prompt.js?v=2026.12.25-4-1"></script>
+<script src="js/game/11e_desk.js?v=2026.12.25-4-1"></script>
+<script src="js/game/11f_upload.js?v=2026.12.25-4-1"></script>
+<script src="js/game/11g_lobby.js?v=2026.12.25-4-1"></script>
+<script src="js/game/11h_demo.js?v=2026.12.25-4-1"></script>
+<script src="js/game/11i_devtool.js?v=2026.12.25-4-1"></script>
+<script src="js/game/11j_cheat.js?v=2026.12.25-4-1"></script>
+<script src="js/game/11k_rejoin.js?v=2026.12.25-4-1"></script>
+<script src="js/game/11l_menu.js?v=2026.12.25-4-1"></script>
+<script src="js/game/11m_bots.js?v=2026.12.25-4-1"></script>
+<script src="js/game/12_main.js?v=2026.12.25-4-1"></script>
+<script src="js/game/20_rbs_tex.js?v=2026.12.25-4-1"></script>
+<script src="js/game/20b_rbs_text.js?v=2026.12.25-4-1"></script>
+<script src="js/game/21_rbs_blocks.js?v=2026.12.25-4-1"></script>
+<script src="js/game/22_rbs_items.js?v=2026.12.25-4-1"></script>
+<script src="js/game/23_rbs_world.js?v=2026.12.25-4-1"></script>
+<script src="js/game/24_rbs_player.js?v=2026.12.25-4-1"></script>
+<script src="js/game/25_rbs_game.js?v=2026.12.25-4-1"></script>
+<script src="js/game/26_rbs_bot.js?v=2026.12.25-4-1"></script>
+<script src="js/game/26b_rbs_nav.js?v=2026.12.25-4-1"></script>
+<script src="js/game/27_rbs_render.js?v=2026.12.25-4-1"></script>
+<script src="js/game/28_rbs_audio.js?v=2026.12.25-4-1"></script>
+<script src="js/game/29_rbs_input.js?v=2026.12.25-4-1"></script>
+<script src="js/game/29b_rbs_touch.js?v=2026.12.25-4-1"></script>
+<script src="js/game/31_rbs_ui.js?v=2026.12.25-4-1"></script>
+<script src="js/game/32_rbs_gui.js?v=2026.12.25-4-1"></script>
+<script src="js/game/33_rbs_pack.js?v=2026.12.25-4-1"></script>
+<script src="js/game/34_rbs_main.js?v=2026.12.25-4-1"></script>
+<script src="js/game/35_rmode.js?v=2026.12.25-4-1"></script>
+<script src="js/game/36_cnr.js?v=2026.12.25-4-1"></script>
+<script src="js/game/37_snow.js?v=2026.12.25-4-1"></script>
+<script src="js/game/99_boot.js?v=2026.12.25-4-1"></script>
 </body>
 </html>

@@ -102,7 +102,7 @@ const DEV = {
     let ln = 0; const h = e => { ln = e.lineno; e.preventDefault(); e.stopImmediatePropagation(); }; addEventListener('error', h, true); const s = document.createElement('script'); s.textContent = 'function __devchk(APVP,api){\n' + code + '\n}'; document.head.appendChild(s); s.remove(); removeEventListener('error', h, true); return ln ? clamp(ln - 1, 1, code.split('\n').length) : 0;
   },
   runCode(code, quiet) {
-    code = String(code || '').trim(); if (!code) { this.log('error', '적용할 코드가 없어요'); return false; } AU.init(); this.errLine = 0; const old = this.code, was = [UI.job, UI.jobSel, UI.botJobs], back = () => { const ok = j => j && JOBS[j] ? j : null; UI.job = ok(was[0]); UI.jobSel = ok(was[1]); if (was[2]) UI.botJobs = was[2].filter(ok); }; let ids;
+    code = String(code || '').trim(); if (!code) { this.log('error', '적용할 코드가 없어요'); return false; } AU.init(); this.errLine = 0; const old = this.code, was = [UI.job, UI.jobSel, UI.botL], back = () => { const ok = j => j && JOBS[j] ? j : null; UI.job = ok(was[0]); UI.jobSel = ok(was[1]); if (was[2]) UI.botL = was[2].filter(o => ok(o.j)); }; let ids;
     MOD.dropJobs(this.ids); // the old version goes away first: renamed / removed jobs and items don't stay behind
     try { ids = this.exec(code); if (!ids.length) throw new Error('코드는 실행됐지만 APVP.addJob(...)이 한 번도 불리지 않았어요'); }
     catch (e) {

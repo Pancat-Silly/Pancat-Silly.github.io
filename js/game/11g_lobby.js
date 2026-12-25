@@ -59,7 +59,7 @@ Object.assign(UI, {
       const info = !$('jobInfo').classList.contains('hide'), pick = !$('jobPick').classList.contains('hide'); if (document.getElementById('askBox') || !$('newJobPop').classList.contains('hide')) return;
       if (!$('roomPop').classList.contains('hide')) { e.preventDefault(); e.stopImmediatePropagation(); if (!e.repeat) { AU.sfx('click'); this.roomPopClose(); } return; }
       if (info || pick) { e.preventDefault(); e.stopImmediatePropagation(); if (e.repeat) return; AU.sfx('click'); if (e.code === 'Enter') this.jobPickDone(); else if (info) this.jobInfoClose(); else this.jobPickClose(); return; }
-      if (e.code === 'Escape' && G.phase === 'menu' && $('pause').classList.contains('hide') && this.pgNow !== 'home') { if (/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) { e.target.blur(); return; } AU.sfx('click'); if (DEV.T) { DEV.tutEnd(); return; } this.page('home'); }
+      if (e.code === 'Escape' && G.phase === 'menu' && $('pause').classList.contains('hide') && this.pgNow !== 'home') { if (/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) { e.target.blur(); return; } AU.sfx('click'); if (DEV.T) { DEV.tutEnd(); return; } if (this.pgNow === 'bot' && this.bsSheet()) { this.bsShut(); return; } this.page('home'); }
     }, true);
   },
   myJobText() { const J = this.job && JOBS[this.job]; return J ? J.name + (J.tag ? ' ' + J.tag : '') : '랜덤'; },
