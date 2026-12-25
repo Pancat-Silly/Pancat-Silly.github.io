@@ -39,6 +39,7 @@ const DEMO = {
   hud() {
     if (!this.box) return; const put = (k, h) => { let el = this[k]; if (!el || el.parentNode !== this.box) { el = this[k] = document.createElement('div'); el.className = k; this.box.appendChild(el); } if (el._h !== h) { el._h = h; el.innerHTML = h; el.style.display = h ? '' : 'none'; } };
     const S = this.C.say, n = S.filter(q => q[0] <= this.t).length; put('dmsay', n ? (S.length > 1 ? '<i>' + n + '/' + S.length + '</i>' : '') + esc(S[n - 1][1]) : ''); put('dmme', G.me.alive && !G.cut ? SK.jobBadges(G.me, true) : '');
+    { let el = this.dmpan; if (!el || el.parentNode !== this.box) { el = this.dmpan = document.createElement('div'); el.className = 'jobpan dmpan'; this.box.appendChild(el); } UI.jobPan(el, G.me, !G.me.alive || !!G.cut); }
   },
   // ---------- open / close ----------
   itemsOf(job) { // 킷 + 보조손 + 얻는 아이템(JOB_EXTRA) 중 장면이 있는 것
@@ -52,7 +53,7 @@ const DEMO = {
   },
   stop() {
     if (!this.on) return; this.on = false; this.run(() => { SK.onDeath(G.me); G.dancers.clear(); }); this.hush();
-    const a = $('app'); a.insertBefore($('cv'), a.firstChild); for (const e of this.box.querySelectorAll('.modscr')) e.remove(); for (const f of this.fx) f.el.remove(); this.fx = []; document.body.classList.remove('apvpcut'); if (this.hpEl) { this.hpEl.remove(); this.hpEl = null; } for (const k of ['dmsay', 'dmme']) if (this[k]) { this[k].remove(); this[k] = null; } this.box = null;
+    const a = $('app'); a.insertBefore($('cv'), a.firstChild); for (const e of this.box.querySelectorAll('.modscr')) e.remove(); for (const f of this.fx) f.el.remove(); this.fx = []; document.body.classList.remove('apvpcut'); if (this.hpEl) { this.hpEl.remove(); this.hpEl = null; } for (const k of ['dmsay', 'dmme', 'dmpan']) if (this[k]) { this[k].remove(); this[k] = null; } this.box = null;
   },
   hush() { for (const s of this.srcs) try { s.stop(); } catch (e) { } this.srcs = []; AU.endLoops(); },
   setSnd(v) { this.snd = !!v; if (!v) this.hush(); },

@@ -371,8 +371,10 @@ const UI = {
     if (!window.ResizeObserver) return el.offsetHeight; if (!this._ro) this._ro = new ResizeObserver(L => { for (const e of L) e.target._oh = e.target.offsetHeight; });
     if (!el._ro) { el._ro = true; this._ro.observe(el); } return now || el._oh === undefined ? (el._oh = el.offsetHeight) : el._oh;
   },
+  // 직업 창 (JOB_HOOK.<id>.panel(el, p) 가 매 프레임 그림, 나에게만): 왼쪽 위 #jobPan · 능력 시범 안 .dmpan
+  jobPan(el, p, off) { const H = off ? null : JOB_HOOK[p.job], on = H && H.panel ? p.job : ''; if ((el._j || '') !== on) { el._j = on; el._w = null; el.innerHTML = ''; el.style.display = on ? 'block' : 'none'; if (el.id === 'jobPan') { el._r = el._ct = null; $('hud').style.removeProperty('--jpw'); $('hud').style.removeProperty('--jct'); } } if (on) H.panel(el, p); },
   hud(dt) {
-    const me = G.me; if (!me) return; const now = performance.now();
+    const me = G.me; if (!me) return; const now = performance.now(); this.jobPan($('jobPan'), me, me.spectator || !me.alive);
     this.fireOv(me); this.burnFx();
     document.body.classList.toggle('apwin', !!G.winCut); // 승리 컷씬: 제목·이름표 말고 HUD 숨김
     this.drawHearts(me); this.specBar(me);
