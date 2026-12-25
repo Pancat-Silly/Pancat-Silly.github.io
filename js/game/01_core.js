@@ -236,17 +236,26 @@ function rayAABB(o, d, e, maxT, grow = 0) { const hw = e.w / 2 + grow; const h =
 // sound data: a file path next to index.html (sounds/..., what GitHub Pages serves) or base64 (one-file build, old data)
 // 게임에 들어가기 전에 효과음 파일을 전부 받아 둠 (부팅 화면 진행 막대, PRELOAD) → sndBytes가 받아 둔 것을 씀
 const PRE_BYTES = {};
-async function PRELOAD(urls, prog) {   // prog(받은 개수, 전체) — 실패한 파일은 건너뜀(게임에서 다시 받음)
+async function PRELOAD(urls, prog, det) {   // prog(받은 개수, 전체) · det(파일, 0~1 · 못 받으면 -1, 받은 바이트, 전체 바이트) = 파일마다 진행도 (4중인격 로딩 화면 LOADV) — 실패한 파일은 건너뜀(게임에서 다시 받음)
   urls = [...new Set(urls.filter(v => /\.(mp3|ogg|wav)$/i.test(v)))]; let n = 0; prog(0, urls.length);
-  const q = urls.slice(), one = async () => { for (let u; (u = q.shift());) {
-    try { const r = await fetch(new URL(u, document.baseURI)); if (r.ok) PRE_BYTES[u] = await r.arrayBuffer(); } catch (e) { }
-    prog(++n, urls.length);
+  const fin = u => { n++; if (det) det(u, PRE_BYTES[u] ? 1 : -1); prog(n, urls.length); };
+  await PRECACHE.open(typeof SITE_VER === 'undefined' ? '' : SITE_VER); // 같은 버전에서 받아 둔 것은 그대로 씀 (00_pre.js)
+  const q = (await Promise.all(urls.map(async u => { const b = await PRECACHE.get(u); if (!b) return u; PRE_BYTES[u] = b; fin(u); }))).filter(Boolean); if (!q.length) return;
+  const one = async () => { for (let u; (u = q.shift());) {
+    if (det) det(u, 0);
+    try { const r = await PRECACHE.fetch(u); if (r.ok) PRE_BYTES[u] = det ? await preRead(r, (g, t) => { det(u, Math.min(.99, g / t), g, t); prog(n, urls.length); }) : await r.arrayBuffer(); } catch (e) { }
+    if (PRE_BYTES[u]) PRECACHE.put(u, PRE_BYTES[u]); fin(u);
   } };
   // 부팅 화면 아래 '백그라운드에서 받으면서 시작하기' (사용자 요청): 누르면 안 기다리고 들어가고, 남은 파일은 계속 받음 (못 받은 건 sndBytes가 그때 받음)
   const all = Promise.all([1, 2, 3, 4, 5, 6].map(one)), bg = document.getElementById('bootBg');
-  if (!bg || !urls.length) { await all; return; }
+  if (!bg) { await all; return; }
   bg.classList.remove('hide'); await Promise.race([all, new Promise(r => { bg.onclick = () => { bg.disabled = true; bg.textContent = '남은 에셋은 백그라운드에서 받을게요'; r(); }; })]);
   if (!bg.disabled) bg.classList.add('hide');
+}
+async function preRead(r, part) { // 받는 동안 part(받은 바이트, 전체 바이트). 크기를 모르면 그냥 한 번에
+  const t = +r.headers.get('content-length'); if (!t || !r.body || !r.body.getReader) return r.arrayBuffer();
+  const rd = r.body.getReader(), L = []; let g = 0; for (;;) { const { done, value } = await rd.read(); if (done) break; L.push(value); g += value.length; part(g, t); }
+  const a = new Uint8Array(g); let o = 0; for (const c of L) { a.set(c, o); o += c.length; } return a.buffer;
 }
 function sndBytes(v) {
   if (PRE_BYTES[v]) return Promise.resolve(PRE_BYTES[v].slice(0));   // decodeAudioData가 버퍼를 떼어 가니 복사본
