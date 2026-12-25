@@ -258,14 +258,17 @@ const R = {
     const E = this._runE || (this._runE = []); if (E[k]) return E[k];
     const A = DFRUN, w = 256, h = 144, cw = this._runIm.width / A.cols, ch = this._runIm.height / A.rows, cv = document.createElement('canvas'); cv.width = w; cv.height = h;
     const c = cv.getContext('2d', { willReadFrequently: true }); c.drawImage(this._runIm, (k % A.cols) * cw, Math.floor(k / A.cols) * ch, cw, ch, 0, 0, w, h);
-    const D = c.getImageData(0, 0, w, h).data, on = (x, y) => x >= 0 && y >= 0 && x < w && y < h && D[(y * w + x) * 4 + 3] > 200, L = [], M = {}; // 그림 가장자리보다 살짝 안쪽 (틈으로 뒤가 안 비치게)
+    return E[k] = this.edgeOf(c.getImageData(0, 0, w, h).data, w, h);
+  },
+  edgeOf(D, w, h) { // 그림(RGBA w×h)의 윤곽 옆면 목록 (저리좀비켜 · 스크래치 고양이)
+    const on = (x, y) => x >= 0 && y >= 0 && x < w && y < h && D[(y * w + x) * 4 + 3] > 200, L = [], M = {}; // 그림 가장자리보다 살짝 안쪽 (틈으로 뒤가 안 비치게)
     const shade = (x, y) => { const q = y * w + x; if (M[q]) return M[q]; let a = 0, n = 0; for (let j = -4; j <= 4; j++) for (let i = -4; i <= 4; i++) if (!on(x + i, y + j)) { a -= j; n += Math.abs(i) + Math.abs(j); } return M[q] = .74 + (a > 0 ? .5 : .4) * a / (n || 1); }; // 둘레의 기울기로 밝기 (위쪽 밝게, 칸마다 줄무늬가 안 생기게)
     for (let d = 0; d < 4; d++) { const side = d < 2, nx = d === 0 ? -1 : d === 1 ? 1 : 0, ny = d === 2 ? -1 : d === 3 ? 1 : 0;
       for (let i = 0; i < (side ? w : h); i++) for (let j = 0, q = null; j < (side ? h : w); j++) { const x = side ? i : j, y = side ? j : i;
         if (!on(x, y) || on(x + nx, y + ny)) { q = null; continue; }
         const o = (y * w + x) * 4, z = shade(x, y) / 255, r = D[o] * z, g = D[o + 1] * z, b = D[o + 2] * z;
         if (q && q[3] - q[2] < 6 && Math.abs(q[4] - r) + Math.abs(q[5] - g) + Math.abs(q[6] - b) < .12) q[3] = j + 1; else L.push(q = [d, i, j, j + 1, r, g, b]); } }
-    return E[k] = L;
+    return L;
   },
   drawRuns(alpha) {
     if (!G.runs.length || typeof DFRUN === 'undefined') return;
@@ -407,7 +410,7 @@ const R = {
   },
   drawMob(b, m, alpha, glowB) {
     const x = m.local ? lerp(m.px, m.x, alpha) : m.x, y = m.local ? lerp(m.py, m.y, alpha) : m.y, z = m.local ? lerp(m.pz, m.z, alpha) : m.z;
-    if (m.type === 'dog') return this.drawDog(glowB || b, m, x, y, z);
+    if (m.type === 'dog') return this.drawDog(glowB || b, m, x, y, z); if (m.type === 'cat') return; // 스크래치 고양이는 SCR.draw
     const T = MOBT[m.type]; const k = T.sc * 1.4 / 22; const cave = m.type === 'cave';
     let body = cave ? [.12, .3, .35] : [.25, .2, .18]; if (m.type === 'big') body = [.3, .18, .15]; if (m.hurtTime > 0) body = [.8, .2, .2];
     let base = M4.T(M4.id(), x, y, z); base = M4.RY(base, -m.yaw); base = M4.S(base, k, k, k);
@@ -488,13 +491,13 @@ const R = {
     for (const m of G.mobs) this.drawMob(b, m, alpha); for (const m of G.rmobs.values()) this.drawMob(b, m, alpha);
     for (const a of G.arrows) { if (a.potion) { const t = (G.tick + alpha) * .4; let m = M4.T(M4.id(), a.x, a.y, a.z); m = M4.RY(m, t); m = M4.RX(m, t * .7); b.box(m, -.1, -.12, -.1, .1, .08, .1, [.45, .05, .12]); b.box(m, -.04, .08, -.04, .04, .16, .04, [.8, .8, .85]); continue; } const sp = Math.hypot(a.vx, a.vy, a.vz) || 1; let m = M4.T(M4.id(), a.x, a.y, a.z); m = M4.RY(m, -yawTo(a.vx, a.vz)); m = M4.RX(m, -Math.asin(clamp(a.vy / sp, -1, 1))); if (a.stuck) { } b.box(m, -.025, -.025, -.45, .025, .025, .05, [.55, .4, .25]); b.box(m, -.06, -.01, -.45, .06, .01, -.3, [.95, .95, .95]); b.box(m, -.05, -.05, .02, .05, .05, .1, [.6, .6, .65]); }
     for (const f of G.fangs) { const tt = G.tick + alpha; if (tt < f.at) continue; const k = clamp(Math.min((tt - f.at) / 3, (f.end - tt) / 3), 0, 1); if (k > 0) this.drawFang(b, f, k); }
-    for (const dr of G.drops) { const t = (G.tick + alpha) * .1; let m = M4.T(M4.id(), dr.x, dr.y + .15 + Math.sin(t) * .05, dr.z); m = M4.RY(m, t); b.box(m, -.12, -.12, -.12, .12, .12, .12, [.45, .85, .35]); }
+    for (const dr of G.drops) { const t = (G.tick + alpha) * .1; let m = M4.T(M4.id(), dr.x, dr.y + .15 + Math.sin(t) * .05, dr.z); m = M4.RY(m, t); if (dr.it) { SCR.drop(b, m, dr.it); continue; } b.box(m, -.12, -.12, -.12, .12, .12, .12, [.45, .85, .35]); }
     for (const c of G.chains) { const tip = Math.min(c.l === undefined ? 20 : c.l, c.t <= 10 ? 2 * c.t : 20 - 2 * (c.t - 10)); for (let s = 0; s <= tip; s += .8) { let m = M4.T(M4.id(), c.o.x + c.d.x * s, c.o.y + c.d.y * s, c.o.z + c.d.z * s); m = M4.RY(m, -yawTo(c.d.x, c.d.z) + (s * 1.3 % 2 > 1 ? Math.PI / 2 : 0)); b.box(m, -.04, -.12, -.2, .04, .12, .2, [.35, .37, .42]); } }
     if (!G.cut) /* 권총 컷씬에서는 총알 궤적 같은 파티클을 숨김 */ for (const p of G.parts) if (!p.sw && !p.mc) b.cube(p.x, p.y, p.z, p.s * (p.life < 5 ? p.life / 5 : 1), p.col, 0);
     for (const f of DRAW_HOOKS) f(b, alpha);
     gfx.drawBatch(b); this.flushPics(); this.drawFrogs();
     // transparent
-    gl.enable(gl.BLEND); if (G.jvis.size) this.drawAllays(alpha); gl.depthMask(false); this.drawSeongjin(alpha); this.drawRuns(alpha); gfx.drawChunks('t', eye, visF); if (MOD.sprites.length) this.drawSprites(alpha); this.drawSweeps(alpha); this.drawMcParts(alpha);
+    gl.enable(gl.BLEND); if (G.jvis.size) this.drawAllays(alpha); gl.depthMask(false); this.drawSeongjin(alpha); this.drawRuns(alpha); for (const f of DRAW_T) f(alpha); gfx.drawChunks('t', eye, visF); if (MOD.sprites.length) this.drawSprites(alpha); this.drawSweeps(alpha); this.drawMcParts(alpha);
     for (const v of G.vigs) if (v.t < 45 + VIG_N) { const F = [[0, 1], [-1, 0], [0, -1], [1, 0]][v.d]; const L = [-F[1], F[0]];
       for (let kk = 0; kk <= Math.min(VIG_N - 1, v.t); kk++) { if (v.t >= 45 + kk) continue; const fw = kk + 1; const cx = v.x + F[0] * fw + .5, cz = v.z + F[1] * fw + .5; const hx = Math.abs(L[0]) * (VIG_W + .5) + Math.abs(F[0]) * .5, hz = Math.abs(L[1]) * (VIG_W + .5) + Math.abs(F[1]) * .5; bt.box(null, cx - hx, v.y - 20, cz - hz, cx + hx, v.y + 21, cz + hz, [1, .1, .1], 21, -1, .28, false); } }
     gfx.drawBatch(bt); bt.reset();

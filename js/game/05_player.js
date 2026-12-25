@@ -20,7 +20,7 @@ class Player {
   giveKit(first) {
     const J = JOBS[this.job]; this.inv = new Array(9).fill(null); this.off = J.off ? mkSlot(J.off) : null;
     J.kit.forEach((k, i) => { if (k) this.inv[i] = mkSlot(k[0], k[1] || 1); });
-    this.armorType = J.armor || null; this.bootsBonus = 0; this.st = {}; this.gotShield = false; this.frogs = this.frogF = 0; /* dude New 개구리 */
+    this.armorType = J.armor || null; this.bootsBonus = 0; this.st = {}; this.gotShield = false; this.frogs = this.frogF = 0; /* dude New 개구리 */ this.sc = null; /* 스크래치 스크립트 */
     if (first !== false) this.roundItems();
   }
   roundItems() { // items given once per round
@@ -216,14 +216,14 @@ class Player {
     const bh = G.world.ray(eye, d, this.blockReach, B => B.solid || B.ice);
     let best = null, bt = 1e9;
     for (const t of G.targets()) {
-      if (t === this || t.id === this.id) continue;
+      if (t === this || t.id === this.id || SK.scMine(t, this)) continue;
       const tt = rayAABB(eye, d, t, this.reach + g, g); if (tt !== null && tt < bt) { bt = tt; best = t; }
     }
     if (bh && bh.t < bt) return { ice: bh.id === 40 ? bh : null };
     if (!best && opt.cone) {
       let ba = opt.cone;
       for (const t of G.targets()) {
-        if (t === this || t.id === this.id) continue; if (this.reachTo(t) > this.reach + g) continue;
+        if (t === this || t.id === this.id || SK.scMine(t, this)) continue; if (this.reachTo(t) > this.reach + g) continue;
         const c = { x: t.x - eye.x, y: t.y + t.h / 2 - eye.y, z: t.z - eye.z }; const l = Math.hypot(c.x, c.y, c.z) || 1;
         const a = Math.acos(clamp((c.x * d.x + c.y * d.y + c.z * d.z) / l, -1, 1)); if (a >= ba) continue;
         const wb = G.world.ray(eye, { x: c.x / l, y: c.y / l, z: c.z / l }, l - t.w / 2); if (wb) continue;

@@ -108,6 +108,7 @@ const DEMO = {
   PRE: {
     jeongyeon(me, b, C) { if (C.jy) me.jyForce = 'jy'; SK.jyApply(me); }, // 목숨 모드 (C.jy = 정연집합) · 핫바 · 갈증 · 돈
     susu(me) { me.st.angle = 180; me.st.lock = 0; },
+    scratch(me, b, C) { me.sc = Object.assign({ pre: 0, n: 5, sp: [], tb: false, tc: 0, w: SK.SC_FREE }, C.sc); }, // C.sc = 처음 스크립트 (프리셋 · 넣은 블록 수 …)
     mole_bonchan(me, b, C) { if (C.under) SK.mbEnter(me); }, // C.under = 지하에서 시작
     gudayun_chayeongju(me, b, C) { me.st.gcInit = 1; me.st.mode = 'cha'; if (C.gu) SK.gcSwap(me); }, // C.gu = 구다윤 모드로 시작 // 부활 직후 3초 사격 잠김 없이
   },
@@ -204,6 +205,15 @@ const DEMO = {
     gdy_mgmt: { d: 3, n: 150, gu: 1, f: t => { DEMO.aim(); if (t === 14) DEMO.use('gdy_mgmt'); if (t < 90) DEMO.foeHit(); } },
     gc_swap: { d: 6, n: 100, f: t => { DEMO.aim(); if (t === 16 || t === 64) DEMO.use('gc_swap'); } },
     // 두더지본찬
+    sc_cursor: { d: 5, n: 110, say: [[1, '끝까지 모은 공격으로 때리면'], [34, '코드 블록이 하나씩 생겨요']], f: () => DEMO.chase(4) },
+    sc_flag: { d: 8, n: 200, z: .9, say: [[1, '깃발을 누르면 고양이가 나와서'], [16, '머리 위 블록을 하나씩 실행해요'], [70, '무한 반복이 있으면 처음부터 되풀이해요']], f: t => { DEMO.aim(); if (t === 12) DEMO.use('sc_flag'); } },
+    sc_code: { d: 7, n: 250, z: .9, sc: { n: 0 }, say: [[1, '블록을 하나 넣고 실행하면'], [22, '앞으로 걷기만 해요'], [66, '하나 더 넣으면 걷고 할퀴고'], [130, '5개를 다 넣으면 완성! ⚡ 터보 모드로 실행돼요']], f: t => { DEMO.aim(); if (t === 10 || t === 66 || t === 130 || t === 138 || t === 146) { if (!G.me.count('sc_code')) G.me.addItem('sc_code', 1); DEMO.use('sc_code'); } if (t === 20 || t === 78 || t === 158) DEMO.use('sc_flag'); } },
+    sc_next: { d: 6, n: 230, z: .9, say: [[1, '쓸 때마다 틱! 다음 프리셋으로'], [58, '톱날은 구르며 베고'], [140, '분신은 셋으로 나뉘어 덤벼요']], f: t => { DEMO.aim(); if ([10, 18, 26, 34, 42, 50, 128, 136].includes(t)) DEMO.use('sc_next'); if (t === 60 || t === 146) DEMO.use('sc_flag'); } },
+    sc_stop: { d: 5, n: 130, z: .9, say: [[1, '적이 달려들 때'], [40, '정지! 주위 5칸의 적과 고양이가 1초 동안 멈춰요']], f: t => { DEMO.aim(); if (t === 8) DEMO.use('sc_flag'); DEMO.foeHit(); if (t === 40) DEMO.use('sc_stop'); } },
+    sc_clone: { d: 7, n: 210, z: .9, say: [[1, '스크립트 맨 뒤에 붙이고'], [22, '실행하면 한 바퀴 돌 때마다 분신이 늘어요']], f: t => { DEMO.aim(); if (t === 10) DEMO.use('sc_clone'); if (t === 22) DEMO.use('sc_flag'); } },
+    sc_rep: { d: 5, n: 190, z: .9, say: [[1, '스크립트 맨 뒤에 붙이고'], [22, '실행하면 마지막에 주위를 열 번 할퀴어요']], f: t => { DEMO.aim(); if (t === 10) DEMO.use('sc_rep'); if (t === 22) DEMO.use('sc_flag'); } },
+    sc_grow: { d: 7, n: 220, z: .9, say: [[1, '스크립트 맨 뒤에 붙이고'], [22, '실행하면 되풀이할 때마다 커지고 세져요']], f: t => { DEMO.aim(); if (t === 10) DEMO.use('sc_grow'); if (t === 22) DEMO.use('sc_flag'); } },
+    sc_glide: { d: 9, n: 200, z: .9, say: [[1, '스크립트 맨 뒤에 붙이고'], [22, '실행하면 적이 있던 자리로 날아가 부딪혀요']], f: t => { DEMO.aim(); if (t === 10) DEMO.use('sc_glide'); if (t === 22) DEMO.use('sc_flag'); } },
     mole_slash: { d: 2.4, n: 90, z: .85, say: [[1, '적에게 다가가서'], [14, '앞 3.5칸을 세 번 연달아 베기 · 한 번에 3 피해']], f: t => { DEMO.aim(); if (t === 14) DEMO.use('mole_slash'); } },
     mole_shield: { d: 2.4, n: 150, z: .85, say: [[1, '보호막 6을 두르고'], [30, '맞아도 보호막이 대신 깎여요'], [73, '3초를 버티면 (수정됨)으로 바뀌고, 안 쓰면 저절로 터져요']], f: t => { DEMO.aim(); if (t === 12) DEMO.use('mole_shield'); if (t > 30 && t < 60) DEMO.foeHit(); } },
     mole_edit: { d: 1.8, n: 120, z: .9, say: [[1, '보호막이 3초 동안 남아 있으면'], [62, '(수정됨)으로 바뀌고'], [72, '터뜨려서 주변에 4 피해!']], pre: me => { SK.mbShield(me); }, f: t => { DEMO.aim(); if (t === 2) { G.me.inv = JOBS.mole_bonchan.kit.map(k => mkSlot(k[0], 1)).concat(Array(5).fill(null)); G.me.sel = 1; } if (t === 72) DEMO.use('mole_edit'); } }, // 3초 뒤 (수정됨)으로 바뀌면 바로 터뜨리기

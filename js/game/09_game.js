@@ -1,5 +1,5 @@
 // ===================== game state =====================
-const MOB_TYPES = ['spider', 'cave', 'big', 'dog'];
+const MOB_TYPES = ['spider', 'cave', 'big', 'dog', 'cat']; // presence 에 번호로 보냄 (뒤에만 추가)
 const VIG_W = 3, VIG_N = 23; // 다 부셔버려: half-width (7 wide) and length
 const PAD_POS = { red: [21, 21, 13], lime: [66, 21, 24], purple: [9, 21, 46], blue: [48, 21, 59] };
 const PAD_ORDER = ['red', 'lime', 'purple', 'blue'];
@@ -70,7 +70,7 @@ const G = {
   jobOf(id) { const p = this.players().find(p => p.id === id) || [...this.remotes.values()].find(r => r.id === id); return p && JOBS[p.job] ? JOBS[p.job].name : '?'; },
   nameOf(id) {
     if (!id) return '?'; const e = this.players().find(p => p.id === id) || [...this.remotes.values()].find(r => r.id === id);
-    if (!e) { const m = this.mobs.find(m => m.id === id) || this.rmobs.get(id); return m ? (m.type === 'dog' ? '개' : '거미') : '알 수 없음'; }
+    if (!e) { const m = this.mobs.find(m => m.id === id) || this.rmobs.get(id); return m ? (m.type === 'dog' ? '개' : m.type === 'cat' ? '스크래치 고양이' : '거미') : '알 수 없음'; }
     const P = PERSONAS[e.persona] || PERSONAS[0]; return '§' + 'x' + P.color + '[' + P.name + '] §f' + e.name;
   },
   after(n, fn) { this.timers.push({ at: this.tick + n, fn }); },
@@ -119,7 +119,7 @@ const G = {
     const r = R.rayAt(sx, sy), me = this.me; if (!r || !me) return null;
     const bh = this.world.ray(r.o, r.d, 80, B => B.solid || B.ice);
     let best = null, bt = bh ? bh.t : 80;
-    for (const t of this.targets()) { if (t === me || t.id === me.id) continue; const tt = rayAABB(r.o, r.d, t, bt, grow); if (tt !== null && tt < bt) { bt = tt; best = t; } }
+    for (const t of this.targets()) { if (t === me || t.id === me.id || SK.scMine(t, me)) continue; const tt = rayAABB(r.o, r.d, t, bt, grow); if (tt !== null && tt < bt) { bt = tt; best = t; } }
     if (best) return { target: best };
     if (bh && bh.id === 40 && dist3({ x: bh.x + .5, y: bh.y + .5, z: bh.z + .5 }, { x: me.x, y: me.y + me.eye, z: me.z }) <= me.blockReach + .5) return { ice: bh };
     return null;
@@ -130,7 +130,7 @@ const G = {
     const id = owner.id + ':a' + (++this.arrowN); const a = new Arrow(id, owner.id, o, v, sp, Object.assign({ local: true }, opt)); this.arrows.push(a);
     NET.emit({ k: 'arrow', id, o: [r1(o.x), r1(o.y), r1(o.z)], v: [r1(v.x * sp), r1(v.y * sp), r1(v.z * sp)], c: opt.crit ? 1 : 0, pt: opt.potion ? 1 : 0 });
   },
-  spawnDrop(x, y, z, owner) { this.emitAndApply({ k: 'ball', id: owner.id + ':b' + (++this.dropN), p: [r1(x), r1(y), r1(z)] }); },
+  spawnDrop(x, y, z, owner, it) { this.emitAndApply({ k: 'ball', id: owner.id + ':b' + (++this.dropN), p: [r1(x), r1(y), r1(z)], it }); }, // it: 슬라임볼 말고 다른 것 (스크래치 블록)
   breakIce(x, y, z, net) { if (this.world.get(x, y, z) !== 40) return; this.world.set(x, y, z, 0); this.particles('ice', x + .5, y + .5, z + .5, 8); AU.sfx('glass', { x, y, z }, .8); if (net) NET.emit({ k: 'iceb', x, y, z }); },
   // knockback without damage (mod api.knockback): MC knock + optional lift
   applyKb(e, o) { if (isHid(e)) return; if (e.knock) e.knock(o.s, o.dx, o.dz, 0); else { const l = Math.hypot(o.dx, o.dz) || 1; e.vx += o.dx / l * o.s; e.vz += o.dz / l * o.s; } if (o.up) { e.vy = Math.max(e.vy, o.up); e.onGround = false; } },
@@ -190,7 +190,7 @@ const G = {
       case 'chain': this.chains.push({ o: { x: ev.o[0], y: ev.o[1], z: ev.o[2] }, d: { x: ev.d[0], y: ev.d[1], z: ev.d[2] }, l: ev.l === undefined ? 20 : ev.l, t: 0 }); break;
       case 'arrow': if (!self) { const a = new Arrow(ev.id, from, { x: ev.o[0], y: ev.o[1], z: ev.o[2] }, { x: ev.v[0], y: ev.v[1], z: ev.v[2] }, 1, { crit: ev.c, potion: ev.pt }); this.arrows.push(a); } break;
       case 'ae': { const a = this.arrows.find(a => a.id === ev.id); if (a) a.dead = true; break; }
-      case 'ball': this.drops.push({ id: ev.id, x: ev.p[0], y: ev.p[1], z: ev.p[2], vy: .3, born: this.tick, life: 100 }); break;
+      case 'ball': this.drops.push({ id: ev.id, x: ev.p[0], y: ev.p[1], z: ev.p[2], vy: .3, born: this.tick, life: ev.it ? 400 : 100, it: ITEMS[ev.it] ? ev.it : undefined }); break;
       case 'bp': this.drops = this.drops.filter(d => d.id !== ev.id); break;
       case 'gex': {
         const c = { x: ev.x, y: ev.y, z: ev.z };
@@ -228,7 +228,7 @@ const G = {
       const id = r.id + ':m' + m[0]; keep.add(id); let o = this.rmobs.get(id);
       const type = MOB_TYPES[m[1]]; const T = MOBT[type]; if (!T) continue;
       if (!o) { o = { id, type, owner: r.id, kind: 'mob', local: false, alive: true, x: m[2], y: m[3], z: m[4], yaw: m[5], w: T.w * T.sc, h: T.h * T.sc, tx: m[2], ty: m[3], tz: m[4], hurtTime: 0 }; this.rmobs.set(id, o); }
-      o.tx = m[2]; o.ty = m[3]; o.tz = m[4]; o.yaw = m[5]; o.seen = performance.now(); if (m[6]) o.hurtTime = 6;
+      o.tx = m[2]; o.ty = m[3]; o.tz = m[4]; o.yaw = m[5]; o.seen = performance.now(); if (m[6]) o.hurtTime = 6; if (m[7]) o.ex = m[7];
     }
     for (const [id, o] of this.rmobs) if (o.owner === r.id && !keep.has(id)) this.rmobs.delete(id);
     UI.menuDirty = true;
@@ -264,7 +264,7 @@ const G = {
     else if (c === 'explosion') m = k ? v + '§f이(가) ' + k + '§f에 의해 폭사했습니다' : v + '§f이(가) 폭발했습니다';
     else if (c === 'follower') m = v + '§f이(가) 팔로워 100명을 찍었습니다';
     else if (c === 'magic') m = k ? v + '§f이(가) ' + k + '§f의 마법에 살해당했습니다' : v + '§f이(가) 마법으로 살해당했습니다';
-    else if (c === 'mob') { const ke = kid && (this.players().find(p => p.id === kid) || [...this.remotes.values()].find(r => r.id === kid)); m = ke && ke.job === 'summoner' ? v + '§f이(가) ' + k + '§f의 개에게 물려 죽었습니다' : v + '§f이(가) ' + (k || '') + '§f의 거미에게 살해당했습니다'; }
+    else if (c === 'mob') { const ke = kid && (this.players().find(p => p.id === kid) || [...this.remotes.values()].find(r => r.id === kid)); m = ke && ke.job === 'scratch' ? v + '§f이(가) ' + k + '§f의 스크래치 고양이에게 할퀴어 죽었습니다' : ke && ke.job === 'summoner' ? v + '§f이(가) ' + k + '§f의 개에게 물려 죽었습니다' : v + '§f이(가) ' + (k || '') + '§f의 거미에게 살해당했습니다'; }
     else m = k ? v + '§f이(가) ' + k + '§f에게 살해당했습니다' : v + '§f이(가) 죽었습니다';
     UI.chat(m);
   },
@@ -479,7 +479,7 @@ const G = {
     if (this.phase === 'game' && me) {
       let fl = 0; if (me.sneaking) fl |= 1; if (me.blocking) fl |= 2; if (me.eff('glowing')) fl |= 4; if (me.hurtTime > 5) fl |= 8; if (me.spectator) fl |= 16; if (me.sprinting) fl |= 32; if (me.fire > 0) fl |= 64; if (G.tick < (me.prot || 0)) fl |= 128; if (me.st.rewind) fl |= 256; if (!me.alive) fl |= 512; if (me.lateSpec) fl |= 1024; if (me.st.dc && !me.alive) fl |= 2048; if (me.st.hid) fl |= 4096;
       o.s = [r1(me.x), r1(me.y), r1(me.z), r1(me.yaw), r1(me.pitch), r1(me.hp), me.maxHp(), fl, me.swing % 100, me.inv[me.sel] ? me.inv[me.sel].id : 0, r1(me.scale), me.off ? me.off.id : 0, me.armorType || 0, me.drawT];
-      o.d = me.deaths; o.m = this.mobs.filter(m => m.alive).slice(0, 48).map(m => [+m.id.split(':m')[1], MOB_TYPES.indexOf(m.type), r1(m.x), r1(m.y), r1(m.z), r1(m.yaw), m.hurtTime > 5 ? 1 : 0]);
+      o.d = me.deaths; o.m = this.mobs.filter(m => m.alive).slice(0, 48).map(m => [+m.id.split(':m')[1], MOB_TYPES.indexOf(m.type), r1(m.x), r1(m.y), r1(m.z), r1(m.yaw), m.hurtTime > 5 ? 1 : 0, ...(m.ex ? [m.ex] : [])]); // ex: 스크래치 고양이 모습 (SK.scEx)
     }
     else { o.s = null; o.m = null; o.d = null; }
     return o;
@@ -508,7 +508,7 @@ const G = {
       for (const a of this.arrows) a.tick(); this.arrows = this.arrows.filter(a => !a.dead);
       for (const d of this.drops) {
         d.life--; d.vy -= .04; d.y += d.vy; if (this.world.solidAt(d.x, d.y, d.z) || BL[this.world.get(Math.floor(d.x), Math.floor(d.y), Math.floor(d.z))].snow) { d.y = Math.floor(d.y) + 1; d.vy = 0; }
-        if (this.tick - d.born >= 20 && !d.dead) for (const p of [this.me, ...this.bots]) if (p.alive && !p.spectator && Math.abs(p.x - d.x) < p.w / 2 + 1 && Math.abs(p.z - d.z) < p.w / 2 + 1 && d.y > p.y - .5 && d.y < p.y + p.h + .5) { if (p.addItem('slimeball', 1)) { d.dead = true; NET.emit({ k: 'bp', id: d.id }); AU.sfx('pop', p, .6); break; } }
+        if (this.tick - d.born >= 20 && !d.dead) for (const p of [this.me, ...this.bots]) if (p.alive && !p.spectator && Math.abs(p.x - d.x) < p.w / 2 + 1 && Math.abs(p.z - d.z) < p.w / 2 + 1 && d.y > p.y - .5 && d.y < p.y + p.h + .5) { if (d.it ? SK.scPick(p, d) : p.addItem('slimeball', 1)) { d.dead = true; NET.emit({ k: 'bp', id: d.id }); AU.sfx('pop', p, .6); break; } }
       }
       this.drops = this.drops.filter(d => d.life > 0 && !d.dead);
       // original: a repeating command block plays block.chain.step to everyone within 15 blocks EVERY tick while the chain

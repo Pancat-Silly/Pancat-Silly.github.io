@@ -15,7 +15,7 @@ const DCAM = {
       if (e.spectator || e.alive === false) continue; const L = e.local, h = L ? e.inv[e.sel] && e.inv[e.sel].id : e.heldId, o = L ? e.off && e.off.id : e.offId;
       S.p.set(e.id, { x: e.x, y: e.y, z: e.z, yaw: e.yaw, pitch: e.pitch, sneaking: e.sneaking, blocking: e.blocking, hurtTime: e.hurtTime || 0, swingT: e.swingT || 0, drawT: e.drawT || 0, scale: e.scale || 1, job: e.job, persona: e.persona, skin: e.skin, name: e.name, deaths: e.deaths, armorType: e.armorType, it: ITEMS[h] ? h : null, it2: ITEMS[o] ? o : null, hidF: isHid(e), sinkV: R.sinkOf(e) });
     }
-    for (const L of [G.mobs, G.rmobs.values()]) for (const m of L) if (m.alive) S.m.set(m.id, { o: m, x: m.x, y: m.y, z: m.z, yaw: m.yaw, hurtTime: m.hurtTime || 0 });
+    for (const L of [G.mobs, G.rmobs.values()]) for (const m of L) if (m.alive) S.m.set(m.id, { o: m, x: m.x, y: m.y, z: m.z, yaw: m.yaw, hurtTime: m.hurtTime || 0, ex: m.ex });
     for (const k of this.COPY) S[k] = (G[k].length > 500 ? G[k].slice(-500) : G[k]).map(a => { const q = Object.getPrototypeOf(a); return q === Object.prototype ? { ...a } : Object.assign(Object.create(q), a); }); // (보통 객체는 { ...a }가 훨씬 가벼움)
     for (const k of this.REF) S[k] = G[k].slice();
     return S;
@@ -87,7 +87,7 @@ const DCAM = {
       const e = { x: lerp(cam.px, cam.x, k), y: lerp(cam.py, cam.y, k) + cam.eye, z: lerp(cam.pz, cam.z, k) }, d = { x: V.x - e.x, y: V.y + V.h * .6 - e.y, z: V.z - e.z }, l = Math.hypot(d.x, d.y, d.z) || 1;
       V.effects = C.W.ray(e, { x: d.x / l, y: d.y / l, z: d.z / l }, Math.max(.1, l - .5)) ? { glowing: { amp: 0, t: 9 } } : {}; // 벽에 가렸으면 흰 실루엣으로
     }
-    const mobs = []; for (const [id, a] of A.m) { const b = B.m.get(id) || a, o = C.px.get(id) || Object.create(a.o); C.px.set(id, o); mobs.push(Object.assign(o, { local: true, px: a.x, py: a.y, pz: a.z, x: b.x, y: b.y, z: b.z, yaw: a.yaw, hurtTime: a.hurtTime })); }
+    const mobs = []; for (const [id, a] of A.m) { const b = B.m.get(id) || a, o = C.px.get(id) || Object.create(a.o); C.px.set(id, o); mobs.push(Object.assign(o, { local: true, px: a.x, py: a.y, pz: a.z, x: b.x, y: b.y, z: b.z, yaw: a.yaw, hurtTime: a.hurtTime, ex: a.ex })); }
     const sw = { world: C.W, tick: A.tick, me: cam, bots: all, remotes: new Map(), mobs, rmobs: new Map(), jvis: A.jvis, dancers: new Map(G.dancers), ghosts: [], cut: null }; for (const n of [...this.COPY, ...this.REF]) sw[n] = A[n];
     const g = {}, th = R.third, ch = R.gfx.chunks; for (const n in sw) { g[n] = G[n]; G[n] = sw[n]; } R.third = C.kid ? 0 : 1; R.replay = true; R.gfx.chunks = C.chunks;
     try { this.mesh(C); R.frame(k, dt); } finally { for (const n in g) G[n] = g[n]; R.third = th; R.replay = false; R.gfx.chunks = ch; }

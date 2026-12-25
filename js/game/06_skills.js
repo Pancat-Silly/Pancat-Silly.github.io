@@ -167,6 +167,7 @@ const MOBT = {
   cave: { hp: 1, atk: 1, kb: .1, spd: .35, sc: .3, w: .7, h: .5 },
   big: { hp: 40, atk: 4, kb: 0, spd: .25, sc: 1.5, w: 1.4, h: .9 },
   dog: { hp: 15, atk: 3, kb: .3, spd: .5, sc: 1, w: .6, h: .85 },
+  cat: { hp: 20, atk: 4, kb: .3, spd: .5, sc: 1, w: .7, h: 1.35 }, // 스크래치 고양이: 스스로 생각하지 않고 스크립트대로만 (SK.scCat)
 };
 class Mob {
   constructor(id, type, owner, x, y, z) {
@@ -178,6 +179,7 @@ class Mob {
     const T = MOBT[this.type]; this.px = this.x; this.py = this.y; this.pz = this.z; this.age++;
     if (this.life > 0 && --this.life === 0) { this.alive = false; G.fx('poof', this.x, this.y, this.z); this.burst(); return; }
     if (this.invul > 0) this.invul--; if (this.hurtTime > 0) this.hurtTime--; if (this.atkCd > 0) this.atkCd--;
+    if (this.type === 'cat') { SK.scCat(this); return; }
     const dog = this.type === 'dog', own = dog ? G.entity(this.owner) : null;
     const ownD = own && own.alive && !own.spectator ? Math.hypot(own.x - this.x, own.z - this.z) : 0; const leash = dog && ownD > 12;
     if (leash) this.target = null;
@@ -198,7 +200,7 @@ class Mob {
       const dx = t.x - this.x, dz = t.z - this.z, d = Math.hypot(dx, dz) || 1; ix = dx / d; iz = dz / d; this.yaw = yawTo(dx, dz);
       const reach = Math.sqrt((2 * this.w) ** 2 + (t.w || .6)) + .2;
       if (d < reach && t.y < this.y + this.h + .1 && t.y + t.h > this.y - .1 && this.atkCd === 0) { // MC: attack box is not grown vertically
-        const vsSpider = dog && t.kind === 'mob' && t.type !== 'dog';
+        const vsSpider = dog && t.kind === 'mob' && t.type !== 'dog' && t.type !== 'cat';
         this.atkCd = vsSpider ? 10 : dog ? 30 : 20; // dogs bite players every 1.5 s
         G.damage(t, vsSpider ? 10 : T.atk, { type: 'mob', by: this.owner, dx: ix, dz: iz, kbx: T.kb, fx: this.x, fz: this.z, mob: 1 });
         if (dog) G.sound('ukchuk_2b', this, 16);
@@ -225,13 +227,13 @@ class Mob {
   hurt(a, src) {
     if (!this.alive) return false;
     if (src.by && G.sameTeam(src.by, this.owner)) return false;
-    if (this.type !== 'dog' && src.by && !src.mob && G.players().some(p => p.id === src.by)) a = Math.max(a, this.hp); // 스파이더's spiders die in one hit from a player
+    if (this.type !== 'dog' && this.type !== 'cat' && src.by && !src.mob && G.players().some(p => p.id === src.by)) a = Math.max(a, this.hp); // 스파이더's spiders die in one hit from a player
     if (this.invul > 10) return false; this.invul = 20; this.hurtTime = 10; this.hp -= a;
     if (!src.nokb && src.dx !== undefined) { const one = s => { this.vx = this.vx / 2 + src.dx * s; this.vz = this.vz / 2 + src.dz * s; if (this.onGround) this.vy = Math.min(.4, this.vy / 2 + s); }; one(.4); if (src.kbx) one(src.kbx * .5); }
-    if (this.type === 'dog') AU.sfx(PACK.on ? 'wolfhurt' : 'hurt', this, .5, PACK.on ? 1 : 1.7); else AU.sfx('spider', this, .6, 1.4);
+    if (this.type === 'dog') AU.sfx(PACK.on ? 'wolfhurt' : 'hurt', this, .5, PACK.on ? 1 : 1.7); else if (this.type === 'cat') AU.sfx('hurt', this, .6, 1.5); else AU.sfx('spider', this, .6, 1.4);
     if (this.hp <= 0) {
       this.alive = false; G.fx('poof', this.x, this.y + .3, this.z);
-      this.burst();
+      this.burst(); if (this.type === 'cat') SK.scFall(this);
     }
     return true;
   }

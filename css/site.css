@@ -107,6 +107,9 @@ body.mobile #chatbar{top:max(8px,env(safe-area-inset-top));bottom:auto}
 #jobHud .jb.yt .bar i{background:#80ff20}#jobHud .jb.yt.low .bar i{background:#ff5555}#jobHud .jb.yt.inv .bar i{background:#ffaa00}
 #jobHud .jb.mb .bar i{background:#b07a3c}#jobHud .jb.mb.low .bar i{background:#ff5555}.tag s .jb.mb{border:1px solid #fd4;color:#ffe9a0}
 #jobHud .jb.boom{animation:jbFlash .5s steps(2) infinite}@keyframes jbFlash{50%{opacity:.45}}
+.jb.scr{display:flex!important;flex-wrap:wrap;justify-content:center;align-items:center;gap:3px;text-shadow:none}.jb.scr b{font-size:15px;margin-right:3px;text-shadow:1px 1px #000}.jb.scr q{quotes:none;font-size:12px;line-height:17px;padding:0 6px;border-radius:3px;background:var(--c);color:#fff;box-shadow:inset 0 -2px rgba(0,0,0,.22)}
+.jb.scr q.nx{background:rgba(0,0,0,.35);color:#ddd;box-shadow:inset 0 0 0 1px var(--c)}.jb.scr q.em{width:16px;height:17px;padding:0;background:rgba(0,0,0,.35);box-shadow:inset 0 0 0 1px #777}.jb.scr q.sp{border-radius:9px}.jb.scr q.on{outline:2px solid #ffe14d}.jb.scr em{font-style:normal;font-size:13px;color:#ffe14d;text-shadow:1px 1px #000}.jb.scr em.off{color:#aaa}
+body.mobile .jb.scr q{font-size:10px;line-height:14px;padding:0 4px}body.mobile .jb.scr q.em{width:12px;height:14px;padding:0}body.mobile .jb.scr b{font-size:13px}
 .jb.jw .on{color:#d27bff}.jb.jw .off{color:#555}
 .tag s .jb.yt{border:1px solid #f83}.tag s .jb.yt.low{border-color:#f33;color:#f88}.tag s .jb.yt.inv{border-color:#fd4;color:#ffe9a0}.tag s .jb.jw{border:1px solid #a4f;color:#e6c8ff}.tag s .jb.jw.boom{border-color:#f4f}
 body.mobile #jobHud .jb{font-size:14px}body.mobile #jobHud .jb small{font-size:12px}

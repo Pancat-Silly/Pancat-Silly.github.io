@@ -13,6 +13,8 @@
 
 원작자 : 본인 및 다수의 인원
 
+스크래치 직업의 고양이 그림과 야옹 소리 : [Scratch](https://scratch.mit.edu) (Scratch Foundation) 기본 스프라이트. 이 사이트는 Scratch 팀과 관련이 없음.
+
 
 
 [랜덤블록 서바이벌](https://pancat-silly.github.io/randomblock) [(전체화면)](https://pancat-silly.github.io/randomblock/nodesktop)

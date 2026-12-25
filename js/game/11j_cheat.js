@@ -123,6 +123,10 @@ const CHEAT = {
       { n: '💣 자폭까지', v: p.st.boomAt === undefined ? '-' : Math.ceil((p.st.boomAt - G.tick) / 20) + '초', b: [30, 300].map(n => ['+' + n + '초', () => { if (p.st.dying) return '이미 자폭 중이에요'; p.st.boomAt = (p.st.boomAt === undefined ? G.tick + SK.YT_BOOM_T : p.st.boomAt) + n * 20; SK.ytSync(p); }]) },
       { n: '🧨 폭탄 중첩', v: (p.st.bombs || 0) + '개 (피해 +' + (p.st.bombs || 0) * 30 + '%)', b: [['+1', () => { p.st.bombs = (p.st.bombs || 0) + 1; SK.ytSync(p); }], ['+10', () => { p.st.bombs = (p.st.bombs || 0) + 10; SK.ytSync(p); }], ['0으로', () => { p.st.bombs = 0; SK.ytSync(p); }]] }],
     susu: p => { const full = () => { p.st.angle = 180; if (p.st.down) SK.ssUp(p); SK.ssSync(p); }; return [{ n: '🔺 각도', v: Math.round(p.st.angle ?? 180) + '°', b: [['180°로', full], [CHEAT.f.angle ? '안 줄어들기 끄기' : '안 줄어들게', () => { CHEAT.f.angle = !CHEAT.f.angle; full(); }]] }]; },
+    scratch: p => { const c = SK.sc(p), P = SC_PRE[c.pre]; return [
+      { n: '🧩 스크립트', v: P.n + ' ' + c.n + '/5', b: [['완성 + 터보', () => { c.n = 5; c.tb = true; c.tc = 0; }], ['비우기', () => { c.n = 0; c.sp = []; c.tb = false; c.tc = 0; }]] },
+      { n: '🔀 프리셋', v: P.ic + ' ' + P.n, b: SC_PRE.map((q, i) => [q.n, () => { c.pre = i; }]) },
+      { n: '🟧 특수 블록', v: c.sp.map(id => SC_B[id].n).join(' · ') || '없음', b: [...Object.values(SC_SP).map(id => [SC_B[id].n, () => { if (c.sp.length >= 3) return '3개까지만 붙일 수 있어요'; c.sp.push(id); }]), ['떼기', () => { c.sp = []; }]] }]; },
     gudayun_chayeongju: p => [{ n: '🎭 인격', v: SK.gcMode(p) === 'cha' ? '차영주' : '구다윤', b: [['바로 바꾸기', () => { if (SK.gcSwap(p) === false) return '능력을 쓰는 중에는 못 바꿔요'; for (const id of [...GC_CHA, ...GC_GU]) delete p.cds[id]; }], ['후유증 없애기', () => { p.st.lockUntil = 0; p.clearEff('slowness'); }]] }],
   },
   jy(p, m) { p.jyForce = m; const lot = p.st.jyLot; SK.onDeath(p); if (p.st.drink || p.st.lotto) p.st.drink = p.st.lotto = 0; SK.jyApply(p); if (lot) p.st.jyLot = lot; },
