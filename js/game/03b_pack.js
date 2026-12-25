@@ -11,7 +11,7 @@ const PACK_BLOCKS = {
   16: 'oak_planks', 17: 'oak_planks', 18: ['stripped_jungle_log', 'stripped_jungle_log_top'], 19: 'glass',
   20: 'stone_bricks', 21: 'stone_bricks', 22: 'stone_bricks', 23: 'stone_bricks', 24: 'stone_bricks', 25: 'stone_bricks', 26: 'stone_bricks',
   27: 'sandstone_top', 28: 'diorite', 29: 'diorite', 30: 'ladder', 31: 'ladder', 32: 'ladder', 33: 'ladder', 35: 'birch_trapdoor',
-  37: 'smooth_stone', 38: 'powder_snow', 39: 'lava_still', 40: 'ice',
+  37: 'smooth_stone', 38: 'powder_snow', 39: 'lava_still', 40: 'ice', ...MAP_PACK, // 추가 맵의 블록 (01c_maps): 면마다 다른 텍스처 = BL[id].pf
 };
 // our sound key -> [vanilla sound event, fallback file stems under sounds/]
 const PACK_SFX = {
@@ -33,13 +33,14 @@ const PACK_SFX = {
   hit: ['entity.player.attack.strong', ['entity/player/attack/strong']], bigfall: ['entity.player.big_fall', ['damage/fallbig']], smallfall: ['entity.player.small_fall', ['damage/fallsmall']],
   atk_strong: ['entity.player.attack.strong', ['entity/player/attack/strong']], atk_weak: ['entity.player.attack.weak', ['entity/player/attack/weak']],
   atk_crit: ['entity.player.attack.crit', ['entity/player/attack/crit']], atk_kb: ['entity.player.attack.knockback', ['entity/player/attack/knockback']],
+  st_grass: ['block.grass.step', ['step/grass']], st_gravel: ['block.gravel.step', ['step/gravel']], st_sand: ['block.sand.step', ['step/sand']], // 추가 맵 (청와대 잔디 …)
   st_stone: ['block.stone.step', ['step/stone']], st_wood: ['block.wood.step', ['step/wood']], st_snow: ['block.powder_snow.step', ['block/powder_snow/step']],
   chainplace: ['block.chain.place', ['block/chain/break']], st_ladder: ['block.ladder.step', ['step/ladder']], st_metal: ['block.chain.step', ['block/chain/step']],
 };
 // 원본 파일이 작게 녹음된 소리를 다른 효과음과 비슷한 크기로 (리소스팩 소리에만)
 const PACK_GAIN = { nbell: 2.5, nbit: 3, nchime: 3, nflute: 2, nxylo: 1.8, beacon: 2.5, soul: 5, amethyst: 12 };
 // footstep group per block id (MC SoundType)
-const STEP_OF = id => { const B = BL[id]; if (!B || !B.solid && !B.snow) return null; if (B.snow) return 'st_snow'; if (B.ladder) return 'st_ladder'; if (id >= 48) return 'st_metal'; if (id === 18 || (id >= 16 && id <= 17) || id === 35) return 'st_wood'; return 'st_stone'; };
+const STEP_OF = id => { const B = BL[id]; if (!B || !B.solid && !B.snow) return null; if (B.snow) return 'st_snow'; if (B.ladder) return 'st_ladder'; if (B.step) return B.step; if (id >= 48) return 'st_metal'; if (id === 18 || (id >= 16 && id <= 17) || id === 35) return 'st_wood'; return 'st_stone'; };
 
 const IDB = {
   _db: null,
@@ -251,7 +252,7 @@ const PACK = {
     this.art = {}; try { next = await this.buildArt(g, next); } catch (e) { console.error(e); }
     gfx.refreshAtlas();
     if (!this.orig) { this.orig = {}; for (const id in PACK_BLOCKS) { const B = BL[id]; this.orig[id] = { tile: B.tile, tileTop: B.tileTop, col: B.col }; } }
-    for (const id in PACK_BLOCKS) { const v = [].concat(PACK_BLOCKS[id]); const B = BL[id]; if (slot[v[0]] === undefined) continue; B.tile = slot[v[0]]; if (v[1] && slot[v[1]] !== undefined) B.tileTop = slot[v[1]]; B.col = [1, 1, 1]; }
+    for (const id in PACK_BLOCKS) { const v = [].concat(PACK_BLOCKS[id]); const B = BL[id]; if (B.pf) { B.ft = B.pf.map((n, f) => slot[n] ?? B.ft0[f]); B.fc = B.pf.map((n, f) => slot[n] === undefined ? B.fc0[f] : MAP_TINT[n] || [1, 1, 1]); continue; } if (slot[v[0]] === undefined) continue; B.tile = slot[v[0]]; if (v[1] && slot[v[1]] !== undefined) B.tileTop = slot[v[1]]; B.col = [1, 1, 1]; }
     this.remesh(); await this.decode(); setTimeout(() => this.ensure().then(() => this.ensureSnd()).catch(() => { }), 500);
   },
   async buildArt(g, next) {
@@ -278,10 +279,10 @@ const PACK = {
     return next;
   },
   unapply() {
-    if (this.orig) for (const id in this.orig) { const B = BL[id], o = this.orig[id]; B.tile = o.tile; B.col = o.col; if (o.tileTop === undefined) delete B.tileTop; else B.tileTop = o.tileTop; }
+    if (this.orig) for (const id in this.orig) { const B = BL[id], o = this.orig[id]; if (B.pf) { B.ft = B.ft0; B.fc = B.fc0; continue; } B.tile = o.tile; B.col = o.col; if (o.tileTop === undefined) delete B.tileTop; else B.tileTop = o.tileTop; }
     this.remesh();
   },
-  remesh() { const W = G.world; if (W) for (let i = 0; i < W.cx * W.cy * W.cz; i++) W.dirty.add(i); },
+  remesh() { const W = G.world; if (W && W.open) W.gd = true; if (W) for (let i = 0; i < W.cx * W.cy * W.cz; i++) W.dirty.add(i); },
   async decode() {
     if (!AU.ctx || !this.data || !this.on) return;
     for (const k in this.data.snd) { if (this.bufs[k]) continue; this.bufs[k] = []; for (const ab of this.data.snd[k]) { try { this.bufs[k].push(await AU.ctx.decodeAudioData(ab.slice(0))); } catch (e) { } } }

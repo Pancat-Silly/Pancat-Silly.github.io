@@ -32,6 +32,26 @@ function makeAtlas() {
   tile(20, (x, y) => { const v = n(232, 10); return [v, v * .95 | 0, v * .95 | 0]; });
   tile(21, () => [255, 40, 40]);
   tile(22, (x, y) => { if ((y === 6 || y === 7) && (x === 3 || x === 4 || x === 11 || x === 12)) return [230, 20, 20]; const v = n(50, 10); return [v * .6 | 0, v * 1.1 | 0, v * 1.4 | 0]; });
+  // 23~: 추가 맵 블록 (01c_maps MAP_TEX, 회색으로 그리고 색은 블록이 곱함)
+  tile(23, () => { const r = rnd(); if (r < .16) return [0, 0, 0, 0]; const v = r < .5 ? n(165, 24) : n(225, 40); return [v, v, v]; });
+  tile(24, () => { const v = rnd() < .16 ? n(178, 16) : n(228, 34); return [v, v, v]; });
+  tile(25, (x, y) => { if (y < 3 || (y === 3 && (x * 7 % 5) < 2)) return [n(104, 16), n(146, 20), n(58, 12)]; return rnd() < .16 ? [n(108, 10), n(76, 8), n(52, 8)] : [n(138, 18), n(100, 14), n(70, 10)]; });
+  tile(26, () => { const v = n(218, 52); return [v, v, v]; });
+  tile(27, (x, y) => { const mort = y % 4 === 3 || (y % 8 < 4 ? x % 8 === 7 : (x + 4) % 8 === 7); if (mort) return [205, 215, 212]; const v = n(225, 40); return [v, v, v]; });
+  const blade = (x, y, k) => ((x * 5 + k) % 7 < 3) && y > 3 + ((x * 11 + k * 3) % 9);
+  tile(28, (x, y) => { if (!blade(x, y, 0)) return [0, 0, 0, 0]; const v = n(205, 60); return [v, v, v]; });
+  const flower = (t, a, b) => tile(t, (x, y) => { const d = Math.hypot(x - 7.5, y - 6.5); if (d < 1.2) return b; if (d < 3) return a; if (y > 8 && (x === 7 || (y === 12 && x === 8) || (y === 11 && x === 6))) return [70, 130, 45]; return [0, 0, 0, 0]; });
+  flower(29, [250, 220, 60], [225, 175, 30]); flower(30, [215, 45, 35], [60, 25, 25]); flower(31, [90, 120, 220], [60, 80, 170]); flower(32, [240, 243, 246], [240, 205, 70]);
+  tile(33, (x, y) => { const r = rnd(); if (r < .34 || (x * 3 + (y >> 2)) % 5 === 0) return [0, 0, 0, 0]; const v = n(205, 60); return [v, v, v]; });
+  tile(34, (x, y) => { if (x === 2 || x === 3 || x === 12 || x === 13) { const v = n(165, 20); return [v, v, v]; } if (y % 4 === 1 || y % 4 === 2) { if (x > 0 && x < 15) return [n(118, 14), n(88, 10), n(52, 8)]; } return [0, 0, 0, 0]; });
+  tile(35, (x, y) => { const d = Math.hypot(x - 16, y - 16); if (Math.abs(d - 13) < 1 || Math.abs(d - 3.4) < 1) { const v = n(165, 20); return [v, v, v]; } if (d < 15 && d > 1 && (Math.atan2(16 - y, 16 - x) * 6 | 0) % 2 === 0) return [n(118, 14), n(88, 10), n(52, 8)]; return [0, 0, 0, 0]; });
+  tile(37, (x, y) => { const d = Math.max(Math.abs(x - 7.5), Math.abs(y - 7.5)) | 0, v = d === 6 || d === 3 ? n(208, 6) : n(236, 6); return [v, v - 4, v - 10]; });
+  tile(38, (x, y) => { const v = x % 4 === 1 ? n(208, 6) : n(236, 6); return [v, v - 4, v - 10]; });
+  tile(39, (x, y) => { const mort = y % 8 === 7 || (y < 8 ? x === 15 : x === 7), v = mort ? n(205, 6) : n(236, 6); return [v, v - 4, v - 10]; });
+  tile(40, (x, y) => { if (y === 4 || y === 5 || y === 11 || y === 12) return [n(190, 16), n(80, 10), n(50, 10)]; const v = n(x % 3 === 0 ? 185 : 232, 26); return [v, v, v]; });
+  tile(41, (x, y) => { const e = x === 0 || y === 0, f = x === 15 || y === 15, v = e ? 255 : f ? n(170, 6) : (x + y) % 9 === 0 ? 255 : n(228, 12); return [v, v, v]; });
+  tile(42, () => { const v = rnd() < .2 ? n(195, 12) : n(236, 16); return [v, v, v]; });
+  tile(44, (x, y) => { const d = Math.hypot(x - 7.5, y - 7.5); if (d > 4 || rnd() < .2) return [0, 0, 0, 0]; const v = n(220, 50); return [v, v, v]; });
   g.putImageData(img, 0, 0); return cv;
 }
 const tUV = t => [(t % ATL) / ATL, Math.floor(t / ATL) / ATL, 1 / ATL];
@@ -72,6 +92,7 @@ class Gfx {
       if (X && !q.va) { q.va = X.createVertexArrayOES(); X.bindVertexArrayOES(q.va); this.enAttr(); this.bindAttr(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, q.ib); X.bindVertexArrayOES(null); } }
     c.center = arrs.center;
   }
+  clearChunks() { for (const c of this.chunks.values()) this.freeChunk(c); this.chunks.clear(); } // 다른 맵을 불러올 때
   freeChunk(c) { const gl = this.gl; for (const q of [c.o, c.t]) { gl.deleteBuffer(q.vb); gl.deleteBuffer(q.ib); if (q.va) this.vao.deleteVertexArrayOES(q.va); } }
   drawChunks(pass, cam, vis) { // vis(key, chunk): optional chunk filter (chunks in the view frustum; 랜덤블록: only the camera's area)
     const gl = this.gl, X = this.vao; const list = []; for (const [k, c] of this.chunks) if (c[pass].n && (!vis || vis(k, c))) list.push(c);
@@ -172,33 +193,35 @@ const MESH_O = new MeshBuf(), MESH_T = new MeshBuf(), AOV = [0.5, 0.66, 0.83, 1]
 const AO_N = FACES.map(F => F.c.map(c => { const ax = [0, 1, 2].filter(i => F.d[i] === 0), o1 = F.d.slice(), o2 = F.d.slice(), o3 = F.d.slice(), a = c[ax[0]] ? 1 : -1, b = c[ax[1]] ? 1 : -1; o1[ax[0]] += a; o2[ax[1]] += b; o3[ax[0]] += a; o3[ax[1]] += b; return Int8Array.of(...o1, ...o2, ...o3); }));
 function meshChunk(world, cx, cy, cz) {
   const O = MESH_O, T = MESH_T, W = world.b, sx = world.sx, sy = world.sy, sz = world.sz; O.reset(); T.reset();
-  const occ = (x, y, z) => { if (x < 0 || z < 0 || x >= sx || z >= sz || y < 0) return 1; if (y >= sy) return 0; const d = BL[W[(y * sz + z) * sx + x]]; return d.opaque && d.full ? 1 : 0; };
+  const open = world.open; // 넓은 맵: 맵 밖도 벌판
+  const occ = (x, y, z) => { if (x < 0 || z < 0 || x >= sx || z >= sz || y < 0) return open && y >= open ? 0 : 1; if (y >= sy) return 0; const d = BL[W[(y * sz + z) * sx + x]]; return d.opaque && d.full ? 1 : 0; };
   const ao = (f, k, x, y, z) => { const N = AO_N[f][k], s1 = occ(x + N[0], y + N[1], z + N[2]), s2 = occ(x + N[3], y + N[4], z + N[5]); return AOV[s1 && s2 ? 0 : 3 - (s1 + s2 + occ(x + N[6], y + N[7], z + N[8]))] * FACES[f].s; };
   const xE = Math.min(sx, cx * CH + CH), yE = Math.min(sy, cy * CH + CH), zE = Math.min(sz, cz * CH + CH), s = 1 / ATL;
   for (let y = cy * CH; y < yE; y++) for (let z = cz * CH; z < zE; z++) for (let x = cx * CH, i = (y * sz + z) * sx + x; x < xE; x++, i++) {
-    const id = W[i]; if (!id) continue; const B = BL[id];
-    const M = B.trans ? T : O; const a = B.ice ? .78 : 1;
+    const id = W[i]; if (!id) continue; const B = BL[id]; if (B.hidden) continue; // 베리어
+    const M = B.trans ? T : O, ft = B.ft; if (B.model) { MAPB.mesh(M, B, x, y, z, s); continue; } const a = B.ice ? .78 : 1;
     if (B.full) {
       for (let f = 0; f < 6; f++) {
         const F = FACES[f], nx = x + F.d[0], ny = y + F.d[1], nz = z + F.d[2];
         if (nx < 0 || nz < 0 || nx >= sx || nz >= sz || ny < 0) continue;
         const nid = ny >= sy ? 0 : W[(ny * sz + nz) * sx + nx], N = BL[nid];
-        if (N.opaque && N.full) continue; if (nid === id && (B.trans || B.snow || B.lava)) continue;
+        if (N.opaque && N.full) continue; if (nid === id && (B.trans || B.snow || B.lava)) continue; if (B.leaf && N.leaf) continue;
         if (B.lava && f !== 4) { if (N.lava) continue; }
-        const t = (f === 4 || f === 5) && B.tileTop !== undefined ? B.tileTop : B.tile, u0 = (t % ATL) / ATL, v0 = Math.floor(t / ATL) / ATL;
-        if (!B.trans && !B.emis) M.face(f, x, y, z, x + 1, y + 1, z + 1, u0, v0, u0 + s, v0 + s, B.col, ao(f, 0, x, y, z), ao(f, 1, x, y, z), ao(f, 2, x, y, z), ao(f, 3, x, y, z), a);
-        else { const q = B.emis ? 1 : F.s; M.face(f, x, y, z, x + 1, y + 1, z + 1, u0, v0, u0 + s, v0 + s, B.col, q, q, q, q, a); }
+        const col = ft ? B.fc[f] : B.col, t = ft ? ft[f] : (f === 4 || f === 5) && B.tileTop !== undefined ? B.tileTop : B.tile, u0 = (t % ATL) / ATL, v0 = Math.floor(t / ATL) / ATL;
+        if (B.rot && B.rot[f]) { const c = F.c; M.push([0, 1, 2, 3].map(k => [x + c[k][0], y + c[k][1], z + c[k][2]]), [[u0, v0], [u0, v0 + s], [u0 + s, v0 + s], [u0 + s, v0]], col, [0, 1, 2, 3].map(k => ao(f, k, x, y, z)), a); } // 눕힌 통나무 · 기둥
+        else if (!B.trans && !B.emis) M.face(f, x, y, z, x + 1, y + 1, z + 1, u0, v0, u0 + s, v0 + s, col, ao(f, 0, x, y, z), ao(f, 1, x, y, z), ao(f, 2, x, y, z), ao(f, 3, x, y, z), a);
+        else { const q = B.emis ? 1 : F.s; M.face(f, x, y, z, x + 1, y + 1, z + 1, u0, v0, u0 + s, v0 + s, col, q, q, q, q, a); }
       }
     } else {
-      const u0 = (B.tile % ATL) / ATL, v0 = Math.floor(B.tile / ATL) / ATL;
+      let u0 = (B.tile % ATL) / ATL, v0 = Math.floor(B.tile / ATL) / ATL;
       for (const bx of B.boxes) {
         for (let f = 0; f < 6; f++) {
-          const F = FACES[f], d = F.d;
+          const F = FACES[f], d = F.d, q = B.emis ? 1 : F.s; if (ft) { u0 = (ft[f] % ATL) / ATL; v0 = Math.floor(ft[f] / ATL) / ATL; }
           const onEdge = (d[0] === 1 && bx[3] === 1) || (d[0] === -1 && bx[0] === 0) || (d[1] === 1 && bx[4] === 1) || (d[1] === -1 && bx[1] === 0) || (d[2] === 1 && bx[5] === 1) || (d[2] === -1 && bx[2] === 0);
-          if (onEdge && occ(x + d[0], y + d[1], z + d[2])) continue;
+          if (onEdge && (occ(x + d[0], y + d[1], z + d[2]) || (B.pane && BL[world.get(x + d[0], y + d[1], z + d[2])].pane))) continue;
           // map uv by face local extents
           const xz = f >= 4, e0 = xz || f < 2 ? bx[0] : bx[2], e1 = xz ? bx[2] : bx[1], e2 = xz || f < 2 ? bx[3] : bx[5], e3 = xz ? bx[5] : bx[4];
-          M.face(f, x + bx[0], y + bx[1], z + bx[2], x + bx[3], y + bx[4], z + bx[5], u0 + e0 * s, v0 + (1 - e3) * s, u0 + e2 * s, v0 + (1 - e1) * s, B.col, F.s, F.s, F.s, F.s, 1);
+          M.face(f, x + bx[0], y + bx[1], z + bx[2], x + bx[3], y + bx[4], z + bx[5], u0 + e0 * s, v0 + (1 - e3) * s, u0 + e2 * s, v0 + (1 - e1) * s, ft ? B.fc[f] : B.col, q, q, q, q, 1);
         }
       }
     }

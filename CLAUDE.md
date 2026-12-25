@@ -31,6 +31,7 @@ ability_pvp/, randomblock/, ability_pvp_dev/ (+ 각 nodesktop/)  바로 들어�
 css/site.css          모든 스타일 (4중인격 + 데스크톱; 랜덤블록 CSS는 31_rbs_ui.js 안의 RUI_CSS 문자열)
 js/data/              생성된 데이터 (손으로 고치지 말고 tools/ 스크립트로 다시 생성)
   apvp_assets.js      4중인격 맵 복셀 + 사운드 이름→파일 경로 SOUNDS (mkassets.py → split_sounds.py)
+  apvp_maps.js        4중인격 추가 맵 3개 APVP_MAPS (keys = 새 블록 이름, 블록 id 64 + 차례 / maps: duo·temple·bluehouse의 size·origin·pads·rle) (mkmaps.py, 원본 서버 월드에서 뽑음)
   apvp_extra_snd.js   원본 패키지 이후에 추가한 4중인격 효과음 → SOUNDS (mkextrasnd.py, 원본 tools/sounds/*)
   rbs_data.js         랜덤블록 월드: RB_KEYS, RB_DIM, RB_WORLD(16비트 RLE), RB_SIGNS, RB_BE, RB_ARENA, RB_MINI, RB_FURN, RB_MARK (rbsconv.py)
   rbs_assets.js       랜덤블록 원작 팩 효과음 RB_SFX(파일 경로), 아이콘 RB_IMG(base64 PNG) (rbsassets.py → split_sounds.py)
@@ -65,6 +66,7 @@ tools/                [로컬 전용 · .gitignore로 저장소에 안 올림] p
 | 00_wall.js | 바탕화면 배경 사진 (base64 JPEG) |
 | 01_core.js | 공통: `SELF_HTML`, `DEV_VER`, `World`(복셀), 수학·유틸 (`$`, `clamp`, `uid`, `M4` 행렬 …) |
 | 01b_dance.js | 공용 춤 재생 `DANCE`: `pick(seed)`, `pose(이름, 초)` → root yaw·엉덩이 위치 + 몸·머리·팔·다리 각도(MC ModelPart식 RZ·RY·RX, `DANCE.rot`). 4중인격에서도 그대로 쓰면 된다 |
+| 01c_maps.js | 4중인격 맵 목록 `MAPS`(번호 = presence로 퍼지는 값이라 뒤에만 추가)와 추가 맵 블록 정의 `MAPB` (아래 4중인격 '맵') |
 | 02_gfx.js / 02b_skin.js | WebGL1 렌더러(`Gfx`)와 아틀라스 / 마크 닉네임 스킨 (mc-heads.net → minotar.net, 2곳만) |
 | 03_audio.js / 03b_pack.js | 4중인격 오디오(`AU`: master ← `sfxBus` 게임 효과음(합성음·바닐라 팩) / `abBus` 능력 효과음(추가한 파일·모드 합성음), 설정의 볼륨·게임 효과음·능력 효과음 = `vol`·`vSfx`·`vAb`, 저장 `apvp`) / 바닐라 리소스팩 다운로드(`PACK`) |
 | 04_items.js | 인격·효과·공용 아이템, 빈 `JOBS`·`BOT_JOB`·`JOB_HOOK`(+`jobHook()`)·`BUILTIN_JOBS`(직업 파일이 채움), `JOB_ORDER` |
@@ -133,7 +135,12 @@ tools/                [로컬 전용 · .gitignore로 저장소에 안 올림] p
 
 ## 4중인격 PvP (G / UI)
 - **기본 진행:** 팀전 또는 개인전, 부활 10회. 직업 선택 → 경기, 연습 모드(봇)도 있다.
-- **스폰 패드:** 맵의 2×2 색 콘크리트 패드(`PAD_POS` ±1칸)에서만 스폰포인트를 설정한다(같은 색 콘크리트가 맵 곳곳에 있음).
+- **맵 (`MAPS`, 01c_maps.js, 사용자 요청):** 원본 서버(사용자 로컬 Documents\ServerEngine\servers\server_890160838, 읽기만)의 경기장 전부 = 0 기본 맵 · 1 대칭 광장 · 2 가톨릭 신전 · 3 청와대(178×75×174, `open: 4` = 벽 없는 맵: 밖은 잔디 벌판 `MAPB.ground` 청크 'gnd', 경계는 안 보이는 베리어 `hidden`, 안개 멀리). 1·2의 스폰 패드 자리는 내가 정해 mkmaps.py가 바닥에 칠한 것, 3은 원본 색 콘크리트. 맵 이름도 내가 붙인 것.
+  - **고르기:** 방 = `G.roomMap`(방장, `fm[3]`·이벤트 `mode`의 `map`으로 모두에게), 봇전 = `UI.botMap`(저장 `botMap`, 방 설정과 따로). 지금 불러온 맵 `G.map`은 `G.syncMap()`이 맞춤(화면을 옮기거나 설정이 바뀔 때마다 부름, 봇전 화면 뒤에는 봇전 맵) → `loadMap`(청크 비움 · 게임 중이면 모두 새 스폰 지점에서 다시). 화면: 방 설정 팝업 · 멀티플레이 설정 · 봇전 설정 · ESC 호스트 설정. 경기 중(`G.matchOn()`, 방장이 로비에 있어도)에는 못 바꿈.
+  - 스폰은 `G.padPos`/`G.pads`, 좌표 표시는 `MAPS[G.map].origin`, 메뉴 카메라는 `MAPS[].cam`. **맵 크기 · 높이를 숫자로 가정하지 말 것**(`G.world.sx/sy/sz`). `resetWorld`는 원본과 다른 칸만 되돌림(청와대는 청크가 600개).
+  - **새 블록 속성:** `pf`(면별 바닐라 텍스처 이름, 차례는 `FACES`) → `ft`/`fc`(지금 쓰는 타일 · 색, 리소스팩 없으면 `ft0`/`fc0`), `rot`(눕힌 통나무), `cb`(충돌 상자, 울타리 1.5칸), `model`(cross · flat · vine, `MAPB.mesh`), `leaf`, `pane`, `step`(발소리), `nav`(봇 길찾기 `BP.info`). 텍스처는 `MAP_PACK`이 `PACK_BLOCKS`에 합쳐짐, 절차적 타일은 아틀라스 23~44.
+  - 맵을 더하려면 mkmaps.py `MAPS`에 상자 · 패드를 넣어 다시 뽑고(모르는 블록이면 멈춤 → `MAPB.build`에 추가) `MAPS` 맨 뒤에 넣는다. 표지판 글 · 그림 · 주민은 안 옮겼고 철문은 열린 채.
+- **스폰 패드:** 맵의 2×2 색 콘크리트 패드(`G.padPos` ±1칸)에서만 스폰포인트를 설정한다(같은 색 콘크리트가 맵 곳곳에 있음).
 - **데스캠 (`DCAM`, 10b_dcam.js, 사용자 요청):** 매 틱 플레이어·몹·투사체·파티클·jvis를 기억해 두고(`rec`), 내가 죽으면 2.5초 전부터 죽은 뒤 0.8초까지 죽인 사람 1인칭으로 재생(그리는 동안만 G 목록을 바꿔 끼우고 `R.frame`, `R.replay`), 죽인 사람이 없으면(낙하·용암) 나를 뒤에서. 아무 키·클릭·터치 = 건너뛰기(0.35초 뒤부터). 그동안 부활을 미룸(`me.alive=false`, `st.dc`, presence 플래그 2048 → 남에게 안 보임). 스스로 죽은 것·권총 컷씬·능력 시범·봇은 없음. 지형도 죽을 당시 모습(사용자 요청): `World.log`(바뀐 블록)로 맵 복사본 `C.W`를 되감고 진행, 바뀐 청크만 따로 만듦(`seek`/`mesh`). G에 그려지는 새 목록을 만들면 `DCAM.COPY`(틱마다 바뀌는 것)나 `REF`에 넣는다.
 - **방 설정 팝업 (`#roomPop`, `UI.roomPopTick`, 사용자 요청):** 아무도 없는 방에 처음 들어와 방장이 됐고 첫 화면(home)에 있으면 한 번 뜸(방 코드마다 한 번, 먼저 뜬 창이 있으면 닫힌 뒤). 능력 중복은 기본 가능(`G.uniq` false, 사용자 요청).
 - **최대 체력:** `JOBS[직업].maxHp`, 없으면 20(dude·dude New 40, 슬라임 20).
@@ -300,6 +307,7 @@ python3 tools/rbsconv.py <V2P2 맵 폴더(markers.json, voxels/)> js/data/rbs_da
 python3 tools/rbsassets.py <원작 리소스팩 폴더> <sfx 폴더> js/data/rbs_assets.js
 python3 tools/bedrockconv.py cnr <월드 폴더|.mcworld> js/data/cnr_data.js    # Bedrock LevelDB 직접 읽기 (bedrock_ldb.py), 맵 1~6은 구조물 map1..6
 python3 tools/bedrockconv.py snow <월드 폴더|.mcworld> js/data/snow_data.js
+python3 tools/mkmaps.py <4중인격 서버 월드 폴더>   # -> js/data/apvp_maps.js (Anvil 월드 직접 읽기 anvil.py)
 python3 tools/mkmodjobs.py          # tools/modjobs/<직업>/ -> js/jobs/<직업>.js + index.html <script> (손으로 쓴 정식 직업 파일은 안 건드림) (새·바뀐 효과음만 ffmpeg, .snd_cache.json)
 python3 tools/mkfrog.py            # tools/frog/FrogMarauder.fbx + png -> js/data/frog.js (dude New 댄스 개구리)
 python3 tools/mkseongjin.py        # tools/seongjin/seongjin.mp4 -> js/data/seongjin.js (세룡이 성진이 소환, ffmpeg·opencv 필요)

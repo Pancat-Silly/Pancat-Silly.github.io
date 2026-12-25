@@ -16,7 +16,7 @@ const BP = {
   init(W) {
     const n = W.sx * W.sy * W.sz; if (!this.st || this.st.length !== n) { this.st = new Int32Array(n); this.prev = new Int32Array(n); this.stamp = 0; }
     if (!this.q) this.q = new Int32Array(this.MAX);
-    if (!this.info.length) for (let i = 0; i < 256; i++) { const B = BL[i]; if (!B) { this.info[i] = 1; continue; } let f = 0; const top = B.boxes ? Math.max(...B.boxes.map(x => x[4])) : 1;
+    if (!this.info.length) for (let i = 0; i < 256; i++) { const B = BL[i]; if (!B) { this.info[i] = 1; continue; } if (B.nav !== undefined) { this.info[i] = B.nav; continue; } let f = 0; const top = B.boxes ? Math.max(...B.boxes.map(x => x[4])) : 1;
       if (!B.solid || B.ladder) f |= 1; else if (B.boxes && top <= .55) f |= 2; else f |= 8; if (B.ladder) f |= 4; if (B.lava || B.snow) f |= 16; this.info[i] = f; }
   },
   f(W, x, y, z) { return W.inB(x, y, z) ? this.info[W.get(x, y, z)] : (y < 0 ? 8 : 1); },

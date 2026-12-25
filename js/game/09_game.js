@@ -1,19 +1,28 @@
 // ===================== game state =====================
 const MOB_TYPES = ['spider', 'cave', 'big', 'dog', 'cat']; // presence 에 번호로 보냄 (뒤에만 추가)
 const VIG_W = 3, VIG_N = 23; // 다 부셔버려: half-width (7 wide) and length
-const PAD_POS = { red: [21, 21, 13], lime: [66, 21, 24], purple: [9, 21, 46], blue: [48, 21, 59] };
 const PAD_ORDER = ['red', 'lime', 'purple', 'blue'];
 const PAD_KO = { red: '빨강', lime: '연두', purple: '보라', blue: '파랑' };
 const G = {
   tick: 0, phase: 'menu', world: null, me: null, bots: [], remotes: new Map(), mobs: [], rmobs: new Map(), arrows: [], drops: [], chains: [], parts: [], timers: [], ices: [], vigs: [], pigs: [], runs: [], dancers: new Map(), jvis: new Map(), barriers: [], beams: [], vbolts: [], cut: null, domains: [], ghosts: [], dashFx: new Map(), fangs: [], fangLines: [], zones: [], fangHit: new Map(),
   match: false, winShown: false, matchT0: 0, winCut: null, endGrace: 0, MATCH_MS: 15 * 60 * 1000, WIN_CUT: 200, // 경기 15분 · 승리 컷씬 10초(틱)
   kills: {}, mobN: 0, fangN: 0, arrowN: 0, dropN: 0, practice: false, nid: uid(6),
-  pads: PAD_ORDER.map(k => ({ x: PAD_POS[k][0], y: PAD_POS[k][1], z: PAD_POS[k][2], k })),
-  initWorld() { const [sx, sy, sz] = MAPDATA.size; this.world = new World(sx, sy, sz); this.world.loadRLE(MAPDATA.rle);
+  // 맵 (01c_maps MAPS): map = 지금 불러온 맵, roomMap = 방장이 정한 맵(방 설정), 봇전은 UI.botMap. padPos = 색 → [x, y, z], pads = PAD_ORDER 차례
+  map: 0, roomMap: 0, pads: [], padPos: {},
+  matchOn() { return !this.practice && (this.match || !!this.winCut || [...this.remotes.values()].some(r => r.mt)); }, // 이 방에서 경기 중 (방장이 로비에 있어도) → 맵을 못 바꿈
+  wantMap() { const i = this.practice || (this.phase === 'menu' && UI.pgNow === 'bot') ? UI.botMap : this.roomMap; return MAPS[i] ? i : 0; },
+  syncMap() { const i = this.wantMap(); if (i === this.map || !this.world) return false; this.loadMap(i); return true; }, // 방 설정 · 봇전 화면이 바뀔 때마다 부름
+  loadMap(i) {
+    if (DCAM.C) DCAM.off(); this.map = i; if (R.gfx) R.gfx.clearChunks(); this.initWorld(); this.mobs = []; this.arrows = []; this.drops = []; this.chains = []; this.resetWorld();
+    if (this.phase !== 'game') return; const M = MAPS[i];
+    for (const p of [this.me, ...this.bots]) { if (!p) continue; SK.onDeath(p); p.cds = {}; p.cdLen = {}; p.effects = {}; p.st = {}; p.vx = p.vy = p.vz = 0; p.fallDist = 0; p.lastAtk = null; p.rec = []; p.giveKit(true); p.respawn(); } // 새 맵의 스폰 지점에서 처음부터 (사망 수는 그대로)
+    R.rebuild(9999); UI.title('§e' + M.ic + ' ' + M.n, '§7맵이 바뀌었어요', { fi: 5, st: 40, fo: 15 });
+  },
+  initWorld() { const M = MAPS[this.map], [sx, sy, sz] = M.size; this.world = new World(sx, sy, sz); this.world.loadRLE(M.rle); this.world.open = M.open || 0; this.world.gd = !!M.open; this.padPos = M.pads; this.pads = PAD_ORDER.map(k => ({ x: M.pads[k][0], y: M.pads[k][1], z: M.pads[k][2], k }));
     const W = this.world; for (let z = 0; z < sz; z++) for (let x = 0; x < sx; x++) if (W.get(x, 1, z) === 39 && W.get(x, 2, z) === 39) W.set(x, 1, z, 1); // lava sea 1 deep: y1 = light gray concrete (same as y0)
     for (let i = 0; i < W.cx * W.cy * W.cz; i++) W.dirty.add(i); // loadRLE marks nothing: mesh every chunk (else the menu background showed only the lava layer until a game reset the world)
     this.orig = this.world.b.slice(); },
-  resetWorld() { DCAM.wipe(); this.world.b.set(this.orig); for (let i = 0; i < this.world.cx * this.world.cy * this.world.cz; i++) this.world.dirty.add(i); this.ices = []; this.vigs = []; this.fangs = []; this.fangLines = []; this.zones = []; this.fangHit.clear(); MOD.proj = []; MOD.sprites = []; SK.bolts = []; this.vbolts = []; this.jvis.clear(); this.barriers = []; this.pigs = []; this.runs = []; this.dancers.clear(); this.cut = null; this.domains = []; this.ghosts = []; this.dashFx.clear(); },
+  resetWorld() { DCAM.wipe(); { const W = this.world, b = W.b, o = this.orig, q = W.sx * W.sz; for (let i = 0; i < b.length; i++) if (b[i] !== o[i]) W.set(i % W.sx, Math.floor(i / q), Math.floor(i / W.sx) % W.sz, o[i]); } /* 바뀐 블록만 되돌림 (넓은 맵은 청크가 600개라 전부 다시 만들면 몇 초 동안 비어 보임) */ this.ices = []; this.vigs = []; this.fangs = []; this.fangLines = []; this.zones = []; this.fangHit.clear(); MOD.proj = []; MOD.sprites = []; SK.bolts = []; this.vbolts = []; this.jvis.clear(); this.barriers = []; this.pigs = []; this.runs = []; this.dancers.clear(); this.cut = null; this.domains = []; this.ghosts = []; this.dashFx.clear(); },
   // ---------- entity queries ----------
   players() {
     const a = []; if (this.phase === 'game' && this.me) a.push(this.me); for (const b of this.bots) a.push(b);
@@ -24,8 +33,8 @@ const G = {
   // room settings, decided by the room host (방장): ffa = 개인전 (everyone is an enemy) / 팀전 (same persona = allies),
   // uniq = 직업당 1명 (first pick wins) / 여러 명 가능
   ffa: false, uniq: false, modeT: 0, since: Date.now(),
-  setMode(ffa, t, uniq) { this.ffa = !!ffa; if (uniq !== undefined) this.uniq = !!uniq; this.modeT = t || Date.now(); UI.modeUI(); },
-  roomArr() { return [this.ffa ? 1 : 0, this.modeT, this.uniq ? 1 : 0]; },
+  setMode(ffa, t, uniq, map) { this.ffa = !!ffa; if (uniq !== undefined) this.uniq = !!uniq; if (MAPS[map]) this.roomMap = +map; this.modeT = t || Date.now(); this.syncMap(); UI.modeUI(); },
+  roomArr() { return [this.ffa ? 1 : 0, this.modeT, this.uniq ? 1 : 0, this.roomMap]; },
   // host: P2P host peer; otherwise whoever has been connected the longest; offline / practice: me
   isHost() {
     if (this.practice || NET.mode === 'off') return true; const ov = this.hostOv(); if (ov) return ov === this.nid; if (NET.mode === 'p2p') return NET.isHost;
@@ -201,10 +210,10 @@ const G = {
         break;
       }
       case 'death': this.jvis.delete(ev.v); this.deathMsg(ev.v, ev.by, ev.c, ev.p ? { x: ev.p[0], y: ev.p[1], z: ev.p[2] } : null); break;
-      case 'start': if (ev.fm) this.setMode(ev.fm[0], ev.fm[1], ev.fm[2]); this.startMatch(false); break;
+      case 'start': if (ev.fm) this.setMode(ev.fm[0], ev.fm[1], ev.fm[2], ev.fm[3]); this.startMatch(false); break;
       case 'end': this.endMatch(false); break;
       case 'win': this.startWinCut(ev); break;
-      case 'mode': if (!this.isHost()) this.setMode(ev.ffa, ev.t, ev.uniq); break;
+      case 'mode': if (!this.isHost()) this.setMode(ev.ffa, ev.t, ev.uniq, ev.map); break;
       case 'cheat': CHEAT.onEvent(ev, from, self); break; // 치트 활성화 · 모두에게 열기 · 모으기 (방장만)
       case 'wh': WHIS.onEvent(ev, from); break;
       case 'chat': UI.chat('<' + this.nameOf(from) + '§f> ' + String(ev.m).slice(0, 120), true); break;
@@ -213,7 +222,7 @@ const G = {
   presHost(pres) { const ov = this.hostOv(); return ov ? pres.nid === ov : !!pres.H; },
   onPresence(peer, pres, first) {
     const ph = this.presHost(pres); if (pres.ho) this.setHov(pres.ho);
-    if (pres.fm && ph && !this.isHost() && (pres.fm[0] !== (this.ffa ? 1 : 0) || pres.fm[2] !== (this.uniq ? 1 : 0))) this.setMode(pres.fm[0], pres.fm[1], pres.fm[2]); // follow the host's room settings
+    if (pres.fm && ph && !this.isHost() && (pres.fm[0] !== (this.ffa ? 1 : 0) || pres.fm[2] !== (this.uniq ? 1 : 0) || (MAPS[pres.fm[3]] && pres.fm[3] !== this.roomMap))) this.setMode(pres.fm[0], pres.fm[1], pres.fm[2], pres.fm[3]); // follow the host's room settings
     if (ph && !this.practice && !this.isHost()) CHEAT.sync(pres.ch); // 치트 상태는 방장 것을 따름 (늦게 들어온 사람도)
     if (pres.uj) UPJ.onPresence(pres);
     if (ph && !this.practice && this.phase === 'game' && this.me) { // 방장의 경기 상태를 따름: 경기 중에 들어온 사람 = 관전, 경기가 끝났는데 못 들은 사람 = 자유대전
@@ -372,7 +381,7 @@ const G = {
     v.t++; const W = this.world;
     if (v.t >= 45 && v.t < 45 + VIG_N) {
       const k = v.t - 45; let n = 0;
-      this.vigCells(v, k, (x, y, z) => { const id = W.get(x, y, z); if (id && id !== 39 && y > 2 && x > 0 && z > 0 && x < W.sx - 1 && z < W.sz - 1) { v.backup.push([x, y, z, id, k]); W.set(x, y, z, 0); if (n++ % 9 === 0) this.particles('block', x + .5, y + .5, z + .5, 1, BL[id].col); } });
+      this.vigCells(v, k, (x, y, z) => { const id = W.get(x, y, z); if (id && id !== 39 && !BL[id].hidden && y > 2 && x > 0 && z > 0 && x < W.sx - 1 && z < W.sz - 1) { v.backup.push([x, y, z, id, k]); W.set(x, y, z, 0); if (n++ % 9 === 0) this.particles('block', x + .5, y + .5, z + .5, 1, BL[id].col); } });
       if (k % 4 === 0) AU.sfx('explode', { x: v.x, y: v.y, z: v.z }, .4);
       const own = this.entity(v.by);
       if (own && own.local) { const F = [[0, 1], [-1, 0], [0, -1], [1, 0]][v.d], L = [-F[1], F[0]];

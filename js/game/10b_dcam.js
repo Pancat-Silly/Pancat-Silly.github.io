@@ -46,7 +46,7 @@ const DCAM = {
   // ---------- 지형: 죽을 당시 모습 (게임의 맵은 그대로 두고 복사본을 되감았다가 장면에 맞춰 다시 진행) ----------
   // 안 바뀐 청크는 게임 것을 같이 쓰고, 바뀐 청크만 따로 만든다(own). 재생 중에는 게임 쪽 청크를 다시 만들지 않으므로(R.replay) 같이 써도 안전
   terrain(w0) {
-    const G0 = G.world, W = new World(G0.sx, G0.sy, G0.sz); W.b.set(G0.b); for (const k of G0.dirty) W.dirty.add(k);
+    const G0 = G.world, W = new World(G0.sx, G0.sy, G0.sz); W.b.set(G0.b); W.open = G0.open; for (const k of G0.dirty) W.dirty.add(k);
     const C = { W, log: G0.log, log0: G0.log0, w: G0.log0 + G0.log.length, chunks: new Map(R.gfx.chunks), own: new Set() }; this.seek(C, w0); return C;
   },
   seek(C, w) {

@@ -28,7 +28,7 @@ const JOB_EXTRA = { // items a job gets while playing (능력 정보 → 얻는 
 Object.assign(UI, {
   // ---------- pages ----------
   PG: { home: 'mgHome', multi: 'mgMulti', join: 'mgJoin', bot: 'botSetup', dev: 'mgDev' }, pgNow: 'home',
-  page(k) { this.pgNow = k; for (const n in this.PG) $(this.PG[n]).classList.toggle('hide', n !== k); this.menuDirty = true; this.refreshMenu(); },
+  page(k) { this.pgNow = k; for (const n in this.PG) $(this.PG[n]).classList.toggle('hide', n !== k); G.syncMap(); /* 봇전 화면 뒤에는 봇전 맵 */ this.menuDirty = true; this.refreshMenu(); },
   toast(html) { const t = $('mToast'); if (!t) return; t.innerHTML = html; t.classList.add('on'); clearTimeout(this._mtT); this._mtT = setTimeout(() => t.classList.remove('on'), 4500); },
   // ---------- 방 설정 팝업: 아무도 없는 방에 처음 들어와 방장이 됐고 첫 화면에 있으면 한 번 (같은 방 코드는 한 번만, 다른 화면에 있으면 안 뜸) ----------
   _rpDone: new Set(), _rpGen: -1, _rpAt: 0,

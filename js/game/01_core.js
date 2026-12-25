@@ -149,7 +149,7 @@ class World {
     for (let y = Math.floor(y0) - 1; y <= Math.floor(y1); y++) for (let z = Math.floor(z0); z <= Math.floor(z1); z++) for (let x = Math.floor(x0); x <= Math.floor(x1); x++) {
       const id = this.get(x, y, z); if (!id) continue; const d = BL[id]; if (!d.solid) continue;
       if (d.full) out.push([x, y, z, x + 1, y + 1, z + 1]);
-      else for (const b of d.boxes) out.push([x + b[0], y + b[1], z + b[2], x + b[3], y + b[4], z + b[5]]);
+      else for (const b of d.cb || d.boxes) out.push([x + b[0], y + b[1], z + b[2], x + b[3], y + b[4], z + b[5]]);
     }
     return out;
   }

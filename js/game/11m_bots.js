@@ -9,13 +9,13 @@ const BOT_ST = { // 능력치: 이름, 고를 수 있는 값, 보여 주는 글
   spd: ['👟 이동 속도', [.5, .6, .7, .8, .9, 1, 1.1, 1.2, 1.3, 1.4, 1.5], v => Math.round(v * 100) + '%'],
 };
 Object.assign(UI, {
-  BOT_MAX: 15, botL: null, botAdv: false, botFfa: false, roomFfa: null, bsSel: null, LV_T: ['쉬움', '보통', '어려움'],
+  BOT_MAX: 15, botMap: 0 /* 봇전 맵 (MAPS 번호, 방 설정과 따로) */, botL: null, botAdv: false, botFfa: false, roomFfa: null, bsSel: null, LV_T: ['쉬움', '보통', '어려움'],
   botPool() { return this.jobIds.filter(id => JOBS[id]); }, // every job of 능력 선택 (JOB_ORDER + custom · uploaded · dev-tool jobs)
   botRandJobs(n) { const pool = this.botPool(); let bag = []; const out = []; for (let i = 0; i < n; i++) { if (!bag.length) bag = pool.slice().sort(() => Math.random() - .5); out.push(bag.pop()); } return out; },
   botName(i) { const n = BOT_NAMES[i % BOT_NAMES.length]; return i < BOT_NAMES.length ? n : n + (1 + (i / BOT_NAMES.length | 0)); },
   // ---------- 저장 · 불러오기 ----------
   botLoad(s) { // s = localStorage apvp. 예전 저장(botJobs = 능력 이름만)은 처음 한 번 새 형식으로
-    this.botAdv = !!s.botAdv; this.botFfa = !!s.botFfa; const L = Array.isArray(s.bots) ? s.bots : Array.isArray(s.botJobs) ? s.botJobs.map(j => ({ j })) : null; if (!L) { this.botL = null; return; }
+    this.botAdv = !!s.botAdv; this.botFfa = !!s.botFfa; this.botMap = MAPS[s.botMap] ? s.botMap : 0; const L = Array.isArray(s.bots) ? s.bots : Array.isArray(s.botJobs) ? s.botJobs.map(j => ({ j })) : null; if (!L) { this.botL = null; return; }
     this.botL = []; for (const o of L.slice(0, this.BOT_MAX)) if (o && typeof o.j === 'string') this.botL.push(this.botNew(o));
   },
   botNew(o = {}) { // 빠진 값 · 이상한 값은 기본으로 채움. 새 봇의 팀 = 내 팀이 아닌 팀 중 봇이 가장 적은 팀
@@ -44,7 +44,7 @@ Object.assign(UI, {
   renderBotSetup() {
     const L = this.botL, adv = this.botAdv, cur = this.botCur(), ffa = this.botFfa, lv0 = L.length ? this.botLvOf(L[0]) : -1, seg = (id, v) => { for (const b of $(id).children) b.classList.toggle('on', +b.dataset.v === v); }; this.bsSel = cur ? cur.n : null;
     $('botSetup').classList.toggle('simple', !adv); seg('bsLvl', adv ? 1 : 0); $('bsAllT').textContent = adv ? '전체 난이도' : '난이도';
-    seg('bsMode', ffa ? 1 : 0); seg('bsAll', !adv ? this.botLv : L.every(o => this.botLvOf(o) === lv0) ? lv0 : -1); $('bsMineR').classList.toggle('hide', ffa); for (const b of $('bsMine').children) b.classList.toggle('on', +b.dataset.t === this.persona);
+    seg('bsMap', this.botMap); seg('bsMode', ffa ? 1 : 0); seg('bsAll', !adv ? this.botLv : L.every(o => this.botLvOf(o) === lv0) ? lv0 : -1); $('bsMineR').classList.toggle('hide', ffa); for (const b of $('bsMine').children) b.classList.toggle('on', +b.dataset.t === this.persona);
     $('bsN').textContent = L.length + '/' + this.BOT_MAX + '명';
     let h = L.map(o => { const J = JOBS[o.j]; if (!J) return ''; const face = '<span class="bsic">' + esc(J.icon) + '</span><b>' + esc(J.name) + (J.tag ? ' <small class="bstag">' + esc(J.tag) + '</small>' : '') + '</b>';
       if (!adv) return '<div class="bsbot" data-n="' + o.n + '" title="눌러서 능력 바꾸기" style="--c:#6b6661"><span class="bsx" title="이 봇 빼기">✕</span><small>' + esc(this.botName(o.n)) + '</small>' + face + '</div>';
@@ -77,6 +77,8 @@ Object.assign(UI, {
     $('beSt').innerHTML = Object.keys(BOT_ST).map(k => '<div class="best" data-k="' + k + '"><span>' + BOT_ST[k][0] + '</span><button class="mcbtn" data-d="-1" aria-label="줄이기">−</button><input type="range" min="0" step="1" aria-label="' + BOT_ST[k][0].slice(3) + '"><button class="mcbtn" data-d="1" aria-label="늘리기">＋</button><output></output></div>').join('');
     $('bsLvl').onclick = e => { const b = e.target.closest('button'); if (!b) return; click(); this.botAdv = b.dataset.v === '1'; this.bsShut(); done(); };
     // 왼쪽: 게임 모드 · 내 팀 · 전체 난이도 · 봇 목록
+    $('bsMap').innerHTML = MAPS.map((M, i) => '<button data-v="' + i + '" title="' + M.d + '">' + M.ic + ' ' + M.n + '</button>').join('');
+    $('bsMap').onclick = e => { const b = e.target.closest('button'); if (!b) return; click(); this.botMap = +b.dataset.v; G.syncMap(); done(); };
     $('bsMode').onclick = e => { const b = e.target.closest('button'); if (!b) return; click(); this.botFfa = b.dataset.v === '1'; done(); };
     $('bsMine').onclick = e => { const b = e.target.closest('button'); if (!b) return; this.persona = +b.dataset.t; AU.init(); AU.play(PERSONAS[this.persona].snd); done(); };
     $('bsAll').onclick = e => { const b = e.target.closest('button'); if (!b) return; click(); const was = this.botLv; this.botLv = +b.dataset.v; for (const o of this.botL) if (this.botAdv || this.botLvOf(o) === was) o.lv = Array(4).fill(this.botLv + 2); /* 간단에서 바꾸면 고급에서 따로 고친 봇은 그대로 */ done(); };

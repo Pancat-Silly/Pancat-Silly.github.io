@@ -47,12 +47,13 @@ const UI = {
     const host = G.isHost(); { const u = $('upBtn'); if (u) u.classList.toggle('dis', NET.mode !== 'off' && !host); }
     for (const k of ['mode', 'pMode', 'rpMode']) { const el = $(k); if (el) { el.value = G.ffa ? 'ffa' : 'team'; el.disabled = !host; } }
     for (const k of ['uniq', 'pUniq', 'rpUniq']) { const el = $(k); if (el) { el.value = G.uniq ? '1' : '0'; el.disabled = !host; } }
+    for (const k of ['map', 'pMap', 'rpMap']) { const el = $(k); if (el) { el.value = k === 'pMap' ? G.map : G.roomMap; el.disabled = !host || G.matchOn(); } } // 경기 중에는 못 바꿈 (봇전은 됨)
     for (const k of ['roomNote', 'pRoomNote']) { const el = $(k); if (el) el.textContent = host ? '👑 방장: 내가 정해요' : '방장만 바꿀 수 있어요'; }
   },
-  pickRoom(ffa, uniq) {
-    if (!G.isHost()) { this.modeUI(); return; }
-    G.setMode(ffa, 0, uniq); if (G.practice && this.roomFfa !== null && this.botAdv) { this.botFfa = G.ffa; this.save(); } NET.emit({ k: 'mode', ffa: G.ffa, uniq: G.uniq, t: G.modeT });
-    UI.chat('§e방 설정: ' + (G.ffa ? '개인전 (모두가 적)' : '팀전 (같은 인격끼리 아군)') + ' · ' + (G.uniq ? '직업당 1명' : '직업 중복 가능'));
+  pickRoom(ffa, uniq, map) {
+    if (!G.isHost()) { this.modeUI(); return; } if (map !== undefined && G.matchOn()) { this.chat('§c경기 중에는 맵을 바꿀 수 없어요'); this.modeUI(); return; }
+    if (G.practice) { if (map !== undefined) { this.botMap = map; this.save(); } G.setMode(ffa, 0, uniq); } else G.setMode(ffa, 0, uniq, map); if (G.practice && this.roomFfa !== null && this.botAdv) { this.botFfa = G.ffa; this.save(); } NET.emit({ k: 'mode', ffa: G.ffa, uniq: G.uniq, t: G.modeT, map: G.roomMap });
+    UI.chat('§e방 설정: ' + (G.ffa ? '개인전 (모두가 적)' : '팀전 (같은 인격끼리 아군)') + ' · ' + (G.uniq ? '직업당 1명' : '직업 중복 가능') + ' · 맵 ' + MAPS[G.map].n);
   },
   jobCat: null, // 'orig' | 'new': last tab opened in 능력 선택 (로비 화면·능력 선택·능력 정보는 11g_lobby.js)
   // 봇전 설정 화면(봇마다 능력 · 팀 · 난이도 · 능력치)은 11m_bots.js
@@ -98,7 +99,7 @@ const UI = {
     if (c === b.fwd) { const n = performance.now(); if (n - this.lastW < 280) this.sprintW = true; this.lastW = n; }
   },
   release(c) { const b = this.kb; if (c === b.attack) this.mouse.l = false; if (c === b.use) this.mouse.r = false; if (c === b.list) { this.tabOpen = false; $('tab').classList.add('hide'); } },
-  save() { try { localStorage.setItem('apvp', JSON.stringify({ name: this.name, skin: this.skinName, death: this.deathMode, persona: this.persona, sens: this.sens, pcLock: this.pcLock, botLv: this.botLv, bots: this.botL || undefined, botAdv: this.botAdv, botFfa: this.botFfa, fov: R.fov, vol: this.vol, vSfx: AU.vSfx, vAb: AU.vAb, room: this.room })); } catch (e) { } },
+  save() { try { localStorage.setItem('apvp', JSON.stringify({ name: this.name, skin: this.skinName, death: this.deathMode, persona: this.persona, sens: this.sens, pcLock: this.pcLock, botLv: this.botLv, bots: this.botL || undefined, botAdv: this.botAdv, botFfa: this.botFfa, botMap: this.botMap, fov: R.fov, vol: this.vol, vSfx: AU.vSfx, vAb: AU.vAb, room: this.room })); } catch (e) { } },
   // ---------- menu ----------
   buildMenu() {
     const pe = $('personas'); pe.innerHTML = '';
@@ -114,6 +115,7 @@ const UI = {
     $('sens').oninput = e => { this.sens = +e.target.value; this.save(); };
     for (const k of ['mode', 'pMode', 'rpMode']) $(k).onchange = e => this.pickRoom(e.target.value === 'ffa', G.uniq);
     for (const k of ['uniq', 'pUniq', 'rpUniq']) $(k).onchange = e => this.pickRoom(G.ffa, e.target.value === '1');
+    for (const k of ['map', 'pMap', 'rpMap']) { $(k).innerHTML = MAPS.map((M, i) => '<option value="' + i + '">' + (k === 'pMap' ? M.n : M.ic + ' ' + M.n + ' · ' + M.d) + '</option>').join(''); $(k).onchange = e => this.pickRoom(G.ffa, G.uniq, +e.target.value); }
     $('upFile').onchange = async e => { const f = e.target.files[0]; e.target.value = ''; await UPJ.upload(f); this.refreshMenu(); };
     $('pGod').onchange = e => this.setTest('god', e.target.checked); $('pNoAI').onchange = e => this.setTest('noai', e.target.checked); $('pNoCd').onchange = e => this.setTest('nocd', e.target.checked);
     $('pFov').oninput = e => { R.fov = +e.target.value; this.save(); };
@@ -207,7 +209,7 @@ const UI = {
     if (practice) CHEAT.reset(); CHEAT.f = {};
     G.practice = practice; G.winCut = null; G.bots = []; G.mobs = []; G.arrows = []; G.drops = []; G.chains = []; G.vigs = []; G.match = false; G.kills = {};
     if (practice) { NET.disconnect(); NET.status = '연습 모드'; G.remotes.clear(); G.rmobs.clear(); if (bots && bots[0] && bots[0].lv) { if (this.roomFfa === null) this.roomFfa = G.ffa; G.setMode(this.botAdv && this.botFfa, G.modeT); } }
-    G.resetWorld();
+    G.syncMap(); G.resetWorld();
     const me = new Player(G.nid, this.name, this.persona, this.job); me.skin = this.skinName; G.me = me; me.respawn();
     if (practice) {
       // 봇전 설정 화면: every bot as set there. Dev tool (devPlay): job names only
@@ -228,7 +230,7 @@ const UI = {
     $('pause').classList.add('hide'); $('hud').classList.add('hide'); $('menu').classList.remove('hide'); if (this.JP) this.jobPickClose(); else this.jobInfoClose(); this.job = this.jobSel && JOBS[this.jobSel] ? this.jobSel : null; this.page(DEV.on ? 'dev' : 'home'); if (DEV._up) DEV.sync(); this.layout();
     if (document.exitPointerLock) document.exitPointerLock();
     try { navigator.keyboard && navigator.keyboard.unlock(); } catch (x) { } if (!this.mobile && document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(() => { }); if (!this.mobile) SITE.toParent({ t: 'unfs' });
-    if (G.practice) { G.practice = false; if (this.roomFfa !== null) { G.setMode(this.roomFfa, G.modeT); this.roomFfa = null; } /* 봇전의 게임 모드는 봇전에만 */ this.connect(); }
+    if (G.practice) { G.practice = false; if (this.roomFfa !== null) { G.setMode(this.roomFfa, G.modeT); this.roomFfa = null; } /* 봇전의 게임 모드 · 맵은 봇전에만 */ this.connect(); } G.syncMap();
   },
   // ESC 메뉴(mcPause · mcPage · mcBack · mcRefresh · kbShow)는 11l_menu.js
   openSettings() { this.modeSync(); $('pP2P').checked = SITE.p2pNow(); document.body.classList.add('setmenu'); $('pause').classList.remove('hide'); this.mcPage('set'); },
@@ -394,7 +396,7 @@ const UI = {
     this.tags();
     if (this.tabOpen) this.drawTab();
     if (this.paused && this.pg === 'vote') this.voteDraw();
-    if (this.debug) $('debug').textContent = `XYZ: ${(me.x + MAPDATA.origin[0]).toFixed(2)} / ${(me.y + MAPDATA.origin[1]).toFixed(2)} / ${(me.z + MAPDATA.origin[2]).toFixed(2)}  fps ${this.fps | 0}  ent ${G.players().length + G.mobs.length + G.rmobs.size}`;
+    if (this.debug) $('debug').textContent = `XYZ: ${(me.x + MAPS[G.map].origin[0]).toFixed(2)} / ${(me.y + MAPS[G.map].origin[1]).toFixed(2)} / ${(me.z + MAPS[G.map].origin[2]).toFixed(2)}  fps ${this.fps | 0}  ent ${G.players().length + G.mobs.length + G.rmobs.size}`;
   },
   tags() {
     let n = 0; const wrap = $('tags');

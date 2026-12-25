@@ -340,7 +340,7 @@ const NETK = dt => 1 - Math.pow(.65, clamp(dt, 1, 100) / 16.667); // 60fps에서
 class Remote {
   constructor(peer, pres) { this.peer = peer; this.id = pres.nid; this.kind = 'player'; this.local = false; this.clk = new NetClock(); this.trk = new NetTrack(24); this.x = 0; this.y = 0; this.z = 0; this.yaw = 0; this.pitch = 0; this.trail = []; this.alive = true; this.dist = 0; this.upd(pres); }
   upd(p) {
-    this.name = p.n || '플레이어'; this.skin = p.sk || ''; this.persona = p.pe | 0; this.job = p.j; this.jt = p.jt || 0; this.ph = p.ph; this.hv = Array.isArray(p.hv) ? p.hv : null; if (p.hs) this.hs = p.hs; this.H = p.H | 0; this.deaths = p.d | 0; this.mobs = Array.isArray(p.m) ? p.m : [];
+    this.name = p.n || '플레이어'; this.skin = p.sk || ''; this.persona = p.pe | 0; this.job = p.j; this.jt = p.jt || 0; this.ph = p.ph; this.hv = Array.isArray(p.hv) ? p.hv : null; if (p.hs) this.hs = p.hs; this.H = p.H | 0; this.mt = p.mt | 0; this.deaths = p.d | 0; this.mobs = Array.isArray(p.m) ? p.m : [];
     const s = p.s; if (!s) return;
     this.trk.push(this.clk.at(p.T), s[0], s[1], s[2], s[3], s[4]);
     this.hp = s[5]; this.maxHp = s[6]; this.flags = s[7]; this.swingN = s[8]; this.heldId = s[9]; this.scale = s[10] || 1; this.offId = s[11]; this.armorType = s[12] || null; this.drawT = s[13] || 0;

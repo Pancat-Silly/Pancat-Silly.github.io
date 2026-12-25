@@ -22,7 +22,7 @@ Object.assign(UI, {
       let show;
       if (kind === 'chk') { const sw = mk('span', 'msw', '<i></i><u></u>'); lb.append(sw); show = () => { sw.lastChild.textContent = inp.checked ? '켜짐' : '꺼짐'; lb.classList.toggle('on', inp.checked); }; }
       else if (kind === 'sel') {
-        const sg = mk('span', 'mseg'); lb.append(sg); inp.tabIndex = -1;
+        const sg = mk('span', inp.id === 'pMap' ? 'mseg x4' : 'mseg'); lb.append(sg); inp.tabIndex = -1;
         [...inp.options].forEach((o, i) => { const b = mk('button', '', esc(o.text)); b.type = 'button'; b.onclick = e => { e.preventDefault(); if (inp.disabled || inp.selectedIndex === i) return; inp.selectedIndex = i; inp.dispatchEvent(new Event('change', { bubbles: true })); show(); AU.sfx('click'); }; sg.append(b); });
         show = () => [...sg.children].forEach((b, i) => { b.classList.toggle('on', i === inp.selectedIndex); b.disabled = inp.disabled; b.setAttribute('aria-pressed', i === inp.selectedIndex); });
       } else {
@@ -54,7 +54,7 @@ Object.assign(UI, {
       // [게임으로 돌아가기] / [게임 시작] / [관전하기][능력 바꾸기 · ⓘ] / [설정] / [로비로 돌아가기] (사용자 배치)
       main: { t: '게임 메뉴', up: null, el: [[$('pResume'), 'pfull'], [$('pStart'), 'pfull'], specB, jobRow, [main('⚙️', '설정', 'set', ''), 'pfull'], [$('pLobby'), 'pfull']] },
       log: { t: '채팅 로그', up: null, /* 채팅창 📜로만 열고, 닫으면 바로 게임으로 (사용자 요청: ESC 메뉴에는 없음) */ el: [CHLOG.page()] },
-      match: { t: '호스트 설정', up: 'set', el: [[note, 'pfull pnote'], [byIn('pMode'), 'pfull'], [byIn('pUniq'), 'pfull'], [byIn('pGod'), 'pfull ph'], [byIn('pNoAI'), 'pfull ph'], [byIn('pNoCd'), 'pfull ph'], [nav('🗳️ 방장 이전 투표', 'vote'), 'pfull ph'], [CHEAT.btn(), 'pfull ph']] /* ph = PC 창에서는 반 칸 */ },
+      match: { t: '호스트 설정', up: 'set', el: [[note, 'pfull pnote'], [byIn('pMap'), 'pfull'], [byIn('pMode'), 'pfull'], [byIn('pUniq'), 'pfull'], [byIn('pGod'), 'pfull ph'], [byIn('pNoAI'), 'pfull ph'], [byIn('pNoCd'), 'pfull ph'], [nav('🗳️ 방장 이전 투표', 'vote'), 'pfull ph'], [CHEAT.btn(), 'pfull ph']] /* ph = PC 창에서는 반 칸 */ },
       ...CHEAT.pages(nav),
       vote: { t: '방장 이전 투표', up: 'match', el: [[this.voteBox = Object.assign(mk('div'), { id: 'pVote' }), 'pfull']] },
       set: { t: '설정', up: 'main', el: [[tab('match'), 'pfull gameonly'], [this.chNav = tab('cheat'), 'pfull gameonly'], [mk('div', 'pline pnv'), 'pfull gameonly'], [byIn('pView'), 'pfull'], [byIn('pP2P'), 'pfull'], ...['sound', 'video', 'ctrl', 'pack'].map(pg => [tab(pg), 'pfull']), [$('pDeskX'), 'pfull gameonly']] },

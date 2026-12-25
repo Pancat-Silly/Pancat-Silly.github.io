@@ -3,12 +3,12 @@ const R = {
   gfx: null, bo: null, bt: null, bg: null, bv: null, third: 0, fov: 70, camShake: 0, camSelf: false,
   init(cv) { this.gfx = new Gfx(cv); this.bs = new Batch(6000); this.frameN = 0; this.bo = new Batch(); this.bt = new Batch(20000); this.bg = new Batch(8000); this.bv = new Batch(16000); this.cv = cv; }, // bv = 1인칭 손: 16×16 그림은 픽셀마다 상자 하나까지 (256개 × 꼭짓점 24) + 보조손. 작으면 색 많은 아이템이 아래부터 잘림
   rebuild(max = 99) {
-    const W = G.world; let n = 0; if (!W.dirty.size) return;
+    const W = G.world; let n = 0; if (W.gd) { W.gd = false; this.gfx.upload('gnd', MAPB.ground(W)); this.gfx.chunks.get('gnd').all = true; } /* 넓은 맵 밖의 벌판 */ if (!W.dirty.size) return; if (max < 99) max = Math.max(max, Math.ceil(W.dirty.size / 30));
     for (const k of W.dirty) { if (n++ >= max) break; W.dirty.delete(k); const cx = k % W.cx, cz = Math.floor(k / W.cx) % W.cz, cy = Math.floor(k / (W.cx * W.cz)); this.gfx.upload(k, meshChunk(W, cx, cy, cz)); }
   },
   // 화면에 들어오는 청크만 그림 (시야 절두체, 한 칸 여유). frus = 평면 6개 × 4
   frus: new Float64Array(24), visF: null,
-  setFrus(m) { const F = this.frus; for (let i = 0; i < 6; i++) { const r = i >> 1, s = i & 1 ? -1 : 1; for (let k = 0; k < 4; k++) F[i * 4 + k] = m[k * 4 + 3] + s * m[k * 4 + r]; } return this.visF || (this.visF = (key, c) => this.chunkIn(c.center)); },
+  setFrus(m) { const F = this.frus; for (let i = 0; i < 6; i++) { const r = i >> 1, s = i & 1 ? -1 : 1; for (let k = 0; k < 4; k++) F[i * 4 + k] = m[k * 4 + 3] + s * m[k * 4 + r]; } return this.visF || (this.visF = (key, c) => c.all || this.chunkIn(c.center)); },
   chunkIn(c) { const F = this.frus, h = CH / 2 + 1; for (let i = 0; i < 24; i += 4) { const a = F[i], b = F[i + 1], d = F[i + 2]; if (a * c.x + b * c.y + d * c.z + (Math.abs(a) + Math.abs(b) + Math.abs(d)) * h + F[i + 3] < 0) return false; } return true; },
   itemCol(id) { const D = ITEMS[id]; if (!D) return null; if (D.col) return D.col; if (D.use === 'shield') return [.6, .45, .3]; return [.95, .8, .3]; },
   // bow: dt = ticks drawn (0 = idle). Aim layout: arrow along item +y, limbs along z (MC pull frames: <0.65 / <0.9 / full)
@@ -452,7 +452,7 @@ const R = {
         const dir = { x: d.x * sgn, y: d.y * sgn, z: d.z * sgn }; const h = G.world.ray(eye, dir, dist); const dd = h ? Math.max(.3, h.t - .2) : dist;
         eye = { x: eye.x + dir.x * dd, y: eye.y + dir.y * dd, z: eye.z + dir.z * dd }; if (this.third === 2) { yaw += Math.PI; pitch = -pitch; }
       }
-    } else { const t = performance.now() / 1000 * .06; eye = { x: 36 + Math.cos(t) * 34, y: 38, z: 35 + Math.sin(t) * 34 }; yaw = yawTo(36 - eye.x, 35 - eye.z); pitch = .45; }
+    } else { const t = performance.now() / 1000 * .06, c = MAPS[G.map].cam; eye = { x: c.x + Math.cos(t) * c.r, y: c.y, z: c.z + Math.sin(t) * c.r }; yaw = yawTo(c.x - eye.x, c.z - eye.z); pitch = Math.atan2(c.y - c.ty, c.r); }
     if (this.demoCam) { eye = this.demoCam.eye; yaw = this.demoCam.yaw; pitch = this.demoCam.pitch; roll = 0; } // 능력 시범 (DEMO)
     else if (G.winCut && G.phase === 'game') { // 승리 컷씬: 승리자 주위를 천천히 돌며 다가가는 카메라 (블록에 가리면 가까이)
       const wc = G.winCut, t = (performance.now() - wc.t0) / 1000, a = t * .32 + .6, c = { x: wc.c.x, y: wc.c.y + 1.1, z: wc.c.z }; let rr = 8 - Math.min(3, t * .45);
@@ -469,7 +469,7 @@ const R = {
     const view = M4.lookAt(eye, { x: eye.x + d.x, y: eye.y + d.y, z: eye.z + d.z }, up); const vp = M4.mul(proj, view);
     this.vp = vp; this.W = W; this.H = H;
     gl.clearColor(gfx.sky[0], gfx.sky[1], gfx.sky[2], 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-    gfx.setU(vp, eye, 70, 160);
+    { const F = G.world.open ? [100, 215] : [70, 160]; gfx.setU(vp, eye, F[0], F[1]); } // 안개 시작 · 끝 (넓은 맵은 뒷산이 보이게 멀리)
     if (cut && cut.ph) return this.cutDraw(cut, alpha);
     const visF = this.setFrus(vp); gl.disable(gl.BLEND); gl.depthMask(true); gfx.drawChunks('o', eye, visF);
     // dynamic opaque

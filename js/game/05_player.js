@@ -203,7 +203,7 @@ class Player {
     const inp = this.inp; const v = lookVec(this.yaw, this.pitch); const sp = 0.6;
     const sy = Math.sin(this.yaw), cy = Math.cos(this.yaw);
     this.x += (v.x * inp.f - cy * inp.s) * sp; this.z += (v.z * inp.f - sy * inp.s) * sp; this.y += v.y * inp.f * sp + (inp.jump ? sp : 0) - (inp.sneak ? sp : 0);
-    this.x = clamp(this.x, 1, G.world.sx - 1); this.z = clamp(this.z, 1, G.world.sz - 1); this.y = clamp(this.y, -5, 70);
+    this.x = clamp(this.x, 1, G.world.sx - 1); this.z = clamp(this.z, 1, G.world.sz - 1); this.y = clamp(this.y, -5, Math.max(70, G.world.sy + 20));
   }
   // ---------- combat ----------
   atkCdTicks() { const h = this.held(); return Math.max(1, 20 / (h.spd || 4)); }
