@@ -207,9 +207,9 @@ const DEMO = {
     gc_swap: { d: 6, n: 100, f: t => { DEMO.aim(); if (t === 16 || t === 64) DEMO.use('gc_swap'); } },
     // 두더지본찬
     sc_cursor: { d: 5, n: 110, say: [[1, '끝까지 모은 공격으로 때리면'], [34, '코드 블록이 하나씩 생겨요']], f: () => DEMO.chase(4) },
-    sc_flag: { d: 8, n: 200, z: .9, say: [[1, '깃발을 누르면 고양이가 나와서'], [16, '머리 위 블록을 하나씩 실행해요'], [70, '다 하면 처음부터 10번 되풀이해요']], f: t => { DEMO.aim(); if (t === 12) DEMO.use('sc_flag'); } },
-    sc_code: { d: 7, n: 270, z: .9, sc: { n: 0 }, say: [[1, '쓸 때마다 위에서부터 한 블록씩 쌓여요'], [30, '두 개만 넣으면 달려가 부딪히기만 해요'], [84, '할퀴기를 넣으면 달려가 할퀴고'], [146, '10번 반복하기까지 넣으면 완성! ⚡ 터보 모드로 실행돼요']], f: t => { DEMO.aim(); if ([10, 20, 84, 136, 146].includes(t)) { if (!G.me.count('sc_code')) G.me.addItem('sc_code', 1); DEMO.use('sc_code'); } if (t === 32 || t === 94 || t === 160) DEMO.use('sc_flag'); } },
-    sc_next: { d: 7, n: 270, z: .9, say: [[1, '쓸 때마다 틱! 다음 프리셋으로'], [58, '톱날은 구르며 베고'], [140, '레이저는 멀리서 쏴서 터뜨리고 숨어요']], f: t => { DEMO.aim(); if ([8, 15, 22, 29, 36, 43, 50, 128, 133, 138, 143].includes(t)) DEMO.use('sc_next'); if (t === 60 || t === 152) DEMO.use('sc_flag'); } },
+    sc_flag: { d: 8, n: 200, z: .9, say: [[1, '깃발을 누르면 고양이가 나와서'], [16, '머리 위 블록을 하나씩 실행해요'], [70, '다 하면 처음부터 5번 되풀이해요']], f: t => { DEMO.aim(); if (t === 12) DEMO.use('sc_flag'); } },
+    sc_code: { d: 7, n: 270, z: .9, sc: { n: 0 }, say: [[1, '쓸 때마다 위에서부터 한 블록씩 쌓여요'], [30, '두 개만 넣으면 달려가 부딪히기만 해요'], [84, '할퀴기를 넣으면 달려가 할퀴고'], [146, '5번 반복하기까지 넣으면 완성! ⚡ 터보 모드로 실행돼요']], f: t => { DEMO.aim(); if ([10, 20, 84, 136, 146].includes(t)) { if (!G.me.count('sc_code')) G.me.addItem('sc_code', 1); DEMO.use('sc_code'); } if (t === 32 || t === 94 || t === 160) DEMO.use('sc_flag'); } },
+    sc_next: { d: 7, n: 270, z: .9, say: [[1, '쓸 때마다 틱! 다음 프리셋으로'], [36, '분신은 셋으로 나뉘어 덤비고'], [140, '레이저는 멀리서 쏴서 터뜨리고 숨어요']], f: t => { DEMO.aim(); if ([8, 15, 22, 29, 140].includes(t)) DEMO.use('sc_next'); if (t === 40 || t === 152) DEMO.use('sc_flag'); } },
     sc_stop: { d: 5, n: 130, z: .9, say: [[1, '적이 달려들 때'], [40, '정지! 주위 5칸의 적과 고양이가 1초 동안 멈춰요']], f: t => { DEMO.aim(); if (t === 8) DEMO.use('sc_flag'); DEMO.foeHit(); if (t === 40) DEMO.use('sc_stop'); } },
     sc_clone: { d: 7, n: 210, z: .9, say: [[1, '스크립트 맨 뒤에 붙이고'], [22, '실행하면 한 바퀴 돌 때마다 분신이 늘어요']], f: t => { DEMO.aim(); if (t === 10) DEMO.use('sc_clone'); if (t === 22) DEMO.use('sc_flag'); } },
     sc_rep: { d: 5, n: 190, z: .9, say: [[1, '스크립트 맨 뒤에 붙이고'], [22, '실행하면 마지막에 주위를 열 번 할퀴어요']], f: t => { DEMO.aim(); if (t === 10) DEMO.use('sc_rep'); if (t === 22) DEMO.use('sc_flag'); } },
