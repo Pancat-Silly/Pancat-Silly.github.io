@@ -12,6 +12,11 @@ const SKIN = {
     if (!s) { s = { state: 'loading' }; this.cache.set(k, s); this.load(n, s); }
     return s.state === 'ok' ? s : null;
   },
+  byHash(h) { // 맵에 놓인 머리 (01c_maps drawHeads): 스킨 주소의 해시로 받음. mc-heads.net → 마크 공식 텍스처 서버
+    if (!R.gfx) return null; const k = '#' + h; let s = this.cache.get(k); if (s && s.state === 'fail' && Date.now() - s.t > 60000) s = null;
+    if (!s) { s = { state: 'loading' }; this.cache.set(k, s); (async () => { for (const u of ['https://mc-heads.net/skin/', 'https://textures.minecraft.net/texture/']) { try { this.process(await this.img(u + h), s); s.state = 'ok'; return; } catch (e) { /* 다음 서버 */ } } s.state = 'fail'; s.t = Date.now(); })(); }
+    return s.state === 'ok' ? s : null;
+  },
   retry(n) { if (this.valid(n)) { const s = this.cache.get(n.toLowerCase()); if (s && s.state === 'fail') this.cache.delete(n.toLowerCase()); } },
   async fetchT(url, ms = 7000) { const c = new AbortController(); const to = setTimeout(() => c.abort(), ms); try { const r = await fetch(url, { signal: c.signal }); if (!r.ok) throw new Error('http ' + r.status); return r; } finally { clearTimeout(to); } },
   img(src) { return new Promise((ok, no) => { const im = new Image(); im.crossOrigin = 'anonymous'; const to = setTimeout(() => no(new Error('timeout')), 8000); im.onload = () => { clearTimeout(to); ok(im); }; im.onerror = () => { clearTimeout(to); no(new Error('img')); }; im.src = src; }); },

@@ -1,12 +1,16 @@
 // ===================== 4중인격 맵 목록 (MAPS) + 추가 맵의 블록 =====================
 // 데이터: 기본 맵 = js/data/apvp_assets.js MAPDATA, 나머지 = js/data/apvp_maps.js APVP_MAPS (tools/mkmaps.py가 원본 서버 월드에서 뽑음)
 // 번호 = 방 설정으로 퍼지는 값(presence fm[3])이라 새 맵은 뒤에만 추가.
-//   pads: 스폰 패드 2×2의 가운데 [x, 서는 높이, z] · cam: 메뉴 배경 카메라 {x, z, r, y, ty(바라보는 높이)} · open: 이 높이까지 땅이고 맵 밖으로 잔디 벌판이 이어짐
+//   sp: 스폰포인트 [x, 서는 높이, z] (10c_spawn.js 에서 골라 씀, 팀이 자리보다 많으면 남은 팀은 같이 씀) · cam: 메뉴 배경 카메라 {x, z, r, y, ty(바라보는 높이)} · open: 벽이 없는 넓은 맵 (밖은 빈 하늘, 안개가 멀리)
 const MAPS = [
-  { id: 'basic', n: '기본 맵', ic: '🏟️', d: '네 구역이 이어진 원래 맵', ...MAPDATA, pads: { red: [21, 21, 13], lime: [66, 21, 24], purple: [9, 21, 46], blue: [48, 21, 59] }, cam: { x: 36, z: 35, r: 34, y: 38, ty: 21 } },
-  { id: 'duo', n: '대칭 광장', ic: '⚖️', d: '파랑과 주황 기지가 마주 보는 대칭 맵', ...APVP_MAPS.maps.duo, cam: { x: 36, z: 36, r: 34, y: 40, ty: 23 } },
-  { id: 'temple', n: '가톨릭 신전', ic: '⛪', d: '기둥과 다리로 이어진 석영 신전', ...APVP_MAPS.maps.temple, cam: { x: 36, z: 36, r: 34, y: 42, ty: 24 } },
-  { id: 'bluehouse', n: '청와대', ic: '🏛️', d: '본관 · 별관 · 뒷산 · 운동장이 있는 넓은 맵', ...APVP_MAPS.maps.bluehouse, cam: { x: 81, z: 92, r: 58, y: 44, ty: 10 }, open: 4 },
+  { id: 'basic', n: '기본 맵', ...MAPDATA, cam: { x: 36, z: 35, r: 34, y: 38, ty: 21 },
+    sp: [[21, 21, 13], [66, 21, 24], [9, 21, 46], [48, 21, 59]] }, // 원래 있던 색 콘크리트 패드 4곳만 (사용자 요청)
+  { id: 'duo', n: '대칭 광장', ...APVP_MAPS.maps.duo, cam: { x: 36, z: 36, r: 34, y: 40, ty: 23 },
+    sp: [[42, 22, 14], [30, 22, 60], [58, 22, 14], [14, 22, 60], [20, 22, 14], [52, 22, 60], [14, 26, 28], [58, 26, 46]] },
+  { id: 'temple', n: '가톨릭 신전', ...APVP_MAPS.maps.temple, cam: { x: 36, z: 36, r: 34, y: 42, ty: 24 },
+    sp: [[14, 22, 14], [58, 22, 14], [14, 22, 60], [58, 22, 60], [36, 22, 16], [36, 22, 60], [21, 30, 40], [47, 25, 43]] },
+  { id: 'temples', n: '세 신전', ...APVP_MAPS.maps.temples, cam: { x: 81, z: 92, r: 58, y: 44, ty: 10 }, open: true,
+    sp: [[33, 5, 95], [62, 4, 63], [101, 17, 69], [120, 5, 92], [43, 4, 45], [85, 4, 40], [122, 4, 45], [82, 5, 95], [82, 4, 122], [40, 4, 140], [125, 4, 140], [82, 4, 162]] }, // 앞 4곳 = 원본의 색 콘크리트 (주황은 보라 바로 아래층이라 뺌)
 ];
 // 새 블록의 텍스처 이름 → [절차적 타일(02_gfx makeAtlas), 색]. 리소스팩을 켜면 같은 이름의 바닐라 텍스처(색은 MAP_TINT)
 const MAP_TEX = {
@@ -76,7 +80,7 @@ const MAPB = {
     if (k === 'chipped_anvil') return D('anvil', box([[2, 0, 2, 14, 4, 14], [4, 4, 3, 12, 5, 13], [6, 5, 4, 10, 10, 12], [3, 10, 0, 13, 16, 16]], { step: 'st_metal' }));
     if (k === 'stonecutter') return D(['stonecutter_side', 'stonecutter_top'], box([[0, 0, 0, 16, 9, 16]]));
     if (k === 'water_cauldron') return D(['cauldron_side', '_water', 'cauldron_side'], { opaque: false, step: 'st_metal' });
-    if (k === 'head') return D(['south', 'north', 'west', 'east', '', ''].map(f => f === (P[1] === 'floor' ? 'south' : P[1]) ? '_face' : '_hair'), box([P[1] === 'floor' ? [4, 0, 4, 12, 8, 12] : P[1] === 'east' ? [0, 4, 4, 8, 12, 12] : P[1] === 'west' ? [8, 4, 4, 16, 12, 12] : P[1] === 'south' ? [4, 4, 0, 12, 12, 8] : [4, 4, 8, 12, 12, 16]]));
+    if (k === 'head' || k === 'skull') return D(['south', 'north', 'west', 'east', '', ''].map(f => f === (P[1] === 'floor' ? 'south' : P[1]) ? '_face' : '_hair'), box([P[1] === 'floor' ? [4, 0, 4, 12, 8, 12] : P[1] === 'east' ? [0, 4, 4, 8, 12, 12] : P[1] === 'west' ? [8, 4, 4, 16, 12, 12] : P[1] === 'south' ? [4, 4, 0, 12, 12, 8] : [4, 4, 8, 12, 12, 16]], k === 'skull' ? { hidden: true, skull: P[1] === 'floor' ? 'floor' : 'wall' } : {})); // skull = 주인이 있는 머리: 모습은 아래 drawHeads 가 스킨으로 그림
     return D(k, /planks$/.test(k) ? { step: 'st_wood' } : k === 'dirt' ? { step: 'st_gravel' } : /_powder$/.test(k) ? { step: 'st_sand' } : N);
   },
   // 02_gfx 메셔: 네모 상자가 아닌 것 (십자 풀 · 바닥 그림 · 덩굴). 양쪽에서 보이게 두 번 넣음
@@ -89,12 +93,15 @@ const MAPB = {
     if (m & 1) put([[0, 0, e], [1, 0, e], [1, 1, e], [0, 1, e]], 0, .8); if (m & 4) put([[0, 0, i], [1, 0, i], [1, 1, i], [0, 1, i]], 0, .8);
     if (m & 8) put([[e, 0, 0], [e, 0, 1], [e, 1, 1], [e, 1, 0]], 0, .6); if (m & 2) put([[i, 0, 0], [i, 0, 1], [i, 1, 1], [i, 1, 0]], 0, .6); if (m & 16) put([[0, i, 1], [1, i, 1], [1, i, 0], [0, i, 0]], 0, 1);
   },
-  // 넓은 맵(open): 맵 밖으로 이어지는 잔디 벌판. 안개가 꼭짓점 거리로 정해져서 16칸짜리로 나눔
-  ground(W) {
-    const M = new MeshBuf(), B = BL[this.grass], t = B.ft[4], s = 1 / ATL, u0 = (t % ATL) * s, v0 = Math.floor(t / ATL) * s, R = 224, y = W.open, one = [1, 1, 1, 1];
-    const X = [], Z = []; for (const [L, n] of [[X, W.sx], [Z, W.sz]]) { for (let v = -R; v < 0; v += 16) L.push([v, v + 16]); for (let v = 0; v < n; v += 16) L.push([v, Math.min(n, v + 16)]); for (let v = n; v < n + R; v += 16) L.push([v, v + 16]); }
-    for (const [x0, x1] of X) for (const [z0, z1] of Z) { if (x0 >= 0 && x1 <= W.sx && z0 >= 0 && z1 <= W.sz) continue; M.push([[x0, y, z1], [x1, y, z1], [x1, y, z0], [x0, y, z0]], [[u0, v0 + s], [u0 + s, v0 + s], [u0 + s, v0], [u0, v0]], B.fc[4], one, 1); }
-    const o = M.out(), none = { v: o.v.subarray(0, 0), i: o.i.subarray(0, 0) }; return { o, t: none, center: { x: W.sx / 2, y, z: W.sz / 2 } };
-  },
 };
-APVP_MAPS.keys.forEach((k, i) => MAPB.build(k, 64 + i)); MAPB.grass = 64 + APVP_MAPS.keys.indexOf('grass_block');
+APVP_MAPS.keys.forEach((k, i) => MAPB.build(k, 64 + i));
+// 맵에 놓인 플레이어 머리 중 주인이 있는 것 (MAPS[].heads = [x, y, z, 보는 방향(도), 스킨 해시]): 원본 월드에 남아 있는 스킨으로 그림. 못 받으면 기본 머리
+function drawHeads(b) {
+  const H = !DEMO._in && MAPS[G.map].heads; if (!H) return; const e = R.cam.eye, gl = R.gfx.gl;
+  for (const [x, y, z, deg, h] of H) {
+    const id = G.world.get(x, y, z), B = BL[id]; if (!B || !B.hidden || !B.skull) continue; if (e && Math.hypot(e.x - x, e.y - y, e.z - z) > 90) continue; // 부서졌거나 멀면 안 그림
+    const a = deg * D2R, d = lookVec(a, 0), w = B.skull === 'wall', sk = SKIN.byHash(h); let m = M4.T(M4.id(), x + .5 - (w ? d.x * .25 : 0), y + (w ? .5 : .25), z + .5 - (w ? d.z * .25 : 0)); m = M4.RY(m, -a); m = M4.S(m, 1 / 16, 1 / 16, 1 / 16);
+    if (!sk) { b.box(m, -4, -4, -4, 4, 4, 4, [.8, .6, .45], 0, 16); b.box(m, -4.2, 2, -4.2, 4.2, 4.3, 4.2, [.3, .2, .1]); continue; }
+    const s = R.bs; s.reset(); s.skinBox(m, -4, -4, -4, 4, 4, 4, 0, 0, 8, 8, 8, [1, 1, 1]); R.gfx.bind(sk.tex); R.gfx.drawBatch(s); s.reset(); s.skinBox(m, -4.25, -4.25, -4.25, 4.25, 4.25, 4.25, 32, 0, 8, 8, 8, [1, 1, 1]); gl.enable(gl.BLEND); R.gfx.drawBatch(s); gl.disable(gl.BLEND); R.gfx.bind(); // 겉옷 겹은 마크처럼 반투명도 살림
+  }
+}

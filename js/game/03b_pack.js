@@ -33,7 +33,7 @@ const PACK_SFX = {
   hit: ['entity.player.attack.strong', ['entity/player/attack/strong']], bigfall: ['entity.player.big_fall', ['damage/fallbig']], smallfall: ['entity.player.small_fall', ['damage/fallsmall']],
   atk_strong: ['entity.player.attack.strong', ['entity/player/attack/strong']], atk_weak: ['entity.player.attack.weak', ['entity/player/attack/weak']],
   atk_crit: ['entity.player.attack.crit', ['entity/player/attack/crit']], atk_kb: ['entity.player.attack.knockback', ['entity/player/attack/knockback']],
-  st_grass: ['block.grass.step', ['step/grass']], st_gravel: ['block.gravel.step', ['step/gravel']], st_sand: ['block.sand.step', ['step/sand']], // 추가 맵 (청와대 잔디 …)
+  st_grass: ['block.grass.step', ['step/grass']], st_gravel: ['block.gravel.step', ['step/gravel']], st_sand: ['block.sand.step', ['step/sand']], // 추가 맵 (세 신전 잔디 …)
   st_stone: ['block.stone.step', ['step/stone']], st_wood: ['block.wood.step', ['step/wood']], st_snow: ['block.powder_snow.step', ['block/powder_snow/step']],
   chainplace: ['block.chain.place', ['block/chain/break']], st_ladder: ['block.ladder.step', ['step/ladder']], st_metal: ['block.chain.step', ['block/chain/step']],
 };
@@ -282,7 +282,7 @@ const PACK = {
     if (this.orig) for (const id in this.orig) { const B = BL[id], o = this.orig[id]; if (B.pf) { B.ft = B.ft0; B.fc = B.fc0; continue; } B.tile = o.tile; B.col = o.col; if (o.tileTop === undefined) delete B.tileTop; else B.tileTop = o.tileTop; }
     this.remesh();
   },
-  remesh() { const W = G.world; if (W && W.open) W.gd = true; if (W) for (let i = 0; i < W.cx * W.cy * W.cz; i++) W.dirty.add(i); },
+  remesh() { const W = G.world; if (W) for (let i = 0; i < W.cx * W.cy * W.cz; i++) W.dirty.add(i); },
   async decode() {
     if (!AU.ctx || !this.data || !this.on) return;
     for (const k in this.data.snd) { if (this.bufs[k]) continue; this.bufs[k] = []; for (const ab of this.data.snd[k]) { try { this.bufs[k].push(await AU.ctx.decodeAudioData(ab.slice(0))); } catch (e) { } } }

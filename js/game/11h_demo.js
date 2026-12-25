@@ -9,7 +9,7 @@ const DEMO = {
   // G fields that belong to one "game"
   KEYS: ['tick', 'phase', 'world', 'orig', 'me', 'bots', 'remotes', 'mobs', 'rmobs', 'arrows', 'drops', 'chains', 'parts', 'timers', 'ices', 'vigs', 'pigs', 'runs', 'dancers', 'jvis', 'barriers', 'beams', 'vbolts', 'cut', 'domains', 'ghosts', 'dashFx', 'fangs', 'fangLines', 'zones', 'fangHit', 'match', 'winShown', 'matchT0', 'winCut', 'endGrace', 'kills', 'practice', 'ffa', 'uniq', 'camPos', 'lastStep', 'pads'],
   fresh() {
-    const A = this.A, pad = z => ({ x: A.x, y: A.y, z, k: 'red' });
+    const A = this.A, pad = z => ({ x: A.x, y: A.y, z });
     return { tick: 1000, phase: 'game', world: this.world, orig: this.orig, me: null, bots: [], remotes: new Map(), mobs: [], rmobs: new Map(), arrows: [], drops: [], chains: [], parts: [], timers: [], ices: [], vigs: [], pigs: [], runs: [], dancers: new Map(), jvis: new Map(), barriers: [], beams: [], vbolts: [], cut: null, domains: [], ghosts: [], dashFx: new Map(), fangs: [], fangLines: [], zones: [], fangHit: new Map(), match: false, winShown: false, matchT0: 0, winCut: null, endGrace: 0, kills: {}, practice: true, ffa: true, uniq: false, camPos: null, lastStep: 0, pads: [pad(A.z), pad(A.z + 8), pad(A.z + 8), pad(A.z + 8)] };
   },
   // stage: floor top at y 2 (비글's 다 부셔버려 only breaks blocks above it), a few walls and pillars to break / climb

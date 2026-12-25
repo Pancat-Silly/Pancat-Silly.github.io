@@ -31,7 +31,7 @@ ability_pvp/, randomblock/, ability_pvp_dev/ (+ 각 nodesktop/)  바로 들어�
 css/site.css          모든 스타일 (4중인격 + 데스크톱; 랜덤블록 CSS는 31_rbs_ui.js 안의 RUI_CSS 문자열)
 js/data/              생성된 데이터 (손으로 고치지 말고 tools/ 스크립트로 다시 생성)
   apvp_assets.js      4중인격 맵 복셀 + 사운드 이름→파일 경로 SOUNDS (mkassets.py → split_sounds.py)
-  apvp_maps.js        4중인격 추가 맵 3개 APVP_MAPS (keys = 새 블록 이름, 블록 id 64 + 차례 / maps: duo·temple·bluehouse의 size·origin·pads·rle) (mkmaps.py, 원본 서버 월드에서 뽑음)
+  apvp_maps.js        4중인격 추가 맵 3개 APVP_MAPS (keys = 새 블록 이름, 블록 id 64 + 차례 / maps: duo·temple·temples의 size·origin·rle, temples에는 heads = 주인 있는 머리 `[x, y, z, yaw, 스킨 해시]`) (mkmaps.py, 원본 서버 월드에서 뽑음)
   apvp_extra_snd.js   원본 패키지 이후에 추가한 4중인격 효과음 → SOUNDS (mkextrasnd.py, 원본 tools/sounds/*)
   rbs_data.js         랜덤블록 월드: RB_KEYS, RB_DIM, RB_WORLD(16비트 RLE), RB_SIGNS, RB_BE, RB_ARENA, RB_MINI, RB_FURN, RB_MARK (rbsconv.py)
   rbs_assets.js       랜덤블록 원작 팩 효과음 RB_SFX(파일 경로), 아이콘 RB_IMG(base64 PNG) (rbsassets.py → split_sounds.py)
@@ -67,13 +67,14 @@ tools/                [로컬 전용 · .gitignore로 저장소에 안 올림] p
 | 01_core.js | 공통: `SELF_HTML`, `DEV_VER`, `World`(복셀), 수학·유틸 (`$`, `clamp`, `uid`, `M4` 행렬 …) |
 | 01b_dance.js | 공용 춤 재생 `DANCE`: `pick(seed)`, `pose(이름, 초)` → root yaw·엉덩이 위치 + 몸·머리·팔·다리 각도(MC ModelPart식 RZ·RY·RX, `DANCE.rot`). 4중인격에서도 그대로 쓰면 된다 |
 | 01c_maps.js | 4중인격 맵 목록 `MAPS`(번호 = presence로 퍼지는 값이라 뒤에만 추가)와 추가 맵 블록 정의 `MAPB` (아래 4중인격 '맵') |
-| 02_gfx.js / 02b_skin.js | WebGL1 렌더러(`Gfx`)와 아틀라스 / 마크 닉네임 스킨 (mc-heads.net → minotar.net, 2곳만) |
+| 02_gfx.js / 02b_skin.js | WebGL1 렌더러(`Gfx`)와 아틀라스 / 마크 닉네임 스킨 (mc-heads.net → minotar.net, 2곳만) + 맵 머리 스킨 `SKIN.byHash(텍스처 해시)`(mc-heads.net → textures.minecraft.net) |
 | 03_audio.js / 03b_pack.js | 4중인격 오디오(`AU`: master ← `sfxBus` 게임 효과음(합성음·바닐라 팩) / `abBus` 능력 효과음(추가한 파일·모드 합성음), 설정의 볼륨·게임 효과음·능력 효과음 = `vol`·`vSfx`·`vAb`, 저장 `apvp`) / 바닐라 리소스팩 다운로드(`PACK`) |
 | 04_items.js | 인격·효과·공용 아이템, 빈 `JOBS`·`BOT_JOB`·`JOB_HOOK`(+`jobHook()`)·`BUILTIN_JOBS`(직업 파일이 채움), `JOB_ORDER` |
 | 05_player.js / 06_skills.js | 플레이어 물리·전투(20TPS, MC 물리) / 공용 스킬 `SK`(직업별 스킬은 js/jobs/; 이식용 도우미 `SK.deal`·`near`·`blast`·`effOn`·`addMaxHp`·`title`·`solid`·`blink`·`bolt`), 몹·화살 |
 | 07_net.js | `NET`: PeerJS P2P → BroadcastChannel → 오프라인. `NG()`/`NB()`가 앱별 훅으로 연결한다 (G = 4중인격, RG = 랜덤블록). `NET.blob`으로 큰 데이터를 보낸다 |
 | 08_bot.js / 09_game.js / 10_render.js | 4중인격 연습 봇(직업별 행동은 `BOT_JOB`) / 게임 상태 `G` / 렌더 `R` |
 | 10b_dcam.js | 데스캠 `DCAM`: 죽으면 방금 장면을 죽인 사람 시점으로 다시 보여 줌 |
+| 10c_spawn.js | 스폰포인트 고르기 `SPAWN`: 게임에 들어가면 맵 전체의 빛기둥에서 골라 고정 (아래 4중인격 '스폰포인트') |
 | 11_ui.js | 4중인격 UI `UI`: 메뉴, HUD, 입력, **키 설정**(`BINDS`, `kb`, localStorage `apvp_keys`), ESC 메뉴 열기·닫기(그리기는 11l_menu.js) |
 | 11b_touch.js | 모바일 조작(기존 / 마크 PE) + 버튼 배치 편집기 |
 | 11c_mod.js | 모드 API `MOD`·`API`·`APVP.addJob`, 에셋(`MOD.assets`, `addAsset`, `texOf`, `api.image`·`api.screen`·아이템 `img`) |
@@ -135,12 +136,16 @@ tools/                [로컬 전용 · .gitignore로 저장소에 안 올림] p
 
 ## 4중인격 PvP (G / UI)
 - **기본 진행:** 팀전 또는 개인전, 부활 10회. 직업 선택 → 경기, 연습 모드(봇)도 있다.
-- **맵 (`MAPS`, 01c_maps.js, 사용자 요청):** 원본 서버(사용자 로컬 Documents\ServerEngine\servers\server_890160838, 읽기만)의 경기장 전부 = 0 기본 맵 · 1 대칭 광장 · 2 가톨릭 신전 · 3 청와대(178×75×174, `open: 4` = 벽 없는 맵: 밖은 잔디 벌판 `MAPB.ground` 청크 'gnd', 경계는 안 보이는 베리어 `hidden`, 안개 멀리). 1·2의 스폰 패드 자리는 내가 정해 mkmaps.py가 바닥에 칠한 것, 3은 원본 색 콘크리트. 맵 이름도 내가 붙인 것.
-  - **고르기:** 방 = `G.roomMap`(방장, `fm[3]`·이벤트 `mode`의 `map`으로 모두에게), 봇전 = `UI.botMap`(저장 `botMap`, 방 설정과 따로). 지금 불러온 맵 `G.map`은 `G.syncMap()`이 맞춤(화면을 옮기거나 설정이 바뀔 때마다 부름, 봇전 화면 뒤에는 봇전 맵) → `loadMap`(청크 비움 · 게임 중이면 모두 새 스폰 지점에서 다시). 화면: 방 설정 팝업 · 멀티플레이 설정 · 봇전 설정 · ESC 호스트 설정. 경기 중(`G.matchOn()`, 방장이 로비에 있어도)에는 못 바꿈.
-  - 스폰은 `G.padPos`/`G.pads`, 좌표 표시는 `MAPS[G.map].origin`, 메뉴 카메라는 `MAPS[].cam`. **맵 크기 · 높이를 숫자로 가정하지 말 것**(`G.world.sx/sy/sz`). `resetWorld`는 원본과 다른 칸만 되돌림(청와대는 청크가 600개).
+- **맵 (`MAPS`, 01c_maps.js, 사용자 요청):** 원본 서버(사용자 로컬 Documents\ServerEngine\servers\server_890160838, 읽기만)의 경기장 전부 = 0 기본 맵 · 1 대칭 광장 · 2 가톨릭 신전 · 3 세 신전(`id: 'temples'`, 178×75×174, `open: true` = 벽이 안 보이는 맵: 밖은 하늘, 벽 밖에 있던 원본 블록은 그대로 두고(사용자 요청) 경계는 안 보이는 베리어 `hidden`, 안개 멀리). 이름은 청와대였다가 사용자 요청으로 바꿈. 맵 이름에 이모지·옆 설명을 붙이지 않는다(사용자 요청). 맵 이름도 내가 붙인 것.
+  - **고르기:** 방 = `G.roomMap`(방장, `fm[3]`·이벤트 `mode`의 `map`으로 모두에게), 봇전 = `UI.botMap`(저장 `botMap`, 방 설정과 따로). 지금 불러온 맵 `G.map`은 `G.syncMap()`이 맞춤(화면을 옮기거나 설정이 바뀔 때마다 부름, 봇전 화면 뒤에는 봇전 맵) → `loadMap`(청크 비움 · 게임 중이면 모두 스폰포인트부터 다시 고름). 화면: 방 설정 팝업 · 멀티플레이 설정 · 봇전 설정 · ESC 호스트 설정. 경기 중(`G.matchOn()`, 방장이 로비에 있어도)에는 못 바꿈.
+  - 스폰 자리는 `MAPS[].sp`(→ `G.pads`, 번호가 presence로 퍼짐), 좌표 표시는 `MAPS[G.map].origin`, 메뉴 카메라는 `MAPS[].cam`. **맵 크기 · 높이를 숫자로 가정하지 말 것**(`G.world.sx/sy/sz`). `resetWorld`는 원본과 다른 칸만 되돌림(세 신전은 청크가 600개).
   - **새 블록 속성:** `pf`(면별 바닐라 텍스처 이름, 차례는 `FACES`) → `ft`/`fc`(지금 쓰는 타일 · 색, 리소스팩 없으면 `ft0`/`fc0`), `rot`(눕힌 통나무), `cb`(충돌 상자, 울타리 1.5칸), `model`(cross · flat · vine, `MAPB.mesh`), `leaf`, `pane`, `step`(발소리), `nav`(봇 길찾기 `BP.info`). 텍스처는 `MAP_PACK`이 `PACK_BLOCKS`에 합쳐짐, 절차적 타일은 아틀라스 23~44.
-  - 맵을 더하려면 mkmaps.py `MAPS`에 상자 · 패드를 넣어 다시 뽑고(모르는 블록이면 멈춤 → `MAPB.build`에 추가) `MAPS` 맨 뒤에 넣는다. 표지판 글 · 그림 · 주민은 안 옮겼고 철문은 열린 채.
-- **스폰 패드:** 맵의 2×2 색 콘크리트 패드(`G.padPos` ±1칸)에서만 스폰포인트를 설정한다(같은 색 콘크리트가 맵 곳곳에 있음).
+  - 맵을 더하려면 mkmaps.py `MAPS`에 상자를 넣어 다시 뽑고(모르는 블록이면 멈춤 → `MAPB.build`에 추가) `MAPS` 맨 뒤에 `sp`와 함께 넣는다. 표지판 글 · 그림 · 주민은 안 옮겼고 철문은 열린 채.
+  - **머리 (사용자 요청):** 원본 월드에서 주인이 있는 머리는 그 사람 스킨으로 그린다(블록 `skull`은 충돌만, 그리기 `drawHeads`). 데이터에는 닉네임 없이 텍스처 해시만 넣는다. 주인 정보가 없는 머리는 기본 머리.
+- **스폰포인트 (`SPAWN`, 10c_spawn.js, 사용자 요청):** 게임 안에서 바닥을 눌러 정하던 방식은 없앰. 스폰포인트가 없으면 `Player.respawn` → `SPAWN.hold()`가 부활을 미루고 고르는 화면(`#spick`, `body.apspawn`)을 띄운다: 맵 전체에 비콘 같은 빛기둥 → 누르기·방향키 + Enter → 그 자리를 가까이 보여 주며 '여기로 스폰포인트를 지정할까요?' · 아래 '🎲 랜덤 지정'(R)은 바로 지정.
+  - 자리 `MAPS[].sp`: 기본 맵은 원래 있던 색 콘크리트 패드 4곳만(더 넣지 않기, 사용자 요청), 대칭 광장 · 가톨릭 신전 8곳, 세 신전 12곳(맵 전체에 나눔).
+  - 한 번 정하면 고정(`me.pad` 번호 · `me.padT` 고른 시각 → presence `sp` = [맵, 번호, 시각]), 맵이 바뀌거나 다시 들어오면 다시 고름. **팀전** = 팀에서 먼저 고른 것이 그 팀 스폰포인트이고 팀원은 화면 없이 그걸 씀, 다른 팀 자리는 못 고름(동시에 고르면 늦은 팀이 다시, `SPAWN.sync` 0.5초마다. 자리가 다 찼으면 같이 씀). **개인전** = 사람마다 하나, 남이 쓰는 자리도 고를 수 있음(사용자 요청).
+  - 고르는 동안은 데스캠처럼 `me.alive = false` + `st.dc`라 남에게 안 보임. 봇전은 고를 때까지 게임이 멈추고(12_main.js), 고르면 `SPAWN.bots()`가 봇(팀)마다 다른 자리를 줌. 경기가 시작됐는데 안 골랐으면 10초(`MATCH_T`) 뒤 저절로 지정. 개발 도구 테스트는 화면 없이 랜덤, 능력 시범은 영향 없음.
 - **데스캠 (`DCAM`, 10b_dcam.js, 사용자 요청):** 매 틱 플레이어·몹·투사체·파티클·jvis를 기억해 두고(`rec`), 내가 죽으면 2.5초 전부터 죽은 뒤 0.8초까지 죽인 사람 1인칭으로 재생(그리는 동안만 G 목록을 바꿔 끼우고 `R.frame`, `R.replay`), 죽인 사람이 없으면(낙하·용암) 나를 뒤에서. 아무 키·클릭·터치 = 건너뛰기(0.35초 뒤부터). 그동안 부활을 미룸(`me.alive=false`, `st.dc`, presence 플래그 2048 → 남에게 안 보임). 스스로 죽은 것·권총 컷씬·능력 시범·봇은 없음. 지형도 죽을 당시 모습(사용자 요청): `World.log`(바뀐 블록)로 맵 복사본 `C.W`를 되감고 진행, 바뀐 청크만 따로 만듦(`seek`/`mesh`). G에 그려지는 새 목록을 만들면 `DCAM.COPY`(틱마다 바뀌는 것)나 `REF`에 넣는다.
 - **방 설정 팝업 (`#roomPop`, `UI.roomPopTick`, 사용자 요청):** 아무도 없는 방에 처음 들어와 방장이 됐고 첫 화면(home)에 있으면 한 번 뜸(방 코드마다 한 번, 먼저 뜬 창이 있으면 닫힌 뒤). 능력 중복은 기본 가능(`G.uniq` false, 사용자 요청).
 - **최대 체력:** `JOBS[직업].maxHp`, 없으면 20(dude·dude New 40, 슬라임 20).
@@ -199,7 +204,7 @@ tools/                [로컬 전용 · .gitignore로 저장소에 안 올림] p
   - **에셋 (사용자 요청: 효과음만이 아니라 능력에 쓰는 모든 파일):** `MOD.assets[이름] = {kind: sound|image|video|model|etc, data(data URL), note, user …}`. 소리 `api.sound`, 그림·GIF·영상은 아이템 `img` · `api.image`(월드, `MOD.sprites`, `R.drawSprites`) · `api.screen`(내 화면, `.modscr`) · 투사체 `img`. 3D 모델·기타는 게임에서 못 보여 주고 결과물에만 들어간다. 이름·메모는 프롬프트 `{{ASSETS}}`로 AI에게 간다. 코드가 찾는데 없는 에셋은 `DEV.wanted()`.
   - **결과물 (`DEV.export`, 사용자 요청: 압축 파일):** `apvp4_<id>.zip` 하나(형식은 위 '새 직업'). 불러오기·끌어다 놓기는 ZIP·예전 txt·js 모두. 원본 요청이 비어 있으면 저장 전에 묻는다. 방장 업로드(`UPJ.upload`)도 ZIP을 받아 `DEV.flat`이 에셋을 JSON 줄로 넣은 txt 하나로 펼쳐 예전처럼 P2P로 보낸다(합쳐서 4MB까지).
   - **프롬프트 `DEV.prompt`는 `{{이름}}`을 함수로 치환한다**(사용자 글의 `$&`가 깨지던 것). 새 `api.*`·에셋 기능을 넣으면 11d_prompt.js에도 적고 `DEV_VER`를 올린다.
-- **핫바 위 글 (`#abox`, 사용자 요청: 늘 핫바 바로 위 고정):** 아래부터 직업 상태 `#jobHud` · 액션바 `#actionbar` · 가사 `#lyrics` · 아이템 이름 `#itemname`이 한 묶음(늘 보이는 것이 아래라 잠깐 뜨는 글에 안 밀림). 자리는 css 변수 `--ab`(= `#bottom` 높이, 11_ui.js) 하나라 따로 `bottom`을 주지 않는다. 하트 줄은 이번 목숨에서 가장 많았던 줄 수만큼 자리를 잡아 둠(슬라임 · 보호막). 핫바는 늘 화면 가운데, 하트는 핫바 왼쪽 끝에 맞춤, 보조손 칸은 핫바 왼쪽 바깥에 띄움(자리 안 차지함, 사용자 요청: 하트와 핫바가 어긋나지 않게. 세로 폰에서 보조손이 있을 때(`#bottom.off`)만 칸을 줄여 같이 가운데로). 모바일에서 물어보는 버튼(스폰포인트 `#tSpawn` · 방패를 손에 들면 보조손으로 `#tOff`)은 그 위 `#tAsk`에 넣는다. 모바일 보조손 교체 버튼은 없앰(PC는 F키 그대로).
+- **핫바 위 글 (`#abox`, 사용자 요청: 늘 핫바 바로 위 고정):** 아래부터 직업 상태 `#jobHud` · 액션바 `#actionbar` · 가사 `#lyrics` · 아이템 이름 `#itemname`이 한 묶음(늘 보이는 것이 아래라 잠깐 뜨는 글에 안 밀림). 자리는 css 변수 `--ab`(= `#bottom` 높이, 11_ui.js) 하나라 따로 `bottom`을 주지 않는다. 하트 줄은 이번 목숨에서 가장 많았던 줄 수만큼 자리를 잡아 둠(슬라임 · 보호막). 핫바는 늘 화면 가운데, 하트는 핫바 왼쪽 끝에 맞춤, 보조손 칸은 핫바 왼쪽 바깥에 띄움(자리 안 차지함, 사용자 요청: 하트와 핫바가 어긋나지 않게. 세로 폰에서 보조손이 있을 때(`#bottom.off`)만 칸을 줄여 같이 가운데로). 모바일에서 물어보는 버튼(방패를 손에 들면 보조손으로 `#tOff`)은 그 위 `#tAsk`에 넣는다. 모바일 보조손 교체 버튼은 없앰(PC는 F키 그대로).
 - **모바일 ⋯ 메뉴 (`#tMenu`):** 점수판 · 시점 전환 · 가로 전체화면만(채팅은 배치에 채팅 버튼이 없을 때만). 버튼 배치 편집은 설정 → 조작. 타이틀 화면(게임 밖) 설정에서 열면 `TCTL.menuMode`가 그동안만 메뉴를 숨기고 `#hud`를 보여 줌(`body.tedmenu`: 버튼 · 하트/핫바 자리 · ☰만), 완료하면 조작 설정으로 돌아감.
 - **손에 든 아이템 (`R.bv`, 1인칭):** 16×16 그림은 색이 바뀔 때마다 상자 하나(꼭짓점 24개)라 `Batch` 크기가 작으면 말없이 아래쪽부터 잘린다(`full()`). 최대 256개 + 보조손이 들어가게 16000. 새 `Batch`를 만들거나 `R.bs`(6000)를 빌려 쓸 때도 들어갈 꼭짓점 수를 먼저 센다(스크래치 고양이는 따로 `SCR.bt`).
 - **절단기 모델:** `ITEM_ART.<id>.cube`에 셋째 그림(톱날)이 있으면 높이 9/16 몸통 + 톱날로 그림(아이콘 `PACK.buildArt`, 손 `R.drawCutter`).

@@ -10,7 +10,7 @@ class Player {
     this.inp = { f: 0, s: 0, jump: false, sneak: false, sprint: false, use: false };
     this.sprinting = false; this.sneaking = false; this.attackTimer = 100; this.swing = 0; this.swingT = 0;
     this.blocking = false; this.blockT = 0; this.shieldOff = 0; this.drawT = 0; this.useHeld = false;
-    this.deaths = 0; this.spectator = false; this.pad = randi(0, 3); this.alive = true;
+    this.deaths = 0; this.spectator = false; this.pad = -1; /* 스폰포인트: G.pads 번호, -1 = 아직 없음 (10c_spawn.js) */ this.padT = 0; this.alive = true;
     this.lastAtk = null; this.st = {}; // job states
     this.rec = []; this.sel = 0; this.cds = {}; this.cdLen = {};
     this.giveKit(true);
@@ -380,11 +380,11 @@ class Player {
   }
   refillV4() { const s = this.inv.find(s => s && s.id === 'v4'); if (s) s.count = 3; else this.addItem('v4', 3); }
   respawn() {
-    this.hurtTime = 0; this.swingT = 0;
+    this.hurtTime = 0; this.swingT = 0; if (this === G.me && !DEMO._in && SPAWN.hold(this)) return; // 스폰포인트를 아직 안 골랐으면 고르는 화면이 먼저
     if (this.job === 'ai' && this.inv) { for (let i = 0; i < 9; i++) { const s = this.inv[i]; if (s && !JOBS.ai.kit.some(k => k && k[0] === s.id)) this.inv[i] = null; } SK.aiRestore(this, false); } // stolen skills don't survive death; glasses come back
     if (this.job === 'bilcorner' && this.inv) { const s = this.inv.find(s => s && s.id === 'harder'); if (s) s.id = 'squid'; }
     if (this.job === 'suno' && this.inv) this.refillV4();
-    const p = G.pads[this.pad]; this.x = p.x + rand(-.3, .3); this.y = p.y; this.z = p.z + rand(-.3, .3); this.px = this.x; this.py = this.y; this.pz = this.z;
+    const p = G.pads[this.pad] || G.pads[0]; this.x = p.x + rand(-.3, .3); this.y = p.y; this.z = p.z + rand(-.3, .3); this.px = this.x; this.py = this.y; this.pz = this.z;
     this.hp = this.maxHp(); this.alive = true; this.invul = 0; this.fire = 0; this.updAttr(); this.prot = G.tick + 60; this.spawnT = G.tick; // fire = 0: 불 붙은 채로 부활하지 않게
     this.yaw = yawTo(G.world.sx / 2 - this.x, G.world.sz / 2 - this.z);
     jobHook(this, 'respawn'); if (MOD.defs[this.job]) MOD.fire(this, 'respawn');

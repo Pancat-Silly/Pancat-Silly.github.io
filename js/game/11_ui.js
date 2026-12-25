@@ -80,7 +80,7 @@ const UI = {
   },
   // ---------- PC key bindings (조작 설정): action -> KeyboardEvent.code or Mouse0/1/2 ----------
   BINDS: [['attack', '공격', 'Mouse0'], ['use', '사용', 'Mouse2'], ['fwd', '앞으로', 'KeyW'], ['back', '뒤로', 'KeyS'], ['left', '왼쪽', 'KeyA'], ['right', '오른쪽', 'KeyD'], ['jump', '점프', 'Space'], ['sneak', '웅크리기', 'ShiftLeft'], ['sprint', '달리기', 'ControlLeft'],
-    ['spawn', '스폰 설정', 'KeyE'], ['swap', '보조손 교체', 'KeyF'], ['view', '시점 전환', 'KeyV'], ['list', '점수판', 'Tab'], ['chat', '채팅', 'KeyT']],
+    ['swap', '보조손 교체', 'KeyF'], ['view', '시점 전환', 'KeyV'], ['list', '점수판', 'Tab'], ['chat', '채팅', 'KeyT']],
   kb: null,
   kbLoad() { this.kb = {}; for (const [a, , d] of this.BINDS) this.kb[a] = d; try { Object.assign(this.kb, JSON.parse(localStorage.getItem('apvp_keys') || '{}')); } catch (e) { } },
   kbSave() { try { localStorage.setItem('apvp_keys', JSON.stringify(this.kb)); } catch (e) { } },
@@ -93,7 +93,6 @@ const UI = {
     if (c === b.use) { this.mouse.r = true; me && me.usePress(); }
     if (c === b.list) { this.tabOpen = true; $('tab').classList.remove('hide'); }
     if (c === b.view) R.third = (R.third + 1) % 3;
-    if (c === b.spawn) this.setSpawn();
     if (c === b.swap) this.swapOff();
     if (c === b.chat) { this.openChat(); return true; }
     if (c === b.fwd) { const n = performance.now(); if (n - this.lastW < 280) this.sprintW = true; this.lastW = n; }
@@ -115,7 +114,7 @@ const UI = {
     $('sens').oninput = e => { this.sens = +e.target.value; this.save(); };
     for (const k of ['mode', 'pMode', 'rpMode']) $(k).onchange = e => this.pickRoom(e.target.value === 'ffa', G.uniq);
     for (const k of ['uniq', 'pUniq', 'rpUniq']) $(k).onchange = e => this.pickRoom(G.ffa, e.target.value === '1');
-    for (const k of ['map', 'pMap', 'rpMap']) { $(k).innerHTML = MAPS.map((M, i) => '<option value="' + i + '">' + (k === 'pMap' ? M.n : M.ic + ' ' + M.n + ' · ' + M.d) + '</option>').join(''); $(k).onchange = e => this.pickRoom(G.ffa, G.uniq, +e.target.value); }
+    for (const k of ['map', 'pMap', 'rpMap']) { $(k).innerHTML = MAPS.map((M, i) => '<option value="' + i + '">' + M.n + '</option>').join(''); $(k).onchange = e => this.pickRoom(G.ffa, G.uniq, +e.target.value); }
     $('upFile').onchange = async e => { const f = e.target.files[0]; e.target.value = ''; await UPJ.upload(f); this.refreshMenu(); };
     $('pGod').onchange = e => this.setTest('god', e.target.checked); $('pNoAI').onchange = e => this.setTest('noai', e.target.checked); $('pNoCd').onchange = e => this.setTest('nocd', e.target.checked);
     $('pFov').oninput = e => { R.fov = +e.target.value; this.save(); };
@@ -215,12 +214,12 @@ const UI = {
       // 봇전 설정 화면: every bot as set there. Dev tool (devPlay): job names only
       const pool = JOB_ORDER.filter(j => j !== this.job).sort(() => Math.random() - .5);
       const L = (bots && bots.length ? bots : Array.from({ length: this.botCount }, (_, i) => pool[i % pool.length])).map((o, i) => typeof o === 'string' ? { j: o, n: i } : o).filter(o => JOBS[o.j]); this.botCount = L.length;
-      for (let i = 0; i < L.length; i++) { const o = L[i], b = new Player('bot' + i, this.botName(o.n), o.t === undefined ? randi(0, 4) : o.t, o.j, true); if (o.lv) botApply(b, o); b.skin = BOT_SKINS[o.n % BOT_SKINS.length]; b.pad = (me.pad + 1 + i) % 4; b.respawn(); G.bots.push(b); }
+      for (let i = 0; i < L.length; i++) { const o = L[i], b = new Player('bot' + i, this.botName(o.n), o.t === undefined ? randi(0, 4) : o.t, o.j, true); if (o.lv) botApply(b, o); b.skin = BOT_SKINS[o.n % BOT_SKINS.length]; b.respawn(); G.bots.push(b); } SPAWN.bots();
       G.match = true; G.matchT0 = Date.now(); G.winShown = false;
     }
     G.phase = 'game'; $('menu').classList.add('hide'); $('hud').classList.remove('hide'); this.layout();
-    this.buildHotbar(); this.chat('§e[' + JOBS[this.job].name + '] §f직업으로 입장했습니다. ' + (practice ? (n => n ? '우리 팀 봇 ' + n + '명과 함께 적 봇 ' + (this.botCount - n) + '명과 대전합니다.' : '봇 ' + this.botCount + '명과 대전합니다.')(G.bots.filter(b => !G.ffa && b.persona === this.persona).length) : '바닥의 색 콘크리트 위에서 §e' + (this.mobile ? '[스폰]' : '[E]') + '§f로 스폰포인트를 찍을 수 있어요.'));
-    if (!practice) { this.chat('§7메뉴(' + (this.mobile ? '☰' : 'Esc') + ') → 방장이 "게임 시작"을 누르면 모두의 사망 수가 초기화되고 15분 경기가 시작돼요. 경기 중에 들어온 사람은 관전, 끝나면 다시 자유대전이에요.'); if (!G.match) this.title('§b자유대전 모드', '§7게임 시작을 기다리는 중...'); }
+    this.buildHotbar(); this.chat('§e[' + JOBS[this.job].name + '] §f직업으로 입장했습니다. ' + (practice ? (n => n ? '우리 팀 봇 ' + n + '명과 함께 적 봇 ' + (this.botCount - n) + '명과 대전합니다.' : '봇 ' + this.botCount + '명과 대전합니다.')(G.bots.filter(b => !G.ffa && b.persona === this.persona).length) : ''));
+    if (!practice) { this.chat('§7메뉴(' + (this.mobile ? '☰' : 'Esc') + ') → 방장이 "게임 시작"을 누르면 모두의 사망 수가 초기화되고 15분 경기가 시작돼요. 경기 중에 들어온 사람은 관전, 끝나면 다시 자유대전이에요.'); if (!G.match && !SPAWN.C) this.title('§b자유대전 모드', '§7게임 시작을 기다리는 중...'); }
     if (!this.mobile) this.lock();
   },
   resetInput() { this.paused = false; this.keys = {}; this.mouse.l = this.mouse.r = false; Object.assign(this.touch, { f: 0, s: 0, use: false, jump: false, sprint: false, attackHold: false, sneak: false }); this.sneakToggle = false; this.sprintW = false; const ts = $('tSneak'); if (ts) ts.classList.remove('lock'); const j = $('joy'); if (j) j.style.display = 'none'; if (this.chatOpen) this.closeChat(); if (this.resetTouch) this.resetTouch(); if (this.closeMenu) this.closeMenu(); },
@@ -257,7 +256,7 @@ const UI = {
   closeSettings() { document.body.classList.remove('setmenu'); $('pause').classList.add('hide'); },
   pause() { if (G.phase !== 'game') return; document.body.classList.remove('setmenu'); setTimeout(() => this.mcPage('main'), 0); this.modeSync(); $('pause').classList.remove('hide'); this.paused = true; this.keys = {}; this.mouse.l = this.mouse.r = false; },
   resume() { if (this.JP) this.jobPickClose(); else this.jobInfoClose(); $('pause').classList.add('hide'); this.paused = false; if (!this.mobile) this.lock(); },
-  lock() { const cv = $('cv'); this.keyLock(); try { const p = cv.requestPointerLock && cv.requestPointerLock(); if (p && p.catch) p.catch(() => { }); } catch (e) { } },
+  lock() { const cv = $('cv'); this.keyLock(); if (SPAWN.C) return; /* 스폰포인트를 고르는 동안은 커서를 씀 */ try { const p = cv.requestPointerLock && cv.requestPointerLock(); if (p && p.catch) p.catch(() => { }); } catch (e) { } },
   keyLock() {
     if (SITE.inFrame) { if (!this.mobile && SITE.autoFs()) SITE.toParent({ t: 'fs', lock: true, auto: 1 }); return; } // the top page goes browser-fullscreen + keyboard lock (Ctrl+W protection); the window keeps its size
     if (this.mobile || !SITE.autoFs() || !(navigator.keyboard && navigator.keyboard.lock)) return;
@@ -380,10 +379,7 @@ const UI = {
     const ef = Object.entries(me.effects).filter(([n]) => EFF[n]); const ek = ef.map(([n, e]) => n + e.amp + (e.t > 72000 ? '∞' : Math.ceil(e.t / 20))).join(); if (ek !== this._ek) { this._ek = ek; $('effects').innerHTML = ef.map(([n, e]) => '<div style="border-color:' + EFF[n][1] + '"><b style="color:' + EFF[n][1] + '">' + EFF[n][0] + (e.amp > 0 ? ' ' + roman(e.amp) : '') + '</b> ' + (e.t > 72000 ? '∞' : Math.floor(Math.ceil(e.t / 20) / 60) + ':' + String(Math.ceil(e.t / 20) % 60).padStart(2, '0')) + '</div>').join(''); }
     // info
     const ik = JOBS[me.job].name + me.deaths + me.spectator + G.match + NET.status + (G.practice ? '' : NET.netLine()) + (me.st.grabArmed ? 1 : 0) + (me.st.spinArmed ? 1 : 0) + Math.max(0, Math.ceil(((me.prot || 0) - G.tick) / 20)); if (ik !== this._ik) { this._ik = ik; $('info').innerHTML = mcfmt('§e' + JOBS[me.job].icon + ' ' + JOBS[me.job].name + '§r  ·  사망 ' + me.deaths + (G.match ? '/10' : '  §b[자유대전]§r') + (me.spectator ? ' §c(관전)' : '') + (me.st.grabArmed ? '  §a[그랩 폭발 준비]' : '') + (me.st.spinArmed ? '  §d[360도 회전 준비]' : '') + (G.tick < (me.prot || 0) ? '  §b[스폰 보호 ' + Math.ceil((me.prot - G.tick) / 20) + '초 · 공격하면 해제]' : '')) + '<br><small>' + esc(G.practice ? '연습 모드 (봇)' : NET.status) + (!G.practice && NET.netLine() ? '<br>' + esc(NET.netLine()) : '') + '</small>'; }
-    // pad prompt
-    const pr = $('prompt'); if (me.onPad && !me.spectator) { const k = PAD_ORDER.indexOf(me.onPad); pr.style.display = 'block'; pr.innerHTML = me.pad === k ? mcfmt('§a✔ ' + PAD_KO[me.onPad] + ' 스폰포인트') : mcfmt((this.mobile ? '' : '§e[E] ') + '§f' + PAD_KO[me.onPad] + ' 스폰포인트 설정'); pr.onclick = () => this.setSpawn(); } else pr.style.display = 'none';
-    { const sp = this.mobile && !me.spectator && me.onPad && PAD_ORDER.indexOf(me.onPad) !== me.pad, h = me.inv[me.sel]; $('tSpawn').style.display = sp ? 'flex' : 'none'; if (sp) pr.style.display = 'none'; /* 같은 말이 두 번 뜨지 않게 */
-      const of = this.mobile && !me.spectator && h && ITEMS[h.id].use === 'shield'; $('tOff').style.display = of ? 'flex' : 'none'; $('itemname').style.visibility = sp || of ? 'hidden' : ''; /* 버튼 자리와 겹치지 않게 */ } // 모바일: 방패를 손에 들면 보조손으로 옮기는 버튼
+    { const h = me.inv[me.sel], of = this.mobile && !me.spectator && h && ITEMS[h.id].use === 'shield'; $('tOff').style.display = of ? 'flex' : 'none'; $('itemname').style.visibility = of ? 'hidden' : ''; /* 버튼 자리와 겹치지 않게 */ } // 모바일: 방패를 손에 들면 보조손으로 옮기는 버튼
     // crosshair
     const hIt = me.inv[me.sel] && ITEMS[me.inv[me.sel].id], gun = hIt && hIt.use === 'gun'; // 권총 in hand: crosshair even in PE (it fires straight where you look)
     const aimIt = hIt && (hIt.aim || hIt.use === 'crossbow'); // 보는 방향으로 쏘는 능력(ITEMS.aim: 투사체 · 레이저 · 조준 대상) · 쇠뇌: PE 에서도 십자선
@@ -420,7 +416,6 @@ const UI = {
     const rows = G.players().map(p => ({ n: p.name, pe: p.persona, j: p.job, d: p.deaths, k: G.kills[p.id] || 0, sp: p.spectator, me: p === G.me, pg: p === G.me ? NET.pingMe() : p.peer ? NET.pingOf(p.peer) : null, H: p === G.me ? G.isHost() : G.isRemoteHost(p) })); const png = NET.mode !== 'off' && !G.practice; const nl = G.practice ? '' : NET.netLine();
     $('tab').innerHTML = '<div class="th">4중인격 PvP' + (G.match ? ' · 경기 중' : ' · 자유 대전') + '</div>' + (nl ? '<div class="th" style="font-size:.85em;opacity:.85">' + esc(nl) + '</div>' : '') + '<table><tr><th>플레이어</th><th>직업</th><th>처치</th><th>사망</th>' + (png ? '<th>핑</th>' : '') + '</tr>' + rows.map(r => '<tr' + (r.me ? ' class="me"' : '') + '><td>' + mcfmt('§x' + PERSONAS[r.pe].color + '[' + PERSONAS[r.pe].name + '] §f') + (r.H && NET.mode !== 'off' && !G.practice ? '👑 ' : '') + esc(r.n) + (r.sp ? ' <small>(관전)</small>' : '') + '</td><td>' + (JOBS[r.j] ? JOBS[r.j].name : '') + '</td><td>' + r.k + '</td><td>' + r.d + '</td>' + (png ? '<td>' + NET.pingHTML(r.pg) + '</td>' : '') + '</tr>').join('') + '</table>';
   },
-  setSpawn() { const me = G.me; if (!me || !me.onPad) return; me.pad = PAD_ORDER.indexOf(me.onPad); this.chat('§a' + PAD_KO[me.onPad] + ' 패드에 스폰포인트를 설정했습니다'); AU.sfx('levelup', null, .5); },
   atkOpt() { return this.mobile && this.assist ? this.ASSIST : {}; },
   // Bedrock-style touch attack: hit what is under the finger, else assisted crosshair attack
   tapAttack(x, y) {
@@ -466,6 +461,7 @@ const UI = {
       if (e.target.tagName === 'INPUT') return;
       if (G.phase !== 'game') return;
       if (['Tab', 'Space', 'F3', 'F5', 'ArrowUp', 'ArrowDown'].includes(e.code) || e.ctrlKey || e.metaKey) e.preventDefault();
+      if (SPAWN.C && SPAWN.key_(e)) return;
       if (e.repeat) return;
       this.keys[e.code] = true; const me = G.me;
       if (e.code !== 'Escape' && !this.paused && this.press(e.code)) { e.preventDefault(); return; }
@@ -479,7 +475,7 @@ const UI = {
     addEventListener('blur', () => { this.keys = {}; this.mouse.l = this.mouse.r = false; });
     // ask before leaving mid-game (accidental Ctrl+W / back gesture)
     addEventListener('beforeunload', e => { if (G.phase === 'game') { e.preventDefault(); e.returnValue = ''; return ''; } });
-    document.addEventListener('pointerlockchange', () => { if (!document.pointerLockElement && G.phase === 'game' && !this.chatOpen && !this.mobile && !RECON.on) this.pause(); });
+    document.addEventListener('pointerlockchange', () => { if (!document.pointerLockElement && G.phase === 'game' && !this.chatOpen && !this.mobile && !RECON.on && !SPAWN.C) this.pause(); });
     cv.addEventListener('mousedown', e => {
       if (G.phase !== 'game' || this.mobile) return; AU.init();
       if (!document.pointerLockElement) { this.lock(); return; }
@@ -511,7 +507,7 @@ const UI = {
   swapOff() { const me = G.me; if (me) { const t = me.off; me.off = me.inv[me.sel]; me.inv[me.sel] = t; } }, // 손 ↔ 보조손 (PC F키 · 모바일은 방패를 들었을 때 버튼)
   bindTouch() {
     const btn = (id, down, up) => { const el = $(id); el.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); AU.init(); el.classList.add('on'); down && down(); el.setPointerCapture && el.setPointerCapture(e.pointerId); }); const u = e => { el.classList.remove('on'); up && up(); }; el.addEventListener('pointerup', u); el.addEventListener('pointercancel', u); };
-    btn('tSpawn', () => this.setSpawn()); btn('tOff', () => this.swapOff());
+    btn('tOff', () => this.swapOff());
     const menu = $('tMenu');
     const closeMenu = () => { menu.classList.add('hide'); for (const e of TCTL.copies('more')) e.classList.remove('on'); clearTimeout(TCTL.menuT); };
     this.closeMenu = closeMenu;

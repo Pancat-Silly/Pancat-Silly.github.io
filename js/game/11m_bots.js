@@ -77,7 +77,7 @@ Object.assign(UI, {
     $('beSt').innerHTML = Object.keys(BOT_ST).map(k => '<div class="best" data-k="' + k + '"><span>' + BOT_ST[k][0] + '</span><button class="mcbtn" data-d="-1" aria-label="줄이기">−</button><input type="range" min="0" step="1" aria-label="' + BOT_ST[k][0].slice(3) + '"><button class="mcbtn" data-d="1" aria-label="늘리기">＋</button><output></output></div>').join('');
     $('bsLvl').onclick = e => { const b = e.target.closest('button'); if (!b) return; click(); this.botAdv = b.dataset.v === '1'; this.bsShut(); done(); };
     // 왼쪽: 게임 모드 · 내 팀 · 전체 난이도 · 봇 목록
-    $('bsMap').innerHTML = MAPS.map((M, i) => '<button data-v="' + i + '" title="' + M.d + '">' + M.ic + ' ' + M.n + '</button>').join('');
+    $('bsMap').innerHTML = MAPS.map((M, i) => '<button data-v="' + i + '">' + M.n + '</button>').join('');
     $('bsMap').onclick = e => { const b = e.target.closest('button'); if (!b) return; click(); this.botMap = +b.dataset.v; G.syncMap(); done(); };
     $('bsMode').onclick = e => { const b = e.target.closest('button'); if (!b) return; click(); this.botFfa = b.dataset.v === '1'; done(); };
     $('bsMine').onclick = e => { const b = e.target.closest('button'); if (!b) return; this.persona = +b.dataset.t; AU.init(); AU.play(PERSONAS[this.persona].snd); done(); };

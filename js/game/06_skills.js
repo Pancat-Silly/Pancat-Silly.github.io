@@ -20,8 +20,6 @@ const SK = {
     const W = G.world, fx = Math.floor(p.x), fy = Math.floor(p.y - 0.5), fz = Math.floor(p.z); const under = W.get(fx, fy, fz);
     if (under === 37 && p.onGround) { p.yaw += 10 * D2R; if (p === G.me) AU.loop('360song', true); p._spin = true; }
     else if (p._spin) { p._spin = false; if (p === G.me) AU.loop('360song', false); }
-    const pad = BL[under].pad, P = pad && G.padPos[pad]; // only the 2x2 spawn pads, not every block of that colored concrete in the map
-    p.onPad = P && p.onGround && fy === P[1] - 1 && Math.abs(fx - P[0]) <= 1 && Math.abs(fz - P[2]) <= 1 ? pad : null;
   },
   onDeath(p) { if (p === G.me) AU.loop('360song', false); SK.danceEnd(p, false); if (p.job !== 'dude_new') p.frogs = p.frogF = 0; /* Ai가 훔쳐 모은 개구리는 죽으면 사라짐 */ },
   crossbow(p) {

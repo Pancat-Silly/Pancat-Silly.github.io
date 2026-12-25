@@ -3,12 +3,12 @@ const R = {
   gfx: null, bo: null, bt: null, bg: null, bv: null, third: 0, fov: 70, camShake: 0, camSelf: false,
   init(cv) { this.gfx = new Gfx(cv); this.bs = new Batch(6000); this.frameN = 0; this.bo = new Batch(); this.bt = new Batch(20000); this.bg = new Batch(8000); this.bv = new Batch(16000); this.cv = cv; }, // bv = 1인칭 손: 16×16 그림은 픽셀마다 상자 하나까지 (256개 × 꼭짓점 24) + 보조손. 작으면 색 많은 아이템이 아래부터 잘림
   rebuild(max = 99) {
-    const W = G.world; let n = 0; if (W.gd) { W.gd = false; this.gfx.upload('gnd', MAPB.ground(W)); this.gfx.chunks.get('gnd').all = true; } /* 넓은 맵 밖의 벌판 */ if (!W.dirty.size) return; if (max < 99) max = Math.max(max, Math.ceil(W.dirty.size / 30));
+    const W = G.world; let n = 0; if (!W.dirty.size) return; if (max < 99) max = Math.max(max, Math.ceil(W.dirty.size / 30));
     for (const k of W.dirty) { if (n++ >= max) break; W.dirty.delete(k); const cx = k % W.cx, cz = Math.floor(k / W.cx) % W.cz, cy = Math.floor(k / (W.cx * W.cz)); this.gfx.upload(k, meshChunk(W, cx, cy, cz)); }
   },
   // 화면에 들어오는 청크만 그림 (시야 절두체, 한 칸 여유). frus = 평면 6개 × 4
   frus: new Float64Array(24), visF: null,
-  setFrus(m) { const F = this.frus; for (let i = 0; i < 6; i++) { const r = i >> 1, s = i & 1 ? -1 : 1; for (let k = 0; k < 4; k++) F[i * 4 + k] = m[k * 4 + 3] + s * m[k * 4 + r]; } return this.visF || (this.visF = (key, c) => c.all || this.chunkIn(c.center)); },
+  setFrus(m) { const F = this.frus; for (let i = 0; i < 6; i++) { const r = i >> 1, s = i & 1 ? -1 : 1; for (let k = 0; k < 4; k++) F[i * 4 + k] = m[k * 4 + 3] + s * m[k * 4 + r]; } return this.visF || (this.visF = (key, c) => this.chunkIn(c.center)); },
   chunkIn(c) { const F = this.frus, h = CH / 2 + 1; for (let i = 0; i < 24; i += 4) { const a = F[i], b = F[i + 1], d = F[i + 2]; if (a * c.x + b * c.y + d * c.z + (Math.abs(a) + Math.abs(b) + Math.abs(d)) * h + F[i + 3] < 0) return false; } return true; },
   itemCol(id) { const D = ITEMS[id]; if (!D) return null; if (D.col) return D.col; if (D.use === 'shield') return [.6, .45, .3]; return [.95, .8, .3]; },
   // bow: dt = ticks drawn (0 = idle). Aim layout: arrow along item +y, limbs along z (MC pull frames: <0.65 / <0.9 / full)
@@ -458,24 +458,25 @@ const R = {
       const wc = G.winCut, t = (performance.now() - wc.t0) / 1000, a = t * .32 + .6, c = { x: wc.c.x, y: wc.c.y + 1.1, z: wc.c.z }; let rr = 8 - Math.min(3, t * .45);
       const dir = { x: Math.cos(a), y: .38, z: Math.sin(a) }, L = Math.hypot(dir.x, dir.y, dir.z), u = { x: dir.x / L, y: dir.y / L, z: dir.z / L }, h = G.world.ray(c, u, rr); if (h) rr = Math.max(1.2, h.t - .3);
       eye = { x: c.x + u.x * rr, y: c.y + u.y * rr, z: c.z + u.z * rr }; yaw = yawTo(c.x - eye.x, c.z - eye.z); pitch = Math.atan2(eye.y - c.y, Math.hypot(c.x - eye.x, c.z - eye.z)); roll = 0; }
-    this.camSelf = false; if (!this.demoCam && G.phase === 'game' && me) if (!this.replay) for (const f of CAM_HOOKS) { const c = f(eye, yaw, pitch, alpha); if (c) { eye = c.eye; yaw = c.yaw; pitch = c.pitch; roll = 0; this.camSelf = c.self !== false; break; } } // 직업 카메라 (정연도령 컷씬 …): {eye, yaw, pitch, self(내 몸 그리기)}
+    const spc = !this.demoCam && !this.replay && !G.winCut && SPAWN.C ? SPAWN.cam() : null; if (spc) { eye = spc.eye; yaw = spc.yaw; pitch = spc.pitch; roll = 0; } // 스폰포인트 고르기
+    this.camSelf = !!spc; if (!spc && !this.demoCam && G.phase === 'game' && me) if (!this.replay) for (const f of CAM_HOOKS) { const c = f(eye, yaw, pitch, alpha); if (c) { eye = c.eye; yaw = c.yaw; pitch = c.pitch; roll = 0; this.camSelf = c.self !== false; break; } } // 직업 카메라 (정연도령 컷씬 …): {eye, yaw, pitch, self(내 몸 그리기)}
     const cut = this.cutCam(eye, yaw, pitch); if (cut) { eye = cut.eye; yaw = cut.yaw; pitch = cut.pitch; roll = 0; }
     G.camPos = eye; this.cam = { eye, yaw, pitch }; G.dogLoops();
     let fov = this.fov; if (me && G.phase === 'game') { const f = clamp(me.moveSpeed() / me.baseSpd, .5, 3); this.fovS = lerp(this.fovS || 1, me.sprinting ? 1.1 * (1 + (f - 1) * .25) : 1 + (f - 1) * .25, .15); fov *= this.fovS; if (me.drawT > 0) fov *= 1 - .15 * Math.min(1, me.drawT / 20); const ZH = JOB_HOOK[me.job]; this.zoomS = lerp(this.zoomS || 1, (ZH && ZH.zoom && !this.demoCam && me.alive && !me.spectator && ZH.zoom(me)) || 1, .25); fov *= this.zoomS; } else this.zoomS = 1;
     { const on = this.zoomS < .8 && !this.demoCam; if (on !== !!this._scope) { this._scope = on; let el = $('scopeOv'); if (!el) { el = document.createElement('div'); el.id = 'scopeOv'; const a = $('app'); a.insertBefore(el, a.children[1] || null); /* 게임 화면 바로 위 · HUD 아래 */ } el.classList.toggle('on', on); } } // 조준경 테두리 (마크 망원경처럼 가장자리 어둡게) // 직업 조준 확대: JOB_HOOK.<id>.zoom(me) → 시야 배수
-    this.cam.fov = fov; this.cam.asp = W / H;
-    const proj = M4.persp(fov * D2R, W / H, .05, 400); const d = lookVec(yaw, pitch);
+    if (spc) fov = spc.fov; this.cam.fov = fov; this.cam.asp = W / H;
+    const proj = M4.persp(fov * D2R, W / H, spc ? .1 : .05, spc ? 1200 : 400); const d = lookVec(yaw, pitch);
     const up = { x: Math.sin(roll) * Math.cos(yaw), y: Math.cos(roll), z: Math.sin(roll) * Math.sin(yaw) };
     const view = M4.lookAt(eye, { x: eye.x + d.x, y: eye.y + d.y, z: eye.z + d.z }, up); const vp = M4.mul(proj, view);
     this.vp = vp; this.W = W; this.H = H;
     gl.clearColor(gfx.sky[0], gfx.sky[1], gfx.sky[2], 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-    { const F = G.world.open ? [100, 215] : [70, 160]; gfx.setU(vp, eye, F[0], F[1]); } // 안개 시작 · 끝 (넓은 맵은 뒷산이 보이게 멀리)
+    { const F = spc ? [lerp(SPAWN.C.fit.D * 1.5, 100, spc.k), lerp(SPAWN.C.fit.D * 2.6, 215, spc.k)] : G.world.open ? [100, 215] : [70, 160]; gfx.setU(vp, eye, F[0], F[1]); } // 안개 시작 · 끝 (넓은 맵은 뒷산이 보이게 멀리)
     if (cut && cut.ph) return this.cutDraw(cut, alpha);
     const visF = this.setFrus(vp); gl.disable(gl.BLEND); gl.depthMask(true); gfx.drawChunks('o', eye, visF);
     // dynamic opaque
     const b = this.bo; b.reset(); const bg = this.bg; bg.reset(); const bt = this.bt; bt.reset();
     for (const p of G.players()) {
-      if (p.spectator || (p.local ? p.st.dc && !p.alive : p.dcF) || (isHid(p) && !G.winCut)) continue; // (dc: 데스캠을 보는 중) !alive (shot by the 권총, waiting for the 컷씬 to end) is still drawn: visually not dead yet
+      if (p.spectator || (p.local ? p.st.dc && !p.alive && !SPAWN.ghost(p) : p.dcF) || (spc && G.practice && p !== me) || (isHid(p) && !G.winCut)) continue; // (dc: 데스캠을 보는 중) !alive (shot by the 권총, waiting for the 컷씬 to end) is still drawn: visually not dead yet
       if (p === me && !this.third && !this.camSelf && !G.dancers.has(me.id) && !G.cut && !G.winCut) { if (p.job === 'suno' && p.st.rewind) { const r = p.st.rewind, i0 = r.path.length - 1 - 2 * r.k, i1 = Math.max(0, r.path.length - 65); for (let i = i0; i >= i1; i -= 3) { const q = r.path[i]; this.redDot(bt, q[0], q[1] + .1, q[2]); } } continue; }
       if (!G.winCut && (p.local ? G.tick < (p.prot || 0) : p.protF) && !(G.cut && (p.id === G.cut.by || p.id === G.cut.tid)) && (performance.now() / 120 | 0) % 2) continue; // spawn-protection blink (not for the two in the 권총 컷씬)
       if (p.ghostT > performance.now()) { (this.ghostQ || (this.ghostQ = [])).push(p); continue; } // 반투명 + 점선 테두리 (정연도령 미래로 영화관)
@@ -494,10 +495,10 @@ const R = {
     for (const dr of G.drops) { const t = (G.tick + alpha) * .1; let m = M4.T(M4.id(), dr.x, dr.y + .15 + Math.sin(t) * .05, dr.z); m = M4.RY(m, t); if (dr.it) { SCR.drop(b, m, dr.it); continue; } b.box(m, -.12, -.12, -.12, .12, .12, .12, [.45, .85, .35]); }
     for (const c of G.chains) { const tip = Math.min(c.l === undefined ? 20 : c.l, c.t <= 10 ? 2 * c.t : 20 - 2 * (c.t - 10)); for (let s = 0; s <= tip; s += .8) { let m = M4.T(M4.id(), c.o.x + c.d.x * s, c.o.y + c.d.y * s, c.o.z + c.d.z * s); m = M4.RY(m, -yawTo(c.d.x, c.d.z) + (s * 1.3 % 2 > 1 ? Math.PI / 2 : 0)); b.box(m, -.04, -.12, -.2, .04, .12, .2, [.35, .37, .42]); } }
     if (!G.cut) /* 권총 컷씬에서는 총알 궤적 같은 파티클을 숨김 */ for (const p of G.parts) if (!p.sw && !p.mc) b.cube(p.x, p.y, p.z, p.s * (p.life < 5 ? p.life / 5 : 1), p.col, 0);
-    for (const f of DRAW_HOOKS) f(b, alpha);
+    for (const f of DRAW_HOOKS) f(b, alpha); drawHeads(b);
     gfx.drawBatch(b); this.flushPics(); this.drawFrogs();
     // transparent
-    gl.enable(gl.BLEND); if (G.jvis.size) this.drawAllays(alpha); gl.depthMask(false); this.drawSeongjin(alpha); this.drawRuns(alpha); for (const f of DRAW_T) f(alpha); gfx.drawChunks('t', eye, visF); if (MOD.sprites.length) this.drawSprites(alpha); this.drawSweeps(alpha); this.drawMcParts(alpha);
+    gl.enable(gl.BLEND); if (G.jvis.size) this.drawAllays(alpha); gl.depthMask(false); this.drawSeongjin(alpha); this.drawRuns(alpha); for (const f of DRAW_T) f(alpha); if (spc) SPAWN.draw(); gfx.drawChunks('t', eye, visF); if (MOD.sprites.length) this.drawSprites(alpha); this.drawSweeps(alpha); this.drawMcParts(alpha);
     for (const v of G.vigs) if (v.t < 45 + VIG_N) { const F = [[0, 1], [-1, 0], [0, -1], [1, 0]][v.d]; const L = [-F[1], F[0]];
       for (let kk = 0; kk <= Math.min(VIG_N - 1, v.t); kk++) { if (v.t >= 45 + kk) continue; const fw = kk + 1; const cx = v.x + F[0] * fw + .5, cz = v.z + F[1] * fw + .5; const hx = Math.abs(L[0]) * (VIG_W + .5) + Math.abs(F[0]) * .5, hz = Math.abs(L[1]) * (VIG_W + .5) + Math.abs(F[1]) * .5; bt.box(null, cx - hx, v.y - 20, cz - hz, cx + hx, v.y + 21, cz + hz, [1, .1, .1], 21, -1, .28, false); } }
     gfx.drawBatch(bt); bt.reset();

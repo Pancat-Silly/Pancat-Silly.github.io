@@ -1,24 +1,22 @@
 // ===================== game state =====================
 const MOB_TYPES = ['spider', 'cave', 'big', 'dog', 'cat']; // presence 에 번호로 보냄 (뒤에만 추가)
 const VIG_W = 3, VIG_N = 23; // 다 부셔버려: half-width (7 wide) and length
-const PAD_ORDER = ['red', 'lime', 'purple', 'blue'];
-const PAD_KO = { red: '빨강', lime: '연두', purple: '보라', blue: '파랑' };
 const G = {
   tick: 0, phase: 'menu', world: null, me: null, bots: [], remotes: new Map(), mobs: [], rmobs: new Map(), arrows: [], drops: [], chains: [], parts: [], timers: [], ices: [], vigs: [], pigs: [], runs: [], dancers: new Map(), jvis: new Map(), barriers: [], beams: [], vbolts: [], cut: null, domains: [], ghosts: [], dashFx: new Map(), fangs: [], fangLines: [], zones: [], fangHit: new Map(),
   match: false, winShown: false, matchT0: 0, winCut: null, endGrace: 0, MATCH_MS: 15 * 60 * 1000, WIN_CUT: 200, // 경기 15분 · 승리 컷씬 10초(틱)
   kills: {}, mobN: 0, fangN: 0, arrowN: 0, dropN: 0, practice: false, nid: uid(6),
-  // 맵 (01c_maps MAPS): map = 지금 불러온 맵, roomMap = 방장이 정한 맵(방 설정), 봇전은 UI.botMap. padPos = 색 → [x, y, z], pads = PAD_ORDER 차례
-  map: 0, roomMap: 0, pads: [], padPos: {},
+  // 맵 (01c_maps MAPS): map = 지금 불러온 맵, roomMap = 방장이 정한 맵(방 설정), 봇전은 UI.botMap. pads = 스폰포인트 [{x, y, z}] (MAPS[].sp)
+  map: 0, roomMap: 0, pads: [],
   matchOn() { return !this.practice && (this.match || !!this.winCut || [...this.remotes.values()].some(r => r.mt)); }, // 이 방에서 경기 중 (방장이 로비에 있어도) → 맵을 못 바꿈
   wantMap() { const i = this.practice || (this.phase === 'menu' && UI.pgNow === 'bot') ? UI.botMap : this.roomMap; return MAPS[i] ? i : 0; },
   syncMap() { const i = this.wantMap(); if (i === this.map || !this.world) return false; this.loadMap(i); return true; }, // 방 설정 · 봇전 화면이 바뀔 때마다 부름
   loadMap(i) {
     if (DCAM.C) DCAM.off(); this.map = i; if (R.gfx) R.gfx.clearChunks(); this.initWorld(); this.mobs = []; this.arrows = []; this.drops = []; this.chains = []; this.resetWorld();
     if (this.phase !== 'game') return; const M = MAPS[i];
-    for (const p of [this.me, ...this.bots]) { if (!p) continue; SK.onDeath(p); p.cds = {}; p.cdLen = {}; p.effects = {}; p.st = {}; p.vx = p.vy = p.vz = 0; p.fallDist = 0; p.lastAtk = null; p.rec = []; p.giveKit(true); p.respawn(); } // 새 맵의 스폰 지점에서 처음부터 (사망 수는 그대로)
-    R.rebuild(9999); UI.title('§e' + M.ic + ' ' + M.n, '§7맵이 바뀌었어요', { fi: 5, st: 40, fo: 15 });
+    for (const p of [this.me, ...this.bots]) { if (!p) continue; SK.onDeath(p); p.cds = {}; p.cdLen = {}; p.effects = {}; p.st = {}; p.vx = p.vy = p.vz = 0; p.fallDist = 0; p.lastAtk = null; p.rec = []; p.pad = -1; p.giveKit(true); } if (this.me && !this.me.spectator) this.me.respawn(); // 새 맵에서 스폰포인트부터 다시 (사망 수는 그대로)
+    R.rebuild(9999); UI.chat('§e맵이 ' + M.n + '(으)로 바뀌었어요');
   },
-  initWorld() { const M = MAPS[this.map], [sx, sy, sz] = M.size; this.world = new World(sx, sy, sz); this.world.loadRLE(M.rle); this.world.open = M.open || 0; this.world.gd = !!M.open; this.padPos = M.pads; this.pads = PAD_ORDER.map(k => ({ x: M.pads[k][0], y: M.pads[k][1], z: M.pads[k][2], k }));
+  initWorld() { const M = MAPS[this.map], [sx, sy, sz] = M.size; this.world = new World(sx, sy, sz); this.world.loadRLE(M.rle); this.world.open = !!M.open; this.pads = M.sp.map(([x, y, z]) => ({ x, y, z }));
     const W = this.world; for (let z = 0; z < sz; z++) for (let x = 0; x < sx; x++) if (W.get(x, 1, z) === 39 && W.get(x, 2, z) === 39) W.set(x, 1, z, 1); // lava sea 1 deep: y1 = light gray concrete (same as y0)
     for (let i = 0; i < W.cx * W.cy * W.cz; i++) W.dirty.add(i); // loadRLE marks nothing: mesh every chunk (else the menu background showed only the lava layer until a game reset the world)
     this.orig = this.world.b.slice(); },
@@ -33,7 +31,7 @@ const G = {
   // room settings, decided by the room host (방장): ffa = 개인전 (everyone is an enemy) / 팀전 (same persona = allies),
   // uniq = 직업당 1명 (first pick wins) / 여러 명 가능
   ffa: false, uniq: false, modeT: 0, since: Date.now(),
-  setMode(ffa, t, uniq, map) { this.ffa = !!ffa; if (uniq !== undefined) this.uniq = !!uniq; if (MAPS[map]) this.roomMap = +map; this.modeT = t || Date.now(); this.syncMap(); UI.modeUI(); },
+  setMode(ffa, t, uniq, map) { this.ffa = !!ffa; if (uniq !== undefined) this.uniq = !!uniq; if (MAPS[map]) this.roomMap = +map; this.modeT = t || Date.now(); this.syncMap(); SPAWN.bots(); UI.modeUI(); },
   roomArr() { return [this.ffa ? 1 : 0, this.modeT, this.uniq ? 1 : 0, this.roomMap]; },
   // host: P2P host peer; otherwise whoever has been connected the longest; offline / practice: me
   isHost() {
@@ -488,7 +486,7 @@ const G = {
     if (this.phase === 'game' && me) {
       let fl = 0; if (me.sneaking) fl |= 1; if (me.blocking) fl |= 2; if (me.eff('glowing')) fl |= 4; if (me.hurtTime > 5) fl |= 8; if (me.spectator) fl |= 16; if (me.sprinting) fl |= 32; if (me.fire > 0) fl |= 64; if (G.tick < (me.prot || 0)) fl |= 128; if (me.st.rewind) fl |= 256; if (!me.alive) fl |= 512; if (me.lateSpec) fl |= 1024; if (me.st.dc && !me.alive) fl |= 2048; if (me.st.hid) fl |= 4096;
       o.s = [r1(me.x), r1(me.y), r1(me.z), r1(me.yaw), r1(me.pitch), r1(me.hp), me.maxHp(), fl, me.swing % 100, me.inv[me.sel] ? me.inv[me.sel].id : 0, r1(me.scale), me.off ? me.off.id : 0, me.armorType || 0, me.drawT];
-      o.d = me.deaths; o.m = this.mobs.filter(m => m.alive).slice(0, 48).map(m => [+m.id.split(':m')[1], MOB_TYPES.indexOf(m.type), r1(m.x), r1(m.y), r1(m.z), r1(m.yaw), m.hurtTime > 5 ? 1 : 0, ...(m.ex ? [m.ex] : [])]); // ex: 스크래치 고양이 모습 (SK.scEx)
+      if (me.pad >= 0) o.sp = [this.map, me.pad, me.padT]; o.d = me.deaths; o.m = this.mobs.filter(m => m.alive).slice(0, 48).map(m => [+m.id.split(':m')[1], MOB_TYPES.indexOf(m.type), r1(m.x), r1(m.y), r1(m.z), r1(m.yaw), m.hurtTime > 5 ? 1 : 0, ...(m.ex ? [m.ex] : [])]); // ex: 스크래치 고양이 모습 (SK.scEx)
     }
     else { o.s = null; o.m = null; o.d = null; }
     return o;
@@ -540,7 +538,7 @@ const G = {
     }
     for (const p of this.parts) { p.x += p.vx; p.y += p.vy; p.z += p.vz; p.vy -= p.g; p.vx *= .92; p.vz *= .92; p.life--; }
     this.parts = this.parts.filter(p => p.life > 0);
-    if (this.tick % 10 === 0 && NET.mode !== 'off') this.voteTick();
+    if (this.tick % 10 === 0 && NET.mode !== 'off') { this.voteTick(); if (!this.practice) SPAWN.sync(); }
     if (NET.mode !== 'off') NET.send(this.buildPresence());
     NET.tickTimeouts();
   },

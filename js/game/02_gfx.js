@@ -193,8 +193,8 @@ const MESH_O = new MeshBuf(), MESH_T = new MeshBuf(), AOV = [0.5, 0.66, 0.83, 1]
 const AO_N = FACES.map(F => F.c.map(c => { const ax = [0, 1, 2].filter(i => F.d[i] === 0), o1 = F.d.slice(), o2 = F.d.slice(), o3 = F.d.slice(), a = c[ax[0]] ? 1 : -1, b = c[ax[1]] ? 1 : -1; o1[ax[0]] += a; o2[ax[1]] += b; o3[ax[0]] += a; o3[ax[1]] += b; return Int8Array.of(...o1, ...o2, ...o3); }));
 function meshChunk(world, cx, cy, cz) {
   const O = MESH_O, T = MESH_T, W = world.b, sx = world.sx, sy = world.sy, sz = world.sz; O.reset(); T.reset();
-  const open = world.open; // 넓은 맵: 맵 밖도 벌판
-  const occ = (x, y, z) => { if (x < 0 || z < 0 || x >= sx || z >= sz || y < 0) return open && y >= open ? 0 : 1; if (y >= sy) return 0; const d = BL[W[(y * sz + z) * sx + x]]; return d.opaque && d.full ? 1 : 0; };
+  const open = world.open; // 넓은 맵: 맵 밖이 빈 하늘이라 가장자리 옆면도 그림
+  const occ = (x, y, z) => { if (x < 0 || z < 0 || x >= sx || z >= sz || y < 0) return open && y >= 0 ? 0 : 1; if (y >= sy) return 0; const d = BL[W[(y * sz + z) * sx + x]]; return d.opaque && d.full ? 1 : 0; };
   const ao = (f, k, x, y, z) => { const N = AO_N[f][k], s1 = occ(x + N[0], y + N[1], z + N[2]), s2 = occ(x + N[3], y + N[4], z + N[5]); return AOV[s1 && s2 ? 0 : 3 - (s1 + s2 + occ(x + N[6], y + N[7], z + N[8]))] * FACES[f].s; };
   const xE = Math.min(sx, cx * CH + CH), yE = Math.min(sy, cy * CH + CH), zE = Math.min(sz, cz * CH + CH), s = 1 / ATL;
   for (let y = cy * CH; y < yE; y++) for (let z = cz * CH; z < zE; z++) for (let x = cx * CH, i = (y * sz + z) * sx + x; x < xE; x++, i++) {
