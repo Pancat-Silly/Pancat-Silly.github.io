@@ -278,7 +278,7 @@ JOB_HOOK.scratch = {
 
 // ---------- 스크립트 창: 스크래치 코드 화면 그대로 (사용자 요청: 액션바 한 줄 대신) ----------
 // PC (왼쪽 위 창): 위 = 프리셋 탭 · 초록 깃발(실행 중이면 켜짐) · 정지 · 터보 모드 / 왼쪽 = 프리셋 5개 / 가운데 = 블록 / 아래 = 고양이 상태 / 옆 = 방금 넣은 블록 설명 메모
-// 폰 (하트 바로 위, cp): 창 없이 작은 블록만, 맨 위 모자 블록에 프리셋 이름, 3초 동안 바뀐 게 없으면 흐려짐 (.dim, 사용자 요청)
+// 폰 (핫바 오른쪽 위 = 마크 허기 자리, cp, 사용자 요청): 창 없이 작은 블록만, 맨 위 모자 블록에 프리셋 이름, 3초 동안 바뀐 게 없으면 흐려짐 (.dim, 사용자 요청)
 // 블록은 넣은 것 + 다음에 들어갈 것(점선 ＋)만 보임. 실행 중인 블록은 노란 테두리(.glow), 반복하기의 숫자는 남은 횟수. 단위 1 = 1px 에 --u 배율
 const SCW = {
   wd: new Map(), M: null, // 크기표: H 블록 높이 · hy 모자 위 여백 · hc 모자 곡선 · hh 모자 높이 · ft ㄷ자 아래 팔 · fs 글자 · ty 글자 줄 · ph/py/px 흰 칸 · IN 들여쓰기 · pd 좌우 여백 · r ＋ 크기
@@ -320,7 +320,13 @@ const SCW = {
     }
     if (now > (w.sz || 0)) { // 화면 크기에 맞추기 (0.5초마다)
       w.sz = now + 500; const b = dm ? el.parentNode : $('hud'), bh = b.clientHeight, bw = b.clientWidth, tall = bh > bw;
-      const u = cp ? Math.min(tall ? 1 : .9, bh * ((tall ? .2 : .29) + .02 * c.sp.length) / w.sh, bw * .6 / w.sw) : Math.min(dm ? bh / 480 : clamp(bh / 760, .8, 1.3), (dm ? bh * .52 : Math.max(250, bh * .46)) / (Math.max(w.sh, 160) + 26), bw * (dm ? .33 : .34) / (w.sw + 30)); set(el, 'u', Math.round(u * 1000) / 1000, v => el.style.setProperty('--u', v + 'px'));
+      const u = cp ? Math.min(tall ? 1 : .9, bh * ((tall ? .2 : .3) + .02 * c.sp.length) / w.sh, $('hotbar').offsetWidth * .5 / w.sw) : Math.min(dm ? bh / 480 : clamp(bh / 760, .8, 1.3), (dm ? bh * .52 : Math.max(250, bh * .46)) / (Math.max(w.sh, 160) + 26), bw * (dm ? .33 : .34) / (w.sw + 30)); set(el, 'u', Math.round(u * 1000) / 1000, v => el.style.setProperty('--u', v + 'px'));
+      if (cp) { // 핫바 바로 위 줄(하트 줄)에 바닥을 맞추고, 터치 버튼과 겹치면 그 왼쪽으로 비킴
+        const B = $('bottom'), W = w.sw * u, H = w.sh * u, R0 = B.offsetLeft + B.offsetWidth / 2, base = B.offsetTop + $('hotbarWrap').offsetTop - 4; let r = R0;
+        for (const k of Object.keys(TCTL.els).sort((a, b) => TCTL.lay[b].x - TCTL.lay[a].x)) { const e = TCTL.els[k], q = TCTL.lay[k].s / 2, x = e.offsetWidth * q, y = e.offsetHeight * q; if (x && e.offsetLeft - x < r && e.offsetLeft + x > r - W && e.offsetTop - y < base && e.offsetTop + y > base - H) { const n = e.offsetLeft - x - 6; if (n - W > R0 - B.offsetWidth) r = n; } }
+        set(el, 'r', Math.round(R0 - r), v => { el.style.right = v + 'px'; }); const hc = $('heartsC'); set(el, 'lift', r - W < R0 - B.offsetWidth + hc.offsetLeft + hc.offsetWidth + 6 ? 1 : 0, () => { }); // 비킨 자리가 하트와 겹치면 (세로 폰) 하트 줄 위로, 액션바는 그 위 (UI.jobPan --pl)
+        set(el, 'ht', $('hotbarWrap').offsetHeight + 4 + (el._lift ? $('heartsRow').offsetHeight + 4 : 0), v => { el.style.bottom = v + 'px'; });
+      }
     }
     const on = s && s.k0 === P.k && !(s.pause > G.tick) ? s.keys[s.pc] : null; if (w.on !== on) { w.on = on; w.glow.setAttribute('d', on && w.at[on] ? w.at[on].d : ''); }
     if (w.num) set(w.num, 'n', s && s.loop && s.k0 === P.k ? Math.max(1, SK.SC_N - s.n) : SK.SC_N, v => { w.num.textContent = v; }); // 남은 반복 횟수
@@ -364,7 +370,7 @@ const SCR = {
   },
   draw(alpha) {
     const C = [], B = G.barriers.filter(b => b.sc && G.tick < b.end); for (const m of G.mobs) if (m.type === 'cat' && m.alive && m.ex) C.push(m); for (const m of G.rmobs.values()) if (m.type === 'cat' && m.ex) C.push(m);
-    if ((!C.length && !B.length) || !this.init()) return; const gfx = R.gfx, gl = gfx.gl, sb = R.bs, cam = R.cam, eye = cam.eye, me = G.me, T = this.D / 2, W = this.W, WH = [.002, .002, .001], tick = G.tick + alpha;
+    if ((!C.length && !B.length) || !this.init()) return; const gfx = R.gfx, gl = gfx.gl, sb = this.bt || (this.bt = new Batch(30000)), cam = R.cam, eye = cam.eye, me = G.me, T = this.D / 2, W = this.W, WH = [.002, .002, .001], tick = G.tick + alpha;
     const L = C.map(m => {
       const l = m.local, x = l ? lerp(m.px, m.x, alpha) : m.x, y = l ? lerp(m.py, m.y, alpha) : m.y, z = l ? lerp(m.pz, m.z, alpha) : m.z, [fr, bl, g, fl, hp] = m.ex; m._ry = lerpA(m._ry === undefined ? m.yaw : m._ry, m.yaw, .3);
       const F = lookVec(m._ry, 0), ca = Math.cos(this.A), sa = Math.sin(this.A), n = { x: ca * F.x - sa * F.z, z: ca * F.z + sa * F.x }, r = { x: n.z, z: -n.x }; // n 그림이 보는 쪽 · r 그림의 오른쪽 (고양이가 보는 쪽 = 둘 사이)
@@ -374,7 +380,7 @@ const SCR = {
       return { m, x, y, z, fr, bl, g, fl, hp, P, am: (fl & 1 ? al ? .4 : .05 : 1) * nr, show: !(fl & 1) || al, d, col: m.hurtTime > 0 ? [1, .45, .45] : fl & 4 ? [.55, .55, .6] : fl & 2 && (tick >> 1) % 2 ? [1, 1, .55] : [1, 1, 1] };
     }).sort((a, b) => b.d - a.d);
     const X = (v, g) => (v / 128 - .5) * W * g, Y = (v, g) => (105.3 / this.K - v / 128) * W * g; gl.depthMask(true); sb.reset(); // 옆면
-    for (const { P, g, fr, am, col } of L) { sb.am = am; for (const [d, i, j, e, r, q, b] of this.edge[fr]) {
+    for (const { P, g, fr, am, col } of L) { if (sb.nv + this.edge[fr].length * 12 > sb.cap - 64) { gfx.bind(); gfx.drawBatch(sb); sb.reset(); } sb.am = am; for (const [d, i, j, e, r, q, b] of this.edge[fr]) { // (한 마리에 꼭짓점 7000개쯤)
       const c = [r * col[0], q * col[1], b * col[2]], th = T * g, ln = [.02, .04, .1];
       for (const [p, n, cc] of [[th, th * .78, ln], [th * .78, -th * .78, c], [-th * .78, -th, ln]]) // 앞뒤 가장자리는 그림의 테두리 선, 가운데는 안쪽 색
         if (d < 2) { const x = X(i + d, g), a = d ? p : n, z = d ? n : p; sb.quad(P(x, Y(e, g), a), P(x, Y(e, g), z), P(x, Y(j, g), z), P(x, Y(j, g), a), WH, cc); } else { const y = Y(i + d - 2, g), a = d === 2 ? p : n, z = d === 2 ? n : p; sb.quad(P(X(j, g), y, a), P(X(e, g), y, a), P(X(e, g), y, z), P(X(j, g), y, z), WH, cc); } } }

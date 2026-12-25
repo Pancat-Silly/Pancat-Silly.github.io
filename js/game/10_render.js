@@ -1,7 +1,7 @@
 // ===================== rendering =====================
 const R = {
   gfx: null, bo: null, bt: null, bg: null, bv: null, third: 0, fov: 70, camShake: 0, camSelf: false,
-  init(cv) { this.gfx = new Gfx(cv); this.bs = new Batch(6000); this.frameN = 0; this.bo = new Batch(); this.bt = new Batch(20000); this.bg = new Batch(8000); this.bv = new Batch(2000); this.cv = cv; },
+  init(cv) { this.gfx = new Gfx(cv); this.bs = new Batch(6000); this.frameN = 0; this.bo = new Batch(); this.bt = new Batch(20000); this.bg = new Batch(8000); this.bv = new Batch(16000); this.cv = cv; }, // bv = 1인칭 손: 16×16 그림은 픽셀마다 상자 하나까지 (256개 × 꼭짓점 24) + 보조손. 작으면 색 많은 아이템이 아래부터 잘림
   rebuild(max = 99) {
     const W = G.world; let n = 0; if (!W.dirty.size) return;
     for (const k of W.dirty) { if (n++ >= max) break; W.dirty.delete(k); const cx = k % W.cx, cz = Math.floor(k / W.cx) % W.cz, cy = Math.floor(k / (W.cx * W.cz)); this.gfx.upload(k, meshChunk(W, cx, cy, cz)); }

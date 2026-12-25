@@ -371,8 +371,8 @@ const UI = {
     if (!window.ResizeObserver) return el.offsetHeight; if (!this._ro) this._ro = new ResizeObserver(L => { for (const e of L) e.target._oh = e.target.offsetHeight; });
     if (!el._ro) { el._ro = true; this._ro.observe(el); } return now || el._oh === undefined ? (el._oh = el.offsetHeight) : el._oh;
   },
-  // 직업 창 (JOB_HOOK.<id>.panel(el, p) 가 매 프레임 그림, 나에게만): 왼쪽 위 #jobPan (폰은 #abox 안 = 하트 바로 위) · 능력 시범 안 .dmpan
-  jobPan(el, p, off) { const H = off ? null : JOB_HOOK[p.job], on = H && H.panel ? p.job : ''; if ((el._j || '') !== on) { el._j = on; el._w = null; el.innerHTML = ''; el.style.display = on ? 'block' : 'none'; } if (on && el.id === 'jobPan') { const b = $(document.body.classList.contains('mobile') ? 'abox' : 'hud'); if (el.parentNode !== b) b.appendChild(el); } if (on) H.panel(el, p); },
+  // 직업 창 (JOB_HOOK.<id>.panel(el, p) 가 매 프레임 그림, 나에게만): 왼쪽 위 #jobPan (폰은 #bottom 안 = 핫바 오른쪽 위, 마크 허기 자리) · 능력 시범 안 .dmpan
+  jobPan(el, p, off) { const H = off ? null : JOB_HOOK[p.job], on = H && H.panel ? p.job : ''; if ((el._j || '') !== on) { el._j = on; el._w = null; el.innerHTML = ''; el.style.display = on ? 'block' : 'none'; } if (on && el.id === 'jobPan') { const b = $(document.body.classList.contains('mobile') ? 'bottom' : 'hud'); if (el.parentNode !== b) b.appendChild(el); } if (on) H.panel(el, p); if (el.id === 'jobPan') { const h = on && el._lift && el.parentNode.id === 'bottom' ? this.hOf(el) : 0; if (h !== (this._pl || 0)) { this._pl = h; $('hud').style.setProperty('--pl', h + 'px'); } } }, // _lift: 하트 줄 위로 올라간 만큼(--pl) 액션바도 위로
   hud(dt) {
     const me = G.me; if (!me) return; const now = performance.now(); this.jobPan($('jobPan'), me, me.spectator || !me.alive);
     this.fireOv(me); this.burnFx();
@@ -381,7 +381,7 @@ const UI = {
     { const el = $('mtimer'), on = G.match && G.matchT0 && !G.winCut && !G.winShown; el.style.display = on ? '' : 'none'; if (on) { const left = Math.max(0, G.MATCH_MS - (Date.now() - G.matchT0)), sec = Math.ceil(left / 1000), t = '⏱ ' + (sec / 60 | 0) + ':' + String(sec % 60).padStart(2, '0'); if (el.textContent !== t) el.textContent = t; el.classList.toggle('low', sec <= 60); } } // 경기 남은 시간 (15분)
     TCTL.hotSync(me);
     { const bh = this.hOf($('bottom')); if (bh !== this._abk) { this._abk = bh; $('hud').style.setProperty('--ab', 'calc(max(6px, env(safe-area-inset-bottom)) + ' + (bh + 3) + 'px)'); } } // 액션바 · 직업 상태 · 가사 · 아이템 이름 (#abox): 늘 하트 바로 위 한자리
-    { const el = $('jobHud'), h = me.spectator || !me.alive ? '' : SK.jobBadges(me, true), ch = el._h !== h, pan = $('jobPan'); if (ch) { el._h = h; el.innerHTML = h; el.style.display = h ? 'block' : 'none'; } const jh = (h ? this.hOf(el, ch) : 0) + (pan._j && pan.parentNode.id === 'abox' ? this.hOf(pan) : 0); if (jh !== this._jh) { this._jh = jh; $('hud').style.setProperty('--jh', jh + 'px'); } } // 내 직업 상태 (#jobHud): 하트 바로 위, 액션바는 그 위 줄
+    { const el = $('jobHud'), h = me.spectator || !me.alive ? '' : SK.jobBadges(me, true); if (el._h !== h) { el._h = h; el.innerHTML = h; el.style.display = h ? 'block' : 'none'; const jh = h ? this.hOf(el, true) : 0; if (jh !== this._jh) { this._jh = jh; $('hud').style.setProperty('--jh', jh + 'px'); } } } // 내 직업 상태 (#jobHud): 하트 바로 위, 액션바는 그 위 줄
     // hotbar
     const hb = $('hotbar').children;
     for (let i = 0; i < 9; i++) {
@@ -393,7 +393,7 @@ const UI = {
       { const n = me.cdSec(D) || ''; if (el._cn !== n) { el._cn = n; el.children[5].textContent = n; } } // 남은 쿨타임(초)
       el.children[3].style.display = s && s.dur !== undefined ? 'block' : 'none'; if (s && s.dur !== undefined) { const f = s.dur / s.max; el.children[3].firstChild.style.width = f * 100 + '%'; el.children[3].firstChild.style.background = f > .5 ? '#3f3' : f > .2 ? '#fd2' : '#f33'; }
     }
-    const off = $('offhand'); const oi = me.off ? ART.iconHTML(me.off.id) : ''; off.style.visibility = me.off ? 'visible' : 'hidden'; if (off._ic !== oi) { off._ic = oi; off.firstChild.innerHTML = oi; }
+    const off = $('offhand'); const oi = me.off ? ART.iconHTML(me.off.id) : ''; if (off._ic !== oi) { off._ic = oi; off.firstChild.innerHTML = oi; off.style.visibility = me.off ? 'visible' : 'hidden'; $('bottom').classList.toggle('off', !!me.off); }
     const sd = me.inv[me.sel]; const sn = sd ? ITEMS[sd.id].name : ''; if (sn !== this._sn) { this._sn = sn; this._snT = now; $('itemname').innerHTML = sd ? itemNameHTML(sd.id) : ''; } $('itemname').style.opacity = now - this._snT < 1500 ? 1 : Math.max(0, 1 - (now - this._snT - 1500) / 500);
     this.equip = Math.max(0, (this.equip || 0) - dt / 150);
     // armed abilities: persistent actionbar (other messages still show first, then it comes back)
