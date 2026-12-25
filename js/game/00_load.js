@@ -1,6 +1,6 @@
 // ===================== 4중인격 로딩 화면 (LOADV) =====================
-// index.html에서 가장 먼저 불러서 js 파일이 하나씩 실행될 때마다(<script> load 이벤트) 화면을 그린다. 게임 에셋(단계 칸)과 직업(칸마다 아래에서 위로 차오름)을 따로 보여 줌 (사용자 요청)
-//   직업 칸 = 그 직업의 js · 데이터 파일 + 효과음 파일. 실제로 받은 만큼만 차오름 (꾸며 낸 진행도 없음)
+// index.html에서 가장 먼저 불러서 js 파일이 하나씩 실행될 때마다(<script> load 이벤트) 화면을 그린다. 게임 에셋(단계 칸)과 직업(모두 합쳐 막대 한 줄, 지금 받는 직업은 맨 위에)을 보여 줌 (사용자 요청: 직업마다 칸을 만들어 여러 줄로 늘어놓지 않기)
+//   직업 하나 = 그 직업의 js · 데이터 파일 + 효과음 파일. 실제로 받은 만큼만 차오름 (꾸며 낸 진행도 없음)
 // 전체 js 개수는 #boot의 data-n (tools/bump_version.py가 커밋할 때 맞춤)
 const LOADV = {
   on: false, st: {}, jb: {}, n: 0, N: 0, pct: 0, fly: new Map(),
@@ -18,7 +18,7 @@ const LOADV = {
     bo.querySelector('.bootin').innerHTML = '<div class="boott">4중인격 PvP</div>'
       + '<div class="ldnow"><i id="ldIc">📦</i><span><b id="bootMsg">게임 파일 받는 중…</b><small id="ldSub"></small></span><em id="bootPct"></em></div><div class="bootbar"><div id="bootBar"></div></div>'
       + '<div class="ldh">게임 에셋<span id="ldSn"></span></div><div class="ldst">' + this.STEPS.map(([k, ic, n]) => '<div data-k="' + k + '"><i>' + ic + '</i><b>' + n + '</b></div>').join('') + '</div>'
-      + '<div class="ldh">직업<span id="ldJn"></span></div><div class="ldjb" id="ldJb"></div>'
+      + '<div class="ldjb" id="ldJb"><i>⚔️</i><b>직업</b><span id="ldJn"></span></div>'
       + '<button id="bootBg" class="hide" type="button">⏩ 백그라운드에서 받으면서 바로 시작하기</button><div class="boottip">처음 접속할 때는 게임 파일과 효과음을 전부 받은 뒤에 들어가서 몇 초 걸릴 수 있어요 · 받아 둔 효과음은 사이트가 업데이트될 때까지 다시 받지 않아요</div>';
     this.step('file');
     document.addEventListener('load', this.ev = e => { const s = e.target; if (s.tagName === 'SCRIPT' && s.src) this.file(s.src); }, true);
@@ -33,32 +33,28 @@ const LOADV = {
   draw() {
     let ok = 0; for (const d of document.querySelectorAll('#boot .ldst>div')) { const s = this.st[d.dataset.k]; d.className = s === 2 ? 'ok' : s === 1 ? 'on' : ''; if (s === 2) ok++; } const n = this.el('ldSn'); if (n) n.textContent = ok + ' / ' + this.STEPS.length;
   },
-  // ---------- 직업 칸: files = js · 데이터 파일 수, snd = 효과음 수, got = 받은 것, part = 받는 중인 것들의 진행도 ----------
-  J(id) { return this.jb[id] = this.jb[id] || { files: 1 + Object.values(this.DATA).filter(j => j === id).length, snd: 0, got: 0, part: 0, act: 0 }; },
+  // ---------- 직업: files = js · 데이터 파일 수, snd = 효과음 수, got = 받은 것, part = 받는 중인 것들의 진행도 ----------
+  J(id) { return this.jb[id] = this.jb[id] || { files: 1 + Object.values(this.DATA).filter(j => j === id).length, snd: 0, got: 0, part: 0, p: 0 }; },
   all() { return typeof SOUNDS === 'undefined' ? [] : [...new Set(Object.values(SOUNDS))].filter(v => /\.(mp3|ogg|wav)$/i.test(v)); },
-  tiles() { // 04_items.js(JOB_ORDER)를 받은 뒤부터
-    if (this.order || typeof JOB_ORDER === 'undefined') return; this.order = JOB_ORDER.slice(); const b = this.el('ldJb'); if (!b) return;
-    b.innerHTML = this.order.map(() => '<div><i>❔</i><b>…</b></div>').join(''); this.order.forEach((id, i) => { this.J(id).el = b.children[i]; this.job(id); });
-  },
-  job(id) {
-    const J = this.jb[id], D = typeof JOBS !== 'undefined' && JOBS[id]; if (!J || !J.el) return;
-    if (D && !J.named) { J.named = true; J.snd = this.all().filter(u => this.jobOf(u) === id).length; J.el.innerHTML = '<i></i><b></b>'; J.el.children[0].textContent = D.icon; J.el.children[1].textContent = this.name(id); }
-    const N = J.files + J.snd; J.ok = J.named && J.got >= N; J.el.style.setProperty('--p', Math.min(1, (J.got + J.part) / N)); J.el.className = J.ok ? J.bad ? 'bad' : 'ok' : J.act ? 'on' : '';
-    const n = this.el('ldJn'); if (n) n.textContent = this.order.filter(q => this.jb[q] && this.jb[q].ok).length + ' / ' + this.order.length;
+  jobs() { if (this.order || typeof JOB_ORDER === 'undefined') return; this.order = JOB_ORDER.slice(); for (const id of this.order) this.job(id); }, // 04_items.js(JOB_ORDER)를 받은 뒤부터
+  job(id) { // 직업 하나를 다시 세고 막대를 그림
+    const J = this.J(id); if (!J.named && typeof JOBS !== 'undefined' && JOBS[id]) { J.named = true; J.snd = this.all().filter(u => this.jobOf(u) === id).length; }
+    const N = J.files + J.snd; J.p = Math.min(1, (J.got + J.part) / N); J.ok = J.named && J.got >= N; const el = this.el('ldJb'), O = this.order; if (!O || !el) return;
+    const ok = O.filter(q => this.jb[q] && this.jb[q].ok).length; el.style.setProperty('--p', O.reduce((s, q) => s + (this.jb[q] ? this.jb[q].p : 0), 0) / O.length); el.className = 'ldjb ' + (O.some(q => this.jb[q] && this.jb[q].bad) ? 'bad' : ok === O.length ? 'ok' : 'on'); this.el('ldJn').textContent = ok + ' / ' + O.length;
   },
   name(id) { const J = JOBS[id]; return J.name + (J.tag ? ' ' + J.tag : ''); },
   file(src) { // js 파일 하나 받음
-    this.n++; this.tiles(); const m = /js\/(jobs|data)\/([^/?]+)\.js/.exec(src), id = m && (m[1] === 'jobs' ? m[2] : this.DATA[m[2]]); if (id) { this.J(id).got++; this.job(id); }
+    this.n++; this.jobs(); const m = /js\/(jobs|data)\/([^/?]+)\.js/.exec(src), id = m && (m[1] === 'jobs' ? m[2] : this.DATA[m[2]]); if (id) { this.J(id).got++; this.job(id); }
     const N = Math.max(this.N, this.n), D = m && m[1] === 'jobs' && typeof JOBS !== 'undefined' && JOBS[id]; this.now(D ? D.icon : '📦', D ? this.name(id) + ' 직업 불러오는 중…' : '게임 파일 받는 중…', '파일 ' + this.n + ' / ' + N); this.bar(30 * this.n / N);
   },
   ready() { // js를 전부 받음 (한 파일 빌드는 여기서 한 번에) → 받을 효과음 목록: 공용 먼저, 그다음 직업 순서대로
-    if (!this.on) return; document.removeEventListener('load', this.ev, true); this.tiles(); for (const id of this.order) { const J = this.J(id); J.got = J.files; this.job(id); }
+    if (!this.on) return; document.removeEventListener('load', this.ev, true); this.jobs(); for (const id of this.order) { const J = this.J(id); J.got = J.files; this.job(id); }
     const rank = u => this.order.indexOf(this.jobOf(u)); this.urls = this.all().sort((a, b) => rank(a) - rank(b)); this.com = this.urls.filter(u => rank(u) < 0).length;
   },
   // ---------- 효과음 (PRELOAD) ----------
   snd(u, f, got, tot) { // f: 0 시작 ~ 1 다 받음, -1 못 받음
     if (!this.on) return; const q = this.jobOf(u), id = this.jb[q] ? q : '', end = f < 0 || f >= 1; if (end) this.fly.delete(u); else this.fly.set(u, { id, f, got, tot });
-    if (id) { const J = this.jb[id], L = [...this.fly.values()].filter(x => x.id === id); J.act = L.length; J.part = L.reduce((s, x) => s + x.f, 0); if (end) J.got++; if (f < 0) J.bad = 1; this.job(id); } else if (end && --this.com <= 0) { this.st.snd = 2; this.draw(); }
+    if (id) { const J = this.jb[id], L = [...this.fly.values()].filter(x => x.id === id); J.part = L.reduce((s, x) => s + x.f, 0); if (end) J.got++; if (f < 0) J.bad = 1; this.job(id); } else if (end && --this.com <= 0) { this.st.snd = 2; this.draw(); }
     const x = [...this.fly.values()][0]; if (!x) return; // 지금 받는 것 가운데 가장 먼저 시작한 것
     const J = x.id && this.jb[x.id], mb = b => (b / 1048576).toFixed(1);
     if (J) this.now(JOBS[x.id].icon, this.name(x.id) + ' 직업 불러오는 중…', '효과음 ' + (J.got - J.files + 1) + ' / ' + J.snd + (x.tot > 4e5 ? ' · ' + mb(x.got) + ' / ' + mb(x.tot) + 'MB' : '')); else this.now('🔊', '공용 효과음 받는 중…', '남은 파일 ' + this.com + '개');
