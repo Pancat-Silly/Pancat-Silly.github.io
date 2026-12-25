@@ -11,7 +11,7 @@ const SC_C = { motion: '#4C97FF', looks: '#9966FF', sound: '#CF63CF', event: '#F
 const SC_B = {
   move: { n: '움직이기', c: 'motion', t: '(10) 만큼 움직이기', d: '보는 쪽으로 달려가요' },
   claw: { n: '할퀴기', c: 'my', t: '할퀴기', d: '앞을 할퀴어요' },
-  loop: { n: '5번 반복', c: 'control', t: '(5) 번 반복하기', d: '안에 든 블록을 5번 되풀이해요' },
+  loop: { n: '반복하기', c: 'control', t: '(5) 번 반복하기', d: '안에 든 블록을 되풀이해요' },
   point: { n: '적 쪽 보기', c: 'motion', t: '(적) 쪽 보기', d: '가까운 적 쪽으로 돌아서요' },
   meow: { n: '야옹', c: 'sound', t: '(야옹) 재생하기', d: '주위 적을 밀치고 1.5초 동안 느리게 해요' },
   hide: { n: '숨기기', c: 'looks', t: '숨기기', d: '적에게 거의 안 보여요' },
@@ -25,10 +25,10 @@ const SC_B = {
   jump: { n: '뛰어오르기', c: 'motion', t: 'y좌표를 (10) 만큼 바꾸기', d: '폴짝 뛰어서 공격을 피해요' },
 };
 const SC_ID = Object.keys(SC_B); // 네트워크로 보내는 번호 = 이 순서 (뒤에만 추가)
-// 프리셋: add = 스크립트 = 코드 블록으로 채우는 순서 (사용자 요청: 늘 위에서 아래로, 반복하기는 마지막에 전체를 감쌈) · init = 반복에 안 들어가는 맨 앞 블록 · tr 고를 때 나는 음(반음)
+// 프리셋: add = 스크립트 = 코드 블록으로 채우는 순서 (사용자 요청: 늘 위에서 아래로, 반복하기는 마지막에 전체를 감쌈) · init = 반복에 안 들어가는 맨 앞 블록 · tr 고를 때 나는 음(반음) · cl 할퀴기 피해(기본 4) · rn 반복 횟수(기본 SK.SC_N)
 const SC_PRE = [
-  { k: 'chase', n: '추적', ic: '🏃', tr: 0, d: '적을 쫓아가 할퀴어요', add: ['point', 'move', 'claw', 'meow', 'loop'] },
-  { k: 'clone', n: '분신', ic: '👥', tr: 7, d: '셋으로 나뉘어 덤벼요', init: ['clone'], add: ['clone', 'signal', 'move', 'claw', 'loop'] },
+  { k: 'chase', n: '추적', ic: '🏃', tr: 0, d: '적을 쫓아가 할퀴어요', cl: 5, add: ['point', 'move', 'claw', 'meow', 'loop'] },
+  { k: 'clone', n: '분신', ic: '👥', tr: 7, d: '셋으로 나뉘어 덤벼요', rn: 3, init: ['clone'], add: ['clone', 'signal', 'move', 'claw', 'loop'] },
   { k: 'laser', n: '레이저', ic: '💥', tr: 12, d: '멀리서 쏘고 숨어요', add: ['point', 'laser', 'jump', 'hide', 'loop'] },
 ];
 const SC_SP = { sc_clone: 'clone', sc_rep: 'rep', sc_grow: 'grow', sc_glide: 'glide' }; // 특수 블록 아이템 → 블록
@@ -38,7 +38,7 @@ JOBS.scratch = { name: '스크래치', icon: '🐱', desc: '미완성 직업 · 
 
 Object.assign(ITEMS, {
   sc_cursor: { name: '마우스 커서', icon: '🖱️', dmg: 5, spd: 1.6, col: [.95, .95, .95], lore: '때리면 코드 블록을 얻어요', more: '끝까지 모은 공격으로 때리면 1개 · 처치하면 3개 · 가끔 특수 블록도 떨어져요' },
-  sc_flag: { name: '초록 깃발', aim: true, icon: '🚩', use: 'skill', cd: 8, group: 'sc_flag', cast: 'scFlag', col: [.3, .75, .34], lore: '고양이를 불러 넣어 둔 블록대로 싸우게 해요', tags: ['⚔ 4', '❤️ 20'], more: '블록이 덜 모여도 실행돼요 · 다시 누르면 고양이가 바뀐 스크립트로 새로 시작해요 · 고양이가 쓰러지면 넣은 블록 절반이 바닥에 쏟아져요' },
+  sc_flag: { name: '초록 깃발', aim: true, icon: '🚩', use: 'skill', cd: 8, group: 'sc_flag', cast: 'scFlag', col: [.3, .75, .34], lore: '고양이를 불러 넣어 둔 블록대로 싸우게 해요', tags: ['⚔ 5', '❤️ 20'], more: '블록이 덜 모여도 실행돼요 · 다시 누르면 고양이가 바뀐 스크립트로 새로 시작해요 · 고양이가 쓰러지면 넣은 블록 절반이 바닥에 쏟아져요' },
   sc_code: { name: '코드 블록', icon: '🧩', use: 'skill', stack: true, consume: true, slot: 2, group: 'sc_code', cast: 'scPut', col: [.3, .59, 1], lore: '지금 프리셋에 다음 블록을 하나 넣어요', more: '5개를 다 넣으면 다음 깃발은 터보 모드 (5초 동안 두 배 속도) · 다 넣은 뒤에는 3개마다 터보 모드를 다시 충전해요 · 5초마다 1개씩 생겨요 (10개까지)' },
   sc_next: { name: '프리셋 바꾸기', icon: '🔀', use: 'skill', group: 'sc_next', cast: 'scNext', col: [.6, .4, 1], lore: '다음 프리셋으로 바꿔요 · 다음 깃발부터 적용돼요', more: '추적 · 분신 · 레이저 순서 · 웅크리고 쓰면 거꾸로 · 넣은 블록 개수는 그대로예요' },
   sc_stop: { name: '정지 버튼', icon: '🛑', use: 'skill', cd: 14, group: 'sc_stop', cast: 'scStop', col: [.93, .35, .35], lore: '고양이와 주위 적을 1초 동안 멈춰요', tags: ['📏 주위 5칸'], more: '고양이 주위 3칸에 있는 적도 멈춰요' },
@@ -86,7 +86,7 @@ const SC_RUN = {
   },
   claw(m, s, p, a) {
     const f = lookVec(m.yaw, 0); if (a === 0) { s.hid = 0; SK.mcs('scclaw', m); } if (a < 3) s.mv = { x: f.x * .26, z: f.z * .26 };
-    if (a === 2) { SK.scClaw(m, s, p, 4 * s.next); s.next = 1; } return a >= 6;
+    if (a === 2) { SK.scClaw(m, s, p, s.cl * s.next); s.next = 1; } return a >= 6;
   },
   point(m, s, p, a) { if (a === 0) { const t = SK.scFoe(m, p); if (t) { const dx = t.x - m.x, dz = t.z - m.z; m.yaw = yawTo(dx, dz); s.pit = -Math.atan2(t.y + t.h * .5 - m.y - SK.SC_EYE * s.g, Math.hypot(dx, dz) || .1); } } return a >= 3; }, // 이 순간의 방향만 (pit = 레이저가 쓰는 위아래 각도)
   meow(m, s, p, a) {
@@ -119,7 +119,7 @@ const SC_RUN = {
 };
 
 Object.assign(SK, {
-  SC_N: 5, SC_LIFE: 900, SC_TURBO: 100, SC_MAX: 5, SC_CAP: 10, SC_FREE: 100, SC_LUCK: .08, SC_EYE: .85, SC_RNG: 26, SC_BOOM: 2.6, // 반복 횟수 (블록 글 '(5) 번' 과 같게) · 반복하는 고양이는 길어도 45초 · 터보 5초 · 분신까지 최대 마리 · 공짜 블록은 10개까지, 5초마다 · 때릴 때 특수 블록이 떨어질 확률 · 레이저가 나가는 높이 · 사거리 · 폭발 반지름
+  SC_N: 5, SC_LIFE: 900, SC_TURBO: 100, SC_MAX: 5, SC_CAP: 10, SC_FREE: 100, SC_LUCK: .08, SC_EYE: .85, SC_RNG: 26, SC_BOOM: 2.6, // 반복 횟수 (프리셋마다 다르면 SC_PRE.rn, 블록의 숫자는 창에서 바꿔 씀) · 반복하는 고양이는 길어도 45초 · 터보 5초 · 분신까지 최대 마리 · 공짜 블록은 10개까지, 5초마다 · 때릴 때 특수 블록이 떨어질 확률 · 레이저가 나가는 높이 · 사거리 · 폭발 반지름
   sc(p) { return p.sc || (p.sc = { pre: 0, n: p.job === 'scratch' ? 0 : 5, sp: [], tb: false, tc: 0, w: SK.SC_FREE }); }, // (Ai가 훔친 깃발은 완성된 추적)
   scCats(p) { return G.mobs.filter(m => m.type === 'cat' && m.owner === p.id && m.alive && m.sc); },
   scMine(t, p) { return t.type === 'cat' && (t.owner === p.id || G.sameTeam(t.owner, p.id)); }, // 우리 편 고양이는 겨냥하지 않음 (내 앞을 막아도 뒤의 적을 때림)
@@ -155,7 +155,7 @@ Object.assign(SK, {
     const has = new Set(P.add.slice(0, c.n)), loop = has.has('loop'), S = SK.scScript(c), on = b => b.st === 1, init = S.init.filter(on), L = [...init, ...S.run.filter(on), ...S.sp], prog = L.map(b => b.id);
     const f = lookVec(p.yaw, 0), m = G.spawnMob('cat', p, p.x + f.x * 1.2, p.y + .1, p.z + f.z * 1.2); if (aabbBlocks(G.world, m, d => d.solid)) { m.x = m.px = p.x; m.z = m.pz = p.z; }
     m.yaw = p.yaw; m.life = loop ? SK.SC_LIFE : 600;
-    m.sc = { job: p.job, k0: P.k, t0: G.tick, prog, keys: L.map(b => b.k), sig: c.pre + '|' + c.n + '|' + c.sp, at: init.length, loop, n: 0, pc: 0, t: 0, k: 1, g: 1, next: 1, hitAt: {}, turbo: c.tb ? G.tick + SK.SC_TURBO : 0, wall: 0, walk: 0 };
+    m.sc = { job: p.job, k0: P.k, t0: G.tick, prog, keys: L.map(b => b.k), sig: c.pre + '|' + c.n + '|' + c.sp, at: init.length, loop, n: 0, pc: 0, t: 0, k: 1, g: 1, cl: P.cl || 4, rn: P.rn || SK.SC_N, next: 1, hitAt: {}, turbo: c.tb ? G.tick + SK.SC_TURBO : 0, wall: 0, walk: 0 };
     SK.scEx(m); G.fx('poof', m.x, m.y + .5, m.z); SK.mcs('scflag', p); if (c.tb) SK.vfx(['r', m.x, m.y + .1, m.z, 1.2, [1, .85, .2], 18, 'mccrit']);
     c.tb = false; c.nt = null; return true;
   },
@@ -221,7 +221,7 @@ Object.assign(SK, {
   },
   scStep(m, s, p) {
     s.mv = null; s.fly = 0; const id = s.prog[s.pc];
-    if (s.lag > 0) s.lag--; else if (!id) { if (s.loop && ++s.n < SK.SC_N) { s.pc = s.at; s.t = 0; } else if (!s.done) { s.done = 1; s.hid = 0; m.life = Math.min(m.life, 12); } } // 스크립트 끝 → 처음으로 (SC_N 번) / 사라짐
+    if (s.lag > 0) s.lag--; else if (!id) { if (s.loop && ++s.n < s.rn) { s.pc = s.at; s.t = 0; } else if (!s.done) { s.done = 1; s.hid = 0; m.life = Math.min(m.life, 12); } } // 스크립트 끝 → 처음으로 (rn 번) / 사라짐
     else if (SC_RUN[id](m, s, p, s.t++)) { s.pc++; s.t = 0; }
     SK.scMove(m, s);
   },
@@ -308,7 +308,7 @@ const SCW = {
       }
     }
     const on = s && s.k0 === P.k && !(s.pause > G.tick) ? s.keys[s.pc] : null; if (w.on !== on) { w.on = on; w.glow.setAttribute('d', on && w.at[on] ? w.at[on].d : ''); }
-    if (w.num) set(w.num, 'n', s && s.loop && s.k0 === P.k ? Math.max(1, SK.SC_N - s.n) : SK.SC_N, v => { w.num.textContent = v; }); // 남은 반복 횟수
+    if (w.num) set(w.num, 'n', s && s.loop && s.k0 === P.k ? Math.max(1, s.rn - s.n) : P.rn || SK.SC_N, v => { w.num.textContent = v; }); // 남은 반복 횟수
     if (cp) { const k = key + (s ? s.t0 : ''); if (w.lk !== k) { w.lk = k; w.lt = now; } set(el, 'dim', now - w.lt > 3000, v => el.classList.toggle('dim', v)); return; }
     set(w.f, 'c', 'f' + (m ? ' on' : '') + (m && s.sig !== sig ? ' re' : ''), v => { w.f.className = v; }); set(w.s, 'c', 's' + (s && s.pause > G.tick ? ' on' : ''), v => { w.s.className = v; });
     set(w.em, 'h', tb || (c.n === 5 ? c.tc : -1), v => { w.em.className = tb; w.em.textContent = tb ? '⚡ 터보 모드' : c.n === 5 ? '⚡ ' + c.tc + '/3' : ''; });
