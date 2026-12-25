@@ -2,7 +2,7 @@
 // 직업 정의 → JOBS · 아이템 → ITEMS · 능력 → SK · 이벤트 → JOB_HOOK · 봇 행동 → BOT_JOB · 그리기 → SCR (DRAW_T)
 // 코드 블록(재화)으로 프리셋의 블록을 하나씩 채우고, 초록 깃발을 누르면 고양이(MOBT.cat)가 그 스크립트를 위에서부터 한 블록씩 실행한다.
 //   고양이는 진짜 스크래치처럼 융통성이 없음: '쪽 보기'는 그 순간의 방향만 보고, 블록마다 걸리는 시간이 있고, 용암에도 들어감 (사용자와 정한 규칙)
-// 만든 상태는 p.sc (Player.giveKit 에서 지움, 죽어도 남음 · 고양이를 불러 둔 채로 죽으면 SK.scReset 이 처음 상태로): { pre 프리셋, n 넣은 블록 수, sp 붙인 특수 블록, tb 터보 준비, tc 터보 충전, w 다음 공짜 블록까지, nt 창 옆 메모, va 프리셋마다 지금 바리에이션 번호 (부활할 때마다 새로 뽑음) }
+// 만든 상태는 p.sc (Player.giveKit 에서 지움 · 죽으면 SK.scReset 이 처음 상태로): { pre 프리셋, n 넣은 블록 수, sp 붙인 특수 블록, tb 터보 준비, tc 터보 충전, w 다음 공짜 블록까지, nt 창 옆 메모, va 프리셋마다 지금 바리에이션 번호 (부활할 때마다 새로 뽑음) }
 // 고양이 한 마리의 실행 상태는 m.sc (주인 쪽 클라이언트에만), 모두에게 보이는 모습은 m.ex = [모양, 실행 중인 블록, 크기, 플래그, 체력 비율] (presence 의 몹 배열 끝, 09_game)
 SOUNDS.sc_meow = 'sounds/jobs/scratch/meow.mp3'; SOUNDS.sc_boom = 'sounds/jobs/scratch/laser_boom.mp3'; // 사용자가 보낸 스프라이트의 Meow · 레이저 폭발 소리 (그림은 js/data/scratch_boom.js)
 
@@ -51,7 +51,7 @@ JOBS.scratch = { name: '스크래치', icon: '🐱', desc: '미완성 직업 · 
 
 Object.assign(ITEMS, {
   sc_cursor: { name: '마우스 커서', icon: '🖱️', dmg: 5, spd: 1.6, col: [.95, .95, .95], lore: '때리면 코드 블록을 얻어요', more: '끝까지 모은 공격으로 때리면 1개 · 처치하면 3개 · 가끔 특수 블록도 떨어져요' },
-  sc_flag: { name: '초록 깃발', aim: true, icon: '🚩', use: 'skill', cd: 8, group: 'sc_flag', cast: 'scFlag', col: [.3, .75, .34], lore: '고양이를 불러 넣어 둔 블록대로 싸우게 해요', tags: ['⚔ 5', '❤️ 20'], more: '블록이 덜 모여도 실행돼요 · 다시 누르면 고양이가 바뀐 스크립트로 새로 시작해요 · 고양이가 쓰러지면 넣은 블록 절반이 바닥에 쏟아져요 · 고양이가 있을 때 내가 죽으면 블록이 모두 사라져요' },
+  sc_flag: { name: '초록 깃발', aim: true, icon: '🚩', use: 'skill', cd: 8, group: 'sc_flag', cast: 'scFlag', col: [.3, .75, .34], lore: '고양이를 불러 넣어 둔 블록대로 싸우게 해요', tags: ['⚔ 5', '❤️ 20'], more: '블록이 덜 모여도 실행돼요 · 다시 누르면 고양이가 바뀐 스크립트로 새로 시작해요 · 고양이가 쓰러지면 넣은 블록 절반이 바닥에 쏟아져요 · 내가 죽으면 블록이 모두 초기화돼요' },
   sc_code: { name: '코드 블록', icon: '🧩', use: 'skill', stack: true, consume: true, slot: 2, group: 'sc_code', cast: 'scPut', col: [.3, .59, 1], lore: '지금 프리셋에 다음 블록을 하나 넣어요', more: '5개를 다 넣으면 다음 깃발은 터보 모드 (5초 동안 두 배 속도) · 다 넣은 뒤에는 3개마다 터보 모드를 다시 충전해요 · 5초마다 1개씩 생겨요 (10개까지)' },
   sc_next: { name: '프리셋 바꾸기', icon: '🔀', use: 'skill', group: 'sc_next', cast: 'scNext', col: [.6, .4, 1], lore: '다음 프리셋으로 바꿔요 · 다음 깃발부터 적용돼요', more: '추적 · 분신 · 레이저 순서 · 웅크리고 쓰면 거꾸로 · 넣은 블록 개수는 그대로예요 · 부활할 때마다 프리셋의 스크립트가 바뀌어요' },
   sc_stop: { name: '정지 버튼', icon: '🛑', use: 'skill', cd: 14, group: 'sc_stop', cast: 'scStop', col: [.93, .35, .35], lore: '고양이와 주위 적을 1초 동안 멈춰요', tags: ['📏 주위 5칸'], more: '고양이 주위 3칸에 있는 적도 멈춰요' },
@@ -153,7 +153,7 @@ Object.assign(SK, {
   scCats(p) { return G.mobs.filter(m => m.type === 'cat' && m.owner === p.id && m.alive && m.sc); },
   scMine(t, p) { return t.type === 'cat' && (t.owner === p.id || G.sameTeam(t.owner, p.id)); }, // 우리 편 고양이는 겨냥하지 않음 (내 앞을 막아도 뒤의 적을 때림)
   scFoe(m, p, r = 28) { return nearestOf(m, otherPlayers(p).filter(t => dist3(t, m) < r)) || nearestOf(m, otherTargets(p).filter(t => dist3(t, m) < r)); },
-  scReset(p) { // 고양이를 불러 둔 채로 죽음 (사용자 요청): 가진 블록 · 넣은 블록 · 붙인 특수 블록이 모두 사라지고 처음처럼 코드 블록만 새로 받음 (고른 프리셋은 그대로)
+  scReset(p) { // 죽을 때마다 (사용자 요청, 고양이가 있든 없든): 가진 블록 · 넣은 블록 · 붙인 특수 블록이 모두 사라지고 처음처럼 코드 블록만 새로 받음 (고른 프리셋은 그대로)
     for (const m of SK.scCats(p)) { m.alive = false; G.fx('poof', m.x, m.y + .5, m.z); } // 바로 부활해도 옛 고양이가 남지 않게
     const c = SK.sc(p), n = JOBS.scratch.kit.find(k => k[0] === 'sc_code')[1];
     for (let i = 0; i < 9; i++) { const s = p.inv[i]; if (s && (s.id === 'sc_code' || SC_SP[s.id])) p.inv[i] = null; }
@@ -279,8 +279,8 @@ JOB_HOOK.scratch = {
   tick(p) {
     const c = SK.sc(p); if (p.count('sc_code') < SK.SC_CAP && --c.w <= 0) { c.w = SK.SC_FREE; p.addItem('sc_code', 1); }
   },
-  death(p) { if (SK.scCats(p).length) SK.scReset(p); },
-  respawn(p) { const c = SK.scRoll(SK.sc(p)); c.nt = null; if (c.rs) { p.msg('§c🧩 고양이를 불러 둔 채로 죽어서 블록이 모두 사라졌어요 §7코드 블록 ' + c.rs + '개로 다시 시작해요'); c.rs = 0; } p.msg('§b🎲 이번 스크립트 §f' + SC_PRE.map((P, i) => P.ic + ' ' + P.va[c.va[i]].vn).join(' §7· §f')); }, // 부활할 때마다 바리에이션이 바뀜 (사용자 요청)
+  death(p) { SK.scReset(p); },
+  respawn(p) { const c = SK.scRoll(SK.sc(p)); c.nt = null; if (c.rs) { p.msg('§c🧩 블록이 모두 초기화됐어요 §7코드 블록 ' + c.rs + '개로 다시 시작해요'); c.rs = 0; } p.msg('§b🎲 이번 스크립트 §f' + SC_PRE.map((P, i) => P.ic + ' ' + P.va[c.va[i]].vn).join(' §7· §f')); }, // 부활할 때마다 바리에이션이 바뀜 (사용자 요청)
   hit(p, t) { if (!t || p.charge() <= .9 || G.sameTeam(t.id, p.id) || t.owner === p.id) return; p.addItem('sc_code', 1); if (Math.random() < SK.SC_LUCK) SK.scLuck(p, t.x, t.y + .8, t.z); },
   kill(p, v, pos) { p.addItem('sc_code', 3); p.actionbar('§b🧩 처치! 코드 블록 +3'); if (pos) SK.scLuck(p, pos.x, pos.y + .6, pos.z); },
   ev(ev, forMe) {
