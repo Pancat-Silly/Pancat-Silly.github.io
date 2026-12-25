@@ -4,14 +4,14 @@
 //   고양이는 진짜 스크래치처럼 융통성이 없음: '쪽 보기'는 그 순간의 방향만 보고, 블록마다 걸리는 시간이 있고, 용암에도 들어감 (사용자와 정한 규칙)
 // 만든 상태는 p.sc (Player.giveKit 에서 지움, 죽어도 남음): { pre 프리셋, n 넣은 블록 수, sp 붙인 특수 블록, tb 터보 준비, tc 터보 충전, w 다음 공짜 블록까지, nt 창 옆 메모 }
 // 고양이 한 마리의 실행 상태는 m.sc (주인 쪽 클라이언트에만), 모두에게 보이는 모습은 m.ex = [모양, 실행 중인 블록, 크기, 플래그, 체력 비율] (presence 의 몹 배열 끝, 09_game)
-SOUNDS.sc_meow = 'sounds/jobs/scratch/meow.mp3'; // 사용자가 보낸 스프라이트의 Meow
+SOUNDS.sc_meow = 'sounds/jobs/scratch/meow.mp3'; SOUNDS.sc_boom = 'sounds/jobs/scratch/laser_boom.mp3'; // 사용자가 보낸 스프라이트의 Meow · 레이저 폭발 소리 (그림은 js/data/scratch_boom.js)
 
 const SC_C = { motion: '#4C97FF', looks: '#9966FF', sound: '#CF63CF', event: '#FFBF00', control: '#FFAB19', my: '#FF6680' }; // 스크래치 3.0 블록 색
 // 블록: n 짧은 이름(핫바 위) · t 고양이 머리 위 글(괄호 = 흰 칸) · d 넣을 때 설명
 const SC_B = {
   move: { n: '움직이기', c: 'motion', t: '(10) 만큼 움직이기', d: '보는 쪽으로 달려가요' },
   claw: { n: '할퀴기', c: 'my', t: '할퀴기', d: '앞을 할퀴어요' },
-  forever: { n: '무한 반복', c: 'control', t: '무한 반복하기', d: '9초 동안 처음부터 되풀이해요' },
+  loop: { n: '10번 반복', c: 'control', t: '(10) 번 반복하기', d: '안에 든 블록을 10번 되풀이해요' },
   point: { n: '적 쪽 보기', c: 'motion', t: '(적) 쪽 보기', d: '가까운 적 쪽으로 돌아서요' },
   meow: { n: '야옹', c: 'sound', t: '(야옹) 재생하기', d: '주위 적을 밀치고 1.5초 동안 느리게 해요' },
   turn: { n: '돌기', c: 'motion', t: '↻ (15) 도 돌기', d: '빙글빙글 구르면서 닿은 적을 베어요' },
@@ -23,18 +23,21 @@ const SC_B = {
   signal: { n: '신호 보내기', c: 'event', t: '(공격) 신호 보내기', d: '분신들이 같은 적에게 한꺼번에 덤벼요' },
   owner: { n: '주인에게', c: 'motion', t: '(주인) 으로 이동하기', d: '내 옆으로 순간이동해요' },
   say: { n: '말풍선', c: 'looks', t: '(야옹~!) 말하기', d: '투사체를 막는 말풍선을 띄워요' },
-  rep: { n: '10번 반복', c: 'control', t: '(10) 번 반복하기', d: '주위를 열 번 할퀴어요' },
+  rep: { n: '10번 할퀴기', c: 'my', t: '(10) 번 할퀴기', d: '주위를 열 번 할퀴어요' },
   glide: { n: '미끄러지기', c: 'motion', t: '(1) 초 동안 미끄러지기', d: '적이 있던 자리로 날아가요' },
   stop: { n: '멈추기', c: 'control', t: '멈추기 (모두)', d: '' },
+  laser: { n: '레이저 쏘기', c: 'my', t: '(레이저) 쏘기', d: '모았다가 쏴서 맞은 자리를 터뜨려요' },
+  jump: { n: '뛰어오르기', c: 'motion', t: 'y좌표를 (10) 만큼 바꾸기', d: '폴짝 뛰어서 공격을 피해요' },
 };
 const SC_ID = Object.keys(SC_B); // 네트워크로 보내는 번호 = 이 순서 (뒤에만 추가)
-// 프리셋: add = 코드 블록으로 채우는 순서 · run = 스크립트 안의 순서 (init = 반복하기 전에 한 번) · tr 고를 때 나는 음(반음)
+// 프리셋: add = 스크립트 = 코드 블록으로 채우는 순서 (사용자 요청: 늘 위에서 아래로, 반복하기는 마지막에 전체를 감쌈) · init = 반복에 안 들어가는 맨 앞 블록 · tr 고를 때 나는 음(반음)
 const SC_PRE = [
-  { k: 'chase', n: '추적', ic: '🏃', tr: 0, d: '적을 쫓아가 할퀴어요', add: ['move', 'claw', 'forever', 'point', 'meow'], run: ['point', 'move', 'claw', 'meow'] },
-  { k: 'saw', n: '톱날', ic: '🌀', tr: 3, d: '굴러다니며 벽에 튕겨요', add: ['move', 'turn', 'forever', 'bounce', 'claw'], run: ['move', 'bounce', 'turn', 'claw'] },
-  { k: 'mine', n: '지뢰', ic: '💣', tr: 5, d: '숨어서 기다리다 기습해요', add: ['claw', 'wait', 'hide', 'grow', 'meow'], run: ['grow', 'hide', 'wait', 'claw', 'meow'] },
-  { k: 'clone', n: '분신', ic: '👥', tr: 7, d: '셋으로 나뉘어 덤벼요', add: ['move', 'claw', 'clone', 'forever', 'signal'], init: ['clone'], run: ['signal', 'move', 'claw'] },
-  { k: 'guard', n: '경호', ic: '🛡️', tr: 10, d: '내 곁에서 지켜 줘요', add: ['owner', 'say', 'forever', 'meow', 'claw'], run: ['owner', 'say', 'claw', 'meow'] },
+  { k: 'chase', n: '추적', ic: '🏃', tr: 0, d: '적을 쫓아가 할퀴어요', add: ['point', 'move', 'claw', 'meow', 'loop'] },
+  { k: 'saw', n: '톱날', ic: '🌀', tr: 3, d: '굴러다니며 벽에 튕겨요', add: ['move', 'turn', 'bounce', 'claw', 'loop'] },
+  { k: 'mine', n: '지뢰', ic: '💣', tr: 5, d: '숨어서 기다리다 기습해요', add: ['grow', 'hide', 'wait', 'claw', 'meow'] },
+  { k: 'clone', n: '분신', ic: '👥', tr: 7, d: '셋으로 나뉘어 덤벼요', init: ['clone'], add: ['clone', 'signal', 'move', 'claw', 'loop'] },
+  { k: 'guard', n: '경호', ic: '🛡️', tr: 10, d: '내 곁에서 지켜 줘요', add: ['owner', 'say', 'claw', 'meow', 'loop'] },
+  { k: 'laser', n: '레이저', ic: '💥', tr: 12, d: '멀리서 쏘고 숨어요', add: ['point', 'laser', 'jump', 'hide', 'loop'] },
 ];
 const SC_SP = { sc_clone: 'clone', sc_rep: 'rep', sc_grow: 'grow', sc_glide: 'glide' }; // 특수 블록 아이템 → 블록
 
@@ -45,11 +48,11 @@ Object.assign(ITEMS, {
   sc_cursor: { name: '마우스 커서', icon: '🖱️', dmg: 5, spd: 1.6, col: [.95, .95, .95], lore: '때리면 코드 블록을 얻어요', more: '끝까지 모은 공격으로 때리면 1개 · 처치하면 3개 · 가끔 특수 블록도 떨어져요' },
   sc_flag: { name: '초록 깃발', aim: true, icon: '🚩', use: 'skill', cd: 8, group: 'sc_flag', cast: 'scFlag', col: [.3, .75, .34], lore: '고양이를 불러 넣어 둔 블록대로 싸우게 해요', tags: ['⚔ 4', '❤️ 20'], more: '블록이 덜 모여도 실행돼요 · 다시 누르면 고양이가 바뀐 스크립트로 새로 시작해요 · 고양이가 쓰러지면 넣은 블록 절반이 바닥에 쏟아져요' },
   sc_code: { name: '코드 블록', icon: '🧩', use: 'skill', stack: true, consume: true, slot: 2, group: 'sc_code', cast: 'scPut', col: [.3, .59, 1], lore: '지금 프리셋에 다음 블록을 하나 넣어요', more: '5개를 다 넣으면 다음 깃발은 터보 모드 (5초 동안 두 배 속도) · 다 넣은 뒤에는 3개마다 터보 모드를 다시 충전해요 · 5초마다 1개씩 생겨요 (10개까지)' },
-  sc_next: { name: '프리셋 바꾸기', icon: '🔀', use: 'skill', group: 'sc_next', cast: 'scNext', col: [.6, .4, 1], lore: '다음 프리셋으로 바꿔요 · 다음 깃발부터 적용돼요', more: '추적 · 톱날 · 지뢰 · 분신 · 경호 순서 · 웅크리고 쓰면 거꾸로 · 넣은 블록 개수는 그대로예요' },
+  sc_next: { name: '프리셋 바꾸기', icon: '🔀', use: 'skill', group: 'sc_next', cast: 'scNext', col: [.6, .4, 1], lore: '다음 프리셋으로 바꿔요 · 다음 깃발부터 적용돼요', more: '추적 · 톱날 · 지뢰 · 분신 · 경호 · 레이저 순서 · 웅크리고 쓰면 거꾸로 · 넣은 블록 개수는 그대로예요' },
   sc_stop: { name: '정지 버튼', icon: '🛑', use: 'skill', cd: 14, group: 'sc_stop', cast: 'scStop', col: [.93, .35, .35], lore: '고양이와 주위 적을 1초 동안 멈춰요', tags: ['📏 주위 5칸'], more: '고양이 주위 3칸에 있는 적도 멈춰요' },
   // 특수 블록 (바닥에서 주움): 스크립트 맨 뒤에 붙임
   sc_clone: { name: '복제하기 블록', icon: '🟧', use: 'skill', stack: true, consume: true, slot: 5, group: 'sc_sp', cast: 'scAttach', col: [1, .67, .1], lore: '스크립트 맨 뒤에 붙이면 분신이 하나씩 늘어요', more: '고양이는 모두 5마리까지 · 분신은 체력을 나눠 가져요' },
-  sc_rep: { name: '10번 반복 블록', icon: '🟨', use: 'skill', stack: true, consume: true, slot: 6, group: 'sc_sp', cast: 'scAttach', col: [1, .75, 0], lore: '스크립트 맨 뒤에 붙이면 주위를 열 번 할퀴어요', tags: ['⚔ 3 × 5번'] },
+  sc_rep: { name: '10번 할퀴기 블록', icon: '🟥', use: 'skill', stack: true, consume: true, slot: 6, group: 'sc_sp', cast: 'scAttach', col: [1, .4, .5], lore: '스크립트 맨 뒤에 붙이면 주위를 열 번 할퀴어요', tags: ['⚔ 3 × 5번'] },
   sc_grow: { name: '크기 키우기 블록', icon: '🟪', use: 'skill', stack: true, consume: true, slot: 7, group: 'sc_sp', cast: 'scAttach', col: [.6, .4, 1], lore: '스크립트 맨 뒤에 붙이면 점점 크고 세져요' },
   sc_glide: { name: '미끄러지기 블록', icon: '🟦', use: 'skill', stack: true, consume: true, slot: 8, group: 'sc_sp', cast: 'scAttach', col: [.3, .59, 1], lore: '스크립트 맨 뒤에 붙이면 적에게 날아가 부딪혀요', tags: ['⚔ 4'] },
 });
@@ -66,7 +69,7 @@ ART.PIX.sc_flag = { always: 1, P: { D: [54, 122, 48], G: [76, 191, 86], L: [142,
     '................', '................', '................', '.DDDD...DDDDDDD.', 'DLLLLDDDLLLLLLLD', 'DBBBBBBBBBBBBBBD', 'DBWWWWWBWWWWBBBD', 'DBBBBBBBBBBBBBBD',
     'DBWWWBWWWWWBBBBD', 'DBBBBBBBBBBBBBBD', 'DBBBBBBBBBBBBBBD', '.DDDBBBBDDDDDDD.', '....DDDD........', '................', '................', '................'] });
   ART.PIX.sc_code = blk([76, 151, 255], [51, 115, 204], [140, 190, 255]); ART.PIX.sc_glide = blk([92, 177, 214], [46, 142, 184], [160, 216, 240]); ART.PIX.sc_clone = blk([255, 171, 25], [207, 139, 23], [255, 208, 128]);
-  ART.PIX.sc_rep = blk([255, 191, 0], [204, 153, 0], [255, 222, 120]); ART.PIX.sc_grow = blk([153, 102, 255], [119, 77, 203], [192, 160, 255]);
+  ART.PIX.sc_rep = blk([255, 102, 128], [204, 61, 94], [255, 170, 186]); ART.PIX.sc_grow = blk([153, 102, 255], [119, 77, 203], [192, 160, 255]);
 }
 ART.PIX.sc_next = { always: 1, P: { b: [51, 115, 204], B: [76, 151, 255], p: [119, 77, 203], P: [153, 102, 255], o: [207, 139, 23], O: [255, 171, 25], W: [255, 255, 255], K: [60, 60, 70] }, S: [
   '................', '.bbbbbbbbb......', '.bBBBBBBBb...K..', '.bBBBBBBBb..KWK.', '.bbbbbbbbb.KWWWK', '.pppppppppKKKWKK', '.pPPPPPPPPp.KWK.', '.pPPPPPPPPp.KWK.',
@@ -78,14 +81,14 @@ ART.PIX.sc_stop = { always: 1, P: { D: [184, 72, 72], R: [236, 89, 89], L: [255,
 Object.assign(SK.MCS, { // 마크식 능력 소리
   scflag: [[0, 'nbit', 0, .5], [2, 'nbit', 7, .5], [4, 'nbell', 12, .6]], scput: [[0, 'click', 0, .4], [0, 'nxylo', 0, .7]], scfull: [[0, 'nbell', 0, .6], [2, 'nbell', 4, .6], [4, 'nbell', 7, .6], [6, 'nbell', 12, .8]],
   scclaw: [[0, 'atk_weak', 5, .6]], scbounce: [[0, 'nxylo', 0, .7], [0, 'hat', 0, .4]], scsig: [[0, 'nbell', 7, .7], [3, 'nbell', 7, .7]], scpop: [[0, 'pop', 0, .7]], scgrow: [[0, 'nflute', 0, .6], [2, 'nflute', 4, .6], [4, 'nflute', 7, .6]],
-  scstop: [[0, 'bass', 0, 1], [0, 'nbit', -12, .6], [2, 'nbit', -17, .6]], scfall: [[0, 'nbit', 0, .5], [3, 'nbit', -3, .5], [6, 'nbit', -7, .6]], scbreak: [[0, 'glass', 5, .4]],
+  scstop: [[0, 'bass', 0, 1], [0, 'nbit', -12, .6], [2, 'nbit', -17, .6]], scfall: [[0, 'nbit', 0, .5], [3, 'nbit', -3, .5], [6, 'nbit', -7, .6]], scbreak: [[0, 'glass', 5, .4]], sccharge: [[0, 'nbit', 0, .4], [3, 'nbit', 4, .45], [6, 'nbit', 7, .5], [9, 'nbit', 12, .55]], sczap: [[0, 'nbit', 24, .6], [1, 'nbit', 19, .5], [2, 'nbit', 12, .4]],
 });
 
 // ---------- 스크립트 실행기: 블록 = (고양이 m, 상태 s, 주인 p, 이 블록을 시작한 뒤 지난 틱 a) → 끝났으면 true ----------
 // s.mv = 이번 틱에 움직일 속도 (없으면 마찰로 멈춤), s.fly = 중력 없이
 const SC_RUN = {
   move(m, s, p, a) {
-    const f = lookVec(m.yaw, 0), v = s.saw ? .42 : .44; s.mv = { x: f.x * v, z: f.z * v }; if (s.saw) SK.scBody(m, s, p, 6);
+    const f = lookVec(m.yaw, 0), v = s.saw ? .42 : .44; s.mv = { x: f.x * v, z: f.z * v }; if (s.saw) SK.scBody(m, s, p, 6); else if (!s.prog.includes('claw')) SK.scBody(m, s, p, 2); // (할퀴기를 넣기 전에는 몸통 박치기)
     if (a > 1 && !s.saw && SK.near(p, m.x, m.y + m.h / 2, m.z, .55 * s.g + .3).length) return true; // 몸이 부딪히면 멈춤
     return (s.wall && (s.prog.includes('bounce') || a > 5)) || a >= (s.saw ? 8 : 15);
   },
@@ -93,7 +96,7 @@ const SC_RUN = {
     const f = lookVec(m.yaw, 0); if (a === 0) { s.hid = 0; SK.mcs('scclaw', m); } if (s.saw) { s.roll = 1; s.mv = { x: f.x * .3, z: f.z * .3 }; } else if (a < 3 && !s.all) s.mv = { x: f.x * .26, z: f.z * .26 }; // 톱날은 멈추지 않고 구르며
     if (a === 2) { SK.scClaw(m, s, p, 4 * s.next, s.all); s.next = 1; } return a >= 6;
   },
-  point(m, s, p, a) { if (a === 0) { const t = SK.scFoe(m, p); if (t) m.yaw = yawTo(t.x - m.x, t.z - m.z); } return a >= 3; }, // 이 순간의 방향만
+  point(m, s, p, a) { if (a === 0) { const t = SK.scFoe(m, p); if (t) { const dx = t.x - m.x, dz = t.z - m.z; m.yaw = yawTo(dx, dz); s.pit = -Math.atan2(t.y + t.h * .5 - m.y - SK.SC_EYE * s.g, Math.hypot(dx, dz) || .1); } } return a >= 3; }, // 이 순간의 방향만 (pit = 레이저가 쓰는 위아래 각도)
   meow(m, s, p, a) {
     const y = m.y + m.h * .5; if (a === 0) { s.hid = 0; G.sound('sc_meow', m, 24, 1); }
     if (a % 3 === 0) SK.vfx(['r', m.x, y, m.z, (1 + a * .4) * s.g, [.81, .39, .81], 14 + a * 3]);
@@ -102,19 +105,19 @@ const SC_RUN = {
   },
   turn(m, s, p, a) { const f = lookVec(m.yaw, 0); s.roll = 1; m.yaw += .21; s.mv = { x: f.x * .2, z: f.z * .2 }; SK.scBody(m, s, p, 6); return a >= 4; }, // 60도씩 돌아서 큰 원을 그리며 구름
   bounce(m, s, p, a) {
-    if (a === 0 && s.wall) { // 부딪힌 벽에서 튕겨 나옴
-      const f = lookVec(m.yaw, 0), x = s.wall & 1 ? -f.x : f.x, z = s.wall & 2 ? -f.z : f.z; m.yaw = yawTo(x, z); s.wall = 0; s.bn = Math.min(5, s.bn + 1);
+    const W = s.wm; if (a === 0 && W && G.tick - W.t < 10) { // 조금 전에 부딪힌 벽에서 튕겨 나옴
+      const f = lookVec(m.yaw, 0), q = (w, v) => w ? -w * Math.max(.35, Math.abs(v)) : v; m.yaw = yawTo(q(W.x, f.x), q(W.z, f.z)); s.wm = null; s.bn = Math.min(5, s.bn + 1);
       SK.mcs('scbounce', m, s.bn * 2); SK.vfx(['p', 'mccrit', m.x, m.y + .7, m.z, 6]);
     }
     return a >= 1;
   },
-  wait(m, s, p, a) { const r = 2.3 * s.g; if (!otherTargets(p).some(t => Math.hypot(t.x - m.x, t.z - m.z) < r && Math.abs(t.y - m.y) < 1.8)) return false; s.next = 2; s.all = 1; m.life = Math.max(m.life, 40); return true; }, // 기습
+  wait(m, s, p, a) { const r = 2.3 * s.g; if (!otherTargets(p).some(t => Math.hypot(t.x - m.x, t.z - m.z) < r && Math.abs(t.y - m.y) < 1.8)) return false; s.next = 2; s.all = 1; m.life = Math.max(m.life, 40); if (!s.prog.includes('claw')) { s.hid = 0; SK.scClaw(m, s, p, 4, true); } return true; }, // 기습
   hide(m, s, p, a) { if (a === 2) { G.fx('poof', m.x, m.y + .5, m.z); s.hid = 1; } return a >= 4; },
   grow(m, s, p, a) { if (a === 0) { SK.scGrow(m, s, Math.min(2.2, s.g * 1.35)); SK.mcs('scgrow', m); SK.vfx(['p', 'mcspell', m.x, m.y + .8, m.z, 8, [.6, .4, 1]]); } return a >= 7; },
   clone(m, s, p, a) { if (a === 3) SK.scSplit(m, s, p, s.pc < s.at ? 2 : 1); return a >= 7; },
   signal(m, s, p, a) { // 내 고양이 모두가 이 블록 다음부터 같이 시작
     if (a === 0) SK.mcs('scsig', m); if (a < 3) return false; const t = SK.scFoe(m, p);
-    for (const c of SK.scCats(p)) { const q = c.sc; if (t) c.yaw = yawTo(t.x - c.x, t.z - c.z); q.next = 1.5; if (c !== m) { q.pc = s.pc + 1; q.t = 0; } SK.vfx(['p', 'mchappy', c.x, c.y + 1.3, c.z, 4]); }
+    for (const c of SK.scCats(p)) { const q = c.sc; if (t) c.yaw = yawTo(t.x - c.x, t.z - c.z); q.next = 1.5; if (c !== m) { q.pc = s.pc + 1; q.t = 0; q.n = s.n; } SK.vfx(['p', 'mchappy', c.x, c.y + 1.3, c.z, 4]); }
     return true;
   },
   owner(m, s, p, a) {
@@ -128,6 +131,11 @@ const SC_RUN = {
     s.hid = 0; s.roll = 1; if (a % 5 === 0) { const t = SK.scFoe(m, p, 5); if (t) m.yaw = yawTo(t.x - m.x, t.z - m.z); s.near = !!t; SK.mcs('scclaw', m, a / 5 % 5); SK.scClaw(m, s, p, 3, true); }
     if (s.near) { const f = lookVec(m.yaw, 0); s.mv = { x: f.x * .22, z: f.z * .22 }; } return a >= 49;
   },
+  laser(m, s, p, a) { // 12틱 모으고(조준선이 보임, 방향은 모으기 시작할 때 정해져서 피할 수 있음) 쏨 → 처음 닿은 적이나 벽에서 폭발
+    if (a === 0) { s.hid = 0; s.az = lookVec(m.yaw, s.pit || 0); SK.scBeam('aim', m, s, SK.scAim(m, s, p).q, G.tick < s.turbo ? 6 : 12); SK.mcs('sccharge', m); }
+    if (a === 12) SK.scShoot(m, s, p); if (a === 12 || a === 13) { s.fr = 1; s.mv = { x: -s.az.x * .12, z: -s.az.z * .12 }; } return a >= 20;
+  },
+  jump(m, s, p, a) { if (a === 0 && m.onGround) { m.vy = .62; SK.mcs('scpop', m, 7); SK.vfx(['p', 'mccloud', m.x, m.y + .1, m.z, 5]); } return a >= 9; },
   glide(m, s, p, a) {
     if (a === 0) { const t = SK.scFoe(m, p, 20); s.to = t ? { x: t.x, y: t.y + .2, z: t.z } : null; s.hid = 0; if (t) { m.yaw = yawTo(t.x - m.x, t.z - m.z); SK.mcs('toss', m); } } if (!s.to) return a >= 3;
     const n = Math.max(1, 14 - a), dx = s.to.x - m.x, dy = s.to.y - m.y, dz = s.to.z - m.z, l = Math.hypot(dx, dy, dz) || 1, v = Math.min(1, l / n); s.mv = { x: dx / l * v, y: dy / l * v, z: dz / l * v }; s.fly = 1; SK.scBody(m, s, p, 4); return a >= 13;
@@ -135,15 +143,15 @@ const SC_RUN = {
 };
 
 Object.assign(SK, {
-  SC_LIFE: 180, SC_MINE: 600, SC_TURBO: 100, SC_MAX: 5, SC_CAP: 10, SC_FREE: 100, SC_LUCK: .08, // 반복하는 고양이 9초 · 지뢰 30초 · 터보 5초 · 분신까지 최대 마리 · 공짜 블록은 10개까지, 5초마다 · 때릴 때 특수 블록이 떨어질 확률
+  SC_N: 10, SC_LIFE: 900, SC_MINE: 600, SC_TURBO: 100, SC_MAX: 5, SC_CAP: 10, SC_FREE: 100, SC_LUCK: .08, SC_EYE: .85, SC_RNG: 26, SC_BOOM: 2.6, // 반복 횟수 (블록 글 '(10) 번' 과 같게) · 반복하는 고양이는 길어도 45초 · 지뢰 30초 · 터보 5초 · 분신까지 최대 마리 · 공짜 블록은 10개까지, 5초마다 · 때릴 때 특수 블록이 떨어질 확률 · 레이저가 나가는 높이 · 사거리 · 폭발 반지름
   sc(p) { return p.sc || (p.sc = { pre: 0, n: p.job === 'scratch' ? 0 : 5, sp: [], tb: false, tc: 0, w: SK.SC_FREE }); }, // (Ai가 훔친 깃발은 완성된 추적)
   scCats(p) { return G.mobs.filter(m => m.type === 'cat' && m.owner === p.id && m.alive && m.sc); },
   scMine(t, p) { return t.type === 'cat' && (t.owner === p.id || G.sameTeam(t.owner, p.id)); }, // 우리 편 고양이는 겨냥하지 않음 (내 앞을 막아도 뒤의 적을 때림)
   scFoe(m, p, r = 28) { return nearestOf(m, otherPlayers(p).filter(t => dist3(t, m) < r)) || nearestOf(m, otherTargets(p).filter(t => dist3(t, m) < r)); },
   scNote(c, k, h, x) { c.nt = { k, h, x, t: G.tick }; }, // 스크립트 창 옆 메모 (k = 가리키는 블록)
-  scScript(c) { // 지금 스크립트: st 1 채움 · 2 다음에 들어갈 것 · 0 아직. k = 블록 자리 이름 (창에서 실행 중인 블록 찾기)
-    const P = SC_PRE[c.pre], q = id => { const i = P.add.indexOf(id); return { id, k: id, st: i < c.n ? 1 : i === c.n ? 2 : 0 }; };
-    return { init: (P.init || []).map(q), loop: P.add.includes('forever') ? q('forever') : null, run: P.run.map(q), sp: c.sp.map((id, i) => ({ id, k: 'sp' + i, st: 1 })) };
+  scScript(c) { // 지금 스크립트: st 1 채움 · 2 다음에 들어갈 것 (그 뒤는 안 보임). k = 블록 자리 이름 (창에서 실행 중인 블록 찾기)
+    const P = SC_PRE[c.pre], I = P.init || [], L = P.add.slice(0, c.n + 1).map((id, i) => ({ id, k: id, st: i < c.n ? 1 : 2 }));
+    return { init: L.filter(b => I.includes(b.id)), loop: L.find(b => b.id === 'loop') || null, run: L.filter(b => b.id !== 'loop' && !I.includes(b.id)), sp: c.sp.map((id, i) => ({ id, k: 'sp' + i, st: 1 })) };
   },
   // ---------- 핫바 아이템 ----------
   scPut(p) {
@@ -168,10 +176,10 @@ Object.assign(SK, {
   scFlag(p) {
     const c = SK.sc(p), P = SC_PRE[c.pre]; if (!c.n && !c.sp.length) return p.fail('§c넣은 블록이 없어요 §7코드 블록을 먼저 넣어요');
     for (const m of SK.scCats(p)) { m.alive = false; G.fx('poof', m.x, m.y + .5, m.z); }
-    const has = new Set(P.add.slice(0, c.n)), loop = has.has('forever'), S = SK.scScript(c), on = b => b.st === 1, init = S.init.filter(on), L = [...init, ...S.run.filter(on), ...S.sp], prog = L.map(b => b.id);
+    const has = new Set(P.add.slice(0, c.n)), loop = has.has('loop'), S = SK.scScript(c), on = b => b.st === 1, init = S.init.filter(on), L = [...init, ...S.run.filter(on), ...S.sp], prog = L.map(b => b.id);
     const f = lookVec(p.yaw, 0), m = G.spawnMob('cat', p, p.x + f.x * 1.2, p.y + .1, p.z + f.z * 1.2); if (aabbBlocks(G.world, m, d => d.solid)) { m.x = m.px = p.x; m.z = m.pz = p.z; }
     m.yaw = p.yaw; m.life = has.has('wait') ? SK.SC_MINE : loop ? SK.SC_LIFE : 600;
-    m.sc = { job: p.job, k0: P.k, prog, keys: L.map(b => b.k), sig: c.pre + '|' + c.n + '|' + c.sp, at: init.length, loop, pc: 0, t: 0, k: 1, g: 1, bn: 0, next: 1, hitAt: {}, saw: has.has('turn'), all: has.has('turn') || P.k === 'guard' ? 1 : 0, turbo: c.tb ? G.tick + SK.SC_TURBO : 0, wall: 0, walk: 0 };
+    m.sc = { job: p.job, k0: P.k, t0: G.tick, prog, keys: L.map(b => b.k), sig: c.pre + '|' + c.n + '|' + c.sp, at: init.length, loop, n: 0, pc: 0, t: 0, k: 1, g: 1, bn: 0, next: 1, hitAt: {}, saw: has.has('turn'), all: has.has('turn') || P.k === 'guard' ? 1 : 0, turbo: c.tb ? G.tick + SK.SC_TURBO : 0, wall: 0, walk: 0 };
     SK.scEx(m); G.fx('poof', m.x, m.y + .5, m.z); SK.mcs('scflag', p); if (c.tb) SK.vfx(['r', m.x, m.y + .1, m.z, 1.2, [1, .85, .2], 18, 'mccrit']);
     c.tb = false; c.nt = null; return true;
   },
@@ -207,6 +215,18 @@ Object.assign(SK, {
     const f = lookVec(m.yaw, 0), y = m.y + m.h * .5; for (const t of SK.near(p, m.x, y, m.z, 1.9 * s.g + .3)) { const dx = t.x - m.x, dz = t.z - m.z, l = Math.hypot(dx, dz); if (!all && l > .6 && (dx * f.x + dz * f.z) / l < .2) continue; SK.scHit(m, s, p, t, dmg, .3); }
     s.fr = 1; SK.vfx(['p', 'sweep', m.x + f.x * .9 * s.g, y, m.z + f.z * .9 * s.g, s.g, m.yaw]);
   },
+  scAim(m, s, p) { // 레이저가 지나가는 길: o 시작 · q 처음 닿은 적 / 벽 / 사거리 끝
+    const d = s.az, o = { x: m.x + d.x * .5 * s.g, y: m.y + SK.SC_EYE * s.g, z: m.z + d.z * .5 * s.g }, w = G.world.ray(o, d, SK.SC_RNG, B => B.solid); let l = w ? Math.max(0, w.t - .1) : SK.SC_RNG;
+    for (const t of otherTargets(p)) { const h = rayAABB(o, d, t, l, .15 * s.g); if (h !== null) l = h; } return { o, q: { x: o.x + d.x * l, y: o.y + d.y * l, z: o.z + d.z * l } };
+  },
+  scBeam(k, m, s, q, n) { G.emitAndApply({ k: 'jev', j: 'scratch', y: 'beam', a: k === 'aim' ? 1 : 0, by: m.owner, p: [m.x + s.az.x * .5 * s.g, m.y + SK.SC_EYE * s.g, m.z + s.az.z * .5 * s.g].map(r1), q: [q.x, q.y, q.z].map(r1), g: r1(s.g), n }); },
+  scShoot(m, s, p) {
+    const { q } = SK.scAim(m, s, p), r = SK.SC_BOOM * (1 + (s.g - 1) * .5); SK.scBeam('fire', m, s, q, 0); SK.mcs('sczap', m); G.sound('sc_boom', q, 40, 1);
+    for (const t of SK.near(p, q.x, q.y, q.z, r)) { // 가운데일수록 아픔
+      const dx = t.x - q.x, dz = t.z - q.z, l = Math.hypot(dx, dz), f = clamp(1.15 - l / (r + .5), .4, 1), u = l > .3 ? { x: dx / l, z: dz / l } : s.az; G.damage(t, Math.round(5 * s.k * (1 + (s.g - 1) * .6) * s.next * f * 10) / 10, { type: 'mob', by: p.id, dx: u.x, dz: u.z, kbx: .7, fx: q.x - u.x, fz: q.z - u.z, mob: 1 });
+    }
+    s.next = 1;
+  },
   scPush(m, t, s, up) { const dx = t.x - m.x, dz = t.z - m.z, l = Math.hypot(dx, dz) || 1, o = { k: 'kb', t: t.id, dx: r1(dx / l), dz: r1(dz / l), s, up }; if (t.local) G.applyKb(t, o); else NET.emit(o); },
   scGrow(m, s, g) { const T = MOBT.cat, w = m.w, h = m.h; s.g = g; m.w = T.w * g; m.h = T.h * g; if (aabbBlocks(G.world, m, d => d.solid)) { m.w = w; m.h = h; } }, // 좁은 곳이면 몸 크기는 그대로 (그림만 커짐)
   scSplit(m, s, p, n) { // 복제: 남은 체력을 나눠 가짐
@@ -225,7 +245,7 @@ Object.assign(SK, {
   },
   scStep(m, s, p) {
     s.mv = null; s.fly = 0; const id = s.prog[s.pc];
-    if (s.lag > 0) s.lag--; else if (!id) { if (s.loop) { s.pc = s.at; s.t = 0; } else if (!s.done) { s.done = 1; s.hid = 0; m.life = Math.min(m.life, 12); } } // 스크립트 끝 → 처음으로 / 사라짐
+    if (s.lag > 0) s.lag--; else if (!id) { if (s.loop && ++s.n < SK.SC_N) { s.pc = s.at; s.t = 0; } else if (!s.done) { s.done = 1; s.hid = 0; m.life = Math.min(m.life, 12); } } // 스크립트 끝 → 처음으로 (SC_N 번) / 사라짐
     else if (SC_RUN[id](m, s, p, s.t++)) { s.pc++; s.t = 0; }
     SK.scMove(m, s);
   },
@@ -233,7 +253,7 @@ Object.assign(SK, {
     const hurt = m.hurtTime > 5, v = hurt ? null : s.mv; if (v) { m.vx = v.x; m.vz = v.z; if (s.fly) m.vy = v.y; }
     const g0 = m.onGround, x0 = m.x, z0 = m.z, r = moveAABB(G.world, m, m.vx, m.vy, m.vz, .6); m.onGround = r.ground; let jump = false; s.wall = 0;
     if (v && !s.fly && m.onGround && (r.hx || r.hz)) { // 1칸 턱은 뛰어오르고, 더 높으면 벽 (1 = x쪽, 2 = z쪽)
-      const e = m.w / 2 + .3, hi = (x, z) => SK.solid(x, m.y + 1.2, z) || SK.solid(x, m.y + 1.9, z); if (r.hx && hi(m.x + Math.sign(v.x) * e, m.z)) s.wall |= 1; if (r.hz && hi(m.x, m.z + Math.sign(v.z) * e)) s.wall |= 2; jump = !s.wall;
+      const e = m.w / 2 + .3, hi = (x, z) => SK.solid(x, m.y + 1.2, z) || SK.solid(x, m.y + 1.9, z); if (r.hx && hi(m.x + Math.sign(v.x) * e, m.z)) s.wall |= 1; if (r.hz && hi(m.x, m.z + Math.sign(v.z) * e)) s.wall |= 2; jump = !s.wall; if (s.wall) s.wm = { x: s.wall & 1 ? Math.sign(v.x) : 0, z: s.wall & 2 ? Math.sign(v.z) : 0, t: G.tick };
     }
     if (r.hy && m.vy > 0) m.vy = 0; if (m.onGround && m.vy < 0) m.vy = 0; if (jump) m.vy = .42; else if (!s.fly) m.vy = (m.vy - .08) * .98; if (r.hx) m.vx = 0; if (r.hz) m.vz = 0;
     if (!v) { const k = g0 ? .546 : .91; m.vx *= k; m.vz *= k; } s.walk += Math.hypot(m.x - x0, m.z - z0);
@@ -251,68 +271,70 @@ JOB_HOOK.scratch = {
   ev(ev, forMe) {
     if (ev.y === 'stun') { if (forMe && G.me) SK.scStunMe(G.me, ev.n); }
     else if (ev.y === 'say') { const [x, y, z] = ev.p; G.barriers = G.barriers.filter(b => !(b.sc && b.by === ev.by)); G.barriers.push({ by: ev.by, x, y, z, r: 2.4, t0: G.tick, end: G.tick + ev.n, sc: 1 }); } // 말풍선 방패 = 결계 (G.barriers)
+    else if (ev.y === 'beam') { const [x, y, z] = ev.q; G.beams = G.beams.filter(b => G.tick - b.t0 < 20 && !(b.a && b.by === ev.by && dist3({ x: b.p[0], y: b.p[1], z: b.p[2] }, { x: ev.p[0], y: ev.p[1], z: ev.p[2] }) < 2)); const w = !ev.a && G.world.ray({ x, y: y + .1, z }, { x: 0, y: -1, z: 0 }, 3.5, B => B.solid); G.beams.push({ a: ev.a, by: ev.by, p: ev.p, q: ev.q, g: ev.g, n: ev.n, t0: G.tick, gr: w ? y + .1 - w.t : null }); if (!ev.a) { G.particles('mccloud', x, y, z, 8); G.particles('mccrit', x, y, z, 14); } } // 레이저: 조준선(a) / 발사 + 폭발 (SCR.beams)
   },
   panel(el, p) { SCW.draw(el, p); }, // 스크립트 창 (UI.jobPan, 나에게만)
 };
 
 // ---------- 스크립트 창: 스크래치 코드 화면 그대로 (사용자 요청: 액션바 한 줄 대신) ----------
-// 위 = 프리셋 탭 · 초록 깃발(실행 중이면 켜짐) · 정지 · 터보 모드 / 왼쪽 = 프리셋 5개 / 가운데 = 블록 (채운 것은 색, 아직은 점선, 다음에 들어갈 것은 ＋) / 아래 = 고양이 상태
-// 실행 중인 블록은 노란 테두리(.glow), 방금 넣은 블록 설명은 스크래치 메모처럼 옆에 잠깐. 단위 1 = 1px 에 --u 배율
+// PC (왼쪽 위 창): 위 = 프리셋 탭 · 초록 깃발(실행 중이면 켜짐) · 정지 · 터보 모드 / 왼쪽 = 프리셋 5개 / 가운데 = 블록 / 아래 = 고양이 상태 / 옆 = 방금 넣은 블록 설명 메모
+// 폰 (하트 바로 위, cp): 창 없이 작은 블록만, 맨 위 모자 블록에 프리셋 이름, 3초 동안 바뀐 게 없으면 흐려짐 (.dim, 사용자 요청)
+// 블록은 넣은 것 + 다음에 들어갈 것(점선 ＋)만 보임. 실행 중인 블록은 노란 테두리(.glow), 반복하기의 숫자는 남은 횟수. 단위 1 = 1px 에 --u 배율
 const SCW = {
-  H: 25, IN: 11, wd: new Map(),
-  tw(s) { let w = this.wd.get(s); if (w === undefined) { const c = this.cx || (this.cx = document.createElement('canvas').getContext('2d')); c.font = 'bold 12px "Noto Sans KR","Malgun Gothic","Apple SD Gothic Neo",sans-serif'; w = Math.ceil(c.measureText(s).width); if (!document.fonts || document.fonts.status === 'loaded') this.wd.set(s, w); } return w; },
-  parts(t) { return t.split(/(\([^)]*\))/).map(s => s.trim()).filter(Boolean).map(s => s[0] === '(' ? { s: s.slice(1, -1), p: 1, w: Math.max(18, this.tw(s.slice(1, -1)) + 13) } : { s, w: this.tw(s) }); },
-  wOf(t) { const P = this.parts(t); return P.reduce((a, q) => a + q.w, 0) + (P.length - 1) * 5 + 18; },
-  top(x, y, w, hat) { return hat ? 'M' + x + ' ' + y + 'c11 -12 37 -12 48 0H' + (x + w - 3) : 'M' + x + ' ' + (y + 3) + 'a3 3 0 0 1 3 -3h6l3 3.5h9l3 -3.5H' + (x + w - 3); }, // 위쪽 (홈 / 모자)
+  wd: new Map(), M: null, // 크기표: H 블록 높이 · hy 모자 위 여백 · hc 모자 곡선 · hh 모자 높이 · ft ㄷ자 아래 팔 · fs 글자 · ty 글자 줄 · ph/py/px 흰 칸 · IN 들여쓰기 · pd 좌우 여백 · r ＋ 크기
+  PC: { H: 25, hy: 13, hc: 12, hh: 27, ft: 16, fs: 12, ty: 16.8, ph: 17, py: 4, px: 13, IN: 11, pd: 9, r: 7.5 },
+  CP: { H: 18, hy: 9, hc: 9, hh: 19, ft: 8, fs: 11, ty: 13, ph: 13, py: 2.5, px: 9, IN: 9, pd: 7, r: 5.5 },
+  tw(s) { let w = this.wd.get(s); if (w === undefined) { const c = this.cx || (this.cx = document.createElement('canvas').getContext('2d')); c.font = 'bold 12px "Noto Sans KR","Malgun Gothic","Apple SD Gothic Neo",sans-serif'; w = c.measureText(s).width; if (!document.fonts || document.fonts.status === 'loaded') this.wd.set(s, w); } return Math.ceil(w * this.M.fs / 12); },
+  parts(t) { return t.split(/(\([^)]*\))/).map(s => s.trim()).filter(Boolean).map(s => s[0] === '(' ? { s: s.slice(1, -1), p: 1, w: Math.max(this.M.ph + 1, this.tw(s.slice(1, -1)) + this.M.px) } : { s, w: this.tw(s) }); },
+  wOf(t) { const P = this.parts(t); return P.reduce((a, q) => a + q.w, 0) + (P.length - 1) * 5 + this.M.pd * 2; },
+  top(x, y, w, hat) { const c = this.M.hc; return hat ? 'M' + x + ' ' + y + 'c11 -' + c + ' 37 -' + c + ' 48 0H' + (x + w - 3) : 'M' + x + ' ' + (y + 3) + 'a3 3 0 0 1 3 -3h6l3 3.5h9l3 -3.5H' + (x + w - 3); }, // 위쪽 (홈 / 모자)
   bump: 'l-3 3.5h-9l-3 -3.5',
   path(x, y, w, h, hat) { return this.top(x, y, w, hat) + 'a3 3 0 0 1 3 3V' + (y + h - 3) + 'a3 3 0 0 1 -3 3H' + (x + 24) + this.bump + 'H' + (x + 3) + 'a3 3 0 0 1 -3 -3z'; },
-  cpath(x, y, w, h, hin, h2) { const i = x + this.IN, a = y + h, b = a + hin, e = b + h2; return this.top(x, y, w) + 'a3 3 0 0 1 3 3V' + (a - 3) + 'a3 3 0 0 1 -3 3H' + (i + 24) + this.bump + 'H' + (i + 3) + 'a3 3 0 0 0 -3 3V' + (b - 3) + 'a3 3 0 0 0 3 3H' + (x + w - 3) + 'a3 3 0 0 1 3 3V' + (e - 3) + 'a3 3 0 0 1 -3 3H' + (x + 3) + 'a3 3 0 0 1 -3 -3z'; }, // ㄷ자 블록 (무한 반복하기)
+  cpath(x, y, w, h, hin, h2) { const i = x + this.M.IN, a = y + h, b = a + hin, e = b + h2; return this.top(x, y, w) + 'a3 3 0 0 1 3 3V' + (a - 3) + 'a3 3 0 0 1 -3 3H' + (i + 24) + this.bump + 'H' + (i + 3) + 'a3 3 0 0 0 -3 3V' + (b - 3) + 'a3 3 0 0 0 3 3H' + (x + w - 3) + 'a3 3 0 0 1 3 3V' + (e - 3) + 'a3 3 0 0 1 -3 3H' + (x + 24) + this.bump + 'H' + (x + 3) + 'a3 3 0 0 1 -3 -3z'; }, // ㄷ자 블록 (반복하기)
   dark(h, k = .78) { return 'rgb(' + SK.scRgb(h).map(v => Math.round(v * 255 * k)) + ')'; },
-  text(t, x, y, on) { let o = ''; for (const q of this.parts(t)) { if (q.p) o += '<rect x="' + x + '" y="' + (y + 4) + '" width="' + q.w + '" height="17" rx="8.5" class="pl"/>'; o += '<text x="' + (x + q.w / 2) + '" y="' + (y + 16.8) + '"' + (q.p ? ' class="pt"' : '') + '>' + esc(q.s) + '</text>'; x += q.w + 5; } return o; },
-  block(b, d, x, y, w) { // 블록 하나 → svg. st 1 채움 · 2 다음에 들어갈 것 · 0 아직
-    const col = SC_C[SC_B[b.id].c]; this.at[b.k] = { d, y };
-    return '<g class="b s' + b.st + (this.nw === b.k ? ' new' : '') + '" style="--c:' + col + ';--d:' + this.dark(col) + '"><path d="' + d + '"/>' + this.text(SC_B[b.id].t, x + 9, y) + (b.st === 2 ? '<g class="add"><circle cx="' + (x + w) + '" cy="' + (y + 12) + '" r="7.5"/><path d="M' + (x + w - 4) + ' ' + (y + 12) + 'h8m-4 -4v8"/></g>' : '') + '</g>';
+  text(t, x, y) { const M = this.M; let o = ''; for (const q of this.parts(t)) { if (q.p) o += '<rect x="' + x + '" y="' + (y + M.py) + '" width="' + q.w + '" height="' + M.ph + '" rx="' + M.ph / 2 + '" class="pl"/>'; o += '<text x="' + (x + q.w / 2) + '" y="' + (y + M.ty) + '"' + (q.p ? ' class="pt"' : '') + '>' + esc(q.s) + '</text>'; x += q.w + 5; } return o; },
+  g(cls, col, d, inn) { return '<g class="b ' + cls + '" style="--c:' + col + ';--d:' + this.dark(col) + '"><path d="' + d + '"/>' + inn + '</g>'; },
+  block(b, d, x, y, w) { // 블록 하나 → svg
+    const M = this.M, r = M.r, cx = x + w, cy = y + M.H / 2; this.at[b.k] = { d, y };
+    return this.g('s' + b.st + (b.id === 'loop' ? ' lp' : '') + (this.nw === b.k ? ' new' : ''), SC_C[SC_B[b.id].c], d, this.text(SC_B[b.id].t, x + M.pd, y) + (b.st === 2 ? '<g class="add"><circle cx="' + cx + '" cy="' + cy + '" r="' + r + '"/><path d="M' + (cx - r * .53) + ' ' + cy + 'h' + r * 1.06 + 'm' + -r * .53 + ' ' + -r * .53 + 'v' + r * 1.06 + '"/></g>' : ''));
   },
-  svg(c) {
-    const S = SK.scScript(c), H = this.H, IN = this.IN, W = b => this.wOf(SC_B[b.id].t), x = 3; let y = 13, o = '', inn = '', w = 0; this.at = {};
-    { const t = '클릭했을 때', bw = this.tw(t) + 36, col = SC_C.event; o += '<g class="b s1" style="--c:' + col + ';--d:' + this.dark(col) + '"><path d="' + this.path(x, y, bw, H + 2, 1) + '"/>' + this.flag(x + 8, y + 4) + '<text x="' + (x + 27 + this.tw(t) / 2) + '" y="' + (y + 17.5) + '">' + t + '</text></g>'; y += H + 2; w = bw; }
-    const stack = (L, x) => { let r = ''; for (const b of L) { const bw = W(b); r += this.block(b, this.path(x, y, bw, H), x, y, bw); y += H; w = Math.max(w, x + bw); } return r; };
+  svg(c, hat, cp) { // hat = 모자 블록 글
+    const M = this.M = cp ? this.CP : this.PC, S = SK.scScript(c), H = M.H, W = b => this.wOf(SC_B[b.id].t), x = 3, fw = M.ph + 2; let y = M.hy, o = '', w = 0; this.at = {};
+    { const t = this.tw(hat), bw = Math.max(52, t + fw + M.pd * 2); o += this.g('s1', SC_C.event, this.path(x, y, bw, M.hh, 1), this.flag(x + M.pd - 1, y + (M.hh - M.ph) / 2 - 1, M.ph / 17) + '<text x="' + (x + M.pd + fw + t / 2) + '" y="' + (y + M.ty + (cp ? .5 : .8)) + '">' + esc(hat) + '</text>'); y += M.hh; w = bw + x; }
+    const stack = (L, x) => { let r = ''; for (const b of L) { const bw = W(b); r += this.block(b, this.path(x, y, bw, H), x, y, bw); y += H; w = Math.max(w, x + bw + (b.st === 2 ? M.r : 0)); } return r; };
     o += stack(S.init, x);
-    if (S.loop) { // 무한 반복하기가 나머지를 감쌈
-      const y0 = y, L = [...S.run, ...S.sp], bw = Math.max(W(S.loop), 104); y += H; inn = stack(L, x + IN); o += this.block(S.loop, this.cpath(x, y0, bw, H, y - y0 - H, 16), x, y0, bw) + '<path class="lp' + (S.loop.st === 1 ? ' on' : '') + '" d="M' + (x + bw - 18) + ' ' + (y + 11) + 'h7a3.5 3.5 0 0 0 0 -7h-4m0 -2.4l-2.6 2.4l2.6 2.4"/>' + inn; y += 16; w = Math.max(w, x + bw);
+    if (S.loop) { // 반복하기가 나머지를 감쌈
+      const y0 = y, bw = Math.max(W(S.loop), 84); y += H; const inn = stack([...S.run, ...S.sp], x + M.IN); o += this.block(S.loop, this.cpath(x, y0, bw, H, y - y0 - H, M.ft), x, y0, bw) + (cp ? '' : '<path class="lpa' + (S.loop.st === 1 ? ' on' : '') + '" d="M' + (x + bw - 18) + ' ' + (y + 11) + 'h7a3.5 3.5 0 0 0 0 -7h-4m0 -2.4l-2.6 2.4l2.6 2.4"/>') + inn; y += M.ft; w = Math.max(w, x + bw + (S.loop.st === 2 ? M.r : 0));
     } else o += stack([...S.run, ...S.sp], x);
-    this.sw = Math.max(168, w + 12); this.sh = y + 7; return '<svg viewBox="0 0 ' + this.sw + ' ' + this.sh + '" style="width:calc(' + this.sw + '*var(--u));height:calc(' + this.sh + '*var(--u))">' + o + '<path class="glow" d=""/></svg>';
+    this.sw = cp ? w + 3 : Math.max(168, w + 9); this.sh = y + (cp ? 5 : 7); return '<svg class="' + (cp ? 'cp' : '') + '" viewBox="0 0 ' + this.sw + ' ' + this.sh + '" style="width:calc(' + this.sw + '*var(--u));height:calc(' + this.sh + '*var(--u))">' + o + '<path class="glow" d=""/></svg>';
   },
-  flag(x, y) { return '<path class="fl" d="M' + (x + 1.5) + ' ' + (y + 1) + 'v16M' + (x + 1.5) + ' ' + (y + 2) + 'q3.5 -2.4 7 0t6.5 0v8.5q-3 2.4 -6.5 0t-7 0z"/>'; },
+  flag(x, y, k = 1) { return '<path class="fl" transform="translate(' + x + ' ' + y + ') scale(' + k + ')" d="M1.5 1v16M1.5 2q3.5 -2.4 7 0t6.5 0v8.5q-3 2.4 -6.5 0t-7 0z"/>'; },
   sk() { return '<div class="sch"><b></b><i class="f"><svg viewBox="0 0 19 19">' + this.flag(1, .5) + '</svg></i><i class="s"><svg viewBox="0 0 19 19"><path d="M6 1.5h7l4.5 4.5v7l-4.5 4.5h-7l-4.5 -4.5v-7z"/></svg></i><em></em></div><div class="scb"><div class="scc">' + SC_PRE.map(P => '<i>' + P.ic + '</i>').join('') + '</div><div class="scs"></div></div><div class="scm"></div><div class="scn"></div>'; },
   draw(el, p) {
-    const c = SK.sc(p), P = SC_PRE[c.pre], key = c.pre + '|' + c.n + '|' + c.sp, S = SK.scCats(p), m = S.find(q => !q.sc.clone) || S[0], nt = c.nt && G.tick - c.nt.t < 56 ? c.nt : null, now = performance.now(); let w = el._w;
-    if (!w) { el.innerHTML = this.sk(); const q = s => el.querySelector(s); w = el._w = { tab: q('.sch b'), f: q('.sch .f'), s: q('.sch .s'), em: q('.sch em'), cat: [...q('.scc').children], box: q('.scs'), mon: q('.scm'), note: q('.scn') }; }
-    const set = (e, k, v, f) => { if (e['_' + k] !== v) { e['_' + k] = v; f(v); } };
+    const c = SK.sc(p), P = SC_PRE[c.pre], sig = c.pre + '|' + c.n + '|' + c.sp, S = SK.scCats(p), m = S.find(q => !q.sc.clone) || S[0], s = m && m.sc, nt = c.nt && G.tick - c.nt.t < 56 ? c.nt : null, now = performance.now(), dm = el.classList.contains('dmpan'), cp = !dm && document.body.classList.contains('mobile'); let w = el._w;
+    if (!w || w.cp !== cp) { el.classList.remove('dim'); el._dim = false; el.innerHTML = cp ? '<div class="scs"></div>' : this.sk(); const q = s => el.querySelector(s); w = el._w = { cp, box: q('.scs') }; if (!cp) Object.assign(w, { tab: q('.sch b'), f: q('.sch .f'), s: q('.sch .s'), em: q('.sch em'), cat: [...q('.scc').children], mon: q('.scm'), note: q('.scn') }); }
+    const set = (e, k, v, f) => { if (e['_' + k] !== v) { e['_' + k] = v; f(v); } }, tb = s && G.tick < s.turbo ? 'on' : c.tb ? 'rdy' : '', key = sig + (cp && tb ? '|t' : '');
     if (w.key !== key) { // 블록이 바뀔 때만 다시 그림
-      w.key = key; this.nw = nt && G.tick - nt.t < 5 ? nt.k : null; w.box.innerHTML = this.svg(c); w.at = this.at; w.sh = this.sh; w.sw = this.sw; w.glow = w.box.querySelector('.glow'); w.on = null; w.sz = 0;
-      w.tab.textContent = P.ic + ' ' + P.n; w.cat.forEach((e, i) => e.classList.toggle('on', i === c.pre));
+      w.key = key; this.nw = nt && G.tick - nt.t < 5 ? nt.k : null; w.box.innerHTML = this.svg(c, cp ? P.ic + ' ' + P.n + (tb ? ' ⚡' : '') : '클릭했을 때', cp); w.at = this.at; w.sh = this.sh; w.sw = this.sw; w.glow = w.box.querySelector('.glow'); w.num = w.box.querySelector('.lp .pt'); w.on = null; w.sz = 0;
+      if (!cp) { w.tab.textContent = P.ic + ' ' + P.n; w.cat.forEach((e, i) => e.classList.toggle('on', i === c.pre)); }
     }
     if (now > (w.sz || 0)) { // 화면 크기에 맞추기 (0.5초마다)
-      w.sz = now + 500; const b = el.parentNode, bh = b.clientHeight, bw = b.clientWidth, dm = el.classList.contains('dmpan'), mob = !dm && document.body.classList.contains('mobile'), tall = bh > bw;
-      const u = Math.min(dm ? bh / 480 : mob ? tall ? .82 : .74 : clamp(bh / 760, .8, 1.3), (dm ? bh * .52 : mob ? tall ? bh * .25 : bh * .5 : Math.max(250, bh * .46)) / (Math.max(w.sh, 134) + 26), bw * (dm ? .33 : mob && tall ? .5 : .34) / (w.sw + 30)); set(el, 'u', Math.round(u * 1000) / 1000, v => el.style.setProperty('--u', v + 'px'));
-      if (!dm) { // 폰: 왼쪽 터치 버튼과 겹치면 그 오른쪽으로 비키고, 채팅은 창 오른쪽으로 (--jpw)
-        const W = (w.sw + 30) * u, H = (Math.max(w.sh, 134) + 48) * u, y = el.offsetTop; let x = 0;
-        if (mob) for (const k of Object.keys(TCTL.els).sort((a, b) => TCTL.lay[a].x - TCTL.lay[b].x)) { const b = TCTL.els[k], s = TCTL.lay[k].s / 2, r = b.offsetWidth * s, h = b.offsetHeight * s, l = x || 10; if (r && b.offsetLeft - r < l + W && b.offsetLeft + r > l && b.offsetTop - h < y + H && b.offsetTop + h > y) { const q = b.offsetLeft + r + 8; if (q + W < bw * (tall ? .6 : .5)) x = q; } }
-        set(el, 'x', Math.round(x), v => { el.style.left = v ? v + 'px' : ''; }); set(el, 'r', mob ? Math.round((x || 10) + W + 8) : 0, v => { b.style.setProperty('--jpw', v + 'px'); }); set(el, 'ct', mob && !tall ? 86 : 0, v => { b.style.setProperty('--jct', v + 'px'); }); // (가로 폰: 위 가운데 안내 #prompt 아래로)
-      }
+      w.sz = now + 500; const b = dm ? el.parentNode : $('hud'), bh = b.clientHeight, bw = b.clientWidth, tall = bh > bw;
+      const u = cp ? Math.min(tall ? 1 : .9, bh * ((tall ? .2 : .29) + .02 * c.sp.length) / w.sh, bw * .6 / w.sw) : Math.min(dm ? bh / 480 : clamp(bh / 760, .8, 1.3), (dm ? bh * .52 : Math.max(250, bh * .46)) / (Math.max(w.sh, 160) + 26), bw * (dm ? .33 : .34) / (w.sw + 30)); set(el, 'u', Math.round(u * 1000) / 1000, v => el.style.setProperty('--u', v + 'px'));
     }
-    const s = m && m.sc, on = s && s.k0 === P.k && !(s.pause > G.tick) ? s.keys[s.pc] : null; if (w.on !== on) { w.on = on; w.glow.setAttribute('d', on && w.at[on] ? w.at[on].d : ''); }
-    set(w.f, 'c', 'f' + (m ? ' on' : '') + (m && s.sig !== key ? ' re' : ''), v => { w.f.className = v; }); set(w.s, 'c', 's' + (s && s.pause > G.tick ? ' on' : ''), v => { w.s.className = v; });
-    const tb = s && G.tick < s.turbo ? 'on' : c.tb ? 'rdy' : ''; set(w.em, 'h', tb || (c.n === 5 ? c.tc : -1), v => { w.em.className = tb; w.em.textContent = tb ? '⚡ 터보 모드' : c.n === 5 ? '⚡ ' + c.tc + '/3' : ''; });
-    set(w.mon, 'h', m ? '<span>고양이 체력<i>' + Math.max(1, Math.ceil(m.hp)) + '</i></span>' + (S.length > 1 ? '<span>마리<i>' + S.length + '</i></span>' : '') + (s.loop || s.k0 === 'mine' ? '<span>남은 시간<i>' + Math.max(0, Math.ceil(m.life / 20)) + '</i></span>' : '') : '', v => { w.mon.innerHTML = v; });
+    const on = s && s.k0 === P.k && !(s.pause > G.tick) ? s.keys[s.pc] : null; if (w.on !== on) { w.on = on; w.glow.setAttribute('d', on && w.at[on] ? w.at[on].d : ''); }
+    if (w.num) set(w.num, 'n', s && s.loop && s.k0 === P.k ? Math.max(1, SK.SC_N - s.n) : SK.SC_N, v => { w.num.textContent = v; }); // 남은 반복 횟수
+    if (cp) { const k = key + (s ? s.t0 : ''); if (w.lk !== k) { w.lk = k; w.lt = now; } set(el, 'dim', now - w.lt > 3000, v => el.classList.toggle('dim', v)); return; }
+    set(w.f, 'c', 'f' + (m ? ' on' : '') + (m && s.sig !== sig ? ' re' : ''), v => { w.f.className = v; }); set(w.s, 'c', 's' + (s && s.pause > G.tick ? ' on' : ''), v => { w.s.className = v; });
+    set(w.em, 'h', tb || (c.n === 5 ? c.tc : -1), v => { w.em.className = tb; w.em.textContent = tb ? '⚡ 터보 모드' : c.n === 5 ? '⚡ ' + c.tc + '/3' : ''; });
+    set(w.mon, 'h', m ? '<span>고양이 체력<i>' + Math.max(1, Math.ceil(m.hp)) + '</i></span>' + (S.length > 1 ? '<span>마리<i>' + S.length + '</i></span>' : '') + (s.prog.includes('wait') ? '<span>남은 시간<i>' + Math.max(0, Math.ceil(m.life / 20)) + '</i></span>' : '') : '', v => { w.mon.innerHTML = v; });
     set(w.note, 'h', nt ? nt.t + nt.x : '', v => { w.note.style.display = v ? 'block' : 'none'; if (v) { const a = nt.k && w.at[nt.k]; w.note.style.top = 'calc(' + (a ? a.y + 28 : 26) + '*var(--u))'; w.note.innerHTML = '<b>' + esc(nt.h) + '</b>' + esc(nt.x); w.note.style.animation = 'none'; void w.note.offsetWidth; w.note.style.animation = ''; } });
   },
 };
 
 // ---------- 그리기: 저리좀비켜(dude New)처럼 윤곽을 따라 옆면을 세운 두께 있는 입체 (사용자 요청) + 머리 위 실행 중인 블록 ----------
 const SCR = {
-  tex: null, lab: null, L: [], edge: [], st: 0, K: 110, W: 1.62, D: .34, A: .74, // 칸 크기(svg 단위) · 칸의 실제 크기(칸) · 두께 · 그림이 앞에서 옆으로 돌아간 각도 (그림이 비스듬한 옆모습이라 앞과 옆에서 다 보이게)
+  tex: null, lab: null, boom: null, L: [], edge: [], st: 0, K: 110, W: 1.62, D: .34, A: .74, // 칸 크기(svg 단위) · 칸의 실제 크기(칸) · 두께 · 그림이 앞에서 옆으로 돌아간 각도 (그림이 비스듬한 옆모습이라 앞과 옆에서 다 보이게)
   init() {
     if (this.st) return !!this.tex; this.st = 1; const S = 512 / this.K, cv = document.createElement('canvas'); cv.width = 1024; cv.height = 512; const c = cv.getContext('2d'); let n = 0;
     SCRATCH_CAT.forEach((q, i) => { const im = new Image(); im.onload = () => {
@@ -370,13 +392,32 @@ const SCR = {
     for (const b of B) { const d = Math.hypot(b.x - eye.x, b.y - eye.y, b.z - eye.z), h = clamp(d * .06, .5, 1.3); sb.am = Math.min(1, (b.end - tick) / 4); img(b.x, b.y + 2.5 + h * .7, b.z, this.say, h); }
     sb.am = 1; gfx.bind(this.lab); gfx.drawBatch(sb); gfx.bind(); sb.reset();
   },
+  beams(alpha) { // 레이저 (까만 테두리 · 색 · 흰 심, 폭발 그림과 같은 손그림 느낌) + 폭발 그림 (SCRATCH_BOOM, 사용자가 보낸 것)
+    const tk = G.tick + alpha, B = G.beams.filter(b => tk >= b.t0 && tk - b.t0 < (b.a ? b.n : 16)); if (!B.length) return; const gfx = R.gfx, gl = gfx.gl, sb = R.bs, cam = R.cam, eye = cam.eye, WH = [.002, .002, .001], S = SCRATCH_BOOM, col = SK.scRgb(SC_C.my);
+    if (!this.boom && !this.bim) { const im = this.bim = new Image(); im.onload = () => { this.boom = gfx.makeTex(im, true); }; im.src = S.tex; }
+    const sy = Math.sin(cam.yaw), cy = Math.cos(cam.yaw), sp = Math.sin(cam.pitch), cp = Math.cos(cam.pitch), rt = [-cy, 0, -sy], up = [-sy * sp, cp, cy * sp], at = (c, u, v) => [c[0] + rt[0] * u + up[0] * v, c[1] + up[1] * v, c[2] + rt[2] * u + up[2] * v]; gl.depthMask(false); sb.reset();
+    const orb = (c, r, cc) => { for (let i = 0; i < 6; i++) { const A = j => [Math.cos(j * Math.PI / 6) * r, Math.sin(j * Math.PI / 6) * r], a = A(i * 2), b = A(i * 2 + 1), d = A(i * 2 + 2); sb.quad(at(c, 0, 0), at(c, ...a), at(c, ...b), at(c, ...d), WH, cc); } };
+    for (const b of B) {
+      const t = tk - b.t0, [px, py, pz] = b.p, [qx, qy, qz] = b.q, dx = qx - px, dy = qy - py, dz = qz - pz, mx = (px + qx) / 2 - eye.x, my = (py + qy) / 2 - eye.y, mz = (pz + qz) / 2 - eye.z;
+      let nx = dy * mz - dz * my, ny = dz * mx - dx * mz, nz = dx * my - dy * mx; const l = Math.hypot(nx, ny, nz) || 1; nx /= l; ny /= l; nz /= l; const rib = (w, c, am) => { sb.am = am; sb.quad([px - nx * w, py - ny * w, pz - nz * w], [qx - nx * w, qy - ny * w, qz - nz * w], [qx + nx * w, qy + ny * w, qz + nz * w], [px + nx * w, py + ny * w, pz + nz * w], WH, c); };
+      if (b.a) { const k = t / b.n; rib(.025, col, .35 + .4 * k); sb.am = 1; const r = (.1 + .2 * k + .02 * Math.sin(t * 2.4)) * b.g; orb(b.p, r + .035, [.05, .05, .08]); orb(b.p, r, col); orb(b.p, r * .55, [1, 1, 1]); }
+      else if (t < 7) { const w = (t < 1 ? .5 + .5 * t : 1 - (t - 1) / 6) * .2 * b.g; rib(w + .05, [.03, .03, .05], 1); rib(w, col, 1); rib(w * .5, [1, 1, 1], 1); sb.am = 1; orb(b.p, w * 1.8 + .04, [.03, .03, .05]); orb(b.p, w * 1.8, [1, 1, 1]); }
+    }
+    sb.am = 1; gfx.bind(); gfx.drawBatch(sb); sb.reset(); if (!this.boom) return;
+    for (const b of B) if (!b.a) {
+      const k = Math.floor((tk - b.t0) * 50 / S.ms * S.n); if (k >= S.n) continue; const [x, y, z] = b.q, ex = eye.x - x, ey = eye.y - y, ez = eye.z - z, d = Math.hypot(ex, ey, ez) || 1, H = SK.SC_BOOM * 2.7 * (1 + (b.g - 1) * .5), lo = H * .4, li = b.gr === null ? 0 : clamp(lo - (y - b.gr), 0, .7), nd = b.gr === null ? 0 : lo - (y + li - b.gr), e1 = ey - li;
+      const q = clamp(Math.max(Math.min(1.3 / d, .45), nd > 0 && e1 + lo > .1 ? nd / (e1 + lo) : 0), 0, .6), h = H * (1 - q), c = [x + ex * q, y + li + e1 * q, z + ez * q]; // 벽 · 바닥(gr)에 안 파묻히게 살짝 올리고 카메라 쪽으로 당긴 만큼 작게 (보이는 크기는 같음)
+      const u = k % S.cols / S.cols, v = Math.floor(k / S.cols) / S.rows, l = -S.cx * h, t = S.cy * h; sb.quadUV(at(c, l, t - h), at(c, l + h, t - h), at(c, l + h, t), at(c, l, t), u, v, u + 1 / S.cols, v + 1 / S.rows, [1, 1, 1]);
+    }
+    gfx.bind(this.boom); gfx.drawBatch(sb); gfx.bind(); sb.reset();
+  },
   drop(b, m, it) { const c = ITEMS[it].col, d = c.map(v => v * .75); b.box(m, -.2, -.08, -.1, .2, .08, .1, c); b.box(m, -.13, -.12, -.1, -.03, -.08, .1, d); }, // 바닥에 떨어진 블록 (R.frame)
 };
 SK.scRgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255);
-DRAW_T.push(alpha => SCR.draw(alpha));
+DRAW_T.push(alpha => { SCR.draw(alpha); if (G.beams.length) SCR.beams(alpha); });
 
 BOT_JOB.scratch = (b, I, ai, t, dist, r) => {
   const c = SK.sc(b), H = SK.scCats(b).length; if (b.count('sc_code') && (c.n < 5 || !c.tb) && r < .5) botUse(b, 'sc_code'); for (const id in SC_SP) if (c.sp.length < 3 && b.count(id)) botUse(b, id);
-  if (ai.scP === undefined || G.tick > ai.scT) { ai.scT = G.tick + 300; ai.scP = b.hp < 9 ? 4 : dist < 4 ? choice([1, 2, 4]) : choice([0, 0, 1, 3]); } if (c.pre !== ai.scP) botUse(b, 'sc_next'); // 15초마다 어울리는 프리셋으로
-  else if (c.n >= Math.min(3, 1 + H * 2) && dist < 14 && (!H || c.tb)) botUse(b, 'sc_flag'); if (dist < 3.5 && r < .12) botUse(b, 'sc_stop');
+  if (ai.scP === undefined || G.tick > ai.scT) { ai.scT = G.tick + 300; ai.scP = b.hp < 9 ? 4 : dist < 4 ? choice([1, 2, 4]) : choice([0, 0, 1, 3, 5, 5]); } if (c.pre !== ai.scP) botUse(b, 'sc_next'); // 15초마다 어울리는 프리셋으로
+  else if (c.n >= Math.min(4, 2 + H * 2) && dist < (c.pre === 5 ? 22 : 14) && (!H || c.tb)) botUse(b, 'sc_flag'); if (dist < 3.5 && r < .12) botUse(b, 'sc_stop');
 };

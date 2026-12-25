@@ -371,8 +371,8 @@ const UI = {
     if (!window.ResizeObserver) return el.offsetHeight; if (!this._ro) this._ro = new ResizeObserver(L => { for (const e of L) e.target._oh = e.target.offsetHeight; });
     if (!el._ro) { el._ro = true; this._ro.observe(el); } return now || el._oh === undefined ? (el._oh = el.offsetHeight) : el._oh;
   },
-  // 직업 창 (JOB_HOOK.<id>.panel(el, p) 가 매 프레임 그림, 나에게만): 왼쪽 위 #jobPan · 능력 시범 안 .dmpan
-  jobPan(el, p, off) { const H = off ? null : JOB_HOOK[p.job], on = H && H.panel ? p.job : ''; if ((el._j || '') !== on) { el._j = on; el._w = null; el.innerHTML = ''; el.style.display = on ? 'block' : 'none'; if (el.id === 'jobPan') { el._r = el._ct = null; $('hud').style.removeProperty('--jpw'); $('hud').style.removeProperty('--jct'); } } if (on) H.panel(el, p); },
+  // 직업 창 (JOB_HOOK.<id>.panel(el, p) 가 매 프레임 그림, 나에게만): 왼쪽 위 #jobPan (폰은 #abox 안 = 하트 바로 위) · 능력 시범 안 .dmpan
+  jobPan(el, p, off) { const H = off ? null : JOB_HOOK[p.job], on = H && H.panel ? p.job : ''; if ((el._j || '') !== on) { el._j = on; el._w = null; el.innerHTML = ''; el.style.display = on ? 'block' : 'none'; } if (on && el.id === 'jobPan') { const b = $(document.body.classList.contains('mobile') ? 'abox' : 'hud'); if (el.parentNode !== b) b.appendChild(el); } if (on) H.panel(el, p); },
   hud(dt) {
     const me = G.me; if (!me) return; const now = performance.now(); this.jobPan($('jobPan'), me, me.spectator || !me.alive);
     this.fireOv(me); this.burnFx();
@@ -381,7 +381,7 @@ const UI = {
     { const el = $('mtimer'), on = G.match && G.matchT0 && !G.winCut && !G.winShown; el.style.display = on ? '' : 'none'; if (on) { const left = Math.max(0, G.MATCH_MS - (Date.now() - G.matchT0)), sec = Math.ceil(left / 1000), t = '⏱ ' + (sec / 60 | 0) + ':' + String(sec % 60).padStart(2, '0'); if (el.textContent !== t) el.textContent = t; el.classList.toggle('low', sec <= 60); } } // 경기 남은 시간 (15분)
     TCTL.hotSync(me);
     { const bh = this.hOf($('bottom')); if (bh !== this._abk) { this._abk = bh; $('hud').style.setProperty('--ab', 'calc(max(6px, env(safe-area-inset-bottom)) + ' + (bh + 3) + 'px)'); } } // 액션바 · 직업 상태 · 가사 · 아이템 이름 (#abox): 늘 하트 바로 위 한자리
-    { const el = $('jobHud'), h = me.spectator || !me.alive ? '' : SK.jobBadges(me, true); if (el._h !== h) { el._h = h; el.innerHTML = h; el.style.display = h ? 'block' : 'none'; const jh = h ? this.hOf(el, true) : 0; if (jh !== this._jh) { this._jh = jh; $('hud').style.setProperty('--jh', jh + 'px'); } } } // 내 직업 상태 (#jobHud): 하트 바로 위, 액션바는 그 위 줄
+    { const el = $('jobHud'), h = me.spectator || !me.alive ? '' : SK.jobBadges(me, true), ch = el._h !== h, pan = $('jobPan'); if (ch) { el._h = h; el.innerHTML = h; el.style.display = h ? 'block' : 'none'; } const jh = (h ? this.hOf(el, ch) : 0) + (pan._j && pan.parentNode.id === 'abox' ? this.hOf(pan) : 0); if (jh !== this._jh) { this._jh = jh; $('hud').style.setProperty('--jh', jh + 'px'); } } // 내 직업 상태 (#jobHud): 하트 바로 위, 액션바는 그 위 줄
     // hotbar
     const hb = $('hotbar').children;
     for (let i = 0; i < 9; i++) {

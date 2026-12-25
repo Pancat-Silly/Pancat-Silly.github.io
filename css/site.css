@@ -109,7 +109,7 @@ body.mobile #chatbar{top:max(8px,env(safe-area-inset-top));bottom:auto}
 #jobHud .jb.boom{animation:jbFlash .5s steps(2) infinite}@keyframes jbFlash{50%{opacity:.45}}
 /* 직업 창 (UI.jobPan) = 스크래치 코드 화면 (js/jobs/scratch.js SCW). 크기는 모두 --u 배 */
 .jobpan{display:none;--u:1px;position:absolute;z-index:1;pointer-events:none;text-shadow:none;color:#575e75;font-family:"Noto Sans KR","Malgun Gothic","Apple SD Gothic Neo",sans-serif;font-weight:700;font-size:calc(12*var(--u));line-height:1.3}
-#jobPan{left:max(10px,env(safe-area-inset-left));top:calc(max(8px,env(safe-area-inset-top)) + 46px)}.dmpan{right:8px;top:8px;z-index:2}.dmpan .scn{left:auto;right:calc(100% + 8*var(--u))}
+#jobPan{left:max(10px,env(safe-area-inset-left));top:calc(max(8px,env(safe-area-inset-top)) + 46px)}#abox>.jobpan{position:static;width:fit-content;margin:0 auto;line-height:0;opacity:.94;transition:opacity .2s}#abox>.jobpan.dim{opacity:.22;transition:opacity 1.2s}.dmpan{right:8px;top:8px;z-index:2}.dmpan .scn{left:auto;right:calc(100% + 8*var(--u))}
 .sch{display:flex;align-items:flex-end;gap:calc(4*var(--u));height:calc(25*var(--u));width:fit-content;min-width:100%;box-sizing:border-box;padding:0 calc(6*var(--u)) 0 0;background:#e5f0ff;border-radius:calc(6*var(--u)) calc(6*var(--u)) 0 0}
 .sch b{align-self:stretch;display:flex;align-items:center;padding:0 calc(10*var(--u));background:#fff;color:#4c97ff;border-radius:calc(6*var(--u)) calc(9*var(--u)) 0 0;white-space:nowrap}
 .sch i{width:calc(21*var(--u));height:calc(21*var(--u));margin-bottom:calc(2*var(--u));box-sizing:border-box;padding:calc(2*var(--u));border-radius:calc(4*var(--u));opacity:.55}.sch i svg{display:block;width:100%;height:100%}.sch i.on{opacity:1;background:#bcd6ff}.sch i.re{animation:scRe .7s steps(2) infinite}@keyframes scRe{50%{background:#8fe39a}}
@@ -119,11 +119,11 @@ body.mobile #chatbar{top:max(8px,env(safe-area-inset-top));bottom:auto}
 .scc{display:flex;flex-direction:column;gap:calc(2*var(--u));padding:calc(3*var(--u)) calc(2*var(--u));background:rgba(255,255,255,.85);border-right:1px solid #d5dbe8;border-radius:0 0 0 calc(6*var(--u))}
 .scc i{font-style:normal;font-weight:400;width:calc(24*var(--u));height:calc(24*var(--u));line-height:calc(24*var(--u));text-align:center;font-size:calc(14*var(--u));border-radius:calc(5*var(--u));opacity:.5}.scc i.on{opacity:1;background:#cfe1ff;box-shadow:inset 0 0 0 calc(1.5*var(--u)) #4c97ff}
 .scs svg{display:block;overflow:visible}.scs text{font-size:12px;font-weight:700;text-anchor:middle;fill:#fff}.scs .pl{fill:#fff}.scs text.pt{fill:#575e75}
-.scs .b>path{fill:var(--c);stroke:var(--d);stroke-width:1}.scs .b>path.fl{fill:#4cbf56;stroke:#2f7d37;stroke-width:1.4}.scs .s0>path,.scs .s2>path{fill:rgba(255,255,255,.55);stroke:#a3abc0;stroke-dasharray:4 3}.scs .s0 text,.scs .s2 text{fill:#8a92a8}.scs .s0 .pl,.scs .s2 .pl{fill:rgba(130,140,165,.18)}
-.scs .s2>path{stroke:var(--c);stroke-width:2;animation:scNx 1s ease-in-out infinite alternate}.scs .s2 text{fill:var(--d)}@keyframes scNx{from{fill:rgba(255,255,255,.6)}to{fill:color-mix(in srgb,var(--c) 38%,#fff)}}
+.scs .b>path{fill:var(--c);stroke:var(--d);stroke-width:1}.scs .b>path.fl{fill:#4cbf56;stroke:#2f7d37;stroke-width:1.4}.scs svg.cp text{font-size:11px}.scs .s2 .pl{fill:rgba(130,140,165,.18)}
+.scs .s2>path{stroke:var(--c);stroke-dasharray:4 3;stroke-width:2;animation:scNx 1s ease-in-out infinite alternate}.scs .s2 text{fill:var(--d)}@keyframes scNx{from{fill:rgba(255,255,255,.72)}to{fill:color-mix(in srgb,var(--c) 38%,#fff)}}
 .scs .add circle{fill:#4cbf56;stroke:#fff;stroke-width:1.5}.scs .add path{fill:none;stroke:#fff;stroke-width:2.2;stroke-linecap:round}
 .scs .new{animation:scNew .28s cubic-bezier(.2,.9,.3,1.25)}@keyframes scNew{from{transform:translate(46px,-14px);opacity:.3}}
-.scs .lp{fill:none;stroke:#a3abc0;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}.scs .lp.on{stroke:#fff}
+.scs .lpa{fill:none;stroke:#a3abc0;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}.scs .lpa.on{stroke:#fff}
 .scs .glow{fill:none;stroke:#ffe600;stroke-width:3.5;stroke-linejoin:round;filter:drop-shadow(0 0 2px #ffb800)}
 .scm{display:flex;flex-wrap:wrap;gap:calc(3*var(--u));margin-top:calc(3*var(--u))}.scm span{display:flex;align-items:center;gap:calc(5*var(--u));padding:calc(2*var(--u)) calc(4*var(--u)) calc(2*var(--u)) calc(6*var(--u));background:#e6f0ff;border:1px solid #c4ccda;border-radius:calc(4*var(--u));font-size:calc(11*var(--u));white-space:nowrap}
 .scm i{font-style:normal;min-width:calc(22*var(--u));padding:0 calc(4*var(--u));text-align:center;background:#ff8c1a;color:#fff;border-radius:calc(4*var(--u))}
@@ -304,7 +304,7 @@ body.rot #app{inset:auto;top:0;transform-origin:0 0;transform:rotate(90deg)}
 body.mobile .slot,body.mobile #offhand{width:44px;height:44px}
 body.mobile .slot .ic,body.mobile #offhand .ic{font-size:22px}
 body.mobile .slot .key{display:none}
-body.mobile #chat{left:max(8px,env(safe-area-inset-left),var(--jpw,0px));top:max(50px,calc(env(safe-area-inset-top) + 44px),var(--jct,0px));bottom:auto;font-size:11px;line-height:1.25;max-width:min(300px,38vw)}
+body.mobile #chat{top:max(50px,calc(env(safe-area-inset-top) + 44px));bottom:auto;font-size:11px;line-height:1.25;max-width:min(300px,38vw)}
 body.mobile #chat div{padding:0 4px;text-shadow:1px 1px 0 #3f3f3f}
 body.mobile #chat div:nth-last-child(n+5){display:none}
 body.mobile.chatting #chat div:nth-last-child(n+5){display:block}
