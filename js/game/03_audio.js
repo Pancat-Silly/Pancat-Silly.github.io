@@ -81,7 +81,7 @@ const AU = {
       case 'fizz': noise(4000, 1, 'highpass', .01, .4, .5); break;
       case 'splat': noise(400, 1, 'lowpass', .005, .2, .9); tone(120, 'sine', .005, .15, .3, 60); break;
       case 'pling': tone(370, 'triangle', .003, .28, .45); tone(740, 'sine', .003, .18, .2); break; // 소리 블록 (리소스팩 없을 때)
-      case 'thunder': noise(1200, .6, 'lowpass', .002, .25, 1.2, .5); noise(180, .5, 'lowpass', .03, 2.2, 2.2, .5); tone(48, 'sine', .01, 1.4, .7, 28); break;
+      case 'thunder': noise(1200, .6, 'lowpass', .002, .25, 1.2, .5); noise(180, .5, 'lowpass', .02, .6, 1.6, .5); tone(48, 'sine', .01, .5, .5, 28); break;
       case 'nbell': tone(1480, 'sine', .002, .5, .35); tone(2960, 'sine', .002, .2, .1); break;
       case 'nchime': tone(1480, 'triangle', .002, .6, .25); tone(4440, 'sine', .002, .25, .06); break;
       case 'nflute': tone(740, 'sine', .03, .25, .35); break;

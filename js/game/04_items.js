@@ -10,7 +10,7 @@ const EFF = {
   speed: ['신속', '#7CAFC6'], slowness: ['구속', '#5A6C81'], strength: ['힘', '#932423'], weakness: ['나약함', '#484D48'],
   resistance: ['저항', '#99453A'], regeneration: ['재생', '#CD5CAB'], poison: ['독', '#4E9331'], glowing: ['발광', '#94A061'],
   jump_boost: ['점프 강화', '#22FF4C'], slow_falling: ['느린 낙하', '#FFEFD1'], health_boost: ['생명력 강화', '#F87D23'], fire_resistance: ['화염 저항', '#E49A3A'],
-  mirror: ['방향저주', '#B65CFF'], // 숨바꼭질: 좌우 이동(05_player physics) · 좌우 시점(UI.look)이 반대로
+  mirror: ['방향저주', '#B65CFF'], // 숨바꼭질: 좌우 이동이 반대로 (05_player physics, 시점은 그대로)
 };
 const roman = a => String(a + 1); // 효과 단계 표시: 로마 숫자 대신 그냥 숫자 (사용자 요청)
 

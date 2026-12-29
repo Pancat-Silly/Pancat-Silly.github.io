@@ -14,7 +14,7 @@ JOBS.hideseek = { name: '숨바꼭질', icon: '🙈', desc: '미완성 직업 ·
   passive: [['🎵', '테마곡', '게임 내내 내 자리에서 노래가 나와요 · 멀어질수록 작아져요', '40칸 안에 있는 사람에게 들려요']] };
 
 Object.assign(ITEMS, {
-  hs_curse: { name: '저주', icon: '👁️', use: 'skill', cd: 20, group: 'hs_curse', cast: 'hsCurse', lore: '가까운 적 모두에게 셋 중 하나를 랜덤으로 걸어요', tags: ['📏 주위 15칸', '🎲 랜덤'], more: '방향저주: 6초 동안 좌우가 뒤집혀요 · HP저주: 체력이 6 닳아요 · 투명감지: 8초 동안 벽 너머로도 보여요 (나는 제외)' },
+  hs_curse: { name: '저주', icon: '👁️', use: 'skill', cd: 20, group: 'hs_curse', cast: 'hsCurse', lore: '가까운 적 모두에게 셋 중 하나를 랜덤으로 걸어요', tags: ['📏 주위 15칸', '🎲 랜덤'], more: '방향저주: 4초 동안 왼쪽 · 오른쪽 이동이 반대가 돼요 · HP저주: 체력이 6 닳아요 · 투명감지: 8초 동안 벽 너머로도 보여요 (나는 제외)' },
   hs_rod: { name: '피뢰침 설치', icon: '📍', use: 'skill', cd: 1, group: 'hs_rod', cast: 'hsRod', lore: '내 자리에 피뢰침을 하나 세워요', tags: ['최대 40개'], more: '적이 때리면 부서져요 · 내가 죽으면 모두 사라져요' },
   hs_scatter: { name: '피뢰침 흩뿌리기', icon: '🎇', use: 'skill', cd: 10, group: 'hs_scatter', cast: 'hsScatter', lore: '주위에 피뢰침을 3칸 간격으로 줄 맞춰 세워요', tags: ['📏 주위 6칸', '20개'] },
   hs_zap: { name: '낙뢰', icon: '⚡', use: 'skill', cd: 10, group: 'hs_zap', cast: 'hsZap', lore: '내 피뢰침마다 번개가 떨어지고, 피뢰침은 모두 사라져요', tags: ['⚔ 6', '📏 피뢰침 2.5칸'], more: '0.5초 뒤 나와 가까운 피뢰침부터 떨어져요 · 한 번 쓸 때 한 사람은 한 번만 맞아요 · 나와 우리 팀은 안 맞아요' },
@@ -38,7 +38,7 @@ TEX_EXTRA.push('block/lightning_rod');
 Object.assign(SK, {
   HS_MAX: 40, HS_GAP: 3, HS_R: 6.8, HS_WAIT: 10, HS_DMG: 6, HS_HIT_R: 2.5, // 한 사람이 세울 수 있는 피뢰침 · 흩뿌리는 간격 · 반경 · 번개까지(틱) · 번개 피해 · 맞는 범위
   HS_CURSE_R: 15, HS_CURSES: [
-    { n: '§d방향저주', c: [.75, .3, 1], me: '§76초 동안 좌우가 뒤집혀요', by: '의 좌우를 6초 동안 뒤집었어요', snd: 'hsmirror' },
+    { n: '§d방향저주', c: [.75, .3, 1], me: '§74초 동안 왼쪽 · 오른쪽 이동이 반대예요', by: '의 좌우 이동을 4초 동안 뒤집었어요', snd: 'hsmirror' },
     { n: '§cHP저주', c: [1, .15, .15], me: '§7체력이 6 닳았어요', by: '의 체력을 6 닳게 했어요', snd: 'hshp' },
     { n: '§e투명감지', c: [1, .95, .5], me: '§78초 동안 벽 너머로도 보여요', by: '의 위치가 8초 동안 보여요', snd: 'hsglow' }],
   hsMode(p) { return p.st.mode || 'seek'; },
@@ -64,7 +64,7 @@ Object.assign(SK, {
     const L = otherPlayers(p, SK.HS_CURSE_R); if (!L.length) { p.actionbar('§c15칸 안에 적이 없어요 §7더 가까이 다가가요'); return false; }
     const c = p.st.hsNext ?? randi(0, 2), C = SK.HS_CURSES[c]; delete p.st.hsNext;
     G.emitAndApply({ k: 'jev', j: 'hideseek', y: 'cur', by: p.id, c, l: L.map(t => t.id) }); SK.mcs(C.snd, p);
-    for (const t of L) { if (c === 0) SK.effOn(t, 'mirror', 0, 6); else if (c === 1) SK.deal(t, 6, p, 'magic', 0); else SK.effOn(t, 'glowing', 0, 8); }
+    for (const t of L) { if (c === 0) SK.effOn(t, 'mirror', 0, 4); else if (c === 1) SK.deal(t, 6, p, 'magic', 0); else SK.effOn(t, 'glowing', 0, 8); }
     SK.title(p, C.n); p.actionbar(C.n + ' §7' + (L.length > 1 ? '적 ' + L.length + '명' : L[0].name || '적') + C.by); return true;
   },
   // ---------- 블록: 피뢰침 ----------
@@ -107,7 +107,7 @@ Object.assign(SK, {
       const o = [G.me, ...G.bots].find(q => q && q.id === r.by); if (!o || !o.alive) continue; const S = o.st.hsHit || (o.st.hsHit = new Set());
       for (const t of otherTargets(o, 60)) if (!S.has(t.id) && Math.hypot(t.x - r.x, t.z - r.z) <= SK.HS_HIT_R + t.w / 2 && t.y < r.y + 3 && t.y + t.h > r.y - 1) { S.add(t.id); SK.deal(t, SK.HS_DMG, o, 'magic', .4, r); }
     }
-    AU.sfx('explode', near, .35, 1.7); if (hit.some(r => r.first)) AU.sfx('thunder', near, 3);
+    if (hit.some(r => r.first)) { AU.sfx('explode', near, .3, 1.7); AU.sfx('thunder', near, .5); } // 소리는 첫 번개에 한 번만, 짧고 작게 (PACK_CUT, 사용자 요청)
   },
   // 눈앞(o에서 d 쪽)의 적 피뢰침 하나를 부숨 (Player.attack 헛손질 · PE 탭). 벽 뒤 · 손이 안 닿는 곳은 제외
   hsBreak(p, o, d) {
