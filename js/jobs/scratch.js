@@ -292,7 +292,7 @@ JOB_HOOK.scratch = {
 };
 
 // ---------- 스크립트 창: 스크래치 코드 화면 그대로 (사용자 요청: 액션바 한 줄 대신) ----------
-// PC (왼쪽 위 창): 위 = 프리셋 탭 · 초록 깃발(실행 중이면 켜짐) · 정지 · 터보 모드 / 왼쪽 = 프리셋 / 가운데 = 블록 / 아래 = 고양이 상태 / 옆 = 방금 넣은 블록 설명 메모
+// 게임 안(CP, PC · 모바일 모두 같음, 사용자 요청): 핫바 오른쪽 위에 작은 블록 + 상태 두 줄 / 능력 시범 창(PC): 위 = 프리셋 탭 · 초록 깃발(실행 중이면 켜짐) · 정지 · 터보 모드 / 왼쪽 = 프리셋 / 가운데 = 블록 / 아래 = 고양이 상태 / 옆 = 방금 넣은 블록 설명 메모
 // 폰 (핫바 오른쪽 위 = 마크 허기 자리, cp, 사용자 요청): 창 없이 작은 블록만, 블록 왼쪽 아래에 두 줄로 프리셋 · 터보까지 남은 블록 (.sct, 사용자 요청), 블록은 3초 동안 바뀐 게 없으면 흐려짐 (.dim, 사용자 요청)
 // 블록은 넣은 것 + 다음에 들어갈 것(점선 ＋)만 보임. 실행 중인 블록은 노란 테두리(.glow), 반복하기의 숫자는 남은 횟수. 단위 1 = 1px 에 --u 배율
 const SCW = {
@@ -326,7 +326,7 @@ const SCW = {
   flag(x, y, k = 1) { return '<path class="fl" transform="translate(' + x + ' ' + y + ') scale(' + k + ')" d="M1.5 1v16M1.5 2q3.5 -2.4 7 0t6.5 0v8.5q-3 2.4 -6.5 0t-7 0z"/>'; },
   sk() { return '<div class="sch"><b></b><i class="f"><svg viewBox="0 0 19 19">' + this.flag(1, .5) + '</svg></i><i class="s"><svg viewBox="0 0 19 19"><path d="M6 1.5h7l4.5 4.5v7l-4.5 4.5h-7l-4.5 -4.5v-7z"/></svg></i><em></em></div><div class="scb"><div class="scc">' + SC_PRE.map(P => '<i>' + P.ic + '</i>').join('') + '</div><div class="scs"></div></div><div class="scm"></div><div class="scn"></div>'; },
   draw(el, p) {
-    const c = SK.sc(p), P = SK.scP(c), sig = SK.scSig(c), S = SK.scCats(p), m = S.find(q => !q.sc.clone) || S[0], s = m && m.sc, nt = c.nt && G.tick - c.nt.t < 56 ? c.nt : null, now = performance.now(), dm = el.classList.contains('dmpan'), cp = !dm && document.body.classList.contains('mobile'); let w = el._w;
+    const c = SK.sc(p), P = SK.scP(c), sig = SK.scSig(c), S = SK.scCats(p), m = S.find(q => !q.sc.clone) || S[0], s = m && m.sc, nt = c.nt && G.tick - c.nt.t < 56 ? c.nt : null, now = performance.now(), dm = el.classList.contains('dmpan'), cp = !dm; let w = el._w;
     if (!w || w.cp !== cp) { el.classList.remove('dim'); el._dim = false; el.innerHTML = cp ? '<div class="sct"><b></b><i></i></div><div class="scs"></div>' : this.sk(); const q = s => el.querySelector(s); w = el._w = { cp, box: q('.scs'), st: q('.sct') }; if (!cp) Object.assign(w, { tab: q('.sch b'), f: q('.sch .f'), s: q('.sch .s'), em: q('.sch em'), cat: [...q('.scc').children], mon: q('.scm'), note: q('.scn') }); }
     const set = (e, k, v, f) => { if (e['_' + k] !== v) { e['_' + k] = v; f(v); } }, tb = s && G.tick < s.turbo ? 'on' : c.tb ? 'rdy' : '', key = sig;
     if (w.key !== key) { // 블록이 바뀔 때만 다시 그림

@@ -339,8 +339,8 @@ const UI = {
     if (!window.ResizeObserver) return el.offsetHeight; if (!this._ro) this._ro = new ResizeObserver(L => { for (const e of L) e.target._oh = e.target.offsetHeight; });
     if (!el._ro) { el._ro = true; this._ro.observe(el); } return now || el._oh === undefined ? (el._oh = el.offsetHeight) : el._oh;
   },
-  // 직업 창 (JOB_HOOK.<id>.panel(el, p) 가 매 프레임 그림, 나에게만): 왼쪽 위 #jobPan (폰은 #bottom 안 = 핫바 오른쪽 위, 마크 허기 자리) · 능력 시범 안 .dmpan
-  jobPan(el, p, off) { const H = off ? null : JOB_HOOK[p.job], on = H && H.panel ? p.job : ''; if ((el._j || '') !== on) { el._j = on; el._w = null; el.innerHTML = ''; el.style.display = on ? 'block' : 'none'; } if (on && el.id === 'jobPan') { const b = $(document.body.classList.contains('mobile') ? 'bottom' : 'hud'); if (el.parentNode !== b) b.appendChild(el); } if (on) H.panel(el, p); if (el.id === 'jobPan') { const h = on && el._lift && el.parentNode.id === 'bottom' ? this.hOf(el) : 0; if (h !== (this._pl || 0)) { this._pl = h; $('hud').style.setProperty('--pl', h + 'px'); } } }, // _lift: 하트 줄 위로 올라간 만큼(--pl) 액션바도 위로
+  // 직업 창 (JOB_HOOK.<id>.panel(el, p) 가 매 프레임 그림, 나에게만): #jobPan 은 #bottom 안 = 핫바 오른쪽 위, 마크 허기 자리 (PC도 모바일과 똑같이, 사용자 요청) · 능력 시범 안 .dmpan
+  jobPan(el, p, off) { const H = off ? null : JOB_HOOK[p.job], on = H && H.panel ? p.job : ''; if ((el._j || '') !== on) { el._j = on; el._w = null; el.innerHTML = ''; el.style.display = on ? 'block' : 'none'; } if (on && el.id === 'jobPan') { const b = $('bottom'); if (el.parentNode !== b) b.appendChild(el); } if (on) H.panel(el, p); if (el.id === 'jobPan') { const h = on && el._lift && el.parentNode.id === 'bottom' ? this.hOf(el) : 0; if (h !== (this._pl || 0)) { this._pl = h; $('hud').style.setProperty('--pl', h + 'px'); } } }, // _lift: 하트 줄 위로 올라간 만큼(--pl) 액션바도 위로
   hud(dt) {
     const me = G.me; if (!me) return; const now = performance.now(); this.jobPan($('jobPan'), me, me.spectator || !me.alive);
     this.fireOv(me); this.burnFx();

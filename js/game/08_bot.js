@@ -144,7 +144,7 @@ function botDecide(b, I, ai, L) {
   const t = ai.target;
   // weapon slot = first non-skill item
   const wi = b.inv.findIndex(s => s && !ITEMS[s.id].use); if (b.drawT === 0 && !ai.sneak) b.sel = wi >= 0 ? wi : 0;
-  if (!t) { b.yaw += .02; I.f = groundBelow(b.x - Math.sin(b.yaw) * 1.5, b.y, b.z + Math.cos(b.yaw) * 1.5, 4) ? .5 : 0; return; }
+  if (!t) { if (L.skill) jobHook(b, 'idle'); b.yaw += .02; I.f = groundBelow(b.x - Math.sin(b.yaw) * 1.5, b.y, b.z + Math.cos(b.yaw) * 1.5, 4) ? .5 : 0; return; }
   const dx = t.x - b.x, dz = t.z - b.z, dist = Math.hypot(dx, dz), dy = t.y - b.y;
   const wantYaw = yawTo(dx, dz);
   b.pitch = lerp(b.pitch, clamp(-Math.atan2(t.y + t.h * .6 - (b.y + b.eye), dist), -1.4, 1.4), L.turn);

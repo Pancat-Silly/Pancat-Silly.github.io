@@ -1,26 +1,27 @@
 // ===================== 숨바꼭질 (hideseek) =====================
 // 직업 정의 → JOBS · 아이템 → ITEMS · 능력 → SK · 이벤트 → JOB_HOOK · 봇 행동 → BOT_JOB · 테마곡 → HS_MUS
-// 술래 모드(철 검 · 저주) ↔ 블록 모드(피뢰침으로 위장 · 피뢰침 설치 · 흩뿌리기 · 번개). 모드는 p.st.mode ('seek' | 'block'), 모두에게는 SK.jv 상태 { m }
+// 술래 모드(철 검 · 저주 · 찾았다!) ↔ 블록 모드(피뢰침으로 위장 · 피뢰침 설치 · 흩뿌리기 · 번개). 모드는 p.st.mode ('seek' | 'block'), 모두에게는 SK.jv 상태 { m }
 // 피뢰침 = G.rods {by, x, y, z(칸 가운데 · 땅 높이), t0(솟는 틱), z0(번개가 떨어질 틱)} — 월드 블록이 아니라 모든 클라이언트가 같은 목록을 가짐(jev). 지나갈 수 있고, 적이 때리면 부서지고, 주인이 죽거나 나가면 사라짐
 // 번개 = G.zaps {x, y, z, t0, s(모양 씨앗)}
-const HS_SEEK = ['iron_sword', 'hs_curse', null], HS_BLOCK = ['hs_rod', 'hs_scatter', 'hs_zap'];
-JOBS.hideseek = { name: '숨바꼭질', icon: '🙈', desc: '미완성 직업 · 전환형 · 피뢰침으로 위장해 숨고, 술래가 되어 저주를 걸어요', kit: [['iron_sword'], ['hs_curse'], null, ['hs_swap']], maxHp: 20, wip: true,
-  demo: ['iron_sword', 'hs_curse', ...HS_BLOCK, 'hs_swap'],
+const HS_SEEK = ['iron_sword', 'hs_curse', 'hs_find'], HS_BLOCK = ['hs_rod', 'hs_scatter', 'hs_zap'];
+JOBS.hideseek = { name: '숨바꼭질', icon: '🙈', desc: '미완성 직업 · 전환형 · 피뢰침으로 위장해 숨고, 술래가 되어 저주를 걸어요', kit: [['iron_sword'], ['hs_curse'], ['hs_find'], ['hs_swap']], maxHp: 20, wip: true,
+  demo: [...HS_SEEK, ...HS_BLOCK, 'hs_swap'],
   groups: [
-    { t: '🙈 술래 모드 · 처음 모습', ids: ['iron_sword', 'hs_curse'] },
+    { t: '🙈 술래 모드 · 처음 모습', ids: HS_SEEK },
     { t: '⚡ 블록 모드', ids: HS_BLOCK, pas: [['🎭', '블록 위장', '내 모습이 피뢰침으로 보여요 · 적에게는 이름표도 안 보여요', '가만히 있으면 블록 칸에 딱 맞춰져서 설치한 피뢰침과 똑같아져요 · 발광에 걸리면 들켜요']] },
     { t: '🔄 모드 바꾸기', ids: ['hs_swap'] },
   ],
-  passive: [['🎵', '테마곡', '게임 내내 내 자리에서 노래가 나와요 · 멀어질수록 작아져요', '40칸 안에 있는 사람에게 들려요']] };
+  passive: [['🎵', '테마곡', '게임 내내 내 자리에서 노래가 나와요 · 멀어질수록 작아져요', '40칸 안에 있는 사람에게 들려요 · 숨바꼭질이 여러 명이면 다 같이 연주해서 더 크게 들려요']] };
 
 Object.assign(ITEMS, {
   hs_curse: { name: '저주', icon: '👁️', use: 'skill', cd: 20, group: 'hs_curse', cast: 'hsCurse', lore: '가까운 적 모두에게 셋 중 하나를 랜덤으로 걸어요', tags: ['📏 주위 15칸', '🎲 랜덤'], more: '방향저주: 4초 동안 왼쪽 · 오른쪽 이동이 반대가 돼요 · HP저주: 체력이 6 닳아요 · 투명감지: 8초 동안 벽 너머로도 보여요 (나는 제외)' },
+  hs_find: { name: '찾았다!', icon: '🔍', use: 'skill', cd: 15, group: 'hs_find', cast: 'hsFind', lore: '블록 모드인 숨바꼭질 모두를 5초 동안 발광시켜요', tags: ['📏 맵 전체'], more: '블록 모드인 적이 없으면 15칸 안에서 가장 가까운 적 한 명이 발광해요 · 발광하면 벽 너머로도 보여요' },
   hs_rod: { name: '피뢰침 설치', icon: '📍', use: 'skill', cd: 1, group: 'hs_rod', cast: 'hsRod', lore: '내 자리에 피뢰침을 하나 세워요', tags: ['최대 40개'], more: '적이 때리면 부서져요 · 내가 죽으면 모두 사라져요' },
-  hs_scatter: { name: '피뢰침 흩뿌리기', icon: '🎇', use: 'skill', cd: 10, group: 'hs_scatter', cast: 'hsScatter', lore: '주위에 피뢰침을 3칸 간격으로 줄 맞춰 세워요', tags: ['📏 주위 6칸', '20개'] },
+  hs_scatter: { name: '피뢰침 흩뿌리기', icon: '🎇', use: 'skill', cd: 10, group: 'hs_scatter', cast: 'hsScatter', lore: '내 자리와 주위에 피뢰침을 3칸 간격으로 줄 맞춰 세워요', tags: ['📏 주위 6칸', '21개'] },
   hs_zap: { name: '낙뢰', icon: '⚡', use: 'skill', cd: 10, group: 'hs_zap', cast: 'hsZap', lore: '내 피뢰침마다 번개가 떨어지고, 피뢰침은 모두 사라져요', tags: ['⚔ 6', '📏 피뢰침 2.5칸'], more: '0.5초 뒤 나와 가까운 피뢰침부터 떨어져요 · 한 번 쓸 때 한 사람은 한 번만 맞아요 · 나와 우리 팀은 안 맞아요' },
-  hs_swap: { name: '술래 ↔ 블록', icon: '🔄', use: 'skill', cd: 3, group: 'hs_swap', cast: 'hsSwap', lore: '술래 모드와 블록 모드를 바꿔요', more: '바꿔도 세워 둔 피뢰침은 그대로 있어요' },
+  hs_swap: { name: '술래 ↔ 블록', icon: '🔄', use: 'skill', cd: 30, group: 'hs_swap', cast: 'hsSwap', lore: '술래 모드와 블록 모드를 바꿔요', more: '술래로 바꾸면 내가 세운 피뢰침은 모두 사라져요' },
 });
-Object.assign(ITEM_ART, { hs_curse: { l: [['item/fermented_spider_eye']] }, hs_swap: { l: [['item/armor_stand']] } });
+Object.assign(ITEM_ART, { hs_curse: { l: [['item/fermented_spider_eye']] }, hs_find: { l: [['item/spyglass']] }, hs_swap: { l: [['item/armor_stand']] } });
 TEX_EXTRA.push('block/lightning_rod');
 {
   const P = { K: [92, 42, 28], D: [154, 82, 59], M: [196, 110, 82], L: [236, 152, 118], Y: [255, 222, 84], W: [255, 250, 214], B: [122, 84, 12] };
@@ -56,7 +57,7 @@ Object.assign(SK, {
     p.st.mode = mode; p.st.hsStill = 0; SK.hsSync(p);
   },
   hsSwap(p) {
-    const m = SK.hsMode(p) === 'block' ? 'seek' : 'block'; SK.hsSet(p, m); SK.mcs(m === 'block' ? 'hsblock' : 'hsseek', p); SK.np('mccloud', p.x, p.y + .8, p.z, 14);
+    const m = SK.hsMode(p) === 'block' ? 'seek' : 'block'; if (m === 'seek' && SK.hsRods(p).length) G.emitAndApply({ k: 'jev', j: 'hideseek', y: 'clr', by: p.id, zp: 1 }); /* 술래가 되면 내 피뢰침은 모두 사라짐 (사용자 요청). zp = 이미 번개가 떨어지는 중인 것은 그대로 떨어짐 */ SK.hsSet(p, m); SK.mcs(m === 'block' ? 'hsblock' : 'hsseek', p); SK.np('mccloud', p.x, p.y + .8, p.z, 14);
     SK.title(p, m === 'block' ? '§6⚡ 블록' : '§c🙈 술래', m === 'block' ? '§7피뢰침으로 위장했어요' : '§7철 검과 저주를 써요'); return true;
   },
   // ---------- 술래: 저주 (사용자 요청: 셋 중 하나가 랜덤) ----------
@@ -66,6 +67,12 @@ Object.assign(SK, {
     G.emitAndApply({ k: 'jev', j: 'hideseek', y: 'cur', by: p.id, c, l: L.map(t => t.id) }); SK.mcs(C.snd, p);
     for (const t of L) { if (c === 0) SK.effOn(t, 'mirror', 0, 4); else if (c === 1) SK.deal(t, 6, p, 'magic', 0); else SK.effOn(t, 'glowing', 0, 8); }
     SK.title(p, C.n); p.actionbar(C.n + ' §7' + (L.length > 1 ? '적 ' + L.length + '명' : L[0].name || '적') + C.by); return true;
+  },
+  // ---------- 술래: 찾았다! (사용자 요청: 블록 모드인 같은 직업 모두, 없으면 근처 한 명) ----------
+  hsFind(p) {
+    const B = otherPlayers(p).filter(t => SK.hsMask(t)), o = B.length ? null : nearestOf(p, otherPlayers(p, SK.HS_CURSE_R)), L = o ? [o] : B; if (!L.length) { p.actionbar('§c블록 모드인 적도, 15칸 안의 적도 없어요 §7더 가까이 다가가요'); return false; }
+    G.emitAndApply({ k: 'jev', j: 'hideseek', y: 'fnd', by: p.id, l: L.map(t => t.id) }); SK.mcs('hsglow', p); for (const t of L) SK.effOn(t, 'glowing', 0, 5);
+    p.actionbar(o ? '§e' + (o.name || '적') + ' §7위치가 5초 동안 보여요 (블록 모드인 적이 없어요)' : '§e찾았다! §7블록 ' + L.length + '명의 위치가 5초 동안 보여요'); return true;
   },
   // ---------- 블록: 피뢰침 ----------
   // (x, z)가 있는 칸 가운데의 땅. 설 자리가 없거나(벽 속 · 낭떠러지) 용암이면 null
@@ -83,7 +90,7 @@ Object.assign(SK, {
   hsScatter(p) {
     const L = [], n = Math.floor(SK.HS_R / SK.HS_GAP);
     for (let i = -n; i <= n; i++) for (let j = -n; j <= n; j++) {
-      const dx = i * SK.HS_GAP, dz = j * SK.HS_GAP; if ((!i && !j) || Math.hypot(dx, dz) > SK.HS_R) continue;
+      const dx = i * SK.HS_GAP, dz = j * SK.HS_GAP; if (Math.hypot(dx, dz) > SK.HS_R) continue; // 내 자리(0, 0)에도 세움 (사용자 요청)
       const c = SK.hsCell(p.x + dx, p.y + 1, p.z + dz); if (c && Math.abs(c[1] - p.y) <= 4 && !SK.hsTaken(c)) L.push(c);
     }
     if (!L.length) { p.actionbar('§c주위에 피뢰침을 세울 자리가 없어요 §7넓은 곳에서 써요'); return false; }
@@ -107,7 +114,7 @@ Object.assign(SK, {
       const o = [G.me, ...G.bots].find(q => q && q.id === r.by); if (!o || !o.alive) continue; const S = o.st.hsHit || (o.st.hsHit = new Set());
       for (const t of otherTargets(o, 60)) if (!S.has(t.id) && Math.hypot(t.x - r.x, t.z - r.z) <= SK.HS_HIT_R + t.w / 2 && t.y < r.y + 3 && t.y + t.h > r.y - 1) { S.add(t.id); SK.deal(t, SK.HS_DMG, o, 'magic', .4, r); }
     }
-    if (hit.some(r => r.first)) { AU.sfx('explode', near, .3, 1.7); AU.sfx('thunder', near, .5); } // 소리는 첫 번개에 한 번만, 짧고 작게 (PACK_CUT, 사용자 요청)
+    if (hit.some(r => r.first)) { AU.sfx('explode', near, .5, 1.7); AU.sfx('thunder', near, 1.3); } // 소리는 첫 번개에 한 번만, 짧게 (PACK_CUT). 크기는 사용자가 두 번 맞춤: 3은 너무 시끄럽고 .5는 너무 작음
   },
   // 눈앞(o에서 d 쪽)의 적 피뢰침 하나를 부숨 (Player.attack 헛손질 · PE 탭). 벽 뒤 · 손이 안 닿는 곳은 제외
   hsBreak(p, o, d) {
@@ -133,6 +140,7 @@ JOB_HOOK.hideseek = {
     SK.hsSync(p); const L = SK.hsRods(p); if (L.length) NET.emit({ k: 'jev', j: 'hideseek', y: 'all', by: p.id, q: L.map(r => [r.x, r.y, r.z]) });
   },
   respawn(p) { SK.hsSet(p, 'seek'); p.st.hsInit = 1; },
+  idle(b) { if (G.tick % 20 === 0 && SK.hsMode(b) === 'seek' && b.cdLeft('hs_find') <= 0 && otherPlayers(b).some(t => SK.hsMask(t))) botUse(b, 'hs_find'); }, // 봇: 보이는 적이 없으면 숨은 블록부터 찾음
   ev(ev, forMe, self) {
     const now = G.tick, far = (x, z) => ev.o ? Math.hypot(x - ev.o[0], z - ev.o[1]) : 0;
     if (ev.y === 'put' || (ev.y === 'all' && !self)) {
@@ -140,8 +148,9 @@ JOB_HOOK.hideseek = {
       G.rods = G.rods.concat((ev.q || []).slice(0, 60).map(c => ({ by: ev.by, x: c[0], y: c[1], z: c[2], t0: now + (ev.y === 'put' ? 1 + Math.round(far(c[0], c[2]) * .8) : -9) })));
       const n = G.rods.filter(r => r.by === ev.by).length - SK.HS_MAX; if (n > 0) { let k = n; G.rods = G.rods.filter(r => !(r.by === ev.by && k > 0 && k--)); } // 너무 많으면 먼저 세운 것부터 사라짐
     } else if (ev.y === 'zap') { let f = null; G.rods = G.rods.map(r => { if (r.by !== ev.by || r.z0 !== undefined) return r; const q = { ...r, z0: now + SK.HS_WAIT + Math.min(12, Math.round(far(r.x, r.z) * .9)) }; if (!f || q.z0 < f.z0) f = q; return q; }); if (f) f.first = 1; } // first = 천둥소리는 한 번만
-    else if (ev.y === 'clr') G.rods = G.rods.filter(r => r.by !== ev.by);
+    else if (ev.y === 'clr') G.rods = G.rods.filter(r => { if (r.by !== ev.by || (ev.zp && r.z0 !== undefined)) return true; if (ev.zp) G.particles('mccloud', r.x, r.y + .4, r.z, 3); return false; });
     else if (ev.y === 'brk') { const [x, y, z] = ev.q; G.rods = G.rods.filter(r => Math.abs(r.x - x) > .3 || Math.abs(r.z - z) > .3 || Math.abs(r.y - y) > .5); G.particles('block', x, y + .5, z, 10, [.75, .42, .31]); G.particles('mcblock', x, y + .5, z, 8, [.75, .42, .31]); AU.sfx('chainplace', { x, y, z }, 1, 1.3); }
+    else if (ev.y === 'fnd') for (const id of ev.l || []) { const t = G.entity(id); if (!t) continue; G.particles('mcspell', t.x, t.y + 1, t.z, 14, [1, .95, .5]); if (t === G.me && !self) { UI.title('§e들켰어요!', '§75초 동안 벽 너머로도 보여요', { fi: 3, st: 30, fo: 10 }); AU.sfx('nchime', t, .8, 1.5); } }
     else if (ev.y === 'cur') {
       const C = SK.HS_CURSES[ev.c], b = G.entity(ev.by); if (!C) return; if (b) for (const r of [3, 9, 15]) SK.srRing(b.x, b.y + .2, b.z, r, C.c, 16 + r * 2, 'mcspell');
       for (const id of ev.l || []) { const t = G.entity(id); if (!t) continue; G.particles('mcspell', t.x, t.y + 1, t.z, 14, C.c); if (t === G.me && !self) UI.title(C.n, C.me, { fi: 3, st: 30, fo: 10 }); }
@@ -209,6 +218,7 @@ BOT_JOB.hideseek = (b, I, ai, t, dist, r) => {
   const rods = SK.hsRods(b);
   if (SK.hsMode(b) === 'seek') {
     if (dist < 13 && r < .15 && b.cdLeft('hs_curse') <= 0) { botUse(b, 'hs_curse'); return; }
+    if (r > .9 && b.cdLeft('hs_find') <= 0 && otherPlayers(b).some(q => SK.hsMask(q))) { botUse(b, 'hs_find'); return; }
     if (dist < 7 && r < .12 && b.cdLeft('hs_swap') <= 0 && b.cdLeft('hs_zap') <= 0 && b.cdLeft('hs_scatter') <= 0) { botUse(b, 'hs_swap'); ai.hsT = ai.t; } // 피뢰침을 뿌리고 번개를 떨어뜨릴 수 있을 때만
     return;
   }
@@ -223,17 +233,18 @@ BOT_JOB.hideseek = (b, I, ai, t, dist, r) => {
 // 사용자가 준 미디(HS_SONG, tools/mkmidi.py)를 게임 안에서 연주해 한 곡으로 굽고 이 직업을 고른 사람 자리에서 되풀이해 튼다 (G.dogLoops → frame).
 // 악기 = 소리 블록 소리(리소스팩) — 없으면 비슷한 합성음(syn), 후렴 가락(C6 A♭5 G5 …, lead)은 chang.mp3 를 사운드폰트처럼 씀: 한 샘플을 음마다 음정을 바꿔 치고, 길게 누르면 가운데를 되풀이해 이어짐
 const HS_MUS = {
-  RANGE: 40, VOL: .75, ver: 0, at: 0, have: '', want: '', wn: 0, wait: 0, busy: false,
+  RANGE: 40, VOL: .75, UP: 1.7, ver: 0, at: 0, have: '', want: '', wn: 0, wait: 0, busy: false,
   // 이름: [소리(PACK_SFX), 원래 음(재생 속도 1일 때의 미디 음), 크기, 끝나고 여운(초), 몇 옥타브 옮길지]
   INS: { arp: ['pling', 66, .34, .25], riff: ['nbit', 66, .22, .06], long: ['nflute', 78, .24, .1], stab: ['nharp', 66, .15, .2], pedal: ['nguitar', 54, .16, .1], lead: ['chang', 84, .54, .07], bass1: ['bass', 42, .6, .1], bass2: ['bass', 42, .42, .15] },
   // 드럼: 미디 음 → [소리, 재생 속도, 크기]
   DR: { 35: ['nbd', 1, .7], 36: ['nbd', 1.05, .8], 37: ['hat', .8, .22], 38: ['nsnare', 1, .5], 41: ['nbd', 1.5, .45], 42: ['hat', 1.5, .2], 44: ['hat', 1.7, .16] },
   KEYS: ['pling', 'nbit', 'nflute', 'nharp', 'nguitar', 'bass', 'nbd', 'nsnare', 'hat'],
   frame() {
-    if (G.phase !== 'game' || !AU.ctx || !G.camPos) return; let p = null, d = 1e9; for (const q of G.players()) if (q.job === 'hideseek' && !q.spectator) { const e = dist3(q, G.camPos); if (e < d) { d = e; p = q; } }
-    if (!p) return; this.prep(); if (!this.ver) return; // 여러 명이면 가장 가까운 사람 자리에서 하나만 (겹쳐 울리지 않게)
-    const k = clamp(1 - d / this.RANGE, 0, 1), demo = DEMO._in, key = 'hs' + this.ver + (demo ? 'd' : ''); // posLoop가 거리로 한 번 더 줄여서 제곱으로 작아짐: 10칸 56% · 20칸 25% · 30칸 6%
-    AU.posLoop(key, 'hs_song', { x: p.x, y: p.y + 1, z: p.z }, this.RANGE, this.VOL * k * (demo ? .6 : 1), demo ? 32 : this.at); if (!demo) { const t = AU.loopPos(key); if (t !== null) this.pos = t; }
+    if (G.phase !== 'game' || !AU.ctx || !G.camPos) return; let p = null, d = 1e9, sum = 0; const K = e => clamp(1 - e / this.RANGE, 0, 1); for (const q of G.players()) if (q.job === 'hideseek' && !q.spectator) { const e = dist3(q, G.camPos); sum += K(e); if (e < d) { d = e; p = q; } }
+    if (!p) return; this.prep(); if (!this.ver) return;
+    // 여러 명이면 다 같이 같은 노래 (사용자 요청): 소리는 가장 가까운 사람 자리 · 크기에서 나고, 40칸 안의 다른 사람마다 가까운 만큼 더 커짐(둘이 붙어 있으면 1.35배, 최대 UP배). 따로 틀면 몇 ms씩 어긋나 울려서 하나로 틂
+    const k = K(d), up = Math.min(this.UP, 1 + .35 * (sum - k)), demo = DEMO._in, key = 'hs' + this.ver + (demo ? 'd' : ''); // posLoop가 거리로 한 번 더 줄여서 제곱으로 작아짐: 10칸 56% · 20칸 25% · 30칸 6%
+    AU.posLoop(key, 'hs_song', { x: p.x, y: p.y + 1, z: p.z }, this.RANGE, this.VOL * k * up * (demo ? .6 : 1), demo ? 32 : NET.mode === 'off' ? this.at : Date.now() / 1000 % HS_SONG.len); /* 방에서는 시계에 맞춰 시작 = 모두가 같은 부분을 들음 */ if (!demo) { const t = AU.loopPos(key); if (t !== null) this.pos = t; }
   },
   // 쓸 수 있는 소리가 바뀌면(리소스팩을 받음 · 끔) 다시 구움. 소리가 하나씩 풀리는 중이면 잠깐 기다림
   prep() {

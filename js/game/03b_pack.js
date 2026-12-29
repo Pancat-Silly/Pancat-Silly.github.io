@@ -42,7 +42,7 @@ const PACK_SFX = {
 // 원본 파일이 작게 녹음된 소리를 다른 효과음과 비슷한 크기로 (리소스팩 소리에만)
 const PACK_GAIN = { nbell: 2.5, nbit: 3, nchime: 3, nflute: 2, nxylo: 1.8, beacon: 2.5, soul: 5, amethyst: 12 };
 // 원본이 너무 긴 소리는 앞부분만: [그대로 트는 시간, 사라지는 시간] 초 (천둥은 원래 7~8초, 사용자 요청)
-const PACK_CUT = { thunder: [.5, .4] };
+const PACK_CUT = { thunder: [.8, .5] };
 // footstep group per block id (MC SoundType)
 const STEP_OF = id => { const B = BL[id]; if (!B || !B.solid && !B.snow) return null; if (B.snow) return 'st_snow'; if (B.ladder) return 'st_ladder'; if (B.step) return B.step; if (id >= 48) return 'st_metal'; if (id === 18 || (id >= 16 && id <= 17) || id === 35) return 'st_wood'; return 'st_stone'; };
 
