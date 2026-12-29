@@ -138,7 +138,7 @@ class Player {
     const inSnow = aabbBlocks(W, this, d => d.snow) && this.job !== 'spider_' ;
     const fx = Math.floor(this.x), fz = Math.floor(this.z);
     const onLadder = BL[W.get(fx, Math.floor(this.y + .01), fz)].ladder || BL[W.get(fx, Math.floor(this.y + 1), fz)].ladder || this.wallClimb; // spider job: MC Spider.onClimbable = against a wall
-    let f = inp.f, s = inp.s; const ml = Math.hypot(f, s); if (ml > 1) { f /= ml; s /= ml; }
+    let f = inp.f, s = this.effects.mirror ? -inp.s : inp.s; const ml = Math.hypot(f, s); if (ml > 1) { f /= ml; s /= ml; }
     if (this.sneaking) { f *= this.sneakSpd; s *= this.sneakSpd; }
     if (this.useHeld && (this.blocking || this.drawT > 0)) { f *= 0.2; s *= 0.2; }
     f *= 0.98; s *= 0.98;
@@ -242,7 +242,7 @@ class Player {
     if (opt.target && opt.target.alive && this.reachTo(opt.target) <= this.reach + (opt.grow || 0)) best = opt.target;
     else if (opt.ice) { G.breakIce(opt.ice.x, opt.ice.y, opt.ice.z, true); this.attackTimer = 0; return; }
     else { const f = this.findTarget(opt); if (f.ice) { G.breakIce(f.ice.x, f.ice.y, f.ice.z, true); this.attackTimer = 0; return; } best = f.t; }
-    if (!best) { this.attackTimer = 0; return; }
+    if (!best) { this.attackTimer = 0; if (G.rods.length) SK.hsBreak(this, { x: this.x, y: this.y + this.eye, z: this.z }, lookVec(this.yaw, this.pitch)); return; } // 숨바꼭질 피뢰침 부수기
     const h = this.held(); const ch = this.charge();
     let dmg = this.atkBase + ((h.dmg || 1) - 1) + 3 * this.eff('strength') - 4 * this.eff('weakness');
     let ench = h.sharp ? 0.5 * h.sharp + 0.5 : 0; if (this.job === 'seryong' && this.st.srKills && this.held().sword) ench += 0.5 * this.st.srKills + 0.5; if (this.st.modDmg) ench += this.st.modDmg; // 세명컴고 입학증: +1 sharpness per kill · mod api.bonusDamage

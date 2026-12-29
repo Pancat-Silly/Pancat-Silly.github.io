@@ -6,7 +6,7 @@ const JOB_CATS = [
   ['orig', '오리지널', '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"><path d="M12 2 21 7v10l-9 5-9-5V7z"/><path d="M3 7l9 5 9-5M12 12v10"/></svg>'],
   ['new', 'New', '<svg viewBox="0 0 24 24" fill="#fff"><path d="M12 1.5l2.6 6.9 6.9 2.6-6.9 2.6L12 20.5l-2.6-6.9L2.5 11l6.9-2.6zM19.5 16l1 2.5 2.5 1-2.5 1-1 2.5-1-2.5-2.5-1 2.5-1z"/></svg>'],
 ];
-const DEV_JOBS = new Set(['seryong', 'ai', 'dude', 'dude_new', 'jemwenti', 'yuntomman', 'susu', 'jeongyeon', 'gudayun_chayeongju', 'mole_bonchan', 'scratch']); // shown under the 개발중 divider
+const DEV_JOBS = new Set(['seryong', 'ai', 'dude', 'dude_new', 'jemwenti', 'yuntomman', 'susu', 'jeongyeon', 'gudayun_chayeongju', 'mole_bonchan', 'scratch', 'hideseek']); // shown under the 개발중 divider
 const MCC = { '0': '#000', '1': '#00A', '2': '#0A0', '3': '#0AA', '4': '#A00', '5': '#A0A', '6': '#FA0', '7': '#AAA', '8': '#555', '9': '#55F', 'a': '#5F5', 'b': '#5FF', 'c': '#F55', 'd': '#F5F', 'e': '#FF5', 'f': '#FFF' };
 function esc(s) { return String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]); }
 function mcfmt(s, user) {
@@ -385,7 +385,7 @@ const UI = {
     const aimIt = hIt && (hIt.aim || hIt.use === 'crossbow'); // 보는 방향으로 쏘는 능력(ITEMS.aim: 투사체 · 레이저 · 조준 대상) · 쇠뇌: PE 에서도 십자선
     const bowAim = me.drawT > 0 && !me.drawGun; // drawing a bow (랜더마이저 활 …): crosshair in PE too while aiming
     $('cross').style.display = me.spectator || !me.alive || (this.mobile && TCTL.scheme === 'pe' && !gun && !bowAim && !aimIt) ? 'none' : 'block'; // PE touch mode: no crosshair (Bedrock)
-    if (G.tick !== this._ct) { this._ct = G.tick; const on = me.spectator ? false : gun || bowAim ?!!SK.aimTarget(me, 80) : !!me.findTarget(this.atkOpt()).t; $('cross').classList.toggle('on', on); }
+    if (G.tick !== this._ct) { this._ct = G.tick; const on = me.spectator ? false : gun || bowAim ?!!SK.aimTarget(me, 80) : (t => !!t && !SK.hsHide(t))(me.findTarget(this.atkOpt()).t); $('cross').classList.toggle('on', on); }
     // dude 댄스 가사 (mine, above the actionbar)
     { const h = LYR.mine(me), el = $('lyrics'); if (el._h !== h) { el._h = h; el.innerHTML = h; } el.style.display = h ? 'block' : 'none'; $('abox').classList.toggle('ly', !!h); }
     // tags (hp above head)
@@ -398,7 +398,7 @@ const UI = {
     let n = 0; const wrap = $('tags');
     for (const p of G.players()) { // job above every head; hp + bar with the 체력 표시 setting
       const spH = p.spectator && G.me && G.me.spectator; // 관전자끼리는 관전자 이름표도 보임 (머리 위)
-      if (p === G.me || (p.spectator && !spH) || p.dcF || (isHid(p) && !G.sameTeam(p.id, G.me.id))) continue; const sc = p.scale || 1; const hp = p.local ? p.hp : p.hp; const mx = p.local ? p.maxHp() : p.maxHp;
+      if (p === G.me || (p.spectator && !spH) || p.dcF || (isHid(p) && !G.sameTeam(p.id, G.me.id)) || SK.hsHide(p)) continue; const sc = p.scale || 1; const hp = p.local ? p.hp : p.hp; const mx = p.local ? p.maxHp() : p.maxHp;
       const pr = R.project(p.x, p.y + (spH ? 2.05 * sc : p.h + .35 * sc), p.z); if (!pr || pr.d > 48) continue;
       const glow = p.local ? p.eff('glowing') : p.glowing;
       if (!glow) { const e = G.camPos; const d = { x: p.x - e.x, y: p.y + p.h - e.y, z: p.z - e.z }; const l = Math.hypot(d.x, d.y, d.z); if (G.world.ray(e, { x: d.x / l, y: d.y / l, z: d.z / l }, l - .3)) continue; }
@@ -422,7 +422,7 @@ const UI = {
     const me = G.me; if (!me) return;
     const pe = TCTL.scheme === 'pe';
     if (this.assist || pe) { const p = G.pickAt(x, y, this.ASSIST.grow) || (pe ? G.pickNear(x, y) : null); if (p) { me.attack(Object.assign({}, this.ASSIST, p)); if (p.target) this.tapMark(x, y); return; } }
-    if (pe) { me.swing++; me.swingT = 6; me.attackTimer = 0; AU.sfx('swing', me, .4); return; } // PE: a tap on nothing is just a swing (no crosshair attack)
+    if (pe) { if (G.rods.length && me.alive) { const r = R.rayAt(x, y); if (r && SK.hsBreak(me, r.o, r.d)) this.tapMark(x, y); } me.swing++; me.swingT = 6; me.attackTimer = 0; AU.sfx('swing', me, .4); return; } // PE: a tap on nothing is just a swing (no crosshair attack)
     me.attack(this.atkOpt());
   },
   tapMark(x, y) { const m = $('tapmark'); m.style.left = x + 'px'; m.style.top = y + 'px'; m.classList.remove('go'); void m.offsetWidth; m.classList.add('go'); },
@@ -500,7 +500,7 @@ const UI = {
     $('chatbar').addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Escape') this.closeChat(); });
     this.bindTouch();
   },
-  look(dx, dy, k) { const me = G.me; if (!me || me.st.pulled || me.st.frz > G.tick) return; const zs = this.sens * (R.zoomS || 1); me.yaw += dx * k * zs; me.pitch = clamp(me.pitch + dy * k * zs, -Math.PI / 2 + .01, Math.PI / 2 - .01); },
+  look(dx, dy, k) { const me = G.me; if (!me || me.st.pulled || me.st.frz > G.tick) return; const zs = this.sens * (R.zoomS || 1); if (me.effects.mirror) dx = -dx; /* 숨바꼭질 방향저주 */ me.yaw += dx * k * zs; me.pitch = clamp(me.pitch + dy * k * zs, -Math.PI / 2 + .01, Math.PI / 2 - .01); },
   openChat() { if (NET.mode === 'off') { this.chat('§7(연습 모드에서는 채팅이 혼자 보여요)'); } this.chatOpen = true; document.body.classList.add('chatting'); $('chatbar').classList.remove('hide'); WHIS.fill(); $('chatin').value = ''; try { $('chatin').focus({ preventScroll: true }); } catch (e) { $('chatin').focus(); } if (document.exitPointerLock) document.exitPointerLock(); this.keys = {}; },
   closeChat() { if (!this.chatOpen) return; this.chatOpen = false; document.body.classList.remove('chatting'); $('chatbar').classList.add('hide'); $('chatin').blur(); if (!this.mobile && G.phase === 'game') this.lock(); },
   sendChat() { if (!G.me) return this.closeChat(); const m = $('chatin').value.trim().slice(0, 120); if (m && !WHIS.send(m)) { NET.emit({ k: 'chat', m }); this.chat('<' + G.nameOf(G.me.id) + '§f> ' + m, true); } this.closeChat(); },

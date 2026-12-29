@@ -7,10 +7,10 @@ const DEMO = {
   on: false, job: null, items: [], i: 0, t: 0, acc: 0, S: null, box: null, snd: true, onItem: null, srcs: [], world: null, orig: null, chunks: null, fx: [],
   A: { x: 24.5, y: 3, z: 15.5 }, // where the demo player starts (looks toward +z, the dummy stands d blocks ahead)
   // G fields that belong to one "game"
-  KEYS: ['tick', 'phase', 'world', 'orig', 'me', 'bots', 'remotes', 'mobs', 'rmobs', 'arrows', 'drops', 'chains', 'parts', 'timers', 'ices', 'vigs', 'pigs', 'runs', 'dancers', 'jvis', 'barriers', 'beams', 'vbolts', 'cut', 'domains', 'ghosts', 'dashFx', 'fangs', 'fangLines', 'zones', 'fangHit', 'match', 'winShown', 'matchT0', 'winCut', 'endGrace', 'kills', 'practice', 'ffa', 'uniq', 'camPos', 'lastStep', 'pads'],
+  KEYS: ['tick', 'phase', 'world', 'orig', 'me', 'bots', 'remotes', 'mobs', 'rmobs', 'arrows', 'drops', 'chains', 'parts', 'timers', 'ices', 'vigs', 'pigs', 'runs', 'dancers', 'jvis', 'barriers', 'beams', 'rods', 'zaps', 'vbolts', 'cut', 'domains', 'ghosts', 'dashFx', 'fangs', 'fangLines', 'zones', 'fangHit', 'match', 'winShown', 'matchT0', 'winCut', 'endGrace', 'kills', 'practice', 'ffa', 'uniq', 'camPos', 'lastStep', 'pads'],
   fresh() {
     const A = this.A, pad = z => ({ x: A.x, y: A.y, z });
-    return { tick: 1000, phase: 'game', world: this.world, orig: this.orig, me: null, bots: [], remotes: new Map(), mobs: [], rmobs: new Map(), arrows: [], drops: [], chains: [], parts: [], timers: [], ices: [], vigs: [], pigs: [], runs: [], dancers: new Map(), jvis: new Map(), barriers: [], beams: [], vbolts: [], cut: null, domains: [], ghosts: [], dashFx: new Map(), fangs: [], fangLines: [], zones: [], fangHit: new Map(), match: false, winShown: false, matchT0: 0, winCut: null, endGrace: 0, kills: {}, practice: true, ffa: true, uniq: false, camPos: null, lastStep: 0, pads: [pad(A.z), pad(A.z + 8), pad(A.z + 8), pad(A.z + 8)] };
+    return { tick: 1000, phase: 'game', world: this.world, orig: this.orig, me: null, bots: [], remotes: new Map(), mobs: [], rmobs: new Map(), arrows: [], drops: [], chains: [], parts: [], timers: [], ices: [], vigs: [], pigs: [], runs: [], dancers: new Map(), jvis: new Map(), barriers: [], beams: [], rods: [], zaps: [], vbolts: [], cut: null, domains: [], ghosts: [], dashFx: new Map(), fangs: [], fangLines: [], zones: [], fangHit: new Map(), match: false, winShown: false, matchT0: 0, winCut: null, endGrace: 0, kills: {}, practice: true, ffa: true, uniq: false, camPos: null, lastStep: 0, pads: [pad(A.z), pad(A.z + 8), pad(A.z + 8), pad(A.z + 8)] };
   },
   // stage: floor top at y 2 (비글's 다 부셔버려 only breaks blocks above it), a few walls and pillars to break / climb
   build() {
@@ -110,6 +110,7 @@ const DEMO = {
     jeongyeon(me, b, C) { if (C.jy) me.jyForce = 'jy'; SK.jyApply(me); }, // 목숨 모드 (C.jy = 정연집합) · 핫바 · 갈증 · 돈
     susu(me) { me.st.angle = 180; me.st.lock = 0; },
     scratch(me, b, C) { me.sc = Object.assign({ pre: 0, va: [0, 0, 0], n: 5, sp: [], tb: false, tc: 0, w: SK.SC_FREE }, C.sc); }, // C.sc = 처음 스크립트 (프리셋 · 넣은 블록 수 …)
+    hideseek(me, b, C) { SK.hsSet(me, C.blk ? 'block' : 'seek'); me.st.hsInit = 1; }, // C.blk = 블록 모드에서 시작
     mole_bonchan(me, b, C) { if (C.under) SK.mbEnter(me); }, // C.under = 지하에서 시작
     gudayun_chayeongju(me, b, C) { me.st.gcInit = 1; me.st.mode = 'cha'; if (C.gu) SK.gcSwap(me); }, // C.gu = 구다윤 모드로 시작 // 부활 직후 3초 사격 잠김 없이
   },
@@ -223,6 +224,11 @@ const DEMO = {
     mole_blade: { d: 5, n: 130, under: 1, z: .75, hi: .36, say: [[1, '땅속에서 칼날을 세우고'], [24, '적의 발밑으로 · 닿아 있으면 0.5초마다 2 피해']], f: t => { DEMO.aim(); if (t === 12) DEMO.use('mole_blade'); const m = G.me, b = G.bots[0]; if (t > 24) m.inp.f = Math.hypot(b.x - m.x, b.z - m.z) > .9 ? .6 : 0; } },
     mole_pierce: { d: 8, n: 165, under: 1, z: .8, hi: .42, say: [[1, '벽 뒤에 있는 적에게'], [14, '벽을 뚫고 돌진해요'], [40, '맞히면 그 자리에서 멈춤 · 4 피해 + 3초 스턴'], [84, '지하 시간이 남아 있으면 또 쓸 수 있어요']], pre: () => { for (let x = 22; x <= 26; x++) for (let y = 3; y <= 4; y++) G.world.set(x, y, 19, 20); }, f: t => { const m = G.me; if (!(m.st.mb && m.st.mb.dash)) DEMO.aim(); if (t === 14 || t === 88) DEMO.use('mole_pierce'); } },
     mole_hole: { d: 3, n: 170, under: 1, z: .85, hi: .4, say: [[1, '구멍이 나를 따라다니다가'], [50, '튀어올라요 · 체력 5 이하인 적은 땅속으로 끌고 내려가 처형'], [74, '처형하면 다시 30초 잠복']], pre: (me, b) => { b.hp = 5; }, f: t => { const m = G.me, b = G.bots[0]; if (t < 50) DEMO.aim(); if (t === 10) DEMO.use('mole_hole'); if (t > 12 && t < 48 && Math.hypot(b.x - m.x, b.z - m.z) > .9) m.inp.f = .8; } }, // 체력 5 이하 → 끌고 내려가 처형
+    hs_curse: { d: 6, n: 210, z: .95, f: t => { DEMO.aim(); const k = [14, 80, 146].indexOf(t); if (k >= 0) { G.me.st.hsNext = k; DEMO.use('hs_curse'); } if (t > 18 && t < 74) { const I = G.bots[0].inp; I.s = t % 28 < 14 ? 1 : -1; } } },
+    hs_rod: { d: 7, n: 110, blk: 1, z: .8, hi: .5, f: t => { const m = G.me; if (t === 14 || t === 40 || t === 66) DEMO.use('hs_rod'); if ((t > 16 && t < 27) || (t > 42 && t < 53)) m.inp.s = -1; } },
+    hs_scatter: { d: 7, n: 100, blk: 1, z: 1.15, hi: .6, f: t => { if (t === 16) DEMO.use('hs_scatter'); } },
+    hs_zap: { d: 4.2, n: 120, blk: 1, z: 1.2, hi: .5, pre: me => { SK.hsScatter(me); }, f: t => { if (t === 34) DEMO.use('hs_zap'); } },
+    hs_swap: { d: 6, n: 130, z: .85, f: t => { if (t < 16 || t > 84) DEMO.aim(); if (t === 16 || t === 84) DEMO.use('hs_swap'); } },
     ss_half: { d: 6, n: 90, f: t => { DEMO.aim(); if (t === 10) DEMO.use('ss_shot'); if (t === 40) DEMO.use('ss_half'); } },
   },
   // 장면 설명글 (틱, 글). 장면 안에 say 가 있으면 그것 · 둘 다 없으면 sayOf 가 아이템 설명으로 만듦. 새 능력 아이템은 장면과 함께 여기에 적는다
@@ -267,6 +273,12 @@ const DEMO = {
     // 정연도령
     jy_song: [[1, '노래를 부르면'], [14, '주위 3칸에 7 피해 + 멀리 밀쳐요'], [66, '부를 때마다 갈증이 1칸씩 닳고'], [120, '다 닳으면 물병으로 바뀌어요']], jy_water: [[1, '목이 마르면'], [14, '3초 동안 물을 마시고'], [74, '갈증 3칸 회복 · 다시 노래할 수 있어요']], jy_money: [[1, '철집이 나타나면'], [28, '클릭 · 터치 연타로 부수고'], [71, '쏟아진 철이 돈으로! 약 50만원']], jy_lotto: [[1, '100만원을 내고'], [14, '2초 동안 복권을 긁으면'], [54, '신속 · 피해 +3 · 잭팟 … 버프는 죽기 전까지']], jy_crane: [[1, '마시면'], [16, '6초 동안 신속 2'], [30, '달리는 속도가 빨라져요']],
     jy_cinema: [[1, '40칸 레이저를 맞히면'], [17, '맞은 사람 화면에 이 사진이 뜨고'], [36, '위에서 멈춰 버린 자기를 내려다봐요'], [78, '3초 뒤에 다시 움직여요']], jy_cone: [[1, '정연집합의 기본 공격'], [12, '5 피해 · 맞은 사람 화면에 꼬깔모 사진']], jy_jump: [[1, '5칸 안 적에게'], [16, '뛰어올라 내리찍어요'], [27, '주위 2.5칸에 6 피해 · 맞은 사람 화면에 사진']], jy_baekhak: [[1, '꾹 누르면 쿨타임 없이'], [12, '정연이 머리를 계속 던져요 · 1 피해'], [40, '맞은 사람 화면에 사진이 겹쳐 보여요']],
+    // 숨바꼭질
+    hs_curse: [[1, '15칸 안 적 모두에게 셋 중 하나가 랜덤으로'], [14, '방향저주 · 6초 동안 좌우가 뒤집혀요'], [80, 'HP저주 · 체력이 6 닳아요'], [146, '투명감지 · 8초 동안 벽 너머로도 보여요']],
+    hs_rod: [[1, '블록 모드에서는 내가 피뢰침으로 보여요'], [14, '내 자리에 피뢰침을 세워요'], [40, '1초마다 하나씩'], [72, '어느 게 진짜일까요?']],
+    hs_scatter: [[1, '한 번에'], [16, '주위에 피뢰침 20개를 줄 맞춰 세워요'], [48, '그 사이에 섞여서 숨어요']],
+    hs_zap: [[1, '세워 둔 피뢰침이 있으면'], [34, '0.5초 뒤 피뢰침마다 번개가!'], [48, '피뢰침 2.5칸 안 적에게 6 피해'], [74, '피뢰침은 모두 사라져요']],
+    hs_swap: [[1, '술래 모드 · 철 검과 저주'], [16, '블록 모드 · 피뢰침으로 위장'], [84, '다시 술래로 · 3초마다 바꿀 수 있어요']],
     // 구다윤&차영주
     cyj_punch: [[1, '앞 3칸 안 적 모두에게'], [14, '가까울수록 세요 · 3~8 피해']], cyj_glance: [[1, '최대 5초까지'], [12, '기를 모아요 · 다시 누르면 일찍 풀려요'], [62, '6칸 안 적이 모은 시간만큼 끌려와요']], cyj_dash: [[1, '앞으로 3칸'], [16, '대쉬 · 도착한 곳 2칸 안 적은 1초 스턴']], gdy_beam: [[1, '멀리서 맞힐수록'], [16, '세지는 빔 · 2~10 피해'], [46, '웅크리면 화면을 확대해서 조준해요']], gdy_scholar: [[1, '벽 뒤에 있는 적도'], [14, '3초 동안 위치가 보이고'], [40, '5초 동안 빔이 벽을 뚫어요']], gdy_mgmt: [[1, '2초 동안'], [14, '신속 2 + 무적!'], [54, '그 뒤 3초는 느려지고 능력을 못 써요']], gc_swap: [[1, '차영주 → 구다윤'], [16, '능력 3개가 통째로 바뀌어요'], [64, '다시 쓰면 차영주로']],
   },

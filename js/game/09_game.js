@@ -2,7 +2,7 @@
 const MOB_TYPES = ['spider', 'cave', 'big', 'dog', 'cat']; // presence 에 번호로 보냄 (뒤에만 추가)
 const VIG_W = 3, VIG_N = 23; // 다 부셔버려: half-width (7 wide) and length
 const G = {
-  tick: 0, phase: 'menu', world: null, me: null, bots: [], remotes: new Map(), mobs: [], rmobs: new Map(), arrows: [], drops: [], chains: [], parts: [], timers: [], ices: [], vigs: [], pigs: [], runs: [], dancers: new Map(), jvis: new Map(), barriers: [], beams: [], vbolts: [], cut: null, domains: [], ghosts: [], dashFx: new Map(), fangs: [], fangLines: [], zones: [], fangHit: new Map(),
+  tick: 0, phase: 'menu', world: null, me: null, bots: [], remotes: new Map(), mobs: [], rmobs: new Map(), arrows: [], drops: [], chains: [], parts: [], timers: [], ices: [], vigs: [], pigs: [], runs: [], dancers: new Map(), jvis: new Map(), barriers: [], beams: [], rods: [], zaps: [], vbolts: [], cut: null, domains: [], ghosts: [], dashFx: new Map(), fangs: [], fangLines: [], zones: [], fangHit: new Map(),
   match: false, winShown: false, matchT0: 0, winCut: null, endGrace: 0, MATCH_MS: 15 * 60 * 1000, WIN_CUT: 200, // 경기 15분 · 승리 컷씬 10초(틱)
   kills: {}, mobN: 0, fangN: 0, arrowN: 0, dropN: 0, practice: false, nid: uid(6),
   // 맵 (01c_maps MAPS): map = 지금 불러온 맵, roomMap = 방장이 정한 맵(방 설정), 봇전은 UI.botMap. pads = 스폰포인트 [{x, y, z}] (MAPS[].sp)
@@ -20,7 +20,7 @@ const G = {
     const W = this.world; for (let z = 0; z < sz; z++) for (let x = 0; x < sx; x++) if (W.get(x, 1, z) === 39 && W.get(x, 2, z) === 39) W.set(x, 1, z, 1); // lava sea 1 deep: y1 = light gray concrete (same as y0)
     for (let i = 0; i < W.cx * W.cy * W.cz; i++) W.dirty.add(i); // loadRLE marks nothing: mesh every chunk (else the menu background showed only the lava layer until a game reset the world)
     this.orig = this.world.b.slice(); },
-  resetWorld() { DCAM.wipe(); { const W = this.world, b = W.b, o = this.orig, q = W.sx * W.sz; for (let i = 0; i < b.length; i++) if (b[i] !== o[i]) W.set(i % W.sx, Math.floor(i / q), Math.floor(i / W.sx) % W.sz, o[i]); } /* 바뀐 블록만 되돌림 (넓은 맵은 청크가 600개라 전부 다시 만들면 몇 초 동안 비어 보임) */ this.ices = []; this.vigs = []; this.fangs = []; this.fangLines = []; this.zones = []; this.fangHit.clear(); MOD.proj = []; MOD.sprites = []; SK.bolts = []; this.vbolts = []; this.jvis.clear(); this.barriers = []; this.pigs = []; this.runs = []; this.dancers.clear(); this.cut = null; this.domains = []; this.ghosts = []; this.dashFx.clear(); },
+  resetWorld() { DCAM.wipe(); { const W = this.world, b = W.b, o = this.orig, q = W.sx * W.sz; for (let i = 0; i < b.length; i++) if (b[i] !== o[i]) W.set(i % W.sx, Math.floor(i / q), Math.floor(i / W.sx) % W.sz, o[i]); } /* 바뀐 블록만 되돌림 (넓은 맵은 청크가 600개라 전부 다시 만들면 몇 초 동안 비어 보임) */ this.ices = []; this.vigs = []; this.fangs = []; this.fangLines = []; this.zones = []; this.fangHit.clear(); MOD.proj = []; MOD.sprites = []; SK.bolts = []; this.vbolts = []; this.jvis.clear(); this.barriers = []; this.rods = []; this.zaps = []; this.pigs = []; this.runs = []; this.dancers.clear(); this.cut = null; this.domains = []; this.ghosts = []; this.dashFx.clear(); },
   // ---------- entity queries ----------
   players() {
     const a = []; if (this.phase === 'game' && this.me) a.push(this.me); for (const b of this.bots) a.push(b);
@@ -478,6 +478,7 @@ const G = {
     // dude 댄스: the song plays at each dancer (heard around them); dancers who left / died / became spectators stop
     for (const [id, d] of this.dancers) { const p = this.phase === 'game' && this.players().find(q => q.id === id); if (!p || !p.alive || p.spectator) { this.dancers.delete(id); continue; } AU.posLoop('dance:' + id, 'dude_dance', { x: p.x, y: p.y + 1, z: p.z }, 40, 1); }
     if (this.phase === 'game') for (const r of this.runs) AU.posLoop('run:' + r.by + r.t0, 'df_run', { x: r.x, y: r.y + 1.2, z: r.z }, 20, 1); // dude New 저리좀비켜: 달려가는 자리에서, 가까울수록 크게 (범위 40 → 20칸, 사용자 요청)
+    HS_MUS.frame(); // 숨바꼭질 테마곡
     AU.endLoops();
   },
   // ---------- presence ----------
@@ -525,7 +526,7 @@ const G = {
         if (rattle) AU.sfx('chain', null, .55, .85 + Math.random() * .3); if (done) AU.sfx('chainplace', null, .7); }
       this.chains = this.chains.filter(c => c.t <= 20);
       for (const r of this.remotes.values()) { if (r.hurtTime > 0) r.hurtTime--; if (r.swingT > 0) r.swingT--; if (r.spectator || r.ph !== 'game') r.hurtTime = 0; } // remotes: hurt flash/swing count down here (they have no own tick) -> no permanent red skin
-      SK.fangTick(); if (MOD.proj.length) MOD.projTick(); if (MOD.sprites.length) MOD.spriteTick(); if (SK.bolts.length) SK.boltTick(); if (this.vbolts.length) SK.vboltTick(); if (this.jvis.size) SK.jvisTick(); if (this.barriers.length) SK.barrierTick(); if (this.pigs.length) SK.srPigTick(); if (this.runs.length) SK.dfRunTick(); if (this.domains.length) SK.srDomainTick(); if (this.zones.length) SK.zoneTick();
+      SK.fangTick(); if (MOD.proj.length) MOD.projTick(); if (MOD.sprites.length) MOD.spriteTick(); if (SK.bolts.length) SK.boltTick(); if (this.vbolts.length) SK.vboltTick(); if (this.jvis.size) SK.jvisTick(); if (this.barriers.length) SK.barrierTick(); if (this.pigs.length) SK.srPigTick(); if (this.runs.length) SK.dfRunTick(); if (this.domains.length) SK.srDomainTick(); if (this.zones.length) SK.zoneTick(); if (this.rods.length || this.zaps.length) SK.hsTick();
       if (PACK.on) this.footsteps();
       // 창찬 dash afterimages: a fading copy every tick while dashing (works for remote players too)
       for (const [id, until] of this.dashFx) { if (this.tick >= until) { this.dashFx.delete(id); continue; } const e = this.players().find(q => q.id === id); if (!e) continue; const lg = this.ghosts[this.ghosts.length - 1]; if (lg && lg.id === id && Math.hypot(lg.x - e.x, lg.z - e.z) < .4) continue; this.ghosts.push({ id, e, x: e.x, y: e.y, z: e.z, yaw: e.yaw, pitch: e.pitch, walkP: e.walkP || 0, walkA: e.walkA || 0, life: 10 }); }

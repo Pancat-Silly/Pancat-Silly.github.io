@@ -70,6 +70,7 @@ const R = {
     if (t > A.ms + 700) { e.sinkA = null; return null; } const u = clamp((t / A.ms - A.d) / (1 - A.d), 0, 1); return [-2.1 * u * u, u * u * 14]; // 다 가라앉은 뒤 조금 더 땅속에 둠 (presence 로 안 보이게 될 때까지)
   },
   drawPlayer(b, e, alpha, glowB, sb, sk) {
+    { const JB = JOB_HOOK[e.job]; if (JB && JB.body && JB.body(b, e, alpha, glowB)) return; } // 직업이 몸을 통째로 바꿔 그림 (숨바꼭질 블록 모드 = 피뢰침)
     const x = e.local ? lerp(e.px, e.x, alpha) : e.x, y = e.local ? lerp(e.py, e.y, alpha) : e.y, z = e.local ? lerp(e.pz, e.z, alpha) : e.z;
     const sc = e.scale || 1; const k = sc * 0.9375 / 16, SN = this.sinkOf(e);
     const P = PERSONAS[e.persona] || PERSONAS[0];

@@ -21,7 +21,7 @@ const SK = {
     if (under === 37 && p.onGround) { p.yaw += 10 * D2R; if (p === G.me) AU.loop('360song', true); p._spin = true; }
     else if (p._spin) { p._spin = false; if (p === G.me) AU.loop('360song', false); }
   },
-  onDeath(p) { if (p === G.me) AU.loop('360song', false); SK.danceEnd(p, false); if (p.job !== 'dude_new') p.frogs = p.frogF = 0; /* Ai가 훔쳐 모은 개구리는 죽으면 사라짐 */ },
+  onDeath(p) { SK.hsClear(p); if (p === G.me) AU.loop('360song', false); SK.danceEnd(p, false); if (p.job !== 'dude_new') p.frogs = p.frogF = 0; /* Ai가 훔쳐 모은 개구리는 죽으면 사라짐 */ },
   crossbow(p) {
     if (p.count('arrow') < 1) return p.fail('§c화살이 없어요');
     p.take('arrow', 1);

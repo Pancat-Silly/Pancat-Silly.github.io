@@ -71,7 +71,7 @@ const CHEAT = {
   off() { this.send({ a: 'off' }); UI.mcPage('match'); },
   // ---------- 아이템 ----------
   COMMON: ['stone_sword', 'iron_sword', 'dia_sword', 'bow', 'arrow', 'shield'],
-  OWN: new Set(['mole_edit', 'mole_blade', 'mole_pierce', 'mole_hole', 'mole_toggle']), // 그 직업의 상태가 있어야만 도는 것: 다른 직업에게는 안 줌
+  OWN: new Set(['mole_edit', 'mole_blade', 'mole_pierce', 'mole_hole', 'mole_toggle', 'hs_swap']), // 그 직업의 상태가 있어야만 도는 것: 다른 직업에게는 안 줌
   itemsOf(j) { const J = JOBS[j]; if (!J) return []; return [...new Set([...J.kit.map(k => k && k[0]), J.off, ...(J.groups || []).flatMap(g => g.ids || []), ...(JOB_EXTRA[j] || [])])].filter(id => id && ITEMS[id] && (j === G.me.job || !this.OWN.has(id))); },
   give(id) {
     const p = G.me, D = ITEMS[id], many = D.stack || id === 'runsuno', n = many ? this.amt : 1; if (!many && p.inv.some(s => s && s.id === id) && D.use === 'skill') return D.name + ': 이미 갖고 있어요';
@@ -123,6 +123,8 @@ const CHEAT = {
       { n: '💣 자폭까지', v: p.st.boomAt === undefined ? '-' : Math.ceil((p.st.boomAt - G.tick) / 20) + '초', b: [30, 300].map(n => ['+' + n + '초', () => { if (p.st.dying) return '이미 자폭 중이에요'; p.st.boomAt = (p.st.boomAt === undefined ? G.tick + SK.YT_BOOM_T : p.st.boomAt) + n * 20; SK.ytSync(p); }]) },
       { n: '🧨 폭탄 중첩', v: (p.st.bombs || 0) + '개 (피해 +' + (p.st.bombs || 0) * 30 + '%)', b: [['+1', () => { p.st.bombs = (p.st.bombs || 0) + 1; SK.ytSync(p); }], ['+10', () => { p.st.bombs = (p.st.bombs || 0) + 10; SK.ytSync(p); }], ['0으로', () => { p.st.bombs = 0; SK.ytSync(p); }]] }],
     susu: p => { const full = () => { p.st.angle = 180; if (p.st.down) SK.ssUp(p); SK.ssSync(p); }; return [{ n: '🔺 각도', v: Math.round(p.st.angle ?? 180) + '°', b: [['180°로', full], [CHEAT.f.angle ? '안 줄어들기 끄기' : '안 줄어들게', () => { CHEAT.f.angle = !CHEAT.f.angle; full(); }]] }]; },
+    hideseek: p => [{ n: '🙈 모드', v: SK.hsMode(p) === 'block' ? '블록' : '술래', b: [['바로 바꾸기', () => { SK.hsSwap(p); delete p.cds.hs_swap; }]] }, { n: '📍 피뢰침', v: SK.hsRods(p).length + '개', b: [['모두 없애기', () => { SK.hsClear(p); }]] },
+      { n: '👁️ 다음 저주', v: p.st.hsNext === undefined ? '랜덤' : ['방향저주', 'HP저주', '투명감지'][p.st.hsNext], b: [...['방향저주', 'HP저주', '투명감지'].map((n, i) => [n, () => { p.st.hsNext = i; }]), ['랜덤', () => { delete p.st.hsNext; }]] }],
     scratch: p => { const c = SK.sc(p), P = SK.scP(c); return [
       { n: '🧩 스크립트', v: P.n + ' ' + c.n + '/5', b: [['완성 + 터보', () => { c.n = 5; c.tb = true; c.tc = 0; }], ['비우기', () => { c.n = 0; c.sp = []; c.tb = false; c.tc = 0; }]] },
       { n: '🔀 프리셋', v: P.ic + ' ' + P.n, b: SC_PRE.map((q, i) => [q.n, () => { c.pre = i; }]) },

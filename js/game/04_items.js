@@ -10,6 +10,7 @@ const EFF = {
   speed: ['신속', '#7CAFC6'], slowness: ['구속', '#5A6C81'], strength: ['힘', '#932423'], weakness: ['나약함', '#484D48'],
   resistance: ['저항', '#99453A'], regeneration: ['재생', '#CD5CAB'], poison: ['독', '#4E9331'], glowing: ['발광', '#94A061'],
   jump_boost: ['점프 강화', '#22FF4C'], slow_falling: ['느린 낙하', '#FFEFD1'], health_boost: ['생명력 강화', '#F87D23'], fire_resistance: ['화염 저항', '#E49A3A'],
+  mirror: ['방향저주', '#B65CFF'], // 숨바꼭질: 좌우 이동(05_player physics) · 좌우 시점(UI.look)이 반대로
 };
 const roman = a => String(a + 1); // 효과 단계 표시: 로마 숫자 대신 그냥 숫자 (사용자 요청)
 
@@ -42,5 +43,5 @@ const CAM_HOOKS = []; // 직업 카메라: js/jobs/<직업>.js 가 push((eye, ya
 function itemNameHTML(id) { const D = ITEMS[id]; if (!D) return ''; const n = esc(D.name), h = D.hl && esc(D.hl); return h && n.includes(h) ? n.replace(h, '<strong class="hl">' + h + '</strong>') : n; }
 const isHid = e => !!e && (e.local && e.st ? !!e.st.hid || !!e.hidF : !!e.hidF); // 땅속에 숨음 (두더지본찬 p.st.hid → presence 플래그 4096 → Remote.hidF): 안 보이고, 이름표 · 발소리 없고, 아무도 겨냥하지 못함
 function jobHook(p, ev, ...a) { const H = JOB_HOOK[p.job], f = H && H[ev]; if (f) f(p, ...a); }
-const JOB_ORDER = ['rusher', 'policer', 'spider', '360', 'ice_wizard', 'randomizer', 'suno', 'mefab3', 'slime', 'viggle', 'summoner', 'seryong', 'ai', 'bilcorner', 'dude', 'dude_new', 'jemwenti', 'yuntomman', 'susu', 'jeongyeon', 'gudayun_chayeongju', 'mole_bonchan', 'scratch'];
+const JOB_ORDER = ['rusher', 'policer', 'spider', '360', 'ice_wizard', 'randomizer', 'suno', 'mefab3', 'slime', 'viggle', 'summoner', 'seryong', 'ai', 'bilcorner', 'dude', 'dude_new', 'jemwenti', 'yuntomman', 'susu', 'jeongyeon', 'gudayun_chayeongju', 'mole_bonchan', 'scratch', 'hideseek'];
 function mkSlot(id, count = 1) { return { id, count }; }

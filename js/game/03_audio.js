@@ -29,13 +29,13 @@ const AU = {
   loopTime(name) { const s = this.loops[name]; if (!s || !this.ctx || s._t0 == null) return null; const d = s.buffer.duration; return ((this.ctx.currentTime - s._t0) % d + d) % d; }, // seconds into an AU.loop (360 노래 가사)
   // positional seamless loops, refreshed every frame (distance gain + stereo pan); anything not refreshed fades out
   pl: {}, plF: 0,
-  posLoop(key, name, pos, range = 20, vol = 1) {
+  posLoop(key, name, pos, range = 20, vol = 1, at = 0) { // at = 처음 틀 때 시작할 자리(초)
     if (!this.ctx) return; const c = this.ctx; let L = this.pl[key];
     if (!L) {
       const b = this.buf[name]; if (!b) return;
       const s = c.createBufferSource(); s.buffer = b; s.loop = true; const g = c.createGain(); g.gain.value = 0; s.connect(g);
       let pn = null; if (c.createStereoPanner) { pn = c.createStereoPanner(); g.connect(pn); pn.connect(this.abBus); } else g.connect(this.abBus);
-      s.start(); L = this.pl[key] = { s, g, pn, t0: c.currentTime };
+      s.start(0, at); L = this.pl[key] = { s, g, pn, t0: c.currentTime - at };
     }
     L.f = this.plF + 1; const t = c.currentTime;
     L.g.gain.setTargetAtTime(this.gainFor(pos, vol, range), t, .05);
@@ -81,6 +81,7 @@ const AU = {
       case 'fizz': noise(4000, 1, 'highpass', .01, .4, .5); break;
       case 'splat': noise(400, 1, 'lowpass', .005, .2, .9); tone(120, 'sine', .005, .15, .3, 60); break;
       case 'pling': tone(370, 'triangle', .003, .28, .45); tone(740, 'sine', .003, .18, .2); break; // 소리 블록 (리소스팩 없을 때)
+      case 'thunder': noise(1200, .6, 'lowpass', .002, .25, 1.2, .5); noise(180, .5, 'lowpass', .03, 2.2, 2.2, .5); tone(48, 'sine', .01, 1.4, .7, 28); break;
       case 'nbell': tone(1480, 'sine', .002, .5, .35); tone(2960, 'sine', .002, .2, .1); break;
       case 'nchime': tone(1480, 'triangle', .002, .6, .25); tone(4440, 'sine', .002, .25, .06); break;
       case 'nflute': tone(740, 'sine', .03, .25, .35); break;

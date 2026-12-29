@@ -5,7 +5,7 @@
 const LOADV = {
   on: false, st: {}, jb: {}, n: 0, N: 0, pct: 0, fly: new Map(),
   STEPS: [['file', '📦', '게임 파일'], ['map', '🗺️', '맵'], ['gfx', '🎥', '3D 화면'], ['block', '🧱', '블록'], ['pack', '🎨', '리소스팩'], ['snd', '🔊', '공용 효과음']],
-  DATA: { frog: 'dude_new', dfrun: 'dude_new', seongjin: 'seryong', scratch_cat: 'scratch', scratch_boom: 'scratch', jeongyeon: 'jeongyeon' }, // js/data/<이름>.js → 직업
+  DATA: { frog: 'dude_new', dfrun: 'dude_new', seongjin: 'seryong', scratch_cat: 'scratch', scratch_boom: 'scratch', jeongyeon: 'jeongyeon', hideseek_song: 'hideseek' }, // js/data/<이름>.js → 직업
   // sounds/apvp/<이름>: 직업 (sounds/jobs/<직업>/ 은 폴더 이름으로 앎, 여기 없는 것은 공용)
   SND: Object.fromEntries(Object.entries({
     360: '360b 360number 360song', randomizer: 'baghakpersonalinformation whatforme', suno: 'runsuno study1b study2b wait', mefab3: 'comeon', viggle: '360degreespin destroyall2b thisdrone',

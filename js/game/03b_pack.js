@@ -28,6 +28,8 @@ const PACK_SFX = {
   beacon: ['block.beacon.activate', ['block/beacon/activate']], amethyst: ['block.amethyst_block.chime', ['block/amethyst/shimmer']], soul: ['particle.soul_escape', ['enchant/soulspeed/soulspeed']],
   leap: ['entity.goat.long_jump', ['mob/goat/jump']], macehit: ['item.mace.smash_ground', ['item/mace/smash_ground']], // 정연도령 점프 공격 (뛰어오름 · 내리찍음)
   totem: ['item.totem.use', ['item/totem/use_totem']], // 치트 활성화 (11j_cheat.js)
+  thunder: ['entity.lightning_bolt.thunder', ['ambient/weather/thunder']], // 숨바꼭질 낙뢰
+  nharp: ['block.note_block.harp', ['note/harp']], nguitar: ['block.note_block.guitar', ['note/guitar']], nbd: ['block.note_block.basedrum', ['note/bd']], nsnare: ['block.note_block.snare', ['note/snare']], // 숨바꼭질 테마곡 악기 (HS_MUS)
   gravel: ['block.gravel.break', ['dig/gravel']], // 두더지본찬 땅 파기
   spider: ['entity.spider.hurt', ['mob/spider/say']], wolfhurt: ['entity.wolf.hurt', ['mob/wolf/hurt']], splat: ['entity.slime.squish', ['mob/slime/big']],
   hit: ['entity.player.attack.strong', ['entity/player/attack/strong']], bigfall: ['entity.player.big_fall', ['damage/fallbig']], smallfall: ['entity.player.small_fall', ['damage/fallsmall']],

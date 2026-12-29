@@ -875,12 +875,12 @@
 [01:57.42]<01:57.42>어<01:57.70>둠 <01:58.02>속 <01:58.18>헤<01:58.54>매<01:58.88>이<01:59.03>며, <01:59.37>슬<01:59.52>픈 <01:59.68>운<01:59.83>명 <01:59.99>맞<02:00.15>이<02:00.29>해
 [02:02.65]<02:02.65>희<02:02.82>망 <02:02.98>없<02:03.33>는 <02:03.48>세<02:03.83>상, <02:04.31>텅 <02:04.69>빈 <02:04.83>절<02:05.17>망<02:05.31>만<02:05.63>이
 </script>
-<script src="../js/game/00_pre.js?v=2026.12.25-5-2"></script>
+<script src="../js/game/00_pre.js?v=2026.12.29-1-1"></script>
 <script>
 const $ = id => document.getElementById(id);
 
 // 사이트 버전 (tools/bump_version.py가 커밋마다 채움): 채보·가사를 받을 때 ?v= 로 붙여 옛날 캐시를 안 씀
-const ZALZA_VER = '2026.12.25-5-2';
+const ZALZA_VER = '2026.12.29-1-1';
 const withVer = u => ZALZA_VER ? u + (u.includes("?") ? "&" : "?") + "v=" + ZALZA_VER : u;
 // ================= 저장 =================
 const store = {
@@ -1152,6 +1152,7 @@ function bindPads(root, fn) {
 
 
 // ================= 보정 (자동 + 수동) =================
+const CAL_LATE = 0.4;   // 이만큼 늦은 탭까지 그 박으로 침(초). 블루투스는 소리가 0.2~0.4초 늦어서 가장 가까운 박으로 재면 다음 박에 붙거나 버려졌음 (빠른 쪽은 박 간격의 나머지 0.2초)
 const C = { running: false, t0: 0, iv: 0.6, countIn: 4, measure: 16, errs: [], hit: new Set(), timer: null, result: null };
 function calStart() {
   calStop(false); unlock();
@@ -1164,7 +1165,9 @@ function calStart() {
     else { kick(t); hat(t, 0.35); hat(t + C.iv / 2, 0.18); }
   }
   ZM.calib(C.t0 + C.countIn * C.iv, C.iv);   // 킥에 맞춰 멜로디 (보정 드럼 100 BPM = C.iv 0.6초)
-  C.timer = setTimeout(calFinish, (C.t0 + total * C.iv - ctx.currentTime) * 1000 + 350);
+  // 끝나는 때는 오디오 시계로 확인: 처음 켤 때나 블루투스는 소리가 늦게 시작돼서 타이머만 믿으면 마지막 탭을 놓침 (지연이 큰 기기의 마지막 탭까지 기다림)
+  const end = C.t0 + (total - 1) * C.iv + CAL_LATE + 0.1, wait = () => { const left = end - audibleNow(); if (left > 0.02) C.timer = setTimeout(wait, Math.min(left, 0.5) * 1000); else calFinish(); };
+  C.timer = setTimeout(wait, 500);
   $("calStart").textContent = "중지"; $("calApply").disabled = true;
   $("calResult").textContent = "준비…"; drawCalMeter();
 }
@@ -1175,8 +1178,8 @@ function calStop(showMsg = true) {
   if (showMsg) $("calResult").textContent = "중지했어요.";
 }
 function calFinish() {
-  C.running = false; $("calStart").textContent = "다시 측정";
-  setTimeout(() => { if (!C.running && ZM.style === "calib") ZM.stop(); }, 1500);   // 마무리 화음이 끝나면 $("calDrum").textContent = "♩";
+  C.running = false; $("calStart").textContent = "다시 측정"; $("calDrum").textContent = "♩"; $("calDrum").style.transform = "";
+  setTimeout(() => { if (!C.running && ZM.style === "calib") ZM.stop(); }, 1500);   // 마무리 화음이 끝나면
   const e = C.errs.slice().sort((a, b) => a - b);
   if (e.length < 6) { $("calResult").textContent = `탭이 ${e.length}개뿐이에요. 다시 측정해 주세요.`; drawCalMeter(); return; }
   const cut = e.length >= 8 ? Math.floor(e.length * 0.2) : 0;           // 위아래 20% 버리고 평균
@@ -1200,10 +1203,9 @@ function calTap(e) {
   const d = $("calDrum"); d.style.background = "var(--bbak)"; setTimeout(() => (d.style.background = ""), 80);
   if (!C.running) return;
   const at = audibleCtxTime(evTime(e));
-  const idx = Math.round((at - C.t0) / C.iv);
+  const idx = Math.ceil((at - C.t0 - CAL_LATE) / C.iv);   // 오차 -200 ~ +400ms가 되는 박
   if (idx < C.countIn || idx >= C.countIn + C.measure || C.hit.has(idx)) return;
   const err = (at - (C.t0 + idx * C.iv)) * 1000;
-  if (Math.abs(err) > C.iv * 400) return;
   C.hit.add(idx); C.errs.push(err); drawCalMeter();
 }
 $("calStart").addEventListener("click", () => (C.running ? calStop() : calStart()));
@@ -1330,10 +1332,11 @@ function drawMeter(cv, errs, cur, res) {
   const dpr = devicePixelRatio || 1, w = cv.clientWidth || 300, h = 56;
   cv.width = w * dpr; cv.height = h * dpr; const g = cv.getContext("2d"); g.setTransform(dpr, 0, 0, dpr, 0, 0);
   g.clearRect(0, 0, w, h);
-  const R = 150, x = ms => 8 + ((Math.max(-R, Math.min(R, ms)) + R) / (2 * R)) * (w - 16);
+  // 눈금은 ±150ms, 지연이 큰 기기면 300 · 450 …으로 넓힘
+  const R = Math.max(150, ...errs.map(v => Math.ceil(Math.abs(v) / 150) * 150), res != null ? Math.ceil(Math.abs(res) / 150) * 150 : 0), x = ms => 8 + ((Math.max(-R, Math.min(R, ms)) + R) / (2 * R)) * (w - 16);
   g.fillStyle = "#efece6"; g.fillRect(8, 22, w - 16, 12);
   g.fillStyle = "#77737f"; g.font = "11px system-ui"; g.textAlign = "center";
-  [-150, -75, 0, 75, 150].forEach(v => { g.fillRect(x(v), 34, 1, 5); g.fillText(v, x(v), 51); });
+  [-R, -R / 2, 0, R / 2, R].forEach(v => { g.fillRect(x(v), 34, 1, 5); g.fillText(v, x(v), 51); });
   if (cur != null) { g.fillStyle = "#2563eb"; g.fillRect(x(cur) - 1, 14, 2, 28); }           // 현재 값
   errs.forEach(v => { g.fillStyle = "rgba(29,27,34,.55)"; g.beginPath(); g.arc(x(v), 28, 4, 0, 7); g.fill(); });
   if (res != null) { g.fillStyle = "#ea580c"; g.fillRect(x(res) - 1.5, 10, 3, 32); }
@@ -2901,7 +2904,7 @@ window.addEventListener("keydown", e => {
     if (d) { e.preventDefault(); selMove(d[0], d[1]); }
     else if ((e.key === "Enter" || e.key === " ") && selCur) { e.preventDefault(); selDlgOpen(selCur); }
   }
-  else if (screen === "calib" && !["Tab", "Shift", "Control", "Alt", "Meta"].includes(e.key)) { e.preventDefault(); calTap(e); }
+  else if (screen === "calib" && !["Tab", "Shift", "Control", "Alt", "Meta"].includes(e.key)) { e.preventDefault(); calTab === "video" ? vTap(e) : calTap(e); }   // 키보드도 지금 탭(소리 / 화면) 쪽으로
   else if (screen === "timing" && $("scr-timing").classList.contains("mTool")) return;   // 튜토리얼·인트로 만드는 탭 (tut.js)
   else if (screen === "timing" && T.song && T.song.fanclub) { if (window.FC) FC.ed.key(e); }
   else if (screen === "timing" && T.song && T.song.gen) { if (window.GEN) GEN.key(e); }
@@ -2921,6 +2924,7 @@ function zBgStop() {
   const play = (screen === "zalza" && G.src) || (screen === "fanclub" && window.FC && FC.F.src) || (screen === "alien" && window.AL && AL.A.src);
   if (play) { go(screen === "zalza" ? SCREENS.zalza.parent : "select"); toast("화면을 벗어나서 게임을 멈췄어요"); }
   if (screen === "timing") tPause();
+  if (C.running || V.running) { calStop(); vStop(); toast("화면을 벗어나서 보정을 멈췄어요"); }   // 멈췄다 돌면 박자가 어긋나 엉뚱한 값이 나옴
   ZM.pin = false; ZM.stop();   // 배경음악도 멈춤 (돌아와서 누르면 다시)
 }
 document.addEventListener("visibilitychange", () => { if (document.hidden) zBgStop(); });
@@ -2968,11 +2972,11 @@ $("calFirstClose").addEventListener("click", () => ($("calFirst").hidden = true)
 requestAnimationFrame(frame);
 </script>
 <!-- 팬클럽 (베타): 개구리 모델(팔꿈치 관절) + 게임 -->
-<script src="fanclub/frog.js?v=2026.12.25-5-2"></script>
-<script src="fanclub/fanclub.js?v=2026.12.25-5-2"></script>
+<script src="fanclub/frog.js?v=2026.12.29-1-1"></script>
+<script src="fanclub/fanclub.js?v=2026.12.29-1-1"></script>
 <!-- 듀드 통역 (베타) -->
-<script src="alien/alien.js?v=2026.12.25-5-2"></script>
+<script src="alien/alien.js?v=2026.12.29-1-1"></script>
 <!-- 채보 제작기: 범용 게임 채보 (이벤트 1~9 · 텍스트) -->
-<script src="gen.js?v=2026.12.25-5-2"></script>
-<script src="scene.js?v=2026.12.25-5-2"></script>
-<script src="tut.js?v=2026.12.25-5-2"></script>
+<script src="gen.js?v=2026.12.29-1-1"></script>
+<script src="scene.js?v=2026.12.29-1-1"></script>
+<script src="tut.js?v=2026.12.29-1-1"></script>
