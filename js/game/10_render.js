@@ -393,11 +393,10 @@ const R = {
     { const now = performance.now(); for (const [id, o] of G.rmobs) if (o.seen && now - o.seen > 4000) G.rmobs.delete(id); }
     const rk = NETK(dtMs); for (const o of G.rmobs.values()) { o.x = lerp(o.x, o.tx, rk); o.y = lerp(o.y, o.ty, rk); o.z = lerp(o.z, o.tz, rk); if (o.hurtTime > 0) o.hurtTime--; }
     // camera
-    let eye, yaw, pitch, roll = 0;
+    let eye, yaw, pitch; // 맞을 때 화면이 기우는 것(마크 피격 흔들림)은 사용자 요청으로 없앰
     if (G.phase === 'game' && me) {
       const x = lerp(me.px, me.x, alpha), y = lerp(me.py, me.y, alpha), z = lerp(me.pz, me.z, alpha);
       yaw = me.yaw; pitch = me.pitch; eye = { x, y: y + me.eye, z };
-      if (me.hurtTime > 0) roll = Math.sin(me.hurtTime / 10 * Math.PI) * .12;
       const ft = Math.min(5, (this.dt || 16.7) / 50); const bob = me.onGround && !me.spectator ? Math.hypot(me.x - me.px, me.z - me.pz) / me.scale : 0; this.bobP = (this.bobP || 0) + bob * 0.6 * Math.PI * ft; this.bobA = (this.bobA || 0) + (Math.min(1, bob * 5) - (this.bobA || 0)) * (1 - Math.pow(0.6, ft));
       if (!this.third && UI.bob) { eye.y += Math.abs(Math.cos(this.bobP)) * .07 * this.bobA * me.scale; }
       const dd = G.dancers.get(me.id);
@@ -411,19 +410,19 @@ const R = {
         eye = { x: eye.x + dir.x * dd, y: eye.y + dir.y * dd, z: eye.z + dir.z * dd }; if (this.third === 2) { yaw += Math.PI; pitch = -pitch; }
       }
     } else { const t = performance.now() / 1000 * .06, c = MAPS[G.map].cam; eye = { x: c.x + Math.cos(t) * c.r, y: c.y, z: c.z + Math.sin(t) * c.r }; yaw = yawTo(c.x - eye.x, c.z - eye.z); pitch = Math.atan2(c.y - c.ty, c.r); }
-    if (this.demoCam) { eye = this.demoCam.eye; yaw = this.demoCam.yaw; pitch = this.demoCam.pitch; roll = 0; } // 능력 시범 (DEMO)
+    if (this.demoCam) { eye = this.demoCam.eye; yaw = this.demoCam.yaw; pitch = this.demoCam.pitch; } // 능력 시범 (DEMO)
     else if (G.winCut && G.phase === 'game') { // 승리 컷씬: 승리자 주위를 천천히 돌며 다가가는 카메라 (블록에 가리면 가까이)
       const wc = G.winCut, t = (performance.now() - wc.t0) / 1000, a = t * .32 + .6, c = { x: wc.c.x, y: wc.c.y + 1.1, z: wc.c.z }; let rr = 8 - Math.min(3, t * .45);
       const dir = { x: Math.cos(a), y: .38, z: Math.sin(a) }, L = Math.hypot(dir.x, dir.y, dir.z), u = { x: dir.x / L, y: dir.y / L, z: dir.z / L }, h = G.world.ray(c, u, rr); if (h) rr = Math.max(1.2, h.t - .3);
-      eye = { x: c.x + u.x * rr, y: c.y + u.y * rr, z: c.z + u.z * rr }; yaw = yawTo(c.x - eye.x, c.z - eye.z); pitch = Math.atan2(eye.y - c.y, Math.hypot(c.x - eye.x, c.z - eye.z)); roll = 0; }
-    this.camSelf = false; if (!this.demoCam && G.phase === 'game' && me) if (!this.replay) for (const f of CAM_HOOKS) { const c = f(eye, yaw, pitch, alpha); if (c) { eye = c.eye; yaw = c.yaw; pitch = c.pitch; roll = 0; this.camSelf = c.self !== false; break; } } // 직업 카메라 (정연도령 컷씬 …): {eye, yaw, pitch, self(내 몸 그리기)}
-    const cut = this.cutCam(eye, yaw, pitch); if (cut) { eye = cut.eye; yaw = cut.yaw; pitch = cut.pitch; roll = 0; }
+      eye = { x: c.x + u.x * rr, y: c.y + u.y * rr, z: c.z + u.z * rr }; yaw = yawTo(c.x - eye.x, c.z - eye.z); pitch = Math.atan2(eye.y - c.y, Math.hypot(c.x - eye.x, c.z - eye.z)); }
+    this.camSelf = false; if (!this.demoCam && G.phase === 'game' && me) if (!this.replay) for (const f of CAM_HOOKS) { const c = f(eye, yaw, pitch, alpha); if (c) { eye = c.eye; yaw = c.yaw; pitch = c.pitch; this.camSelf = c.self !== false; break; } } // 직업 카메라 (정연도령 컷씬 …): {eye, yaw, pitch, self(내 몸 그리기)}
+    const cut = this.cutCam(eye, yaw, pitch); if (cut) { eye = cut.eye; yaw = cut.yaw; pitch = cut.pitch; }
     G.camPos = eye; this.cam = { eye, yaw, pitch }; G.dogLoops();
     let fov = this.fov; if (me && G.phase === 'game') { const f = clamp(me.moveSpeed() / me.baseSpd, .5, 3); this.fovS = lerp(this.fovS || 1, me.sprinting ? 1.1 * (1 + (f - 1) * .25) : 1 + (f - 1) * .25, .15); fov *= this.fovS; if (me.drawT > 0) fov *= 1 - .15 * Math.min(1, me.drawT / 20); const ZH = JOB_HOOK[me.job]; this.zoomS = lerp(this.zoomS || 1, (ZH && ZH.zoom && !this.demoCam && me.alive && !me.spectator && ZH.zoom(me)) || 1, .25); fov *= this.zoomS; } else this.zoomS = 1;
     { const on = this.zoomS < .8 && !this.demoCam; if (on !== !!this._scope) { this._scope = on; let el = $('scopeOv'); if (!el) { el = document.createElement('div'); el.id = 'scopeOv'; const a = $('app'); a.insertBefore(el, a.children[1] || null); /* 게임 화면 바로 위 · HUD 아래 */ } el.classList.toggle('on', on); } } // 조준경 테두리 (마크 망원경처럼 가장자리 어둡게) // 직업 조준 확대: JOB_HOOK.<id>.zoom(me) → 시야 배수
     this.cam.fov = fov; this.cam.asp = W / H;
     const proj = M4.persp(fov * D2R, W / H, .05, 400); const d = lookVec(yaw, pitch);
-    const up = { x: Math.sin(roll) * Math.cos(yaw), y: Math.cos(roll), z: Math.sin(roll) * Math.sin(yaw) };
+    const up = { x: 0, y: 1, z: 0 };
     const view = M4.lookAt(eye, { x: eye.x + d.x, y: eye.y + d.y, z: eye.z + d.z }, up); const vp = M4.mul(proj, view);
     this.vp = vp; this.W = W; this.H = H;
     gl.clearColor(gfx.sky[0], gfx.sky[1], gfx.sky[2], 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
@@ -489,7 +488,7 @@ const R = {
     // view model
     if (G.phase === 'game' && me && !this.third && !this.camSelf && !me.spectator && !G.dancers.has(me.id) && !G.cut && !G.winCut) {
       gl.clear(gl.DEPTH_BUFFER_BIT); const I = me.inv[me.sel], D = I && ITEMS[I.id], sk = SKIN.get(me.skin), main = !!(D && D.use === 'shield'), bow = !!(D && D.use === 'bow' && me.drawT > 0); // 1인칭 손: HELD(20c_held.js)
-      HELD.fp({ gfx, b: this.bv, sb: this.bs, me, W, H, alpha, dt: this.dt || 16.7, yaw: me.yaw, pitch: me.pitch, roll, bob: UI.bob, bobP: this.bobP || 0, skin: sk, id: I && I.id !== 'fist' ? I.id : null, off: me.off ? me.off.id : null, flash: this.flashOf(me), touch: UI.mobile,
+      HELD.fp({ gfx, b: this.bv, sb: this.bs, me, W, H, alpha, dt: this.dt || 16.7, yaw: me.yaw, pitch: me.pitch, bob: UI.bob, bobP: this.bobP || 0, skin: sk, id: I && I.id !== 'fist' ? I.id : null, off: me.off ? me.off.id : null, flash: this.flashOf(me), touch: UI.mobile,
         spec: (id, blocking) => HELD.spec4(id, bow && I.id === id ? me.drawT + alpha : 0, blocking), swing: me.swingT > 0 ? clamp((6 - me.swingT + alpha) / 6, 0, 1) : 0, str: me.attackTimer === undefined ? 1 : me.charge(), /* 데스캠의 죽인 사람은 공격 게이지를 모름 */ use: bow ? 'bow' : me.blockT > 0 || me.blocking ? 'block' : null, useT: me.drawT, useOff: !main && !bow });
       this.flushPics(); gl.uniform4f(gfx.u.uTint, 0, 0, 0, 0);
     }

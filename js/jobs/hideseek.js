@@ -16,7 +16,7 @@ JOBS.hideseek = { name: '숨바꼭질', icon: '🙈', desc: '미완성 직업 ·
 
 Object.assign(ITEMS, {
   hs_curse: { name: '저주', icon: '👁️', use: 'skill', cd: 20, group: 'hs_curse', cast: 'hsCurse', lore: '가까운 적 모두에게 셋 중 하나를 랜덤으로 걸어요', tags: ['📏 주위 15칸', '🎲 랜덤'], more: '방향저주: 4초 동안 왼쪽 · 오른쪽 이동이 반대가 돼요 · HP저주: 체력이 6 닳아요 · 투명감지: 8초 동안 벽 너머로도 보여요 (나는 제외)' },
-  hs_find: { name: '찾았다!', icon: '🔍', use: 'skill', cd: 15, group: 'hs_find', cast: 'hsFind', lore: '블록 모드인 숨바꼭질 모두를 5초 동안 발광시켜요', tags: ['📏 맵 전체'], more: '블록 모드인 적이 없으면 맵에 있는 모든 적이 발광해요 · 발광하면 벽 너머로도 보여요' },
+  hs_find: { name: '찾았다!', icon: '🔍', use: 'skill', cd: 15, group: 'hs_find', cast: 'hsFind', lore: '블록 모드인 숨바꼭질 모두를 5초 동안 발광시켜요', tags: ['📏 맵 전체'], more: '블록 모드인 적이 없으면 가장 가까운 적 1명이 발광해요 · 발광하면 벽 너머로도 보여요' },
   hs_rod: { name: '피뢰침 설치', icon: '📍', use: 'skill', cd: .5, group: 'hs_rod', cast: 'hsRod', lore: '내 자리에 피뢰침을 하나 세워요', tags: ['⏱ 0.5초'], more: '같은 블록에도 겹쳐 세울 수 있어요 · 웅크리면 블록 칸에 맞춰 한 칸에 하나씩 세워요 · 적이 때리면 부서져요 · 내가 죽으면 모두 사라져요' },
   hs_scatter: { name: '피뢰침 흩뿌리기', icon: '🎇', use: 'skill', cd: 10, group: 'hs_scatter', cast: 'hsScatter', lore: '주위 블록마다 피뢰침을 하나씩 빈틈없이 세워요', tags: ['📏 주위 2칸', '13개'], more: '블록 안의 랜덤한 자리에 세워요 · 이미 피뢰침이 있는 블록에도 겹쳐 세워요 · 웅크리면 블록 칸에 맞춰 빈 칸에만 세워요' },
   hs_zap: { name: '낙뢰', icon: '⚡', use: 'skill', cd: 10, group: 'hs_zap', cast: 'hsZap', lore: '내 피뢰침마다 번개가 떨어지고, 피뢰침은 모두 사라져요', tags: ['⚔ 6', '📏 피뢰침 2.5칸'], more: '0.5초 뒤 모든 피뢰침에 한꺼번에 떨어져요 · 한 번 쓸 때 한 사람은 한 번만 맞아요 · 나와 우리 팀은 안 맞아요' },
@@ -69,11 +69,11 @@ Object.assign(SK, {
     for (const t of L) { if (c === 0) SK.effOn(t, 'mirror', 0, 4); else if (c === 1) SK.deal(t, 6, p, 'magic', 0); else SK.effOn(t, 'glowing', 0, 8); }
     SK.title(p, C.n); p.actionbar(C.n + ' §7' + (L.length > 1 ? '적 ' + L.length + '명' : L[0].name || '적') + C.by); return true;
   },
-  // ---------- 술래: 찾았다! (사용자 요청: 블록 모드인 같은 직업 모두, 없으면 거리 제한 없이 모든 적) ----------
+  // ---------- 술래: 찾았다! (사용자 요청: 블록 모드인 같은 직업 모두, 없으면 가장 가까운 적 1명 · 거리 제한 없음) ----------
   hsFind(p) {
-    const A = otherPlayers(p), B = A.filter(t => SK.hsMask(t)), L = B.length ? B : A; if (!L.length) { p.actionbar('§c맵에 적이 없어요 §7적이 나타나면 다시 써요'); return false; }
+    const A = otherPlayers(p), B = A.filter(t => SK.hsMask(t)), L = B.length ? B : A.sort((a, b) => dist3(a, p) - dist3(b, p)).slice(0, 1); if (!L.length) { p.actionbar('§c맵에 적이 없어요 §7적이 나타나면 다시 써요'); return false; }
     G.emitAndApply({ k: 'jev', j: 'hideseek', y: 'fnd', by: p.id, l: L.map(t => t.id) }); SK.mcs('hsglow', p); for (const t of L) SK.effOn(t, 'glowing', 0, 5);
-    p.actionbar('§e찾았다! §7' + (B.length ? '블록 ' : '블록 모드가 없어서 모든 적 ') + L.length + '명의 위치가 5초 동안 보여요'); return true;
+    p.actionbar('§e찾았다! §7' + (B.length ? '블록 ' + L.length + '명' : '블록 모드가 없어서 가장 가까운 ' + G.nameOf(L[0].id) + '§7') + '의 위치가 5초 동안 보여요'); return true;
   },
   // ---------- 블록: 피뢰침 ----------
   // (x, z)의 땅. snap이면 그 칸 가운데로 맞춤. 설 자리가 없거나(벽 속 · 낭떠러지) 용암이면 null
@@ -90,9 +90,10 @@ Object.assign(SK, {
   },
   // 흩뿌리기 (사용자 요청): 반지름 2칸 안의 블록마다 하나씩 빈틈없이. 웅크리면 칸 가운데에 맞추고, 안 웅크리면 그 칸 안 아무 데나(랜덤). 이미 피뢰침이 있는 칸은 웅크렸을 때만 건너뜀
   hsScatter(p) {
-    const L = [], n = SK.HS_R, X = Math.floor(p.x), Z = Math.floor(p.z), at = () => p.sneaking ? .5 : .15 + Math.random() * .7;
+    const L = [], n = SK.HS_R, X = Math.floor(p.x), Z = Math.floor(p.z), W = G.world, at = () => p.sneaking ? .5 : Math.random(); // 칸 전체에서 고르게 뽑음 (가장자리를 비우면 많이 세울수록 칸 사이 틈이 격자무늬로 남음)
     for (let i = -n; i <= n; i++) for (let j = -n; j <= n; j++) {
       if (i * i + j * j > n * n) continue; const c = SK.hsCell(X + i + at(), p.y + 1, Z + j + at(), p.sneaking);
+      if (c && !p.sneaking) for (const k of [0, 2]) for (const d of [-.13, .13]) { const q = c.slice(), o = Math.floor(c[k]); q[k] += d; if (Math.floor(q[k]) !== o && BL[W.get(Math.floor(q[0]), Math.floor(c[1] + .5), Math.floor(q[2]))].solid) c[k] = Math.round((o + (d < 0 ? .13 : .87)) * 100) / 100; } // 옆이 벽이면 머리가 벽에 안 묻히게만
       if (c && Math.abs(c[1] - p.y) <= 4 && !(p.sneaking && G.rods.some(r => Math.floor(r.x) === X + i && Math.floor(r.z) === Z + j && Math.abs(r.y - c[1]) < 1))) L.push(c);
     }
     if (!L.length) { p.actionbar(p.sneaking ? '§c2칸 안에 빈 칸이 없어요 §7일어서서 쓰면 겹쳐 세워요' : '§c2칸 안에 피뢰침을 세울 땅이 없어요 §7다른 곳에서 써요'); return false; }
