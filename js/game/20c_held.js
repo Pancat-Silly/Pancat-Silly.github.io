@@ -163,7 +163,7 @@ const HELD = {
   pose(sd, ax, st, pitch) { return st === 'item' ? [ax * .5 - Math.PI / 10, 0] : st === 'block' ? [ax * .5 - .9424779 + clamp(pitch, -1.3962634, .43633232), -sd * Math.PI / 6] : st === 'bow' ? [-Math.PI / 2 + pitch, sd < 0 ? .1 : -.5] : [ax, 0]; },
 
   // ---------- 1인칭 ----------
-  // o = { gfx, b(아이템 배치), sb(스킨 배치), me, W, H, alpha, dt, yaw, pitch, roll(맞아서 기운 각), bob(시야 흔들림 켜짐), bobP, skin({tex, slim} | null), id, off, spec(id, 막는 중), swing(0~1), str(공격 준비 0~1), use: 'bow' | 'eat' | 'block' | null, useT(쓴 틱), useOff(보조손을 쓰는 중), flash(하얗게 번쩍 0~1) }
+  // o = { gfx, b(아이템 배치), sb(스킨 배치), me, W, H, alpha, dt, yaw, pitch, roll(맞아서 기운 각), bob(시야 흔들림 켜짐), bobP, skin({tex, slim} | null), id, off, spec(id, 막는 중), swing(0~1), str(공격 준비 0~1), use: 'bow' | 'eat' | 'block' | null, useT(쓴 틱), useOff(보조손을 쓰는 중), touch(모바일: 긴 화면에서 가장자리에 맞춤), flash(하얗게 번쩍 0~1) }
   V: new WeakMap(),
   state(o) { // 틱마다 움직이는 값 (마크 ItemInHandRenderer.tick · LocalPlayer xBob · Player bob)
     const me = o.me, p = o.pitch / D2R, y = o.yaw / D2R; let V = this.V.get(me); if (!V) this.V.set(me, V = { t: 0, id: o.id, off: o.off, h: 1, h0: 1, g: 1, g0: 1, x: p, x0: p, y, y0: y, b: 0, b0: 0 });
@@ -175,15 +175,16 @@ const HELD = {
     return V;
   },
   fp(o) {
-    const V = this.state(o), k = V.t, gfx = o.gfx, pi = Math.PI, sin = Math.sin, W = M4.RX(M4.RY(M4.id(), pi - o.yaw), -o.pitch); gfx.setU(M4.persp(70 * D2R, o.W / o.H, .05, 10), { x: 0, y: 0, z: 0 }, 100, 200); gfx.bind(); if (o.flash) gfx.gl.uniform4f(gfx.u.uTint, 1, 1, 1, o.flash);
+    const V = this.state(o), k = V.t, gfx = o.gfx, pi = Math.PI, sin = Math.sin, W = M4.RX(M4.RY(M4.id(), pi - o.yaw), -o.pitch), asp = o.W / o.H, P = M4.persp(70 * D2R, asp, .05, 10); gfx.bind();
+    // 폰처럼 16:9보다 가로로 긴 화면(touch): 마크는 화면 가운데가 기준이라 손이 안쪽으로 들어옴 → 16:9에서 보이는 모습 그대로 화면 가장자리에 맞춤 (활 · 막기 · 먹기는 가운데로 가져오는 동작이라 마크 자리)
+    const wide = o.touch ? Math.max(0, asp - 16 / 9) / asp : 0, view = (i, use) => { P[8] = -i * wide * (use === 'eat' ? Math.pow(clamp((33 - o.useT - o.alpha) / 32, 0, 1), 27) : use ? 0 : 1); gfx.setU(P, { x: 0, y: 0, z: 0 }, 100, 200); if (o.flash) gfx.gl.uniform4f(gfx.u.uTint, 1, 1, 1, o.flash); };
     let v = M4.id(); if (o.roll) v = M4.RZ(v, -o.roll);
     if (o.bob) { const g = -o.bobP, h = lerp(V.b0, V.b, k); v = M4.RX(M4.RZ(M4.T(v, sin(g) * h * .5, -Math.abs(Math.cos(g) * h), 0), sin(g) * h * 3 * D2R), Math.abs(Math.cos(g - .2) * h) * 5 * D2R); }
     { const w = o.yaw / D2R - lerp(V.y0, V.y, k), y = ((w + 180) % 360 + 360) % 360 - 180; v = M4.RY(M4.RX(v, (o.pitch / D2R - lerp(V.x0, V.x, k)) * .1 * D2R), y * .1 * D2R); } // 시점을 돌리면 손이 조금 늦게 따라옴
-    const nar = Math.max(0, 1.3 - o.W / o.H) * .5, side = (i, s) => nar && !(s && /^shield/.test(s.k)) ? M4.T(v, -i * nar, 0, 0) : v; // 세로 화면: 마크 자리는 화면 밖이라 안쪽으로 당김 (방패는 커서 그대로)
-    const b = o.b; b.reset(); const use = o.useOff ? null : o.use, main = V.id ? o.spec(V.id, use === 'block') : null;
-    if (main) this.item(b, side(1, main), main, false, 1 - lerp(V.h0, V.h, k), o.swing, use, o, W); else this.arm(o, side(1), 1 - lerp(V.h0, V.h, k), o.swing, W);
-    if (V.off && use !== 'bow') { const s = o.spec(V.off, o.useOff && o.use === 'block'); if (s) this.item(b, side(-1, s), s, true, 1 - lerp(V.g0, V.g, k), 0, o.useOff ? o.use : null, o, W); }
-    gfx.drawBatch(b);
+    const nar = Math.max(0, 1.3 - asp) * .5, side = (i, s) => nar && !(s && /^shield/.test(s.k)) ? M4.T(v, -i * nar, 0, 0) : v; // 세로 화면: 마크 자리는 화면 밖이라 안쪽으로 당김 (방패는 커서 그대로)
+    const b = o.b, use = o.useOff ? null : o.use, main = V.id ? o.spec(V.id, use === 'block') : null;
+    if (V.off && use !== 'bow') { const u = o.useOff ? o.use : null, s = o.spec(V.off, u === 'block'); if (s) { b.reset(); view(-1, u); this.item(b, side(-1, s), s, true, 1 - lerp(V.g0, V.g, k), 0, u, o, W); gfx.drawBatch(b); if (s.pic) R.flushPics(); } }
+    view(1, use); if (main) { b.reset(); this.item(b, side(1, main), main, false, 1 - lerp(V.h0, V.h, k), o.swing, use, o, W); gfx.drawBatch(b); } else this.arm(o, side(1), 1 - lerp(V.h0, V.h, k), o.swing, W); // 주 손의 그림(pic)은 부른 쪽의 R.flushPics가 이 화면 그대로 그림
   },
   item(b, v, s, left, eq, sw, use, o, W) {
     const i = left ? -1 : 1, pi = Math.PI, sin = Math.sin, hand = m => M4.T(m, i * .56, -.52 - .6 * eq, -.72); let m;

@@ -489,7 +489,7 @@ const R = {
     // view model
     if (G.phase === 'game' && me && !this.third && !this.camSelf && !me.spectator && !G.dancers.has(me.id) && !G.cut && !G.winCut) {
       gl.clear(gl.DEPTH_BUFFER_BIT); const I = me.inv[me.sel], D = I && ITEMS[I.id], sk = SKIN.get(me.skin), main = !!(D && D.use === 'shield'), bow = !!(D && D.use === 'bow' && me.drawT > 0); // 1인칭 손: HELD(20c_held.js)
-      HELD.fp({ gfx, b: this.bv, sb: this.bs, me, W, H, alpha, dt: this.dt || 16.7, yaw: me.yaw, pitch: me.pitch, roll, bob: UI.bob, bobP: this.bobP || 0, skin: sk, id: I && I.id !== 'fist' ? I.id : null, off: me.off ? me.off.id : null, flash: this.flashOf(me),
+      HELD.fp({ gfx, b: this.bv, sb: this.bs, me, W, H, alpha, dt: this.dt || 16.7, yaw: me.yaw, pitch: me.pitch, roll, bob: UI.bob, bobP: this.bobP || 0, skin: sk, id: I && I.id !== 'fist' ? I.id : null, off: me.off ? me.off.id : null, flash: this.flashOf(me), touch: UI.mobile,
         spec: (id, blocking) => HELD.spec4(id, bow && I.id === id ? me.drawT + alpha : 0, blocking), swing: me.swingT > 0 ? clamp((6 - me.swingT + alpha) / 6, 0, 1) : 0, str: me.attackTimer === undefined ? 1 : me.charge(), /* 데스캠의 죽인 사람은 공격 게이지를 모름 */ use: bow ? 'bow' : me.blockT > 0 || me.blocking ? 'block' : null, useT: me.drawT, useOff: !main && !bow });
       this.flushPics(); gl.uniform4f(gfx.u.uTint, 0, 0, 0, 0);
     }

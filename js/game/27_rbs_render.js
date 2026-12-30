@@ -214,7 +214,7 @@ const RR = {
   drawHand(alpha) { // 1인칭 손: 두 게임 공용 (20c_held.js)
     const g = this.gfx, me = RG.me, sk = SKIN.get(me.skin), held = me.held(); g.gl.clear(g.gl.DEPTH_BUFFER_BIT);
     HELD.fp({ gfx: g, b: this.bh, sb: this.bs, me, W: this.W, H: this.H, alpha, dt: this.dt || 16.7, yaw: me.yaw, pitch: me.pitch, roll: me.hurtTime > 0 ? Math.sin(me.hurtTime / 10 * Math.PI) * .1 : 0, bob: RUI.bob, bobP: this.bobP || 0, skin: sk, id: held ? held.id : null, off: me.off ? me.off.id : null,
-      spec: (id, blocking) => HELD.spec2(id, blocking), swing: me.swingT > 0 ? clamp((6 - me.swingT + alpha) / 6, 0, 1) : 0, str: 1, use: me.useT ? 'eat' : me.blocking ? 'block' : null, useT: me.useT, useOff: !me.useT });
+      spec: (id, blocking) => HELD.spec2(id, blocking), swing: me.swingT > 0 ? clamp((6 - me.swingT + alpha) / 6, 0, 1) : 0, str: 1, use: me.useT ? 'eat' : me.blocking ? 'block' : null, useT: me.useT, useOff: !me.useT, touch: RUI.mobile });
   },
   // sign texts: drawn into a small canvas texture per sign, a quad just in front of the board.
   // Wall signs face the side stored in their key. Standing signs lost their rotation in the map conversion (every straight
