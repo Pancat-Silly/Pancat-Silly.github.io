@@ -360,10 +360,16 @@ const ART = {
       '.KBBbK..........', '.KbbbK..........', '..KKK...........', '................'] },
   },
   pix(id) {
-    if (this.cache[id]) return this.cache[id]; const { P, S } = this.PIX[id], at = (x, y) => P[S[y][x]] || null;
+    if (this.cache[id]) return this.cache[id]; const { P, S, cube } = this.PIX[id], at = (x, y) => P[S[y][x]] || null; if (cube) return this.cache[id] = this.cubePix(at, S.length);
     const cv = document.createElement('canvas'); cv.width = cv.height = 16; const g = cv.getContext('2d');
     for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) { const c = at(x, y); if (c) { g.fillStyle = 'rgb(' + c + ')'; g.fillRect(x, y, 1, 1); } }
     return this.cache[id] = { icon: cv.toDataURL(), runs: this.runsOf(at, 16, 16) };
+  },
+  cubePix(at, n) { // PIX의 cube: 1 = 여섯 면이 모두 이 그림(n×n)인 정육면체 (백학 공격 머리): 블록 아이템 같은 아이콘, 손에는 HELD.faceCube
+    const f = document.createElement('canvas'); f.width = f.height = n; const q = f.getContext('2d'); for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const c = at(x, y); if (c) { q.fillStyle = 'rgb(' + c + ')'; q.fillRect(x, y, 1, 1); } }
+    const cv = document.createElement('canvas'); cv.width = cv.height = 32; const g = cv.getContext('2d'); g.imageSmoothingEnabled = false;
+    for (const [m, dark] of [[[1, .5, 0, 1, 0, 8], .2], [[1, -.5, 0, 1, 16, 16], .4], [[1, .5, -1, .5, 16, 0], 0]]) { g.setTransform(...m); g.drawImage(f, 0, 0, 16, 16); if (dark) { g.globalCompositeOperation = 'source-atop'; g.fillStyle = 'rgba(0,0,0,' + dark + ')'; g.fillRect(0, 0, 16, 16); g.globalCompositeOperation = 'source-over'; } }
+    return { icon: cv.toDataURL(), face: at, n };
   },
   get(id) { if (BANNER_PAT[id]) return this.banner(id); const I = ITEMS[id]; if (I && I.img) { const a = MOD.itemArt(I.img); if (a) return a; } /* custom job: own picture */ if (this.PIX[id] && this.PIX[id].always) return this.pix(id); /* 늘 이 그림 (정연집합 꼬깔콘 …) */ if (!PACK.on) return null; return PACK.art[id] || (this.PIX[id] ? this.pix(id) : null); },
   iconHTML(id) { const D = ITEMS[id]; if (!D) return ''; const a = this.get(id); return a ? '<img src="' + a.icon + '" style="width:1.6em;height:1.6em;image-rendering:pixelated;vertical-align:middle" alt="">' : esc(D.icon); },

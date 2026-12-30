@@ -102,6 +102,7 @@ const HELD = {
     const Q = [], cut = saw !== undefined, h = cut ? 9 : 16, put = (Q, P, [t, ...u]) => { const v = this.tuv(t, ...u), p = P.map(q => q.map(c => c / 16)); Q.push(this.quad([p[2], p[3], p[0], p[1]], v, [1, 1, 1])); }, s = [side, 0, 16 - h, 16, 16];
     this.elem(Q, [0, 0, 0], [16, h, 16], { n: s, s, w: s, e: s, u: [top, 0, 0, 16, 16], d: [top, 0, 0, 16, 16] }, put); if (cut && saw >= 0) this.elem(Q, [1, 9, 8], [15, 16, 8], { n: [saw, 1, 9, 15, 16], s: [saw, 1, 9, 15, 16] }, put); return Q; // 절단기: 9/16 높이 몸통 + 톱날
   },
+  faceCube(at, n) { const Q = [], u = [0, 0, n, n]; this.elem(Q, [0, 0, 0], [16, 16, 16], { n: u, s: u, w: u, e: u, u, d: u }, (Q, P, uv) => this.paint(Q, [P, ...uv], at, p => p.map(v => v / 16))); return Q; }, // 여섯 면이 같은 그림 (ART.PIX cube)
   grid(runs, w, h) { const G = new Array(w * h).fill(null); for (const [x0, x1, y, c] of runs) for (let x = x0; x < x1; x++) G[y * w + x] = [Math.round(c[0] * 255), Math.round(c[1] * 255), Math.round(c[2] * 255)]; return (x, y) => G[y * w + x]; },
   emoji(id, icon) { // 그림이 없는 아이템 (직접 만든 직업의 아이템 …): 이모지를 16×16 픽셀 그림으로
     const k = id + icon; if (this.own.has(k)) return this.own.get(k); const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'); g.font = '104px "Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji",sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#fff'; g.fillText(icon || '❔', 64, 70);
@@ -119,7 +120,7 @@ const HELD = {
     const A = ITEM_ART[id], img = D.img && MOD.itemArt(D.img), fix = ART.PIX[id] && ART.PIX[id].always; let k = D.use === 'gun' ? 'gun' : D.sword || D.axe || D.hammer || D.mace || D.staff ? 'tool' : 'flat';
     if (img) return { k, pic: img }; if (!A && !fix && D.use === 'shield') return this.shield(blocking);
     if (A && !fix) { if (A.cube) { const c = this.cube4(id), n = 'cube' + c; if (!this.own.has(n)) this.own.set(n, { k: 'block', q: this.cubeQ(c) }); return this.own.get(n); } const p = A.l[0][0]; if (p === 'item/spyglass') return this.spyglass(); if (p === 'item/trident') return this.trident(); k = this.kind(p); }
-    const a = ART.get(id) || (A && A.l && this.draw4(id, A)) || (ART.PIX[id] && ART.pix(id)) || this.emoji(id, D.icon); return a.sp || (a.sp = { k, q: this.flat(a.at || this.grid(a.runs, 16, 16), 16, 16) });
+    const a = ART.get(id) || (A && A.l && this.draw4(id, A)) || (ART.PIX[id] && ART.pix(id)) || this.emoji(id, D.icon); return a.sp || (a.sp = a.face ? { k: 'block', q: this.faceCube(a.face, a.n) } : { k, q: this.flat(a.at || this.grid(a.runs, 16, 16), 16, 16) });
   },
 
   // ---------- 랜덤블록 아이템 (타일은 RTEX). 아틀라스가 바뀌면 비움 (RR.init의 refreshAtlas) ----------

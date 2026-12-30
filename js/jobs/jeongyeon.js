@@ -444,6 +444,9 @@ DRAW_HOOKS.push((b, alpha) => {
   for (const v of G.vbolts) if (v.s === 'jyHead' && !v.dead) SK.jyHeadBlock(b, v.x + v.vx * alpha, v.y + v.vy * alpha, v.z + v.vz * alpha, (v.age + alpha) * .35, .42);
 });
 
+// 백학 공격 아이템 = 던지는 머리(SK.jyHeadBlock)와 같은 정육면체 (사용자 요청)
+ART.PIX.jy_baekhak = (() => { const [B, Y] = SK.JY_HEAD.map(c => c.map(v => Math.round(v * 255))); return { always: 1, cube: 1, P: { B, Y }, S: ['BBBBBBBB', 'BYYYYYYB', 'BYBBBBYB', 'BYBYYBYB', 'BYBYYBYB', 'BYBBBBYB', 'BYYYYYYB', 'BBBBBBBB'] }; })();
+
 // 꼬깔콘 아이템 그림 (16x16, 왼쪽 아래 = 손에 끼는 입구, 오른쪽 위 = 끝) — 리소스팩과 상관없이 늘 이 그림 (ART.get)
 ART.PIX.jy_cone = (() => {
   const P = { K: [92, 14, 20], R: [236, 44, 52], r: [200, 30, 40], W: [250, 235, 235], B: [150, 20, 28] }, S = [];
