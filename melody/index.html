@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>멜로디 분석</title>
-<meta name="description" content="짧은 단선율 효과음·멜로디의 음높이를 분석하는 도구 (melody_tool.py를 브라우저로 옮긴 것).">
+<meta name="description" content="멜로디의 음이름·길이를 적고, 여러 악기가 섞인 곡을 MIDI 초안과 AI용 작업 묶음으로 바꾸는 도구.">
 <style>
 :root{--bg:#15151c;--pn:#22222c;--pn2:#2e2e3a;--ln:#3c3c4a;--tx:#eee;--dim:#9090a0;--ac:#f5c26b;--bad:#ff6a6a}
 *{box-sizing:border-box}
@@ -46,15 +46,35 @@ textarea.ta{height:240px}
 .card.res.min .sum{display:inline}
 
 ul{margin:6px 0;padding-left:20px}
+[hidden]{display:none!important}
+.seg{display:flex;gap:4px;background:var(--bg);border-radius:10px;padding:4px;margin-bottom:10px}
+.seg button{flex:1;border-color:transparent;background:none;white-space:normal;line-height:1.3;padding:8px 6px}
+.seg button small{display:block;color:var(--dim);font-size:11.5px}
+.seg button.on{background:var(--pn2);border-color:var(--ac)}
+.aibox{background:var(--bg);border:1px solid var(--ac);border-radius:10px;padding:10px 12px;margin-top:10px}
+.aibox .note{margin:4px 0 8px}
+.aibox .row .note{margin:0}
+.ainote{width:100%;background:var(--pn2);border:1px solid var(--ln);border-radius:8px;padding:7px 9px;margin-bottom:8px}
+select{font:inherit;color:inherit;background:var(--pn2);border:1px solid var(--ln);border-radius:8px;padding:5px 6px}
+button:disabled{opacity:.5;cursor:default}
+.trk{margin-top:10px}
+.trk label{display:inline-flex;align-items:center;gap:5px;cursor:pointer}
+.trk i{width:12px;height:12px;border-radius:3px;background:var(--c)}
+.roll .ov{position:absolute;left:0;top:0;cursor:pointer}
+.fix{margin-top:10px}
+.secs{margin-top:8px}
+.secs button{padding:1px 8px;margin:2px;font-size:12.5px;color:var(--tx)}
+@media (max-width:560px){.card.res > :not(:first-child):not(.cbtns){margin-right:-72px}}
 </style>
 </head>
 <body>
 <h1>🎼 멜로디 분석</h1>
-<div class="sub">짧은 단선율 효과음·멜로디의 음높이를 분석해서 음이름·길이를 적어 줘요. 파일은 이 브라우저 안에서만 분석하고 어디에도 올리지 않아요.</div>
+<div class="sub">멜로디의 음이름·길이를 적어 주고, 여러 악기가 섞인 곡은 MIDI 초안과 AI에게 넘길 작업 묶음으로 바꿔 줘요. 파일은 이 브라우저 안에서만 분석하고 어디에도 올리지 않아요.</div>
 
 <div class="card">
+  <div class="seg" id="mode"><button data-m="mono">🎵 한 줄 멜로디<small>효과음 · 짧은 멜로디의 음이름과 길이</small></button><button data-m="multi">🎛️ 여러 악기 → MIDI<small>반주가 섞인 곡 전체</small></button></div>
   <div id="drop">여기에 오디오 파일(mp3 · wav · m4a · ogg …)을 끌어다 놓거나 &nbsp;<label class="fbtn pri">파일 고르기<input type="file" id="file" accept="audio/*,video/*" hidden></label></div>
-  <div class="row" style="margin-top:10px">
+  <div class="row" id="monoOpt" style="margin-top:10px">
     <label><input type="checkbox" id="sharp"> 임시표를 #으로 (기본은 ♭)</label>
     <label>8분음표 길이 <input type="number" id="unit" placeholder="자동" step="0.001" min="0.03">초 <span class="note">(자동 추정이 틀릴 때)</span></label>
     <button id="re" hidden>다시 분석</button>
@@ -67,16 +87,503 @@ ul{margin:6px 0;padding-left:20px}
   <details>
     <summary>사용법 · 원리</summary>
     <ul>
-      <li>한 번에 한 음만 나오는 짧은 소리(효과음, 멜로디 몇 마디)에 맞춰져 있어요. 화음·반주가 섞이면 틀려요.</li>
+      <li><b>한 줄 멜로디</b>는 한 번에 한 음만 나오는 짧은 소리(효과음, 멜로디 몇 마디)에 맞춰져 있어요. 화음·반주가 섞이면 <b>여러 악기</b>로 분석하세요.</li>
+      <li><b>여러 악기</b>는 빠르기·마디·되풀이되는 구간을 재고, 여러 음을 동시에 찾아 베이스·멜로디·화음·드럼 MIDI 초안을 만들어요. 초안에는 틀린 음과 빠진 음이 꽤 있어요. 정확히 옮기려면 'AI용 ZIP 저장'으로 받은 파일을 AI에게 주면 AI가 이어서 해요.</li>
       <li>(↗) = 아래 음에서 끌어올림, (↘) = 위 음에서 내려옴.</li>
       <li>길이는 8분음표 기준으로 맞춰요. 박자가 이상하면 8분음표 길이를 직접 넣고 다시 분석하세요.</li>
       <li>스펙트로그램 세로축은 음이름이에요. 노란 선이 찾은 음이에요.</li>
-      <li>더 정밀한 분석(화음 섞인 곡에서 멜로디 뽑기, 박자표 판단 …)이 필요하면 'AI 에이전트용 프롬프트 복사'를 AI 에이전트(Claude Code 등)에 붙여 넣고 파일을 같이 주세요.</li>
+      <li>더 정밀한 분석(화음 섞인 곡에서 멜로디 뽑기, 박자표 판단 …)이 필요하면 'AI용 ZIP 저장'으로 받은 파일을 AI에게 주거나, 'AI 에이전트용 프롬프트 복사'를 붙여 넣고 파일을 같이 주세요.</li>
     </ul>
-    <div class="note">원리: 프레임마다(2048샘플, hop 128) 가장 센 주파수 피크를 찾고 그 1/2·1/3에도 센 성분이 있으면 그걸 기본음으로(옥타브 오류 방지) → 스펙트럴 플럭스로 음 시작 찾기 → 구간 안에서 충분히 오래·고정된 음높이만 독립된 음으로(슬라이드 경과음 제외) → 음 간격으로 8분음표 길이 추정 → 길이 양자화.</div>
+    <div class="note">한 줄 멜로디 원리: 프레임마다(2048샘플, hop 128) 가장 센 주파수 피크를 찾고 그 1/2·1/3에도 센 성분이 있으면 그걸 기본음으로(옥타브 오류 방지) → 스펙트럴 플럭스로 음 시작 찾기 → 구간 안에서 충분히 오래·고정된 음높이만 독립된 음으로(슬라이드 경과음 제외) → 음 간격으로 8분음표 길이 추정 → 길이 양자화.</div>
+    <div class="note" style="margin-top:6px">여러 악기 원리: 소리가 커지는 순간들로 BPM·박 위치 맞추기 → 반음을 3칸으로 나눈 스펙트로그램(낮은 음일수록 긴 창) → 16분음표 칸마다 배음 틀 4가지(사인·삼각/사각·톱니·부드러운 소리)와 잡음 틀을 섞어 가장 비슷해지는 음 조합 찾기(NMF) → 배음 착각 지우기 → 음역·세기로 베이스/멜로디/화음 나누기 → 세 대역의 순간 상승으로 드럼 → 마디끼리 닮은 정도로 구간 나누기.</div>
   </details>
 </div>
 
+<script type="text/plain" id="kitpy">
+"""
+midi_kit.py - 악보(score.json)를 MIDI로 만들고, 그 MIDI를 다시 합성해서 원곡과 비교하는 도구
+
+    python midi_kit.py check                          score.json -> result.mid, preview.wav, compare_*.png + 검사 결과 출력
+    python midi_kit.py build                          score.json -> result.mid 만
+    python midi_kit.py view 8 8 48 96 a.png           8초부터 8초 동안, MIDI 48~96번 음을 크게 그림 (시각 = 악보 시작 기준 초)
+    python midi_kit.py view 8,16,24 8 28 72 b.png --mode mean     같은 내용이 반복되는 구간들을 겹친 평균 (min = 늘 있는 소리만)
+    python midi_kit.py view 40,24 8 28 72 c.png --mode diff       첫 구간에만 있는 소리 (빨강 = 첫 구간이 큼, 파랑 = 둘째가 큼)
+    python midi_kit.py peaks 8.25 0.2                 8.25초부터 0.2초 동안 센 주파수 성분 (음이름 · 센트 · dB · 좌우)
+
+공통 옵션: --score score.json  --audio audio/audio.wav  --out result.mid  --ch mid|side|left|right
+필요한 것: Python 3, numpy, scipy, matplotlib (ffmpeg 필요 없음)
+
+score.json
+    bpm, beat0(악보 0번 칸이 시작하는 원곡 시각, 초), beatsPerBar, stepsPerBeat(한 박을 나눈 칸 수), steps(전체 칸 수), key
+    sections: [{"name", "start"(칸)}]
+    tracks: [{"name", "program"(GM 0~127), "drums"(true면 GM 드럼), "volume", "pan"(0~127, 64 가운데),
+              "notes": [[시작 칸, 길이 칸, 음, 세기], ...]}]
+    음 = "C4"(=60) · "Eb5" · "F#3" 또는 MIDI 번호. 칸은 소수도 됨. 다섯째 값을 넣으면 그 음에서 미끄러져 옴: [0, 4, "C6", 100, "D5"]
+"""
+import argparse
+import json
+import struct
+import sys
+
+import numpy as np
+from scipy.io import wavfile
+from scipy.signal import butter, sosfilt
+
+PPQ = 480
+NM = ["C", "Db", "D", "Eb", "E", "F", "Gb", "G", "Ab", "A", "Bb", "B"]
+SEMI = {"C": 0, "D": 2, "E": 4, "F": 5, "G": 7, "A": 9, "B": 11}
+BEND = 24
+SLIDE = 0.12        # 미끄러져 오는 시간(초)
+
+
+def num(p):
+    if not isinstance(p, str):
+        return int(p)
+    s, i = SEMI[p[0].upper()], 1
+    while p[i] in "b#♭♯":
+        s += -1 if p[i] in "b♭" else 1
+        i += 1
+    return s + 12 * (int(p[i:]) + 1)
+
+
+def nm(m):
+    m = int(round(m))
+    return f"{NM[m % 12]}{m // 12 - 1}"
+
+
+# ── MIDI 쓰기 / 읽기 ─────────────────────────────────────────
+def vlq(n):
+    out = [n & 127]
+    while n > 127:
+        n >>= 7
+        out.append((n & 127) | 128)
+    return bytes(reversed(out))
+
+
+def chunk(events):
+    data, last = b"", 0
+    for t, _, msg in sorted(events, key=lambda e: (e[0], e[1])):
+        data += vlq(t - last) + msg
+        last = t
+    data += b"\x00\xff\x2f\x00"
+    return b"MTrk" + struct.pack(">I", len(data)) + data
+
+
+def meta(kind, payload):
+    return bytes([0xFF, kind]) + vlq(len(payload)) + payload
+
+
+def bend(ch, semis):
+    v = max(0, min(16383, int(round(8192 + semis / BEND * 8191))))
+    return bytes([0xE0 | ch, v & 127, v >> 7])
+
+
+def build(score, path):
+    spb, bpm = score["stepsPerBeat"], score["bpm"]
+    tick = lambda st: int(round(st * PPQ / spb))
+    sec_tick = 60 / bpm / PPQ
+    con = [(0, 0, meta(3, score.get("title", "").encode())), (0, 0, meta(0x51, round(60e6 / bpm).to_bytes(3, "big"))),
+           (0, 0, meta(0x58, bytes([score.get("beatsPerBar", 4), 2, 24, 8])))]
+    con += [(tick(s["start"]), 1, meta(6, s["name"].encode())) for s in score.get("sections", [])]
+    chunks, free = [chunk(con)], [c for c in range(16) if c != 9]
+    for i, tr in enumerate(score["tracks"]):
+        ch = 9 if tr.get("drums") else free[i % 15]
+        ev = [(0, 0, meta(3, tr["name"].encode()))]
+        if ch != 9:
+            ev.append((0, 1, bytes([0xC0 | ch, tr.get("program", 0)])))
+        ev += [(0, 1, bytes([0xB0 | ch, 7, tr.get("volume", 100)])), (0, 1, bytes([0xB0 | ch, 10, tr.get("pan", 64)]))]
+        slides = any(len(n) > 4 and n[4] is not None for n in tr["notes"])
+        if slides:
+            ev += [(0, 2, bytes([0xB0 | ch, c, v])) for c, v in ((101, 0), (100, 0), (6, BEND), (38, 0), (101, 127), (100, 127))]
+        # 같은 음이 겹치면 앞 음을 자른다
+        nxt = {}
+        for n in sorted(tr["notes"], key=lambda n: -n[0]):
+            p, on = num(n[2]), tick(n[0])
+            off = max(on + 1, min(tick(n[0] + n[1]), nxt.get(p, 1 << 40)))
+            nxt[p] = on
+            ev += [(on, 5, bytes([0x90 | ch, p, max(1, min(127, int(n[3])))])), (off, 3, bytes([0x80 | ch, p, 0]))]
+            if slides:
+                d = num(n[4]) - p if len(n) > 4 and n[4] is not None else 0
+                k = 24 if d else 0
+                ev += [(on + int(SLIDE * j / max(k, 1) / sec_tick), 4, bend(ch, d * (1 - j / k) if k else 0)) for j in range(k + 1)]
+        chunks.append(chunk(ev))
+    with open(path, "wb") as f:
+        f.write(b"MThd" + struct.pack(">IHHH", 6, 1, len(chunks), PPQ) + b"".join(chunks))
+
+
+def read_midi(path):
+    """[{name, program, drums, notes: [(시작초, 끝초, 음, 세기)], bends: [(초, 반음)]}] — 어떤 MIDI든 읽음 (템포 변화 포함)"""
+    d = open(path, "rb").read()
+    ntrk, ppq = struct.unpack(">HH", d[10:14])
+    pos, raw, tempo = 14, [], [(0, 500000)]
+    for ti in range(ntrk):
+        n = struct.unpack(">I", d[pos + 4:pos + 8])[0]
+        p, e, t, st, name = pos + 8, pos + 8 + n, 0, 0, ""
+
+        def var():
+            nonlocal p
+            v = 0
+            while True:
+                b = d[p]
+                p += 1
+                v = v << 7 | b & 127
+                if b < 128:
+                    return v
+        while p < e:
+            t += var()
+            if d[p] & 128:
+                st = d[p]
+                p += 1
+            if st in (0xFF, 0xF0, 0xF7):
+                k = -1
+                if st == 0xFF:
+                    k = d[p]
+                    p += 1
+                ln = var()
+                if k == 3:
+                    name = d[p:p + ln].decode("utf-8", "replace")
+                if k == 0x51:
+                    tempo.append((t, int.from_bytes(d[p:p + ln], "big")))
+                p += ln
+                continue
+            hi, ch = st >> 4, st & 15
+            a, b = d[p], d[p + 1] if hi not in (12, 13) else 0
+            p += 1 if hi in (12, 13) else 2
+            raw.append((ti, t, hi, ch, a, b, name))
+        pos = e
+    tempo.sort(key=lambda x: x[0])
+    marks, sec = [], 0.0
+    for i, (t, us) in enumerate(tempo):
+        if i:
+            sec += (t - tempo[i - 1][0]) * tempo[i - 1][1] / 1e6 / ppq
+        marks.append((t, sec, us))
+    mt = [m[0] for m in marks]
+
+    def at(t):
+        m = marks[max(0, np.searchsorted(mt, t, "right") - 1)]
+        return m[1] + (t - m[0]) * m[2] / 1e6 / ppq
+    trs, prog, live, rng = {}, {}, {}, {}
+    rpn = {}
+    for ti, t, hi, ch, a, b, name in raw:
+        s = at(t)
+        if hi == 12:
+            prog[ch] = a
+        elif hi == 11 and a in (100, 101):
+            rpn[ch, a] = b
+        elif hi == 11 and a == 6 and rpn.get((ch, 100)) == 0 and rpn.get((ch, 101)) == 0:
+            rng[ch] = b
+        elif hi in (8, 9):
+            tr = trs.setdefault((ti, ch, prog.get(ch, 0)), {"name": name, "program": prog.get(ch, 0), "drums": ch == 9, "notes": [], "bends": [], "ch": ch})
+            if hi == 9 and b:
+                live.setdefault((ti, ch, a), []).append((s, b, tr))
+            elif live.get((ti, ch, a)):
+                s0, v, t0 = live[ti, ch, a].pop(0)
+                t0["notes"].append((s0, s, a, v))
+        elif hi == 14:
+            for tr in trs.values():
+                if tr["ch"] == ch:
+                    tr["bends"].append((s, ((b << 7 | a) - 8192) / 8191 * rng.get(ch, 2)))
+    return [t for t in trs.values() if t["notes"]]
+
+
+# ── 합성 (대략적인 음색) ─────────────────────────────────────
+rnd = np.random.default_rng(0)
+hz = lambda m: 440 * 2 ** ((np.asarray(m, float) - 69) / 12)
+
+
+def voice(prog):
+    """GM 번호 -> (파형, 릴리스 초, 감쇠 dB/초)"""
+    fam = prog // 8
+    if prog == 80: return "sq", .04, 0
+    if prog in (12, 13, 11, 8, 9, 10, 14, 79, 74, 73): return "tri", .06, 60 if fam == 1 else 0
+    if fam in (0, 1): return "soft", .15, 14
+    if fam in (3, 13): return "soft", .1, 25
+    if fam == 4: return "bass", .06, 6
+    if fam in (9, 10, 8): return "tri" if fam == 9 else "sq", .06, 0
+    return "saw", .1, 3
+
+
+def osc(kind, f, n, sr):
+    f = np.broadcast_to(f, n)
+    ph = 2 * np.pi * np.cumsum(f) / sr
+    fm, y = float(f.max()), np.zeros(n)
+    for h in range(1, 40, 2 if kind in ("sq", "tri") else 1):
+        if h * fm > .4 * sr:
+            break
+        g = {"tri": 1 / h ** 2, "sq": 1 / h, "saw": 1 / h / np.sqrt(1 + (h * fm / 3500) ** 4),
+             "soft": .55 ** (h - 1), "bass": 1 / h / np.sqrt(1 + (h * fm / 500) ** 4)}[kind]
+        if g > 2e-3:
+            y += g * np.sin(h * ph + h)
+    return y
+
+
+def drum(note, sr):
+    n = int(.35 * sr)
+    t = np.arange(n) / sr
+    sweep = lambda a, b, tau: np.sin(2 * np.pi * np.cumsum(b + a * np.exp(-t / tau)) / sr)
+    noise = lambda lo, hi: sosfilt(butter(2, (lo, min(hi, .45 * sr)), "band", fs=sr, output="sos"), rnd.standard_normal(n))
+    if note in (35, 36): y = 1.5 * sweep(180, 50, .025) * np.exp(-t / .08)
+    elif note in (38, 40, 39): y = .9 * noise(900, 8000) * np.exp(-t / .06) + .4 * sweep(120, 200, .02) * np.exp(-t / .05)
+    elif note in (41, 43, 45, 47, 48, 50): y = sweep(120, hz(note - 6 + 0) * .9, .05) * np.exp(-t / .15)
+    elif note == 37: y = noise(1200, 9000) * np.exp(-t / .01)
+    elif note in (49, 52, 55, 57, 51, 53, 59): y = 2 * noise(3000, 10000) * np.exp(-t / .15)
+    elif note == 46: y = 3 * noise(5000, 10000) * np.exp(-t / .12)
+    else: y = 3 * noise(5000, 10000) * np.exp(-t / .035)
+    return y * np.minimum((n - np.arange(n)) / 500, 1)
+
+
+def synth(tr, total, sr):
+    y, cache = np.zeros(int(total * sr) + 1), {}
+    if not tr["drums"]:
+        kind, rel, dec = voice(tr["program"])
+        bt, bv = np.array([b[0] for b in tr["bends"]]), np.array([b[1] for b in tr["bends"]])
+    for a, b, p, v in tr["notes"]:
+        s = int(a * sr)
+        if s >= len(y) or s < 0:
+            continue
+        if tr["drums"]:
+            w = cache.setdefault(p, drum(p, sr)) if p not in cache else cache[p]
+        else:
+            n = int(round((min(b - a, 12) + rel) * 200)) * sr // 200
+            q = (bt >= a - 1e-6) & (bt < b) if len(bt) else np.zeros(0, bool)
+            if q.any() and np.abs(bv[q]).max() > .01:
+                w = osc(kind, hz(p + np.interp(a + np.arange(n) / sr, bt[q], bv[q])), n, sr)
+            else:
+                if (p, n) not in cache:
+                    cache[p, n] = osc(kind, float(hz(p)), n, sr)
+                w = cache[p, n]
+            t = np.arange(n) / sr
+            w = w * np.minimum(t / .004, 1) * 10 ** (-dec * t / 20) * np.where(t > b - a, 10 ** (-np.maximum(t - (b - a), 0) / rel * 3), 1)
+        m = min(len(w), len(y) - s)
+        y[s:s + m] += w[:m] * (v / 127) ** 1.5
+    return y
+
+
+# ── 분석 ─────────────────────────────────────────────────────
+def load(a, score):
+    """악보 0초에 맞춘 (좌, 우, 표본율)"""
+    sr, x = wavfile.read(a.audio)
+    x = x.astype(np.float32) / (32768 if x.dtype == np.int16 else 1)
+    if x.ndim == 1:
+        x = np.stack([x, x], 1)
+    k = int(round(score["beat0"] * sr))
+    x = x[k:] if k >= 0 else np.pad(x, ((-k, 0), (0, 0)))
+    return x[:, 0], x[:, 1], sr
+
+
+def spec(x, sr, hop=None, sec=.093):
+    n = 2 ** int(round(np.log2(sec * sr)))
+    hop = hop or n // 4
+    x = np.pad(x, (n // 2, n))                       # 프레임 i의 가운데 = i * hop / sr 초
+    k = 1 + (len(x) - n) // hop
+    w = np.hanning(n).astype(np.float32)
+    out = np.empty((n // 2 + 1, k), np.float32)
+    for i in range(0, k, 512):
+        idx = np.arange(i, min(i + 512, k))[:, None] * hop + np.arange(n)
+        out[:, i:i + 512] = ((np.abs(np.fft.rfft(x[idx] * w, axis=1)) * 4 / n) ** 2).T
+    return out, sr / hop
+
+
+def bands(P, sr, lo=28, hi=108):
+    """전력 스펙트럼 -> 반음 단위"""
+    f = np.arange(P.shape[0]) * sr / (2 * (P.shape[0] - 1))
+    m = 69 + 12 * np.log2(np.maximum(f, 1) / 440)
+    out = np.zeros((hi - lo, P.shape[1]), np.float32)
+    for i in range(hi - lo):
+        q = np.abs(m - (lo + i)) <= .5
+        if q.any():
+            out[i] = P[q].sum(0)
+        else:
+            j = hz(lo + i) / f[1]
+            k = int(j)
+            out[i] = P[k] * (1 - j + k) + P[k + 1] * (j - k)
+    return out
+
+
+def check(a, score):
+    build(score, a.out)
+    L, R, sr = load(a, score)
+    trs = read_midi(a.out)
+    step = 60 / score["bpm"] / score["stepsPerBeat"]
+    total = min(len(L) / sr, score["steps"] * step + 1)
+    L, R = L[:int(total * sr)], R[:int(total * sr)]
+    parts = []
+    for t in trs:                                   # 드럼은 악기별로 음량을 따로 맞춘다
+        if t["drums"]:
+            parts += [dict(t, name=f"{t['name']} #{p}", notes=[n for n in t["notes"] if n[2] == p]) for p in sorted({n[2] for n in t["notes"]})]
+        else:
+            parts.append(t)
+    So = [bands(spec(c, sr)[0], sr) for c in (L, R)]
+    fps = spec(L[:sr], sr)[1]
+    stems = [synth(t, total, sr)[:len(L)] for t in parts]
+    Ss = [bands(spec(s.astype(np.float32), sr)[0], sr) for s in stems]
+    gain = np.zeros((len(parts), 2))
+    for c in (0, 1):                                # 트랙 음량만 원곡에 맞춘다 (음높이·박자는 MIDI 그대로)
+        A, y = np.stack([s.ravel() for s in Ss], 1).astype(float), So[c].ravel().astype(float)
+        q = y > 1e-8
+        A, y = A[q], y[q]
+        g = np.full(A.shape[1], y.mean() / max(A.mean(), 1e-12))
+        for _ in range(60):
+            m = A @ g + 1e-9
+            g *= ((A.T @ (y * m ** -1.5)) / np.maximum(A.T @ m ** -.5, 1e-12)) ** (1 / 1.5)
+        gain[:, c] = np.sqrt(g)
+    print("[트랙] 음 수 / 원곡에 맞춘 음량 L·R (dB). 아주 작은 값(-45 이하)이면 원곡에 없는 트랙일 수 있음")
+    for t, g in zip(parts, gain):
+        print(f"  {t['name'][:30]:30s} {len(t['notes']):5d}   {20*np.log10(g[0]+1e-6):6.1f} {20*np.log10(g[1]+1e-6):6.1f}")
+    mix = np.array([sum(s * g[c] for s, g in zip(stems, gain)) for c in (0, 1)])
+    db = lambda P: 10 * np.log10(P + 1e-8)
+    A, B = db(So[0] + So[1]), db(sum(bands(spec(c.astype(np.float32), sr)[0], sr) for c in mix))
+    n = min(A.shape[1], B.shape[1])
+    A, B = A[:, :n], B[:, :n]
+    secs = [(s["name"], s["start"]) for s in score.get("sections", [])] or [("전체", 0)]
+    secs = [(nme, st, (secs[i + 1][1] if i + 1 < len(secs) else score["steps"])) for i, (nme, st) in enumerate(secs)]
+    cc = lambda x, y: float(np.corrcoef(x.ravel(), y.ravel())[0, 1]) if x.size > 9 else 0
+    print("\n[구간 일치도] 그대로 / 한 박 어긋나게 / 반음 어긋나게. 첫 값이 가장 커야 위치·음높이가 맞는 것")
+    k = max(1, int(round(60 / score["bpm"] * fps)))
+    for nme, s0, s1 in secs:
+        q = slice(int(s0 * step * fps), min(n, int(s1 * step * fps)))
+        x, y = A[:, q], B[:, q]
+        if x.shape[1] > k + 4:
+            v = cc(x, y), cc(x[:, k:], y[:, :-k]), cc(x[1:], y[:-1])
+            print(f"  {nme[:20]:20s} {v[0]:.3f} / {v[1]:.3f} / {v[2]:.3f}{'   <- 확인 필요' if v[0] <= max(v[1:]) else ''}")
+    # 뚜렷한 성분 비교 (음 48~96)
+    lo, st = 48 - 28, np.arange(int(score["steps"]))
+    fr = np.minimum(n - 1, ((st + .55) * step * fps).astype(int))
+    x, y = A[lo:lo + 49][:, fr], B[lo:lo + 49][:, fr]
+    y = y - max(0, np.median((y - x)[x > np.percentile(x, 90)]))
+
+    def loud(z):
+        pk = np.zeros_like(z, bool)
+        pk[1:-1] = (z[1:-1] > z[:-2] + 4) & (z[1:-1] > z[2:] + 4)
+        return pk & (z > np.percentile(z, 90))
+
+    def where(bad, title):
+        cnt = {}
+        for i, j in zip(*np.nonzero(bad)):
+            s = max(k for k, v in enumerate(secs) if v[1] <= j)
+            cnt.setdefault((s, nm(48 + i)), []).append(int(j - secs[s][1]))
+        for (s, p), v in sorted(cnt.items(), key=lambda c: -len(c[1]))[:18]:
+            print(f"    {secs[s][0][:16]:16s} {p:4s} 칸 {v[:20]}{' ...' if len(v) > 20 else ''}")
+    lx, ly = loud(x), loud(y)
+    miss, extra = lx & (y < x - 15), ly & (x < y - 15)
+    print(f"\n[빠진 음 후보] 원곡의 뚜렷한 성분 {lx.sum()}개 중 악보로 설명 안 되는 것 {miss.sum()}개 ({100*miss.sum()/max(1, lx.sum()):.1f}%)  (배음일 수도 있음, 칸 = 구간 안 위치)")
+    where(miss, "")
+    print(f"\n[남는 음 후보] 악보에만 있고 원곡엔 없는 성분 {extra.sum()}개 / {ly.sum()}개")
+    where(extra, "")
+    print("\n[음표별 확인] 그 음의 자리에서 원곡 에너지가 양옆 반음보다 큰 비율. 자동 초안도 높게 나오는 값이라, 낮은 트랙과 틀린 음을 찾는 데 쓸 것")
+    for t in trs:
+        if t["drums"]:
+            continue
+        ok, tot, bad = 0, 0, {}
+        for a0, a1, p, v in t["notes"]:
+            if not 40 <= p <= 100:
+                continue
+            j0 = int((a0 + (SLIDE if t["bends"] else .02)) * fps)
+            j1 = max(j0 + 1, int(min(a1, a0 + .5) * fps))
+            if j1 > n:
+                continue
+            e = A[p - 30:p - 25, j0:j1].max(1)
+            good = e[2] >= max(e[0], e[1] - 1, e[3] - 1, e[4])
+            tot, ok = tot + 1, ok + good
+            if not good:
+                bad[nm(p)] = bad.get(nm(p), 0) + 1
+        if tot:
+            print(f"  {t['name'][:30]:30s} {ok}/{tot} = {100*ok/tot:.0f}%   틀린 것: {', '.join(f'{k}×{v}' for k, v in sorted(bad.items(), key=lambda b: -b[1])[:6])}")
+    mix *= .89 / max(1e-9, np.abs(mix).max())
+    wavfile.write("preview.wav", sr, (mix.T * 32767).astype(np.int16))
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    span = max(1, int(round(8 / (step * score["stepsPerBeat"] * score["beatsPerBar"])))) * step * score["stepsPerBeat"] * score["beatsPerBar"]
+    names = []
+    for i in range(int(np.ceil(score["steps"] * step / span))):
+        q = slice(int(i * span * fps), min(n, int((i + 1) * span * fps)))
+        if A[:, q].shape[1] < 8:
+            continue
+        fig, ax = plt.subplots(2, 1, figsize=(18, 13))
+        for z, l, h in ((A, "original", ax[0]), (B, "from MIDI", ax[1])):
+            h.imshow(z[:72, q], origin="lower", aspect="auto", extent=[i * span, i * span + (q.stop - q.start) / fps, 27.5, 99.5], vmin=A.max() - 55, vmax=A.max(), cmap="magma", interpolation="nearest")
+            h.set_title(f"{l}  {i*span:.2f}s~"), h.set_yticks(range(28, 100, 2)), h.set_yticklabels([nm(m) for m in range(28, 100, 2)], fontsize=7)
+        plt.tight_layout()
+        names.append(f"compare_{i:02d}.png")
+        plt.savefig(names[-1], dpi=60)
+        plt.close(fig)
+    print(f"\n{a.out}, preview.wav, {names[0] if names else ''}~{names[-1] if names else ''} 을 만들었음")
+
+
+def pick(a, score):
+    L, R, sr = load(a, score)
+    return {"mid": (L + R) / 2, "side": (L - R) / 2, "left": L, "right": R}[a.ch], L, R, sr
+
+
+def view(a, score):
+    starts, dur, lo, hi, out = [float(s) for s in a.args[0].split(",")], float(a.args[1]), int(a.args[2]), int(a.args[3]), a.args[4]
+    x, _, _, sr = pick(a, score)
+    ms = np.arange(lo - .5, hi + .5, 1 / 3) + 1 / 6
+    G = []
+    for s in starts:
+        k = int((s - .5) * sr)
+        seg = np.pad(x, (sr, sr))[k + sr:k + sr + int((dur + 1) * sr)]
+        im = np.zeros((len(ms), int(dur * 100)))
+        for m0, m1, sec in ((0, 52, .37), (52, 76, .186), (76, 200, .093)):       # 낮은 음일수록 긴 창
+            q = (ms >= m0) & (ms < m1)
+            if q.any():
+                P, fps = spec(seg, sr, sr // 100, sec)
+                fb = hz(ms[q]) / (sr / (2 * (P.shape[0] - 1)))
+                i0 = fb.astype(int)
+                w = (fb - i0)[:, None]
+                im[q] = (P[i0] * (1 - w) + P[i0 + 1] * w)[:, 50:50 + im.shape[1]]
+        G.append(10 * np.log10(im + 1e-9))
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    S = np.mean(G, 0) if a.mode == "mean" else np.min(G, 0) if a.mode == "min" else G[0] - G[1] if a.mode == "diff" else G[0]
+    fig, ax = plt.subplots(figsize=(20, max(6, (hi - lo + 1) * .22)))
+    rng_ = dict(vmin=-24, vmax=24, cmap="RdBu_r") if a.mode == "diff" else dict(vmin=S.max() - 45, vmax=S.max(), cmap="magma")
+    ax.imshow(S, origin="lower", aspect="auto", extent=[starts[0], starts[0] + dur, lo - .5, hi + .5], interpolation="nearest", **rng_)
+    beat = 60 / score["bpm"]
+    for i in range(int(np.ceil(starts[0] / beat)), int((starts[0] + dur) / beat) + 1):
+        ax.axvline(i * beat, color="k" if a.mode == "diff" else "w", lw=1.4 if i % score["beatsPerBar"] == 0 else .6, alpha=.6)
+        ax.text(i * beat, hi + .6, str(i * score["stepsPerBeat"]), fontsize=8)
+    for m in range(lo, hi + 1):
+        ax.axhline(m + .5, color="gray", lw=.3)
+    ax.set_yticks(range(lo, hi + 1)), ax.set_yticklabels([nm(m) for m in range(lo, hi + 1)], fontsize=8), ax.set_xlabel("sec (top: step)")
+    plt.tight_layout(), plt.savefig(out, dpi=70)
+    print(out)
+
+
+def peaks(a, score):
+    x, L, R, sr = pick(a, score)
+    s, d = int(float(a.args[0]) * sr), int(float(a.args[1]) * sr)
+    N = 1 << 18
+    S, l, r = (np.abs(np.fft.rfft(c[s:s + d] * np.hanning(d), N)) * 4 / d for c in (x, L, R))
+    lo, hi = int(35 * N / sr), int(6000 * N / sr)
+    w = max(3, int(1.5 * N / d))
+    i = [k for k in range(lo, hi) if S[k] == S[k - w:k + w + 1].max() and S[k] > S[lo:hi].max() * .01]
+    for k in sorted(sorted(i, key=lambda k: -S[k])[:24]):
+        f = k * sr / N
+        m = 69 + 12 * np.log2(f / 440)
+        print(f"{f:8.1f}Hz {nm(m):4s} {100*(m-round(m)):+4.0f}c {20*np.log10(S[k]):6.1f}dB  L-R {20*np.log10((l[k]+1e-9)/(r[k]+1e-9)):+5.1f}dB")
+
+
+if __name__ == "__main__":
+    sys.stdout.reconfigure(encoding="utf-8")
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("cmd", choices=["check", "build", "view", "peaks"])
+    ap.add_argument("args", nargs="*")
+    ap.add_argument("--score", default="score.json")
+    ap.add_argument("--audio", default="audio/audio.wav")
+    ap.add_argument("--out", default="result.mid")
+    ap.add_argument("--mode", default="", choices=["", "mean", "min", "diff"])
+    ap.add_argument("--ch", default="mid", choices=["mid", "side", "left", "right"])
+    a = ap.parse_args()
+    score = json.load(open(a.score, encoding="utf-8"))
+    if a.cmd == "build":
+        build(score, a.out)
+        print(a.out)
+    else:
+        {"check": check, "view": view, "peaks": peaks}[a.cmd](a, score)
+</script>
 <script>
 'use strict';
 const SR = 22050, FMIN = 80, FMAX = 2500, MIN_NOTE = 0.045, MIN_CLARITY = 25;
@@ -289,7 +796,7 @@ async function spectrogram(x, R, prog) {
 // ---------- playback ----------
 let AC = null, PLAY = null;
 const freqOf = m => 440 * Math.pow(2, (m - 69) / 12);
-function stopAll() { if (!PLAY) return; for (const s of PLAY.nodes) try { s.stop(); } catch (e) { } for (const t of PLAY.timers) clearTimeout(t); cancelAnimationFrame(PLAY.raf); if (PLAY.ph) PLAY.ph.style.display = 'none'; document.querySelectorAll('.notes span.on').forEach(s => s.classList.remove('on')); PLAY = null; }
+function stopAll() { if (!PLAY) return; for (const s of PLAY.nodes) try { s.stop(); } catch (e) { } for (const t of PLAY.timers) clearTimeout(t); cancelAnimationFrame(PLAY.raf); clearInterval(PLAY.iv); if (PLAY.out) PLAY.out.disconnect(); if (PLAY.ph) PLAY.ph.style.display = 'none'; document.querySelectorAll('.notes span.on').forEach(s => s.classList.remove('on')); PLAY = null; }
 async function play(job, mode) {
   stopAll(); AC = AC || new AudioContext(); if (AC.state === 'suspended') await AC.resume();
   const R = job.R, t0 = AC.currentTime + 0.1, nodes = [], timers = [], spans = job.el.querySelectorAll('.notes span');
@@ -314,19 +821,485 @@ async function play(job, mode) {
   if (ph && mode !== 'q') { ph.style.display = 'block'; const step = () => { if (!PLAY) return; const t = AC.currentTime - t0; ph.style.left = (AXW + Math.max(0, t) * job.pxs) + 'px'; PLAY.raf = requestAnimationFrame(step); }; step(); }
 }
 
-// ---------- AI 에이전트용 프롬프트 ----------
-function aiPrompt(job) {
+// ---------- 여러 악기: 박자 (bpm/index.html과 같은 방법) ----------
+const percentile = (a, p) => { const s = Float64Array.from(a).sort(); if (!s.length) return 0; const i = (s.length - 1) * p / 100, lo = Math.floor(i), hi = Math.ceil(i); return s[lo] + (s[hi] - s[lo]) * (i - lo); };
+const linfit = (x, y) => { const mx = mean(x), my = mean(y); let a = 0, b = 0; for (let i = 0; i < x.length; i++) { a += (x[i] - mx) * (y[i] - my); b += (x[i] - mx) ** 2; } const p = b ? a / b : 0; return [p, my - p * mx]; };
+const stdev = a => { const m = mean(a); let s = 0; for (const v of a) s += (v - m) ** 2; return a.length ? Math.sqrt(s / a.length) : 0; };
+const FHOP = 128, FN = 1024, SR2 = 44100;
+// spectral flux at 44.1kHz, whole band + three drum bands
+async function fluxEnv(L, R, prog) {
+  const nF = Math.max(0, Math.floor((L.length - FN) / FHOP) + 1), NB = FN / 2 + 1, win = hannP(FN), hz = SR2 / FN;
+  const env = new Float64Array(nF), D = [0, 1, 2].map(() => ({ db: new Float32Array(nF).fill(-120), fl: new Float32Array(nF) })), prev = new Float32Array(NB), cur = new Float32Array(NB);
+  const band = Uint8Array.from({ length: NB }, (_, k) => k * hz < 160 ? 0 : k * hz < 900 ? 3 : k * hz < 5000 ? 1 : k * hz > 6500 && k * hz < 11000 ? 2 : 3), cnt = [0, 0, 0, 0]; band.forEach(b => cnt[b]++);
+  await spectra(nF, FN, (f, b) => { const o = f * FHOP; for (let i = 0; i < FN; i++) b[i] = (L[o + i] + R[o + i]) / 2 * win[i]; }, (f, M) => {
+    let s = 0; const pw = [0, 0, 0, 0], lg = [0, 0, 0, 0];
+    for (let k = 0; k < NB; k++) { const a = M[k] / (FN / 2), v = Math.log1p(100 * a), e = a * a + 1e-14, b = band[k]; pw[b] += e; lg[b] += Math.log(e); cur[k] = v; if (f && v > prev[k]) s += v - prev[k]; }
+    prev.set(cur); env[f] = s; for (let b = 0; b < 3; b++) { D[b].db[f] = 10 * Math.log10(pw[b]); D[b].fl[f] = Math.exp(lg[b] / cnt[b]) / (pw[b] / cnt[b]); } // level and flatness (noise ~.5, tones < .2)
+  }, prog);
+  const cs = new Float64Array(nF + 1), out = new Float64Array(nF); for (let i = 0; i < nF; i++) cs[i + 1] = cs[i] + env[i];
+  for (let i = 0; i < nF; i++) { const a = Math.max(0, i - 16), b = Math.min(nF, i + 16); out[i] = Math.max(env[i] - (cs[b] - cs[a]) / (b - a), 0); }
+  return { env: out, D, nF };
+}
+const FT0 = FN / 2 / SR2, FDT = FHOP / SR2;
+async function tempo(F, prog, fix) {
+  const { env, nF } = F, fps = 1 / FDT, end = FT0 + (nF - 1) * FDT;
+  const at = t => { const p = (t - FT0) / FDT; if (p <= 0) return env[0]; if (p >= nF - 1) return env[nF - 1]; const i = Math.floor(p); return env[i] + (env[i + 1] - env[i]) * (p - i); };
+  const score = (bpm, off) => { const st = 60 / bpm, n = Math.ceil((end - off) / st); let s = 0; for (let k = 0; k < n; k++) s += at(off + k * st); return n > 0 ? s / n : 0; };
+  const ac = []; for (let l = Math.floor(60 * fps / 190); l <= Math.ceil(60 * fps / 60); l++) { let s = 0; for (let i = 0; i + l < nF; i++) s += env[i] * env[i + l]; ac.push([60 * fps / l, s / (nF - l) * nF]); }
+  // prefer tempos near 120 a little (half / double tempo score almost the same)
+  const pref = b => Math.exp(-0.5 * (Math.log2(b / 118) / 0.7) ** 2), peak = ac.filter((c, i) => i && i < ac.length - 1 && c[1] >= ac[i - 1][1] && c[1] >= ac[i + 1][1]).map(c => [c[0], c[1] * pref(c[0])]).sort((a, b) => b[1] - a[1]);
+  const cands = peak.slice(0, 5).map(c => Math.round(c[0] * 10) / 10); let bpm = fix || (peak[0] || [120])[0], off = 0, best = -1;
+  if (prog) { prog(.3); await tick(); }
+  const lo = fix ? bpm : bpm * .97, hi = fix ? bpm : bpm * 1.03; let b0 = bpm;
+  for (let b = lo; b <= hi + 1e-9; b += .02) for (let o = 0; o < 60 / b; o += .004) { const s = score(b, o); if (s > best) { best = s; b0 = b; off = o; } }
+  bpm = b0; const o0 = off; for (let b = fix ? bpm : bpm - .02; b <= (fix ? bpm : bpm + .02) + 1e-9; b += .001) for (let o = o0 - .006; o < o0 + .006; o += .0005) { const s = score(b, o); if (s > best) { best = s; b0 = b; off = o; } }
+  bpm = b0; let resid = 0;
+  // onset peaks near the grid -> linear regression
+  const pk = findPeaks(env, percentile(env, 90), Math.floor(fps * .05)).map(i => FT0 + i * FDT); let idx = [], tt = [];
+  for (let k = 0, j = 0; pk.length && off + k * 60 / bpm < end; k++) { const g = off + k * 60 / bpm; while (j + 1 < pk.length && Math.abs(pk[j + 1] - g) <= Math.abs(pk[j] - g)) j++; if (Math.abs(pk[j] - g) < .025) { idx.push(k); tt.push(pk[j]); } }
+  if (idx.length >= 8 && !fix) {
+    for (let it = 0; it < 3; it++) { const [p, b] = linfit(idx, tt), r = tt.map((t, i) => t - p * idx[i] - b), lim = 3 * stdev(r) + 1e-4, keep = r.map(v => Math.abs(v) < lim); idx = idx.filter((_, i) => keep[i]); tt = tt.filter((_, i) => keep[i]); }
+    const [p, b] = linfit(idx, tt); resid = stdev(tt.map((t, i) => t - p * idx[i] - b)); if (Math.abs(60 / p - bpm) < .3) { bpm = 60 / p; off = b; }
+    const nice = Math.round(bpm); if (Math.abs(bpm - nice) < .03) { bpm = nice; off = mean(tt.map((t, i) => t - idx[i] * 60 / nice)); } // almost whole: songs are nearly always made on whole BPMs
+  }
+  const per = 60 / bpm; off = ((off % per) + per) % per;
+  // the beat or the off-beat? kick / bass (low band) decides, then the snare band
+  { const top = F.D.map(d => percentile(d.db.filter((_, i) => i % 7 === 0), 97)), pw = (b, t) => { const c = Math.round((t - FT0) / FDT), d = F.D[b].db; let h = -120, l = 1e9; for (let k = Math.max(0, c - 5); k <= Math.min(nF - 1, c + 12); k++) h = Math.max(h, d[k]); for (let k = Math.max(0, c - 16); k < c - 4; k++) l = Math.min(l, d[k]); return Math.max(0, 10 ** ((h - top[b]) / 20) - 10 ** ((Math.min(l, h) - top[b]) / 20)); }, sum = o => { let s = 0, n = 0; for (let t = o; t < end; t += per) { s += pw(0, t) + .5 * pw(1, t); n++; } return s / n; }, a = sum(off), o2 = (off + per / 2) % per, b = sum(o2); if (b > a * 1.15) off = o2; }
+  // 16th or triplet grid
+  const frac = f => { let s = 0, n = 0; for (let t = off; t < end; t += per) { s += at(t + per * f); n++; } return s / n; };
+  const q = (frac(.25) + frac(.75)) / 2, t3 = (frac(1 / 3) + frac(2 / 3)) / 2;
+  const dv = t3 > q * 1.8 ? 3 : 4; let on = 0; for (const t of pk) { const g = ((t - off) / per * dv) % 1, d = Math.min(Math.abs(g), 1 - Math.abs(g)) * per / dv; if (d < .02) on++; }
+  const fit = pk.length ? on / pk.length : 0, rnd = Math.min(1, .04 * dv / per);
+  return { fit: (fit - rnd) / (1 - rnd), bpm, per, off, cands, resid, div: t3 > q * 1.8 ? 3 : 4, tq: t3 / (q + 1e-9), conf: best / (mean(env) + 1e-9) };
+}
+
+// ---------- 여러 악기: 반음 스펙트로그램 (3칸 = 반음 하나, 낮은 음일수록 긴 창) ----------
+const MLO = 28, MHI = 104, BPS = 3, NBIN = (MHI - MLO) * BPS, NF = 8192;
+const binMidi = b => MLO - .5 + (b + .5) / BPS;
+function halve(x) { // 44.1k -> 22.05k (windowed sinc)
+  const N = 24, h = new Float64Array(2 * N + 1); let s = 0; for (let i = -N; i <= N; i++) { const v = (i ? Math.sin(Math.PI * i * .47) / (Math.PI * i) : .47) * (.5 + .5 * Math.cos(Math.PI * i / (N + 1))); h[i + N] = v; s += v; }
+  for (let i = 0; i <= 2 * N; i++) h[i] /= s;
+  const n = x.length >> 1, y = new Float32Array(n); for (let i = 0; i < n; i++) { let v = 0; const c = 2 * i - N; for (let k = 0; k <= 2 * N; k++) { const j = c + k; if (j >= 0 && j < x.length) v += h[k] * x[j]; } y[i] = v; } return y;
+}
+const BANDS = [{ n: 8192, a: 0, z: (52 - MLO) * BPS, every: 2 }, { n: 4096, a: (52 - MLO) * BPS, z: (74 - MLO) * BPS, every: 1 }, { n: 2048, a: (74 - MLO) * BPS, z: NBIN, every: 1 }];
+async function semigram(l, r, hop, prog, tune = 0) {
+  const T = Math.ceil(l.length / hop), M = new Float32Array(NBIN * T), S = new Float32Array(NBIN * T), Q = new Float32Array(NBIN * T), re = new Float64Array(NF), im = new Float64Array(NF), hz = SR / NF;
+  const rg = Array.from({ length: NBIN }, (_, b) => [freqOf(MLO - .5 + b / BPS + tune) / hz, freqOf(MLO - .5 + (b + 1) / BPS + tune) / hz]);
+  let last = performance.now(), done = 0; const all = BANDS.reduce((s, B) => s + T / B.every, 0);
+  for (const B of BANDS) {
+    const win = hannP(B.n), half = B.n / 2, sc = 4 / B.n;
+    for (let f = 0; f < T; f += B.every) {
+      re.fill(0); im.fill(0); const o = f * hop - half; for (let i = Math.max(0, -o), z = Math.min(B.n, l.length - o); i < z; i++) { re[i] = l[o + i] * win[i]; im[i] = r[o + i] * win[i]; }
+      fft(re, im);
+      const mag = k => { const j = (NF - k) % NF, lr = (re[k] + re[j]) / 2, li = (im[k] - im[j]) / 2, rr = (im[k] + im[j]) / 2, ri = (re[j] - re[k]) / 2; return [Math.hypot(lr + rr, li + ri) / 2, Math.hypot(lr - rr, li - ri) / 2, lr * lr + li * li, rr * rr + ri * ri]; };
+      const k0 = Math.floor(rg[B.a][0]) - 1, k1 = Math.ceil(rg[B.z - 1][1]) + 2, C = []; for (let k = Math.max(0, k0); k <= k1; k++) C[k] = mag(k);
+      for (let b = B.a; b < B.z; b++) {
+        const [f0, f1] = rg[b], c = (f0 + f1) / 2, i = Math.floor(c), w = c - i; let m = C[i][0] * (1 - w) + C[i + 1][0] * w, s = C[i][1] * (1 - w) + C[i + 1][1] * w, L2 = C[i][2] * (1 - w) + C[i + 1][2] * w, R2 = C[i][3] * (1 - w) + C[i + 1][3] * w;
+        for (let k = Math.ceil(f0); k <= f1; k++) { if (C[k][0] > m) m = C[k][0]; if (C[k][1] > s) s = C[k][1]; if (C[k][2] + C[k][3] > L2 + R2) { L2 = C[k][2]; R2 = C[k][3]; } }
+        for (let g = f; g < Math.min(T, f + B.every); g++) { const q = b * T + g; M[q] = m * sc; S[q] = s * sc; Q[q] = L2 / (L2 + R2 + 1e-30); }
+      }
+      done++; if (performance.now() - last > 40) { prog && prog(done / all); await tick(); last = performance.now(); }
+    }
+  }
+  return { M, S, Q, T, hop, fps: SR / hop };
+}
+
+// ---------- 여러 악기: 음 찾기 (배음 틀 NMF, 16분음표 칸 단위) ----------
+const TIMB = [h => h === 1 ? 1 : 0, h => h % 2 ? 1 / h ** 1.6 : .02, h => 1 / h, h => .72 ** (h - 1)]; // sine · triangle/square · saw · soft (piano, strings …)
+const PLO = 28, PHI = 100;
+function lobe(x) { x = Math.abs(x); if (x < 1e-6) return 1; if (x >= 2) return 0; if (Math.abs(x - 1) < 1e-6) return .5; return Math.abs(Math.sin(Math.PI * x) / (Math.PI * x) / (1 - x * x)); } // Hann main lobe, x in FFT bins of the window
+function templates() {
+  const W = [];
+  for (let p = PLO; p <= PHI; p++) TIMB.forEach((amp, k) => {
+    const v = new Float64Array(NBIN), f0 = freqOf(p);
+    for (let h = 1; h <= 16; h++) { const a = amp(h), f = f0 * h; if (a < .015 || f > 7000) continue; const b0 = Math.round((midi(f) - MLO + .5) * BPS - .5); for (let b = Math.max(0, b0 - 7); b < Math.min(NBIN, b0 + 8); b++) { const lo = freqOf(MLO - .5 + b / BPS), hi = freqOf(MLO - .5 + (b + 1) / BPS), d = f < lo ? lo - f : f > hi ? f - hi : 0, n = b < BANDS[0].z ? 8192 : b < BANDS[1].z ? 4096 : 2048; const g = a * lobe(d * n / SR); v[b] += g; } }
+    const ix = []; let s = 0; for (let b = 0; b < NBIN; b++) if (v[b] > .003) { ix.push(b); s += v[b]; }
+    W.push({ p, k, ix: Int32Array.from(ix), v: Float64Array.from(ix, b => v[b] / s), s });
+  });
+  for (let c = 0; c < 9; c++) { const ix = [], v = []; let s = 0; for (let b = 0; b < NBIN; b++) { const d = (b / (NBIN - 1) * 8 - c), g = Math.abs(d) < 1 ? .5 + .5 * Math.cos(Math.PI * d) : 0; if (g > .01) { ix.push(b); v.push(g); s += g; } } W.push({ p: -1, k: -1, ix: Int32Array.from(ix), v: Float64Array.from(v, x => x / s), s }); } // noise (drums)
+  return W;
+}
+async function nmf(V, N, prog, iters = 40, sparse = .06) { // V: NBIN x N (column major by step), KL divergence, fixed W
+  const W = templates(), K = W.length, H = new Float64Array(K * N); let last = performance.now();
+  const col = new Float64Array(NBIN), est = new Float64Array(NBIN), rat = new Float64Array(NBIN), h = new Float64Array(K);
+  for (let n = 0; n < N; n++) {
+    let tot = 0; for (let b = 0; b < NBIN; b++) tot += col[b] = V[n * NBIN + b]; if (tot < 1e-7) continue;
+    for (let k = 0; k < K; k++) { let m = 0; const w = W[k]; for (let i = 0; i < w.ix.length; i++) m += w.v[i] * col[w.ix[i]]; h[k] = m; }
+    let act = [...W.keys()];
+    for (let it = 0; it < iters; it++) {
+      est.fill(1e-9); for (const k of act) { const w = W[k], g = h[k]; for (let i = 0; i < w.ix.length; i++) est[w.ix[i]] += g * w.v[i]; }
+      for (let b = 0; b < NBIN; b++) rat[b] = col[b] / est[b];
+      for (const k of act) { const w = W[k]; let s = 0; for (let i = 0; i < w.ix.length; i++) s += w.v[i] * rat[w.ix[i]]; h[k] *= s / (1 + (w.p < 0 ? 0 : sparse)); }
+      if (it % 8 === 7) act = act.filter(k => h[k] > tot * 1e-5);
+    }
+    for (const k of act) H[k * N + n] = h[k];
+    if (performance.now() - last > 40) { prog && prog(n / N); await tick(); last = performance.now(); }
+  }
+  return { W, H, K };
+}
+
+async function transcribe(G, grid, prog, opt = {}) {
+  const { M, S, T, fps } = G, { t0, step, N } = grid, V = new Float64Array(NBIN * N), buf = [];
+  const tot = new Float32Array(NBIN * T); for (let i = 0; i < tot.length; i++) tot[i] = Math.sqrt(2 * (M[i] * M[i] + S[i] * S[i]));
+  for (let n = 0; n < N; n++) { const a = Math.max(0, Math.round((t0 + (n + .2) * step) * fps)), z = Math.min(T, Math.max(a + 1, Math.round((t0 + (n + .95) * step) * fps))); if (a >= T) break; for (let b = 0; b < NBIN; b++) { buf.length = 0; for (let f = a; f < z; f++) buf.push(tot[b * T + f]); buf.sort((x, y) => x - y); V[n * NBIN + b] = buf[buf.length >> 1]; } }
+  const { W, H } = await nmf(V, N, prog, 40, opt.sparse ?? .25), NP = PHI - PLO + 1, P = new Float64Array(NP * N), KT = new Float64Array(NP * N * TIMB.length);
+  W.forEach((w, k) => { if (w.p < 0) return; for (let n = 0; n < N; n++) { const v = H[k * N + n] / w.s; P[(w.p - PLO) * N + n] += v; KT[((w.p - PLO) * N + n) * TIMB.length + w.k] = v; } }); // v = level of the fundamental
+  // rise of the partials at the start of every step
+  const sb = (p, f) => { const b = (p - MLO) * BPS + 1; let m = 0; for (let q = b - 1; q <= b + 1; q++) if (q >= 0 && q < NBIN) m = Math.max(m, tot[q * T + f]); return m; };
+  const rise = (p, n) => { const c = Math.round((t0 + n * step) * fps), w = Math.round(.05 * fps); let best = 0; for (const h of [0, 12, 19]) { if (p + h >= MHI) continue; let lo = 1e9, hi = 0; for (let f = Math.max(0, c - w); f <= Math.min(T - 1, c + 1); f++) lo = Math.min(lo, sb(p + h, f)); for (let f = Math.max(0, c); f <= Math.min(T - 1, c + w + 2); f++) hi = Math.max(hi, sb(p + h, f)); best = Math.max(best, 20 * Math.log10((hi + 1e-6) / (lo + 1e-6))); } return best; };
+  const ref = percentile(P.filter(v => v > 1e-5), 97), gate = ref * 10 ** ((opt.gate ?? -12) / 20), rel = opt.rel ?? .28, notes = [];
+  const cmax = new Float64Array(N); for (let n = 0; n < N; n++) for (let p = 0; p < NP; p++) cmax[n] = Math.max(cmax[n], P[p * N + n]);
+  // pitch classes (and exact pitches) that are rare in the song need stronger evidence
+  const pcs = new Float64Array(12), pps = new Float64Array(NP); for (let p = 0; p < NP; p++) for (let n = 0; n < N; n++) { const v = P[p * N + n]; if (v > gate && v > rel * cmax[n]) { pcs[(p + PLO) % 12] += v; pps[p] += v; } }
+  const pm = [...pcs].sort((a, b) => b - a)[4] || 1, need = Float64Array.from({ length: NP }, (_, p) => Math.min(3, Math.max(1, (pm / (pcs[(p + PLO) % 12] + 1e-9)) ** (opt.pc ?? .5))));
+  for (let p = 0; p < NP; p++) {
+    const gate = ref * 10 ** ((opt.gate ?? -12) / 20) * need[p], rel = (opt.rel ?? .28) * need[p]; let cur = null; const end = () => { if (cur) { notes.push(cur); cur = null; } };
+    for (let n = 0; n < N; n++) {
+      const v = P[p * N + n], on = v > gate && v > rel * cmax[n]; if (!on) { if (!cur || v < gate * .5 || v < .5 * rel * cmax[n]) end(); else cur.len++; continue; }
+      const prev = n ? P[p * N + n - 1] : 0, R = rise(p + PLO, n);
+      if (!cur || R > (opt.rise ?? 8) && v > prev * .8 || v > prev * 2.2) { end(); cur = { s: n, len: 1, p: p + PLO, a: v, r: R }; } else { cur.len++; cur.a = Math.max(cur.a, v); }
+    }
+    end();
+  }
+  for (const o of notes) { const k = [0, 0, 0, 0]; for (let n = o.s; n < o.s + o.len; n++) for (let j = 0; j < 4; j++) k[j] += KT[((o.p - PLO) * N + n) * 4 + j]; const s = k[0] + k[1] + k[2] + k[3]; o.k = k.map(v => v / (s || 1)); }
+  // ghosts: an overtone (or a neighbour semitone) of a much stronger note sounding at the same time
+  const at = (p, n) => p < 0 || p >= NP ? 0 : P[p * N + n], gh = opt.ghost ?? .5, sd = opt.side ?? .6;
+  const out = notes.filter(o => { let strong = 0, n1 = Math.min(o.len, 4); for (let n = o.s; n < o.s + n1; n++) { const v = at(o.p - PLO, n); let g = 0; for (const h of [12, 19, 24, 28, 31, 36]) if (at(o.p - PLO - h, n) * gh > v) g = 1; for (const h of [-1, 1]) if (at(o.p - PLO + h, n) * sd > v) g = 1; strong += g; } return strong < n1 * .6 && (o.len > 1 || o.r > (opt.short ?? 6)) && (o.r > (opt.minr ?? 5) || o.a > gate * 3); });
+  return { notes: out, P, ref };
+}
+
+// tuning offset in semitones (circular mean over strong spectral peaks)
+function tuning(l, r) {
+  const n = 8192, win = hannP(n), re = new Float64Array(n), im = new Float64Array(n), K = Math.min(160, Math.floor(l.length / n)); let a = 0, b = 0;
+  for (let q = 0; q < K; q++) {
+    const o = Math.floor(q * (l.length - n) / Math.max(1, K - 1)); for (let i = 0; i < n; i++) { re[i] = (l[o + i] + r[o + i]) * win[i]; im[i] = 0; } fft(re, im);
+    const m = k => Math.hypot(re[k], im[k]); let mx = 0; for (let k = 50; k < 900; k++) mx = Math.max(mx, m(k)); if (mx < 1e-3) continue;
+    for (let k = 50; k < 900; k++) { const y = m(k), y0 = m(k - 1), y1 = m(k + 1); if (y < mx * .15 || y < y0 || y < y1) continue; const A = Math.log(y0 + 1e-12), B = Math.log(y), C = Math.log(y1 + 1e-12), d = .5 * (A - C) / (A - 2 * B + C || 1), t = midi((k + d) * SR / n), e = t - Math.round(t); a += y * Math.cos(2 * Math.PI * e); b += y * Math.sin(2 * Math.PI * e); }
+  }
+  return a || b ? Math.atan2(b, a) / (2 * Math.PI) : 0;
+}
+// step 0 of the score = the beat where the sound starts (a pickup shorter than a beat starts one beat earlier)
+function firstBeat(L, R, TP) {
+  let m = 0; for (let i = 0; i < L.length; i += 3) m = Math.max(m, Math.abs(L[i] + R[i])); let k = 0; while (k < L.length && Math.abs(L[k] + R[k]) < m * .004) k++; if (k >= L.length) k = 0;
+  return TP.off + Math.max(TP.off < 0 ? 1 : 0, Math.floor((k / SR2 - TP.off + .06) / TP.per)) * TP.per;
+}
+// which beat starts the bar: chords change and the bass comes in there. returns 0 .. beats-1 (beats after step 0)
+function downbeat(F, G, t0, per, beats) {
+  const { M, T, fps } = G, B = Math.floor((T / fps - t0) / per), NS = 48, X = [], sc = new Float64Array(beats), lo = F.D[0].db, ct = new Float64Array(beats); let tl = 0;
+  for (let b = 0; b < B; b++) { const a = Math.max(0, Math.round((t0 + (b + .1) * per) * fps)), z = Math.min(T, Math.round((t0 + (b + .9) * per) * fps)), v = new Float32Array(NS); let e = 0; for (let p = 0; p < NS; p++) { let s = 0; for (let f = a; f < z; f++) s += M[(p * BPS + 1) * T + f]; v[p] = Math.log10(s / Math.max(1, z - a) + 1e-3) + 3; e += v[p] * v[p]; } e = Math.sqrt(e) + 1e-6; for (let p = 0; p < NS; p++) v[p] /= e; X.push(v); }
+  const nov = X.map((v, i) => { if (!i) return 0; let s = 0; for (let p = 0; p < NS; p++) s += v[p] * X[i - 1][p]; return 1 - s; }), nm_ = mean(nov) + 1e-9;
+  const kick = X.map((_, b) => { const c = Math.round((t0 + b * per - FT0) / FDT); let h = -120; for (let k = Math.max(0, c - 8); k <= Math.min(F.nF - 1, c + 14); k++) h = Math.max(h, lo[k]); let l = h; for (let k = Math.max(0, c - 20); k < c; k++) l = Math.min(l, lo[k]); return h > -45 ? Math.min(24, h - l) : 0; }), km = mean(kick) + 1e-9;
+  nov.forEach((v, b) => { if (!b) return; sc[b % beats] += v / nm_ + .5 * kick[b] / km; ct[b % beats]++; }); sc.forEach((v, i) => sc[i] = v / (ct[i] || 1));
+  let k = 0; for (let i = 1; i < beats; i++) if (sc[i] > sc[k]) k = i; return { k: sc[k] > sc[0] * 1.12 ? k : 0, sc: [...sc].map(v => Math.round(v * 100) / 100) };
+}
+// drums: level jump and noisiness of three bands at every step. kick = low thump, snare = noisy middle, hat = noisy top only
+function drums(F, grid, opt = {}) {
+  const { D, nF } = F, { t0, step, N } = grid, w = Math.max(4, Math.round(Math.min(.03, step * .3) / FDT)), back = Math.round(.03 / FDT);
+  const top = D.map(d => percentile(d.db.filter((_, i) => i % 7 === 0), 97)), out = [], X = [];
+  for (let n = 0; n < N; n++) {
+    const c = Math.round((t0 + n * step - FT0) / FDT), r = D.map((d, b) => {
+      let hi = -120, at = c; for (let k = Math.max(0, c - w); k <= Math.min(nF - 1, c + w + (b ? 0 : 4)); k++) if (d.db[k] > hi) { hi = d.db[k]; at = k; }
+      let lo = hi; for (let k = Math.max(0, at - back); k < at; k++) lo = Math.min(lo, d.db[k]); let fl = 0; for (let k = at; k < Math.min(nF, at + 3); k++) fl = Math.max(fl, d.fl[k]); return { hi, rise: hi - lo, fl, rel: hi - top[b] };
+    }); X.push(r);
+    const [lo, mi, hi] = r, vel = q => Math.round(Math.max(40, Math.min(120, 105 + 3 * q.rel)));
+    const sn = mi.rise > (opt.sr ?? 9) && (mi.fl > (opt.sf ?? .13) && mi.rel > (opt.s0 ?? 1.5) || mi.fl > .35 && mi.rel > (opt.sl ?? -8)) && mi.hi > -55, hh = hi.rise > (opt.hr ?? 7) && hi.fl > (opt.hf ?? .1) && hi.rel > (opt.hl ?? -14) && hi.hi > -75, kk = lo.rise > (opt.kr ?? 8) && lo.rel > (opt.kl ?? -7) && lo.hi > -45;
+    if (sn) out.push({ s: n, p: 38, v: vel(mi) }); else if (hh) out.push({ s: n, p: 42, v: vel(hi) }); if (kk) out.push({ s: n, p: 36, v: vel(lo) });
+  }
+  const noisy = out.filter(h => h.p !== 36).length; if (noisy < Math.max(4, N / 64)) return { hits: [], top, X }; // only thumps: that is the bass
+  return { hits: out, top, X };
+}
+// bass / melody (guess) / harmony. notes get .t = 0 | 1 | 2, .v = velocity, .pan
+function split(Q, G, grid) {
+  const { notes, ref } = Q, { N, t0, step } = grid, act = Array.from({ length: N }, () => []); notes.forEach(o => { for (let n = o.s; n < o.s + o.len && n < N; n++) act[n].push(o); });
+  for (const o of notes) {
+    o.v = Math.round(Math.max(30, Math.min(120, 104 + 1.6 * 20 * Math.log10(o.a / ref)))); o.t = 2; o.w = 0;
+    const b = (o.p - MLO) * BPS + 1, f0 = Math.round((t0 + (o.s + .2) * step) * G.fps), f1 = Math.max(f0 + 1, Math.round((t0 + (o.s + Math.min(o.len, 4)) * step) * G.fps)); let s = 0, c = 0; for (let f = f0; f < Math.min(G.T, f1); f++) { s += G.Q[b * G.T + f]; c++; } o.pan = c ? 1 - s / c : .5; // 0 left .. 1 right (power)
+    const low = act[o.s].every(q => q.p >= o.p || q.p === o.p - 12); if (o.p <= 47 || (o.p <= 52 && low)) o.t = 0;
+  }
+  for (let n = 0; n < N; n++) { let best = null, bs = -1e9; for (const o of act[n]) if (o.t !== 0 && o.p >= 55) { const sc = 20 * Math.log10(o.a / ref) + .45 * (o.p - 67) + (o.s === n ? 1 : 0); if (sc > bs) { bs = sc; best = o; } } if (best) best.w++; }
+  for (const o of notes) if (o.t === 2 && o.w >= o.len * .5) o.t = 1;
+  return notes;
+}
+const KMAJ = [6.35, 2.23, 3.48, 2.33, 4.38, 4.09, 2.52, 5.19, 2.39, 3.66, 2.29, 2.88], KMIN = [6.33, 2.68, 3.52, 5.38, 2.6, 3.53, 2.54, 4.75, 3.98, 2.69, 3.34, 3.17];
+function keyOf(notes) {
+  const h = new Float64Array(12); for (const o of notes) h[o.p % 12] += Math.sqrt(o.len) * o.a; const cor = (a, b) => { const x = mean(a), y = mean(b); let s = 0, p = 0, q = 0; for (let i = 0; i < 12; i++) { s += (a[i] - x) * (b[i] - y); p += (a[i] - x) ** 2; q += (b[i] - y) ** 2; } return s / Math.sqrt(p * q + 1e-12); };
+  const L = []; for (let k = 0; k < 12; k++) for (const [m, K] of [['major', KMAJ], ['minor', KMIN]]) L.push([cor(h, K.map((_, i) => K[(i - k + 12) % 12])), k, m]); L.sort((a, b) => b[0] - a[0]);
+  return L.slice(0, 3).map(([c, k, m]) => ({ name: SHARP2[k] + ' ' + m, score: Math.round(c * 100) / 100 }));
+}
+const SHARP2 = ['C', 'Db', 'D', 'Eb', 'E', 'F', 'Gb', 'G', 'Ab', 'A', 'Bb', 'B'];
+// bar-by-bar similarity -> loop length (bars) and lettered sections of equal length
+function structure(G, grid, bar) {
+  const { M, T, fps } = G, { t0, step, N } = grid, B = Math.max(1, Math.ceil(N / bar)), NS = MHI - MLO, X = [];
+  for (let b = 0; b < B; b++) {
+    const v = new Float32Array(bar * NS); let e = 0;
+    for (let n = 0; n < bar; n++) { const a = Math.round((t0 + (b * bar + n + .2) * step) * fps), z = Math.max(a + 1, Math.round((t0 + (b * bar + n + .9) * step) * fps)); let mean_ = 0; for (let p = 0; p < NS; p++) { let s = 0; for (let f = a; f < z && f < T; f++) s += M[(p * BPS + 1) * T + f]; s = Math.log10(s / (z - a) + 3e-4); v[n * NS + p] = s; mean_ += s; } mean_ /= NS; for (let p = 0; p < NS; p++) v[n * NS + p] -= mean_; }
+    for (const q of v) e += q * q; e = Math.sqrt(e) + 1e-6; for (let i = 0; i < v.length; i++) v[i] /= e; X.push(v);
+  }
+  const sim = Array.from({ length: B }, () => new Float32Array(B)); for (let i = 0; i < B; i++) for (let j = i; j < B; j++) { let s = 0; const a = X[i], b = X[j]; for (let k = 0; k < a.length; k++) s += a[k] * b[k]; sim[i][j] = sim[j][i] = s; }
+  const lag = L => { let s = 0, n = 0; for (let i = 0; i + L < B; i++) { s += sim[i][i + L]; n++; } return n ? s / n : 0; }, C = []; for (let L = 1; L <= Math.min(16, B >> 1); L++) C.push([L, lag(L)]);
+  const mx = Math.max(0, ...C.map(c => c[1])), loop = (C.find(c => c[1] >= mx * .93) || [4])[0], barSec = bar * step; let blk = loop; while (blk * barSec < 6) blk *= 2; while (blk * barSec > 16 && blk % 2 === 0) blk /= 2;
+  while (Math.ceil(B / blk) > 30) blk *= 2;
+  const nb = Math.ceil(B / blk), bs = (i, j) => { let s = 0, n = 0; for (let k = 0; k < blk; k++) if (i * blk + k < B && j * blk + k < B) { s += sim[i * blk + k][j * blk + k]; n++; } return n ? s / n : 0; }, lab = [], rep = [];
+  for (let i = 0; i < nb; i++) { let bj = -1, bv = .8; rep.forEach((r, j) => { const s = bs(i, r); if (s > bv) { bv = s; bj = j; } }); if (bj < 0) { rep.push(i); bj = rep.length - 1; } lab.push(bj); }
+  const cnt = {}, sections = lab.map((l, i) => { const c = String.fromCharCode(65 + l % 26) + (l >= 26 ? 2 : ''); cnt[c] = (cnt[c] || 0) + 1; return { name: c + cnt[c], start: i * blk * bar, label: c }; });
+  return { sim, bars: B, loop, blk, sections, blockSim: Array.from({ length: nb }, (_, i) => Array.from({ length: nb }, (_, j) => Math.round(bs(i, j) * 100) / 100)), lags: C.map(c => [c[0], Math.round(c[1] * 100) / 100]) };
+}
+
+// ---------- score.json · MIDI (kit의 build와 같은 형식) ----------
+const TRK = [{ name: 'Bass', ko: '베이스', program: 38, col: '#5ac8fa' }, { name: 'Melody (guess)', ko: '멜로디(추정)', program: 80, col: '#f5c26b' }, { name: 'Harmony', ko: '화음 · 반주', program: 81, col: '#c79bff' }, { name: 'Drums', ko: '드럼', drums: true, col: '#ff8a7a' }];
+const PPQ = 480, BENDR = 24, SLIDE = .12, pname = p => SHARP2[p % 12] + (Math.floor(p / 12) - 1);
+function midiBytes(sc) {
+  const E = new TextEncoder(), vlq = n => { const o = [n & 127]; while (n > 127) { n >>= 7; o.push(n & 127 | 128); } return o.reverse(); }, meta = (k, d) => [255, k, ...vlq(d.length), ...d];
+  const tick = s => Math.round(s * PPQ / sc.stepsPerBeat), secTick = 60 / sc.bpm / PPQ, us = Math.round(60e6 / sc.bpm);
+  const chunk = ev => { ev = ev.map((e, i) => [...e, i]).sort((a, b) => a[0] - b[0] || a[1] - b[1] || a[3] - b[3]); const d = []; let l = 0; for (const [t, , m] of ev) { d.push(...vlq(t - l)); for (const b of m) d.push(b); l = t; } d.push(0, 255, 47, 0); return [77, 84, 114, 107, d.length >>> 24, d.length >> 16 & 255, d.length >> 8 & 255, d.length & 255, ...d]; };
+  const con = [[0, 0, meta(3, E.encode(sc.title || ''))], [0, 0, meta(0x51, [us >> 16 & 255, us >> 8 & 255, us & 255])], [0, 0, meta(0x58, [sc.beatsPerBar, 2, 24, 8])], ...(sc.sections || []).map(s => [tick(s.start), 1, meta(6, E.encode(s.name))])];
+  const out = [chunk(con)], free = [0, 1, 2, 3, 4, 5, 6, 7, 8, 10, 11, 12, 13, 14, 15];
+  sc.tracks.forEach((tr, i) => {
+    const ch = tr.drums ? 9 : free[i % 15], ev = [[0, 0, meta(3, E.encode(tr.name))]], bend = s => { const v = Math.max(0, Math.min(16383, Math.round(8192 + s / BENDR * 8191))); return [0xE0 | ch, v & 127, v >> 7]; }, sl = tr.notes.some(n => n[4] != null);
+    if (!tr.drums) ev.push([0, 1, [0xC0 | ch, tr.program || 0]]); ev.push([0, 1, [0xB0 | ch, 7, tr.volume ?? 100]], [0, 1, [0xB0 | ch, 10, tr.pan ?? 64]]);
+    if (sl) for (const [c, v] of [[101, 0], [100, 0], [6, BENDR], [38, 0], [101, 127], [100, 127]]) ev.push([0, 2, [0xB0 | ch, c, v]]);
+    const next = {}; for (const n of [...tr.notes].sort((a, b) => b[0] - a[0])) {
+      const p = n.p ?? pnum(n[2]), on = tick(n[0]), off = Math.max(on + 1, Math.min(tick(n[0] + n[1]), next[p] ?? 1e12)); next[p] = on;
+      ev.push([on, 5, [0x90 | ch, p, Math.max(1, Math.min(127, n[3]))]], [off, 3, [0x80 | ch, p, 0]]);
+      if (sl) { const d = n[4] != null ? pnum(n[4]) - p : 0, k = d ? 24 : 0; for (let j = 0; j <= k; j++) ev.push([on + Math.floor(SLIDE * j / Math.max(k, 1) / secTick), 4, bend(k ? d * (1 - j / k) : 0)]); }
+    }
+    out.push(chunk(ev));
+  });
+  return new Uint8Array([77, 84, 104, 100, 0, 0, 0, 6, 0, 1, 0, out.length, PPQ >> 8, PPQ & 255, ...[].concat(...out)]);
+}
+const pnum = s => { if (typeof s === 'number') return s; const m = /^([A-G])(b|#)?(-?\d+)$/.exec(s); return SEMI[m[1]] + (m[2] === 'b' ? -1 : m[2] ? 1 : 0) + 12 * (+m[3] + 1); }, SEMI = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
+// one-line melody -> score (eighth note = 1 step)
+function monoScore(R, title, bpm) { let t = 0; const notes = R.notes.map(n => { const o = [t, n.q, pname(n.m), 100]; if (n.from !== n.m) o.push(pname(n.from)); t += n.q; return o; }); return { title, bpm, beat0: R.notes[0] ? Math.round(R.notes[0].t * 1e4) / 1e4 : 0, beatsPerBar: 4, stepsPerBeat: 2, steps: t, sections: [], tracks: [{ name: 'Melody', program: 80, volume: 100, pan: 64, notes }] }; }
+function multiScore(R, title) {
+  const tr = TRK.map((t, i) => { const L = i < 3 ? R.notes.filter(o => o.t === i).map(o => [o.s, o.len, pname(o.p), o.v]) : R.hits.map(h => [h.s, 1, h.p, h.v]); L.sort((a, b) => a[0] - b[0]); const ns = R.notes.filter(o => o.t === i), w = ns.reduce((s, o) => s + o.a, 0); return { name: t.name, program: t.program || 0, drums: !!t.drums, volume: 100, pan: w ? Math.round(ns.reduce((s, o) => s + o.pan * o.a, 0) / w * 127) : 64, notes: L }; });
+  return { title, bpm: Math.round(R.bpm * 1e3) / 1e3, beat0: Math.round(R.t0 * 1e4) / 1e4, beatsPerBar: R.beats, stepsPerBeat: R.div, steps: R.N, key: R.key[0] ? R.key[0].name : '', sections: R.st.sections, tracks: tr.filter(t => t.notes.length) };
+}
+const scoreJson = sc => { const { tracks, sections, ...h } = sc; return '{\n' + Object.entries(h).map(([k, v]) => ' ' + JSON.stringify(k) + ': ' + JSON.stringify(v)).join(',\n') + ',\n "sections": [' + sections.map(s => JSON.stringify(s)).join(', ') + '],\n "tracks": [\n' + tracks.map(({ notes, ...t }) => '  {' + JSON.stringify(t).slice(1, -1) + ', "notes": [\n   ' + notes.map((n, i) => JSON.stringify(n) + (i < notes.length - 1 ? ',' + (Math.floor(n[0] / 16) !== Math.floor(notes[i + 1][0] / 16) ? '\n   ' : ' ') : '')).join('') + '\n  ]}').join(',\n') + '\n ]\n}\n'; };
+
+// ---------- 여러 악기: 분석 한 번에 ----------
+async function decode44(file) {
+  const ctx = new OfflineAudioContext(2, 1, SR2), b = await ctx.decodeAudioData(await file.arrayBuffer()), L = b.getChannelData(0), R = b.numberOfChannels > 1 ? b.getChannelData(1) : L; // a mono file plays the same on both sides
+  let m = 0; for (let i = 0; i < L.length; i++) m = Math.max(m, Math.abs(L[i]), Math.abs(R[i])); if (m < 1e-4) throw new Error('소리가 없어요'); return { L, R, stereo: b.numberOfChannels > 1, buf: b };
+}
+const SENS = { few: { sparse: .5, gate: -11 }, mid: {}, many: { sparse: .1, gate: -14, rel: .24 } };
+// o: { bpm, t0, beats, div, sens } (empty = automatic). job.F / job.G are kept, so changing a setting is quick
+async function analyzeMulti(job, o, say, P) {
+  const { L, R } = job.pcm;
+  if (!job.F) { say('박자 찾는 중…'); job.F = await fluxEnv(L, R, P(.02, .15)); }
+  const TP = await tempo(job.F, null, o.bpm || 0); if (TP.fit < .25) TP.div = 4;
+  if (!job.G) { say('음 스펙트럼 만드는 중…'); const l = halve(L), r = halve(R); await tick(); job.tune = tuning(l, r); job.lr = [l, r]; job.G = await semigram(l, r, L.length / SR2 > 300 ? 512 : 256, P(.15, .8), job.tune); }
+  const G = job.G, beats = o.beats || 4, div = o.div || TP.div, per = TP.per; let t0 = o.t0; const fb = firstBeat(L, R, TP);
+  if (t0 != null) t0 -= Math.max(0, Math.ceil((t0 - fb - per * .4) / (beats * per))) * beats * per, t0 += Math.max(0, Math.floor((fb + per * .4 - t0) / (beats * per))) * beats * per; // any bar line will do: move it to the bar the song starts in
+  else { t0 = fb; const d = downbeat(job.F, G, t0, per, beats).k; if (d) t0 += (d - beats) * per; }
+  let end = L.length - 1; while (end > 0 && Math.abs(L[end]) + Math.abs(R[end]) < 4e-3) end--;
+  const step = per / div, bar = beats * div, N = Math.max(bar, Math.ceil((end / SR2 - t0) / step / bar - .1) * bar), grid = { t0, step, N };
+  say('음 찾는 중…'); const Q = await transcribe(G, grid, P(.8, .97), SENS[o.sens] || {}); split(Q, G, grid);
+  const st = structure(G, grid, bar), D = drums(job.F, grid); P(.97, 1)(1);
+  let sm = 0, ss = 0; for (let i = 0; i < G.M.length; i += 7) { sm += G.M[i] ** 2; ss += G.S[i] ** 2; }
+  return { bpm: TP.bpm, per, t0, div, beats, step, N, fit: TP.fit, cands: TP.cands, resid: TP.resid, notes: Q.notes, hits: D.hits, key: keyOf(Q.notes), tune: job.tune, st, dur: L.length / SR2, side: 10 * Math.log10((ss + 1e-12) / (sm + 1e-12)) };
+}
+
+// ---------- 그림 ----------
+const isNat = m => ![1, 3, 6, 8, 10].includes(m % 12);
+// semitone-grid spectrogram of [t, t+d) for the AI: which = 'M' | 'S'
+function sectionImage(job, t, d, which, title) {
+  const R = job.R, G = job.G, A = G[which], RH = 4, W = 1480, H = NBIN * RH, X0 = 40, Y0 = 30, cv = document.createElement('canvas'); cv.width = W + X0 * 2; cv.height = H + Y0 + 4; const g = cv.getContext('2d'); g.fillStyle = '#000'; g.fillRect(0, 0, cv.width, cv.height);
+  const f0 = t * G.fps, nf = d * G.fps, im = g.createImageData(W, NBIN); let mx = 1e-6; for (let b = 0; b < NBIN; b++) for (let f = Math.max(0, f0 | 0); f < Math.min(G.T, f0 + nf); f++) mx = Math.max(mx, A[b * G.T + f]); mx = 20 * Math.log10(mx);
+  for (let x = 0; x < W; x++) { const f = f0 + (x + .5) / W * nf, i = Math.floor(f), w = f - i; for (let b = 0; b < NBIN; b++) { const q = (NBIN - 1 - b) * W + x, v = i >= 0 && i + 1 < G.T ? A[b * G.T + i] * (1 - w) + A[b * G.T + i + 1] * w : 0, c = magma((20 * Math.log10(v + 1e-7) - mx + 45) / 45); im.data[q * 4] = c[0]; im.data[q * 4 + 1] = c[1]; im.data[q * 4 + 2] = c[2]; im.data[q * 4 + 3] = 255; } }
+  const c2 = document.createElement('canvas'); c2.width = W; c2.height = NBIN; c2.getContext('2d').putImageData(im, 0, 0); g.imageSmoothingEnabled = false; g.drawImage(c2, X0, Y0, W, H);
+  g.font = '10px system-ui'; g.textBaseline = 'middle';
+  for (let m = MLO; m < MHI; m++) { const y = Y0 + H - ((m - MLO) + .5) * BPS * RH, n = isNat(m); g.fillStyle = 'rgba(255,255,255,.1)'; g.fillRect(X0, y - BPS * RH / 2, W, 1); g.fillStyle = m % 12 === 0 ? '#fff' : n ? '#bbb' : '#666'; g.fillText(pname(m), 4, y); g.fillText(pname(m), X0 + W + 5, y); }
+  g.textAlign = 'center'; const k0 = Math.ceil((t - R.t0) / R.per - 1e-6); for (let k = k0; R.t0 + k * R.per < t + d + 1e-6; k++) { const x = X0 + (R.t0 + k * R.per - t) / d * W, b = ((k % R.beats) + R.beats) % R.beats === 0; g.fillStyle = b ? 'rgba(255,255,255,.75)' : 'rgba(255,255,255,.32)'; g.fillRect(x, Y0, 1, H); g.fillStyle = b ? '#fff' : '#999'; g.fillText(k * R.div, x, Y0 - 7); }
+  g.textAlign = 'left'; g.fillStyle = '#f5c26b'; g.font = 'bold 12px system-ui'; g.fillText(title, X0, 9); return cv;
+}
+function repeatImage(R) { const { sim, bars, blk, sections } = R.st, c = Math.max(4, Math.min(24, Math.floor(900 / bars))), X = 44, cv = document.createElement('canvas'); cv.width = cv.height = bars * c + X; const g = cv.getContext('2d'); g.fillStyle = '#15151c'; g.fillRect(0, 0, cv.width, cv.height); for (let i = 0; i < bars; i++) for (let j = 0; j < bars; j++) { const [r, q, b] = magma(sim[i][j]); g.fillStyle = `rgb(${r | 0},${q | 0},${b | 0})`; g.fillRect(X + j * c, X + i * c, c, c); } g.font = '11px system-ui'; g.fillStyle = '#fff'; sections.forEach((s, i) => { const y = X + i * blk * c; g.fillText(s.name, 6, y + 11); g.fillText(s.name, y + 1, 20); g.fillRect(0, y, cv.width, .5); g.fillRect(y, 0, .5, cv.height); }); return cv; }
+// spectrogram with the draft on top (page)
+const LANE = 14, LANES = [42, 38, 36];
+function rollBase(job) {
+  const { R, G } = job, W = Math.min(14000, Math.max(600, Math.round(R.dur * 80))), H = NBIN * 2, cv = document.createElement('canvas'), pxs = W / R.dur; cv.width = W + AXW; cv.height = H + LANE * 3 + 18; const g = cv.getContext('2d'), im = g.createImageData(W, H); g.fillStyle = '#15151c'; g.fillRect(0, 0, cv.width, cv.height); let mx = 1e-6; for (const v of G.M) if (v > mx) mx = v; mx = 20 * Math.log10(mx) - 6;
+  for (let x = 0; x < W; x++) { const i = Math.min(G.T - 1, Math.floor((x + .5) / pxs * G.fps)); for (let b = 0; b < NBIN; b++) { const c = magma((20 * Math.log10(G.M[b * G.T + i] + 1e-7) - mx + 50) / 50); for (let r = 0; r < 2; r++) { const q = ((NBIN - 1 - b) * 2 + r) * W + x; im.data[q * 4] = c[0] * .75; im.data[q * 4 + 1] = c[1] * .75; im.data[q * 4 + 2] = c[2] * .75; im.data[q * 4 + 3] = 255; } } }
+  g.putImageData(im, AXW, 14); g.font = '10px system-ui'; g.textBaseline = 'middle'; for (let m = MLO; m < MHI; m++) if (isNat(m)) { g.fillStyle = m % 12 === 0 ? '#fff' : '#9090a0'; if (m % 12 === 0 || m % 12 === 5 || m % 12 === 7) g.fillText(pname(m), 4, 14 + H - (m - MLO + .5) * BPS * 2); }
+  ['하이햇', '스네어', '킥'].forEach((s, i) => { g.fillStyle = '#9090a0'; g.fillText(s, 2, 14 + H + LANE * (i + .5) + 1); }); return { cv, pxs, H };
+}
+function rollDraw(job) {
+  const { R, roll } = job, { pxs, H } = roll, cv = job.ov, g = cv.getContext('2d'); g.clearRect(0, 0, cv.width, cv.height); g.font = '10px system-ui'; g.textBaseline = 'middle';
+  for (let k = 0; k * R.per * R.beats + R.t0 < R.dur; k++) { const x = AXW + (R.t0 + k * R.per * R.beats) * pxs; if (x < AXW) continue; g.fillStyle = 'rgba(255,255,255,.28)'; g.fillRect(x, 12, 1, cv.height); }
+  for (const s of R.st.sections) { const x = AXW + (R.t0 + s.start * R.step) * pxs; g.fillStyle = '#f5c26b'; g.fillText(s.name, Math.max(AXW, x) + 2, 6); g.fillRect(Math.max(AXW, x), 0, 1, 12); }
+  for (const o of R.notes) if (job.on[o.t]) { const x = AXW + (R.t0 + o.s * R.step) * pxs, y = 14 + H - (o.p - MLO + 1) * BPS * 2; g.fillStyle = TRK[o.t].col; g.fillRect(x, y, Math.max(2, o.len * R.step * pxs - 1), BPS * 2 - 1); }
+  if (job.on[3]) for (const h of R.hits) { g.fillStyle = TRK[3].col; g.fillRect(AXW + (R.t0 + h.s * R.step) * pxs, 15 + H + LANE * LANES.indexOf(h.p), 3, LANE - 2); }
+}
+
+// ---------- 초안 들어 보기 (1초 앞까지만 차례로 예약) ----------
+function drumHit(t, p, v, out, nodes) {
+  const g = AC.createGain(), a = v / 127 * (p === 36 ? .9 : .35); g.connect(out);
+  if (p === 36) { const o = AC.createOscillator(); o.frequency.setValueAtTime(170, t); o.frequency.exponentialRampToValueAtTime(48, t + .07); g.gain.setValueAtTime(a, t); g.gain.exponentialRampToValueAtTime(.001, t + .22); o.connect(g); o.start(t); o.stop(t + .23); nodes.add(o); o.onended = () => nodes.delete(o); return; }
+  if (!drumHit.n || drumHit.n.sampleRate !== AC.sampleRate) { const b = drumHit.n = AC.createBuffer(1, AC.sampleRate * .3 | 0, AC.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
+  const s = AC.createBufferSource(), f = AC.createBiquadFilter(), len = p === 38 ? .16 : .05; s.buffer = drumHit.n; f.type = p === 38 ? 'bandpass' : 'highpass'; f.frequency.value = p === 38 ? 2200 : 7500; f.Q.value = .5; g.gain.setValueAtTime(a, t); g.gain.exponentialRampToValueAtTime(.001, t + len); s.connect(f).connect(g); s.start(t); s.stop(t + len); nodes.add(s); s.onended = () => nodes.delete(s);
+}
+function noteOn(t, d, o, out, nodes) {
+  const w = AC.createOscillator(), g = AC.createGain(), a = (o.v / 127) ** 1.5 * [.34, .2, .1][o.t], pan = AC.createStereoPanner ? AC.createStereoPanner() : null; w.type = ['triangle', 'square', 'sawtooth'][o.t]; w.frequency.value = freqOf(o.p);
+  g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(a, t + .006); g.gain.setTargetAtTime(a * .5, t + .02, .25); g.gain.setTargetAtTime(0, t + d, .025); w.connect(g); if (pan) { pan.pan.value = Math.max(-1, Math.min(1, (o.pan - .5) * 1.6)); g.connect(pan).connect(out); } else g.connect(out); w.start(t); w.stop(t + d + .15); nodes.add(w); w.onended = () => nodes.delete(w);
+}
+async function playMulti(job, mode, from = 0) {
+  stopAll(); AC = AC || new AudioContext(); if (AC.state === 'suspended') await AC.resume();
+  const R = job.R, nodes = new Set(), lp = AC.createBiquadFilter(), out = AC.createGain(), cp = AC.createDynamicsCompressor(); lp.type = 'lowpass'; lp.frequency.value = 5200; out.gain.value = mode === 'both' ? .55 : .8; lp.connect(out).connect(cp).connect(AC.destination); const t0 = AC.currentTime + .12 - from;
+  if (mode !== 'synth') { const s = AC.createBufferSource(), g = AC.createGain(); s.buffer = job.pcm.buf; g.gain.value = mode === 'both' ? .6 : 1; s.connect(g).connect(AC.destination); s.start(t0 + from, from); nodes.add(s); }
+  const ev = mode === 'orig' ? [] : [...R.notes.map(o => [R.t0 + o.s * R.step, o]), ...R.hits.map(h => [R.t0 + h.s * R.step, h])].filter(e => e[0] >= from - .01).sort((a, b) => a[0] - b[0]); let i = 0;
+  const pump = () => { const now = AC.currentTime - t0; while (i < ev.length && ev[i][0] < now + 1) { const [t, o] = ev[i++], T = Math.max(AC.currentTime, t0 + t); if (o.t == null) { if (job.on[3]) drumHit(T, o.p, o.v, out, nodes); } else if (job.on[o.t]) noteOn(T, Math.max(.05, o.len * R.step * .95), o, lp, nodes); } if (now > R.dur + .3) stopAll(); };
+  const ph = job.el.querySelector('.ph'), box = job.el.querySelector('.specw'); PLAY = { nodes, timers: [], ph, raf: 0, iv: setInterval(pump, 150), mode, job, out }; pump(); ph.style.display = 'block';
+  const draw = () => { if (!PLAY || PLAY.job !== job) return; const x = AXW + Math.max(0, AC.currentTime - t0) * job.roll.pxs; ph.style.left = x + 'px'; if (!job.drag && (x < box.scrollLeft || x > box.scrollLeft + box.clientWidth * .85)) box.scrollLeft = x - box.clientWidth * .15; PLAY.raf = requestAnimationFrame(draw); }; draw();
+}
+
+// ---------- ZIP (다른 프로그램 없이) ----------
+const crcT = Uint32Array.from({ length: 256 }, (_, n) => { for (let k = 0; k < 8; k++) n = n & 1 ? 0xEDB88320 ^ n >>> 1 : n >>> 1; return n >>> 0; });
+async function makeZip(files) { // [{ name(ASCII), data: string | Uint8Array | Blob, pack }]
+  const E = new TextEncoder(), out = [], dir = []; let off = 0; const d = new Date(), tm = d.getHours() << 11 | d.getMinutes() << 5 | d.getSeconds() >> 1, dt = d.getFullYear() - 1980 << 9 | d.getMonth() + 1 << 5 | d.getDate();
+  for (const f of files) {
+    const raw = typeof f.data === 'string' ? E.encode(f.data) : f.data instanceof Blob ? new Uint8Array(await f.data.arrayBuffer()) : f.data, name = E.encode(f.name); let z = raw, m = 0, c = ~0; for (let i = 0; i < raw.length; i++) c = crcT[(c ^ raw[i]) & 255] ^ c >>> 8;
+    if ((typeof f.data === 'string' || f.pack) && typeof CompressionStream !== 'undefined') try { const q = new Uint8Array(await new Response(new Blob([raw]).stream().pipeThrough(new CompressionStream('deflate-raw'))).arrayBuffer()); if (q.length < raw.length) { z = q; m = 8; } } catch (e) { }
+    const h = new DataView(new ArrayBuffer(26)), w2 = (o, v) => h.setUint16(o, v, true), w4 = (o, v) => h.setUint32(o, v, true); w2(0, 20); w2(2, 0x800); w2(4, m); w2(6, tm); w2(8, dt); w4(10, ~c >>> 0); w4(14, z.length); w4(18, raw.length); w2(22, name.length);
+    const t = new DataView(new ArrayBuffer(14)); t.setUint32(10, off, true); out.push(new Uint8Array([80, 75, 3, 4]), h.buffer, name, z); dir.push(new Uint8Array([80, 75, 1, 2, 20, 0]), h.buffer, t.buffer, name); off += 30 + name.length + z.length; await tick();
+  }
+  const n = dir.reduce((s, a) => s + a.byteLength, 0), e = new DataView(new ArrayBuffer(22)); e.setUint32(0, 0x06054b50, true); e.setUint16(8, files.length, true); e.setUint16(10, files.length, true); e.setUint32(12, n, true); e.setUint32(16, off, true); return new Blob([...out, ...dir, e.buffer], { type: 'application/zip' });
+}
+function wavBytes(chs, sr) { const n = chs[0].length, C = chs.length, b = new DataView(new ArrayBuffer(44 + n * C * 2)), s = (o, t) => [...t].forEach((c, i) => b.setUint8(o + i, c.charCodeAt(0))); s(0, 'RIFF'); b.setUint32(4, 36 + n * C * 2, true); s(8, 'WAVEfmt '); b.setUint32(16, 16, true); b.setUint16(20, 1, true); b.setUint16(22, C, true); b.setUint32(24, sr, true); b.setUint32(28, sr * C * 2, true); b.setUint16(32, C * 2, true); b.setUint16(34, 16, true); s(36, 'data'); b.setUint32(40, n * C * 2, true); const a = new Int16Array(b.buffer, 44); for (let i = 0; i < n; i++) for (let c = 0; c < C; c++) a[i * C + c] = Math.max(-32768, Math.min(32767, Math.round(chs[c][i] * 32767))); return new Uint8Array(b.buffer); }
+const WAVMAX = 18e6, extOf = f => (/\.([a-z0-9]{2,5})$/i.exec(f.name) || [, 'bin'])[1].toLowerCase(), baseOf = f => f.name.replace(/\.[^.]+$/, '');
+// wav small enough to attach to a chat (30MB limits): 44.1k stereo -> 22k stereo -> 22k mono -> 11k mono
+function aiAudio(job, room = 27e6) { const max = Math.min(WAVMAX, room);
+  const { L, R, stereo } = job.pcm, n = L.length, ch = stereo ? 2 : 1, [l, r] = job.lr || [halve(L), halve(R)], mix = () => l.map((v, i) => (v + r[i]) / 2);
+  const w = n * ch * 2 <= max ? [stereo ? [L, R] : [L], 44100] : n * ch <= max ? [stereo ? [l, r] : [l], 22050] : n <= max ? [[mix()], 22050] : [[halve(mix())], 11025], files = [{ name: 'audio/audio.wav', data: wavBytes(...w), pack: true }];
+  let text = '`audio/audio.wav` (' + (w[1] / 1000) + 'kHz ' + (w[0].length > 1 ? '스테레오' : '모노') + ', 16bit)'; if (w[1] !== 44100 && job.file.size <= Math.min(8e6, room - w[0].length * w[0][0].length * 2)) { files.push({ name: 'audio/original.' + extOf(job.file), data: job.file }); text += ' — 크기 때문에 음질을 낮춘 것. 원본은 `audio/original.' + extOf(job.file) + '`'; } return { files, text, stereo: w[0].length > 1 };
+}
+const toBlob = (cv, type, q) => new Promise(r => cv.toBlob(r, type, q)), saveBlob = (name, b) => { const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); };
+const AIMSG = note => '첨부한 ZIP을 풀고 PROMPT.md를 읽은 다음 그대로 끝까지 진행해 줘. 끝나면 결과 파일(result.mid · preview.wav)을 줘.' + (note ? '\n\n추가로: ' + note : '');
+
+// ---------- AI에게 넘기는 묶음 ----------
+const secT = (R, i) => { const a = R.t0 + R.st.sections[i].start * R.step, b = i + 1 < R.st.sections.length ? R.t0 + R.st.sections[i + 1].start * R.step : R.t0 + R.N * R.step; return [a, b]; };
+function multiPrompt(job, sc, audio, imgs, note) {
+  const R = job.R, S = R.st, f2 = v => v.toFixed(2), same = {}; S.sections.forEach(s => (same[s.label] = same[s.label] || []).push(s.name)); const reps = Object.values(same).filter(a => a.length > 1);
+  // example commands made from this song's own sections (times from the start of the score)
+  const at = i => +(S.sections[i].start * R.step).toFixed(2), blkS = +(S.blk * R.beats * R.per).toFixed(2), idx = {}; S.sections.forEach((s, i) => (idx[s.label] = idx[s.label] || []).push(i)); const best = Object.values(idx).sort((a, b) => b.length - a.length)[0], many = best.length > 1 ? best.slice(0, 4).map(at) : [0, 1, 2, 3].map(k => +(k * S.loop * R.beats * R.per).toFixed(2)), mdur = best.length > 1 ? blkS : +(S.loop * R.beats * R.per).toFixed(2), other = S.sections.findIndex((s, i) => i && s.label !== S.sections[i - 1].label), pair = other > 0 ? [at(other), at(other - 1)] : [blkS, 0];
+  return ['# 여러 악기가 섞인 곡 → 악기별 MIDI 채보 이어서 하기', '',
+    '브라우저 도구(멜로디 분석 · 여러 악기)가 자동으로 할 수 있는 데까지 해 둔 묶음이야. 겹친 악기를 나누고 음을 확정하는 일은 스펙트로그램을 보고 판단해야 해서 네가 이어서 해 줘. 이 묶음만으로 바로 시작할 수 있어.', '',
+    '## 목표', '**`' + job.file.name + '`** (' + f2(R.dur) + '초)을 악기(트랙)별로 나눈 MIDI로 최대한 원곡 그대로 옮기기. 음 이름 · 시작 · 길이 · 어느 악기인지가 맞아야 해.', ...(note ? ['', '**사용자가 덧붙인 말 (가장 우선): ' + note + '**'] : []), '',
+    '## 들어 있는 것', '| 파일 | 내용 |', '|---|---|',
+    '| audio/audio.wav | 원곡 ' + audio.text.replace(/^`[^`]*` /, '') + ' |',
+    '| score.json | 악보 데이터 = **네가 고칠 파일**. 지금은 자동 초안이 들어 있어 (형식은 midi_kit.py 맨 위 설명) |',
+    '| draft.mid | 그 초안을 MIDI로 바꾼 것 |',
+    '| midi_kit.py | 악보 → MIDI, 다시 합성해서 원곡과 비교, 스펙트로그램 확대, 주파수 재기 (numpy · scipy · matplotlib) |',
+    '| analysis.json | 잰 값 전부 (빠르기 후보, 조 후보, 구간끼리 닮은 정도 …) |',
+    '| images/' + imgs.mid[0] + ' … | 구간별 스펙트로그램 (' + imgs.mid.length + '장). 세로 = 음이름(반음 한 줄 = 3칸), 굵은 세로줄 = 마디, 얇은 줄 = 박, 위 숫자 = 칸(score.json의 시작 칸과 같음) |',
+    ...(imgs.side.length ? ['| images/' + imgs.side[0] + ' … | 같은 구간의 좌우 차이(L-R) (' + imgs.side.length + '장). 가운데 있는 소리는 사라지고 **좌우로 벌어진 악기만** 보여서 겹친 악기를 나눌 때 좋아 |'] : []),
+    '| images/repeat.png | 마디끼리 닮은 정도. 밝은 대각선 = 되풀이되는 부분 |', '',
+    '## 잰 값',
+    '- 빠르기 **' + (Math.round(R.bpm * 1000) / 1000) + ' BPM**, ' + R.beats + '박자, 한 박 = ' + R.div + '칸' + (R.div === 3 ? '(셋잇단)' : '(16분음표)') + ', 0번 칸 = 원곡 ' + R.t0.toFixed(3) + '초, 전체 ' + R.N + '칸(' + S.bars + '마디)' + (job.set.bpm || job.set.t0 != null ? ' — 사용자가 직접 맞춘 값이 들어 있음' : ''),
+    '- 센 소리가 이 칸에 맞아떨어지는 정도: ' + Math.round(R.fit * 100) + '%' + (R.fit < .25 ? ' → **낮음. 빠르기가 변하거나 틀렸을 수 있으니 먼저 확인해.** 변하는 곡이면 구간마다 나눠서 작업해' : R.fit < .5 ? ' → 보통. 한 번 확인해' : ' → 믿을 만함') + '. 다른 빠르기 후보: ' + R.cands.join(', '),
+    '- 조 후보: ' + R.key.map(k => k.name + ' (' + k.score + ')').join(', ') + '. 조율 오차 ' + fmtSign(R.tune * 100, 0) + '센트(그림에서는 보정됨)',
+    '- **시각은 모두 악보 시작(0번 칸) 기준 초**야. midi_kit.py도 그래. 원곡 파일의 시각 = 여기에 ' + (R.t0 < 0 ? '−' : '+') + Math.abs(R.t0).toFixed(3) + '초 (그림 제목의 시각만 원곡 파일 기준)',
+    '- 구간(' + S.blk + '마디 = ' + blkS + '초씩, 같은 글자 = 자동으로 비슷하다고 본 구간): ' + S.sections.map((s, i) => s.name + ' ' + at(i) + '초(' + s.start + '칸)').join(' · '),
+    '- 가장 짧은 되풀이 단위: ' + S.loop + '마디' + (reps.length ? '. 겹쳐 볼 만한 구간: ' + reps.map(a => a.join('=')).join(' / ') : ''),
+    '- 초안: ' + sc.tracks.map(t => t.name + ' ' + t.notes.length + '음').join(', '), '',
+    '## 초안을 어디까지 믿을지',
+    '- 빠르기 · 마디 · 되풀이 구간은 대체로 맞아. 음은 **후보일 뿐**이야. 정답이 있는 곡으로 재 보니 초안 음의 65% 안팎만 맞았고, 실제 음의 45~70%만 찾았어.',
+    '- 자주 틀리는 것: 옥타브(배음을 음으로 착각), 화음 속 음 빠뜨림, 여러 악기가 같은 음을 낼 때 하나로 합침, 빠른 음을 한 음으로 이어 버림, 미끄러지는 음.',
+    '- **트랙 구분은 악기 구분이 아니야.** 낮은 음 = Bass, 가장 두드러진 윗소리 = Melody, 나머지 = Harmony로 나눴을 뿐이라 실제 악기 구성은 네가 새로 세워야 해.',
+    '- 드럼은 하이햇은 꽤 맞고, 킥 · 스네어는 절반 넘게 틀릴 수 있어(베이스 · 탐과 헷갈림).', '',
+    '## 작업 순서',
+    '1. `python midi_kit.py check` — 초안 상태의 점수를 먼저 봐. 이 점수를 올려 가는 거야.',
+    '2. **틀부터:** 빠르기 · 0번 칸 · 박자 · 마디가 맞는지 그림의 세로줄과 음 시작이 맞는지로 확인.',
+    '3. **그림을 직접 봐.** images의 구간 그림을 차례로 보면서 악기가 몇 겹인지 세워 봐. 구별하는 단서: 배음 모양(홀수 배음만 = 사각파 · 삼각파, 모두 = 톱니파 · 현 · 금관), 좌우 위치, 음 길이와 사라지는 모양, 비브라토 · 미끄러짐, 리듬 모양.',
+    '4. **되풀이를 이용해서 층을 나눠.** 게임 음악처럼 같은 연주가 되풀이되는 곡은 이게 가장 잘 돼. (예시는 이 곡의 구간, `28 72` = MIDI 음 범위)',
+    '   - 겹친 평균: `python midi_kit.py view ' + many.join(',') + ' ' + mdur + ' 28 72 a.png --mode mean` → 매번 있는 악기가 또렷해짐 (`min`은 늘 있는 소리만)',
+    '   - 차이: `python midi_kit.py view ' + pair.join(',') + ' ' + blkS + ' 28 72 b.png --mode diff` → 앞 구간에 새로 들어온 악기만 보임',
+    audio.stereo ? '   - 좌우만: `--ch side` / `left` / `right`' : '   - audio.wav가 모노라 `--ch`(좌우)는 쓸 수 없어' + (imgs.side.length ? '. 좌우 차이는 side 그림으로 봐' : '') + '.',
+    '5. **악기가 적은 구간(보통 도입부)에서 한 층씩 확정**하고, 그 층이 다시 나오는 구간에 옮겨. 되풀이라고 그대로 복사만 하지 말고 끝부분 변주가 있는지 확인해.',
+    '6. 애매한 음은 `python midi_kit.py peaks ' + (at(Math.min(1, S.sections.length - 1)) + .1).toFixed(2) + ' 0.2`로 그 순간의 실제 주파수를 재. 옥타브는 기본음 성분이 있는지로 판단해.',
+    '7. 음을 하나씩 손으로 쓰기보다, 무늬와 되풀이를 데이터로 적은 작은 스크립트(make_score.py)로 score.json을 만들면 고치기 쉬워.',
+    '8. `check`를 다시 돌려 [구간 일치도] · [빠진 음 후보] · [남는 음 후보] · [음표별 확인]을 보고 고치기를 되풀이해.', '',
+    '## 여기까지 되면 끝',
+    '- 모든 구간에서 "그대로" 값이 "한 박 어긋나게" · "반음 어긋나게"보다 큼',
+    '- [빠진 음 후보]가 5% 안팎이고, 남은 것은 배음이거나 이유를 설명할 수 있음',
+    '- 참고: 사람이 만족한 채보를 재 보니 구간 일치도 0.5~0.78, 빠진 음 후보 5%, 남는 음 후보 12%였어',
+    '- [음표별 확인]은 음이 있는 자리인지만 보는 값이라 **초안도 높게 나와.** 이것만 보고 끝내지 말고, 낮게 나온 음을 찾는 데 써',
+    '- 더 고쳐도 점수가 나아지지 않음', '',
+    '## 지킬 것',
+    '- 근거 없는 음을 지어내지 마. 확실하지 않으면 넣지 말거나, 넣었으면 답에 적어 줘.',
+    '- 소리를 들을 수 없으면 들었다고 하지 말고 수치와 그림으로 확인했다고 말해 줘.',
+    '- 코드를 실행할 수 없는 환경이면 그렇다고 먼저 말하고, 그림과 score.json만으로 고친 score.json을 줘.', '',
+    '## 답',
+    '- 파일: `result.mid`, `preview.wav`(가능하면 mp3로), 고친 `score.json`',
+    '- 트랙 목록(악기 · 역할 · 음 수), 곡 구성, `check` 점수가 초안에서 얼마나 올랐는지, 자신 없는 곳',
+    '- 중심 멜로디는 따로: 한 줄 표기 `C6(↗) – A♭5 G5 – …`(↗ 끌어올림 · ↘ 내려옴)와 표 | # | 음 | 길이 |',
+    '- 답은 한국어로', ''].join('\n');
+}
+async function multiZip(job, prog) {
+  const R = job.R, S = R.st, sc = multiScore(R, baseOf(job.file)), note = noteOf(), files = [], imgs = { mid: [], side: [] }, seen = {}, side = job.pcm.stereo && R.side > -32;
+  for (let i = 0; i < S.sections.length; i++) {
+    const [a, b] = secT(R, i), n = String(i).padStart(2, '0') + '_' + S.sections[i].name, k = [['M', 'mid']]; if (side && (S.sections.length <= 16 || !seen[S.sections[i].label])) k.push(['S', 'side']); seen[S.sections[i].label] = 1;
+    for (const [w, nm] of k) { const name = n + '_' + nm + '.jpg', cv = sectionImage(job, a, b - a, w, S.sections[i].name + '  ' + a.toFixed(2) + 's - ' + b.toFixed(2) + 's   ' + (w === 'M' ? 'mid (L+R)' : 'side (L-R)')); imgs[nm].push(name); files.push({ name: 'images/' + name, data: await toBlob(cv, 'image/jpeg', S.sections.length > 16 ? .72 : .85) }); }
+    prog((i + 1) / S.sections.length * .8); await tick();
+  }
+  files.push({ name: 'images/repeat.png', data: await toBlob(repeatImage(R), 'image/png') });
+  const an = { file: job.file.name, durationSec: R.dur, bpm: sc.bpm, gridFit: R.fit, otherBpm: R.cands, beat0: sc.beat0, beatsPerBar: R.beats, stepsPerBeat: R.div, steps: R.N, keys: R.key, tuningCents: Math.round(R.tune * 1000) / 10, stereo: job.pcm.stereo, sideVsMidDb: Math.round(R.side * 10) / 10, loopBars: S.loop, barLagSimilarity: S.lags, sections: S.sections.map((s, i) => ({ ...s, sec: secT(R, i).map(v => Math.round(v * 1e3) / 1e3) })), sectionSimilarity: S.blockSim };
+  const size = files.reduce((a, f) => a + f.data.size, 0), audio = aiAudio(job, 27e6 - size); // chat attachments: 30MB
+  const out = [{ name: 'PROMPT.md', data: multiPrompt(job, sc, audio, imgs, note) }, { name: 'score.json', data: scoreJson(sc) }, { name: 'draft.mid', data: midiBytes(sc) }, { name: 'analysis.json', data: JSON.stringify(an, null, 1) }, { name: 'midi_kit.py', data: $('kitpy').textContent.trim() + '\n' }, ...audio.files, ...files];
+  prog(.85); await tick(); const z = await makeZip(out); prog(1); return z;
+}
+async function monoZip(job, md) {
+  const R = job.R; job.pcm = job.pcm || await decode44(job.file); const audio = aiAudio(job), bpm = +job.el.querySelector('.qbpm').value || 30 / R.unit;
+  return makeZip([{ name: 'PROMPT.md', data: aiPrompt(job, audio.text) }, { name: 'melody.md', data: md + '\n' }, { name: 'pitch.txt', data: job.pitch + '\n' }, { name: 'draft.mid', data: midiBytes(monoScore(R, baseOf(job.file), bpm)) }, { name: 'spec.png', data: await toBlob(job.el.querySelector('.specw canvas'), 'image/png') }, ...audio.files]);
+}
+const errText = e => e && e.name === 'EncodingError' ? '소리로 읽을 수 없는 파일이에요 (mp3 · wav · m4a · ogg 같은 오디오 파일을 넣어 주세요)' : e && e.message || String(e);
+const noteOf = () => { const e = document.querySelector('.ainote'); return e ? e.value.trim() : ''; };
+
+// ---------- 여러 악기: 화면 ----------
+async function runMulti(file, set) {
+  stopAll(); const old = JOB && JOB.file === file && JOB.multi ? JOB : null, note = old ? noteOf() : '';
+  const el = document.createElement('div'); el.className = 'card'; el.innerHTML = '<b>' + esc(file.name) + '</b> <span class="note st">디코딩 중…</span><div class="prog"><i></i></div>'; $('out').innerHTML = ''; $('out').appendChild(el);
+  const st = el.querySelector('.st'), bar = el.querySelector('.prog i'), P = (a, b) => p => bar.style.width = ((a + (b - a) * p) * 100).toFixed(1) + '%', job = JOB = { file, el, multi: true, set: set || {}, on: old ? old.on : [true, true, true, true] };
+  if (old) for (const k of ['pcm', 'F', 'G', 'tune', 'lr']) job[k] = old[k]; const alive = () => JOB === job, close = () => { stopAll(); if (alive()) { JOB = null; $('re').hidden = true; } }; cardCtl(el, close);
+  try {
+    await tick(); if (!job.pcm) job.pcm = await decode44(file); const sec = job.pcm.L.length / SR2; if (sec < 3) throw new Error('너무 짧아요 (3초 이상). 짧은 소리는 한 줄 멜로디로 분석해 보세요'); if (sec > 600) throw new Error('10분이 넘는 파일은 분석할 수 없어요. 필요한 부분만 잘라서 넣어 주세요');
+    const R = job.R = await analyzeMulti(job, job.set, t => { st.textContent = t; }, P); if (!alive()) return; job.roll = rollBase(job); await tick();
+    const S = R.st, sc = multiScore(R, baseOf(file)), cnt = [0, 1, 2].map(i => R.notes.filter(o => o.t === i).length).concat(R.hits.length), kn = R.key[0] ? R.key[0].name.replace('major', '장조').replace('minor', '단조').replace(/^([A-G])b/, '$1♭') : '?';
+    el.innerHTML = '<div class="row"><b>' + esc(file.name) + ' <span class="note">(' + R.dur.toFixed(1) + '초 · ' + (Math.round(R.bpm * 100) / 100) + ' BPM · ' + esc(kn) + ' 추정 · ' + S.bars + '마디)</span><span class="sum">' + (Math.round(R.bpm * 100) / 100) + ' BPM · ' + (cnt[0] + cnt[1] + cnt[2]) + '음</span></b></div>'
+      + (R.fit < .25 ? '<div class="warn" style="margin-top:6px">박이 칸에 잘 안 맞아요. 빠르기가 중간에 변하거나 박이 흐린 곡일 수 있어요. BPM을 알면 아래에 직접 넣어 주세요.</div>' : '')
+      + '<div class="aibox"><b>🤖 정확한 MIDI는 AI에게 이어서 맡기세요</b><div class="note">겹친 악기를 정확히 나누려면 스펙트로그램을 보고 판단해야 해서 AI가 필요해요. ZIP 하나에 작업 설명 · 원곡 · 자동 초안 · 구간 그림 · 검사 도구가 다 들어 있어요. Claude처럼 파일을 받고 코드를 실행할 수 있는 AI에게 ZIP을 첨부하고 말을 붙여 넣으면 돼요.</div><input type="text" class="ainote" maxlength="500" placeholder="AI에게 덧붙일 말 (선택) — 예: 멜로디와 베이스만 필요해"><div class="row"><button class="pri zip">📦 AI용 ZIP 저장</button><button class="msg">💬 AI에게 보낼 말 복사</button><span class="note zst"></span></div></div>'
+      + '<div class="row" style="margin-top:10px"><button class="pri" data-p="both">▶ 원곡 + 초안</button><button data-p="orig">▶ 원곡</button><button data-p="synth">▶ 초안만</button><button data-p="stop">■</button><button class="mid">🎹 MIDI 초안 저장</button></div>'
+      + '<div class="row trk">' + TRK.map((t, i) => '<label style="--c:' + t.col + '"><input type="checkbox" data-t="' + i + '"' + (job.on[i] ? ' checked' : '') + '><i></i>' + t.ko + ' <span class="note">' + cnt[i] + '</span></label>').join('') + '</div>'
+      + '<div class="specw roll"><canvas class="ov"></canvas><div class="ph"></div></div><div class="note">색 막대 = 자동으로 찾은 음(초안). 틀린 음과 빠진 음이 꽤 있어요. 그림을 누르면 거기서부터 들려요.</div>'
+      + '<details class="fix"' + (R.fit < .25 || old ? ' open' : '') + '><summary>박자 · 찾는 정도 고치기</summary><div class="row" style="margin-top:8px"><label>BPM <input type="number" class="bpm" step="0.01" min="30" max="300" value="' + (Math.round(R.bpm * 1000) / 1000) + '"></label><button data-b=".5">÷2</button><button data-b="2">×2</button><label>첫 마디 <input type="number" class="t0" step="0.001" value="' + R.t0.toFixed(3) + '">초</label><button data-s="-1">◀ 한 박</button><button data-s="1">한 박 ▶</button></div><div class="row" style="margin-top:8px"><label>한 마디 <select class="beats">' + [2, 3, 4, 5, 6, 7].map(v => '<option' + (v === R.beats ? ' selected' : '') + '>' + v + '</option>').join('') + '</select>박</label><label>한 박을 <select class="div"><option value="4"' + (R.div === 4 ? ' selected' : '') + '>4칸 (16분음표)</option><option value="3"' + (R.div === 3 ? ' selected' : '') + '>3칸 (셋잇단)</option></select></label><label>음 찾기 <select class="sens"><option value="few">확실한 것만</option><option value="mid">보통</option><option value="many">많이</option></select></label><button class="pri redo">다시 찾기</button><button class="auto">자동으로</button></div><div class="note" style="margin-top:6px">BPM 후보: ' + R.cands.join(' · ') + '</div></details>'
+      + '<div class="secs note">구간 (같은 글자 = 비슷한 부분): ' + S.sections.map((s, i) => '<button data-sec="' + i + '">' + s.name + '</button>').join('') + '</div>';
+    const q = s => el.querySelector(s), box = q('.specw'), ov = job.ov = q('.ov'); box.prepend(job.roll.cv); ov.width = job.roll.cv.width; ov.height = job.roll.cv.height; rollDraw(job); cardCtl(el, close); q('.ainote').value = note; q('.sens').value = job.set.sens || 'mid';
+    for (const b of el.querySelectorAll('[data-p]')) b.onclick = () => b.dataset.p === 'stop' ? stopAll() : playMulti(job, b.dataset.p, job.cursor || 0);
+    for (const b of el.querySelectorAll('[data-t]')) b.onchange = () => { job.on[+b.dataset.t] = b.checked; rollDraw(job); };
+    const go = t => { job.cursor = Math.max(0, Math.min(R.dur - .1, t)); if (PLAY && PLAY.job === job) playMulti(job, PLAY.mode, job.cursor); else { const ph = q('.ph'); ph.style.display = 'block'; ph.style.left = AXW + job.cursor * job.roll.pxs + 'px'; } };
+    ov.onclick = e => { const r = ov.getBoundingClientRect(); go((e.clientX - r.left - AXW) / job.roll.pxs); };
+    for (const b of el.querySelectorAll('[data-sec]')) b.onclick = () => { const t = Math.max(0, secT(R, +b.dataset.sec)[0]); go(t); box.scrollLeft = t * job.roll.pxs; };
+    q('.mid').onclick = () => saveBlob(baseOf(file) + '_초안.mid', new Blob([midiBytes(sc)], { type: 'audio/midi' }));
+    q('.msg').onclick = e => copyText(AIMSG(noteOf()), e.target, '💬 AI에게 보낼 말 복사');
+    q('.zip').onclick = async e => { const b = e.target, z = q('.zst'); b.disabled = true; try { const f = await multiZip(job, p => z.textContent = '만드는 중… ' + Math.round(p * 100) + '%'); job.zip = f; saveBlob(baseOf(file) + '_AI용.zip', f); z.textContent = '저장했어요 (' + (f.size / 1e6).toFixed(1) + 'MB). 이제 AI에게 첨부하고 보낼 말을 붙여 넣으세요'; } catch (x) { console.error(x); z.textContent = '실패: ' + (x && x.message || x); } b.disabled = false; };
+    const shown = { '.bpm': [q('.bpm').value, R.bpm], '.t0': [q('.t0').value, R.t0] }, val = c => { if (q(c).value === shown[c][0]) return shown[c][1]; const v = parseFloat(q(c).value); return isFinite(v) ? v : null; }, // untouched box: keep the exact value
+      redo = o => runMulti(file, { bpm: val('.bpm'), t0: val('.t0'), beats: +q('.beats').value, div: +q('.div').value, sens: q('.sens').value, ...o });
+    q('.redo').onclick = () => { const b = val('.bpm'); if (!(b >= 30 && b <= 300)) { q('.bpm').focus(); return; } redo(Math.abs(b - R.bpm) > .002 && Math.abs(val('.t0') - R.t0) < .001 ? { t0: null } : {}); }; // a new BPM: find the first bar again unless it was typed too
+    q('.auto').onclick = () => runMulti(file, {}); for (const b of el.querySelectorAll('[data-b]')) b.onclick = () => redo({ bpm: R.bpm * b.dataset.b }); for (const b of el.querySelectorAll('[data-s]')) b.onclick = () => redo({ t0: R.t0 + R.per * b.dataset.s });
+    $('re').hidden = true;
+  } catch (e) { console.error(e); st.innerHTML = '<span class="warn">실패: ' + esc(errText(e)) + '</span>'; }
+}
+
+// ---------- AI 에이전트용 프롬프트 (한 줄 멜로디) ----------
+function aiPrompt(job, zip) { // zip = where the audio is inside the ZIP
   const R = job.R, f = job.file, bpm8 = 60 / R.unit, txt = job.pitch.split('\n'), MAXL = 400;
   return ['# 멜로디 정밀 분석 요청', '',
     '짧은 효과음/멜로디 오디오의 음높이와 리듬을 정밀하게 적어 줘. 브라우저 도구(멜로디 분석)로 먼저 분석한 결과가 아래에 있어.',
-    '오디오 파일: `' + f.name + '` (' + (f.size / 1024).toFixed(0) + ' KB, ' + R.dur.toFixed(2) + '초) — 파일은 이 메시지와 같이 주거나 경로를 알려 줄게. 없으면 먼저 물어봐.', '',
+    zip ? '오디오: `' + f.name + '` (' + R.dur.toFixed(2) + '초) = 이 묶음의 ' + zip + '\n같이 있는 파일: `melody.md`(아래 결과) · `pitch.txt`(프레임별 음높이 전체) · `spec.png`(스펙트로그램, 노란 선 = 찾은 음) · `draft.mid`(찾은 음을 정리한 박자로 옮긴 MIDI)' : '오디오 파일: `' + f.name + '` (' + (f.size / 1024).toFixed(0) + ' KB, ' + R.dur.toFixed(2) + '초) — 파일은 이 메시지와 같이 주거나 경로를 알려 줄게. 없으면 먼저 물어봐.', '',
     '## 브라우저 분석 결과 (melody.md)', markdown(R, f.name), '',
     '## 분석 조건',
     '- 조율 오차 ' + fmtSign(R.tune * 100, 0) + '센트를 보정한 음이름. 임시표 표기: ' + (NAMES === FLAT ? '♭' : '#'),
     '- 8분음표 ' + R.unit.toFixed(3) + '초 (' + ($('unit').value ? '직접 지정' : '자동 추정') + ') → 4분음표 기준 ' + (bpm8 / 2).toFixed(1) + ' BPM, 점4분음표 기준 ' + (bpm8 / 3).toFixed(1) + ' BPM',
     '- 방법: 모노 22050Hz, 2048샘플 창(hop 128)마다 80~2500Hz에서 가장 센 피크 → 그 1/3·1/2에 30% 넘는 성분이 있으면 기본음으로; 스펙트럴 플럭스 onset(z ≥ 1.5)으로 음 구간을 나누고, 45ms 이상·글라이드 0.5반음 미만인 음만 독립된 음(짧은 건 슬라이드 경과음). 길이는 다음 음 시작까지를 8분음표 단위로 양자화.',
     '- 찾은 음(시작 초 · MIDI · 슬라이드 시작 MIDI · 길이 초): ' + R.notes.map(n => n.t.toFixed(3) + 's ' + n.m + (n.from !== n.m ? '(←' + n.from + ')' : '') + ' ' + (n.end - n.t).toFixed(3) + 's').join(', '), '',
-    '## 프레임별 음높이 (pitch.txt' + (txt.length > MAXL ? ', 앞 ' + MAXL + '줄만 — 전체는 파일을 직접 분석해 줘' : '') + ')', '```', txt.slice(0, MAXL).join('\n'), '```', '',
+    ...(zip ? [] : ['## 프레임별 음높이 (pitch.txt' + (txt.length > MAXL ? ', 앞 ' + MAXL + '줄만 — 전체는 파일을 직접 분석해 줘' : '') + ')', '```', txt.slice(0, MAXL).join('\n'), '```', '']),
     '## 해 줄 것',
     '1. ffmpeg + numpy/scipy(또는 librosa pyin/crepe 등)로 파일을 직접 분석해서 위 음이름·길이가 맞는지 확인하고 틀린 곳을 고쳐 줘.',
     '2. 옥타브 오류, 빠진 음·잘못 쪼개진 음, 슬라이드(끌어올림/내려옴)와 꾸밈음을 확인해 줘.',
@@ -338,6 +1311,7 @@ function aiPrompt(job) {
     '- 표: | # | 음 | 길이(음표 이름) | 시작 시각(초) |',
     '- 코드에 바로 넣을 배열: `[["C6", 8분음표 개수, "슬라이드 시작음(있으면)"], …]`와 BPM·박 단위(8분음표 몇 개가 한 박인지)',
     '- 판단 근거 몇 줄',
+    ...(zip ? ['- 고친 멜로디를 `result.mid`로 (슬라이드는 피치 벤드), 답은 한국어로'] : []),
   ].join('\n');
 }
 function copyText(t, btn, label) {
@@ -365,13 +1339,13 @@ async function run(file) {
   $('out').innerHTML = ''; $('out').appendChild(el);
   const close = () => { stopAll(); if (JOB === job) { JOB = null; $('re').hidden = true; } };
   const st = el.querySelector('.st'), bar = el.querySelector('.prog i'), P = (a, b) => p => bar.style.width = ((a + (b - a) * p) * 100).toFixed(1) + '%';
-  const job = JOB = { file, el, buf: JOB && JOB.file === file ? JOB.buf : null };
+  const job = JOB = { file, el, buf: JOB && JOB.file === file && !JOB.multi ? JOB.buf : null };
   cardCtl(el, close);
   try {
     NAMES = $('sharp').checked ? SHARP : FLAT;
     await tick(); const x = job.x = await load(file);
     if (x.length < 4096) throw new Error('소리가 너무 짧아요');
-    if (x.length / SR > 60) st.innerHTML = '<span class="warn">1분이 넘는 파일이라 오래 걸릴 수 있어요 (짧은 단선율용 도구예요)</span>'; else st.textContent = '음높이 찾는 중…';
+    if (x.length / SR > 60) st.innerHTML = '<span class="warn">1분이 넘는 파일이라 오래 걸릴 수 있어요 (짧은 단선율용 도구예요. 반주가 섞인 곡이면 위에서 여러 악기를 고르세요)</span>'; else st.textContent = '음높이 찾는 중…';
     const pt = await pitchTrack(x, P(0, .6));
     st.textContent = '음 나누는 중…'; P(.6, .6)(1);
     const R = job.R = await analyze(x, +$('unit').value || null, pt);
@@ -385,8 +1359,8 @@ async function run(file) {
       + '<div class="row" style="margin-top:8px"><button class="pri" data-p="orig">▶ 원본</button><button data-p="synth">▶ 찾은 음 (원래 시간)</button><button data-p="both">▶ 같이</button><button data-p="q">▶ 정리한 박자로</button><label>4분음표 <input type="number" class="qbpm" value="' + (bpm8 / 2).toFixed(1) + '" step="0.1"> BPM</label><button data-p="stop">■</button></div>'
       + '<div class="specw"><div class="ph"></div></div>'
       + '<table><tr><th>#</th><th>음</th><th>길이</th><th>시작</th></tr>' + R.notes.map((n, i) => { const sl = n.from - n.m; return '<tr><td>' + (i + 1) + '</td><td>' + esc(name(n.m)) + (sl <= -1 ? ' <span class="note">(' + esc(name(n.from)) + '에서 끌어올림)</span>' : sl >= 1 ? ' <span class="note">(' + esc(name(n.from)) + '에서 내려옴)</span>' : '') + '</td><td>' + DUR[n.q] + (n.last ? ' <span class="note">(파일 끝까지라 실제 길이는 확인 필요)</span>' : '') + '</td><td>' + n.t.toFixed(3) + 's</td></tr>'; }).join('') + '</table>'
-      + '<div class="row" style="margin-top:10px"><button class="md">melody.md 복사</button><button class="dmd">melody.md 저장</button><button class="dpt">pitch.txt 저장</button><button class="dsp">spec.png 저장</button></div>'
-      + '<div class="row" style="margin-top:8px"><button class="ai">🤖 AI 에이전트용 프롬프트 복사</button><button class="aiv">프롬프트 보기</button><span class="note">결과가 이상하거나 더 정밀하게 보고 싶으면 AI 에이전트(Claude Code 등)에 붙여 넣고 파일을 같이 주세요</span></div>'
+      + '<div class="row" style="margin-top:10px"><button class="md">melody.md 복사</button><button class="dmd">melody.md 저장</button><button class="dpt">pitch.txt 저장</button><button class="dsp">spec.png 저장</button><button class="dmi">🎹 MIDI 저장</button></div>'
+      + '<div class="row" style="margin-top:8px"><button class="zip">📦 AI용 ZIP 저장</button><button class="ai">🤖 AI 에이전트용 프롬프트 복사</button><button class="aiv">프롬프트 보기</button><span class="note zst">결과가 이상하거나 더 정밀하게 보고 싶으면 ZIP을 AI에게 주거나, 프롬프트를 붙여 넣고 파일을 같이 주세요</span></div>'
       + '<textarea class="ta aip" hidden readonly></textarea>'
       + '<details style="margin-top:8px"><summary>pitch.txt (프레임별 음높이)</summary><pre>' + esc(job.pitch) + '</pre></details>';
     el.querySelector('.specw').prepend(S.cv);
@@ -397,18 +1371,24 @@ async function run(file) {
     el.querySelector('.dmd').onclick = () => download(base + '_melody.md', md + '\n');
     el.querySelector('.dpt').onclick = () => download(base + '_pitch.txt', job.pitch + '\n');
     el.querySelector('.dsp').onclick = () => { const a = document.createElement('a'); a.href = S.cv.toDataURL('image/png'); a.download = base + '_spec.png'; a.click(); };
+    el.querySelector('.dmi').onclick = () => saveBlob(base + '.mid', new Blob([midiBytes(monoScore(R, base, +el.querySelector('.qbpm').value || bpm8 / 2))], { type: 'audio/midi' }));
+    el.querySelector('.zip').onclick = async e => { const b = e.target; b.disabled = true; try { job.zip = await monoZip(job, md); saveBlob(base + '_AI용.zip', job.zip); el.querySelector('.zst').textContent = '저장했어요 (' + (job.zip.size / 1e6).toFixed(1) + 'MB). AI에게 첨부하고 "ZIP 안의 PROMPT.md대로 해 줘"라고 보내세요'; } catch (x) { console.error(x); alert('ZIP을 만들지 못했어요: ' + (x && x.message || x)); } b.disabled = false; };
     el.querySelector('.ai').onclick = e => copyText(aiPrompt(job), e.target, '🤖 AI 에이전트용 프롬프트 복사');
     el.querySelector('.aiv').onclick = () => { const p = el.querySelector('.aip'); p.hidden = !p.hidden; if (!p.hidden) p.value = aiPrompt(job); };
     $('re').hidden = false;
-  } catch (e) { console.error(e); st.innerHTML = '<span class="warn">실패: ' + esc(e && e.message || e) + '</span>'; }
+  } catch (e) { console.error(e); st.innerHTML = '<span class="warn">실패: ' + esc(errText(e)) + '</span>'; }
 }
-$('file').onchange = e => { if (e.target.files[0]) run(e.target.files[0]); e.target.value = ''; };
+let MODE = 'mono'; try { MODE = localStorage.getItem('melody_mode') === 'multi' ? 'multi' : 'mono'; } catch (e) { }
+const start = file => MODE === 'multi' ? runMulti(file) : run(file);
+function setMode(m, user) { MODE = m; try { localStorage.setItem('melody_mode', m); } catch (e) { } for (const b of $('mode').children) b.classList.toggle('on', b.dataset.m === m); $('monoOpt').hidden = m !== 'mono'; if (user && JOB && !!JOB.multi !== (m === 'multi')) start(JOB.file); }
+for (const b of $('mode').children) b.onclick = () => setMode(b.dataset.m, true); setMode(MODE);
+$('file').onchange = e => { if (e.target.files[0]) start(e.target.files[0]); e.target.value = ''; };
 $('re').onclick = () => JOB && run(JOB.file);
-$('sharp').onchange = () => JOB && JOB.R && run(JOB.file);
+$('sharp').onchange = () => JOB && JOB.R && !JOB.multi && run(JOB.file);
 const D = $('drop');
 for (const ev of ['dragenter', 'dragover']) addEventListener(ev, e => { e.preventDefault(); D.classList.add('over'); });
 for (const ev of ['dragleave', 'drop']) addEventListener(ev, e => { e.preventDefault(); D.classList.remove('over'); });
-addEventListener('drop', e => { const f = e.dataTransfer.files[0]; if (f) run(f); });
+addEventListener('drop', e => { const f = e.dataTransfer.files[0]; if (f) start(f); });
 </script>
 </body>
 </html>
