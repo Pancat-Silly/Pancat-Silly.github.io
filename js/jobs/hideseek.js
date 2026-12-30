@@ -164,7 +164,14 @@ JOB_HOOK.hideseek = {
     if (Math.hypot(e.x - q.x, e.z - q.z) > .03) { q.n = 0; q.x = e.x; q.z = e.z; } else q.n++;
     const on = !!e.sneaking && q.n >= 8; if (on && !q.on) { const c = SK.hsCell(e.x, e.y + .01, e.z, true); q.c = c && Math.abs(c[1] - e.y) < .6 ? c : null; } q.on = on; q.k = clamp(q.k + (on && q.c ? .25 : -.34), 0, 1);
   },
-  badge(e, s, age, tg, self) { if (!self || tg !== e) return ''; const n = SK.hsRods(e).length; return s.m === 'block' ? '<span style="color:#ffb27a">⚡ 블록 모드' + (e.sneaking ? ' · 칸에 맞춤' : '') + '</span> <span style="color:#ccc">피뢰침 ' + n + '개</span>' : '<span style="color:#ff9c9c">🙈 술래 모드</span>' + (n ? ' <span style="color:#ccc">피뢰침 ' + n + '개</span>' : ''); },
+  badge(e, s, age, tg, self) { if (!self || tg !== e) return ''; const n = SK.hsRods(e).length; return s.m === 'block' ? '<span style="color:#ffb27a">⚡ 블록 모드</span> <span style="color:#ccc">피뢰침 ' + n + '개</span>' : '<span style="color:#ff9c9c">🙈 술래 모드</span>' + (n ? ' <span style="color:#ccc">피뢰침 ' + n + '개</span>' : ''); },
+  // 블록 모드에서 웅크리면 허기 자리(핫바 오른쪽 위)에 정렬 모드 + 자동 정렬이 끝날 때까지 남은 시간 (사용자 요청, UI.jobPan)
+  panel(el, p) {
+    let w = el._w; if (!w) { el.innerHTML = '<div class="hsal"><b>정렬 모드</b><i></i><u><s></s></u></div>'; const d = el.firstChild; w = el._w = { d, t: d.children[1], b: d.querySelector('s'), k: null, at: 0 }; }
+    const q = p.hsV, on = !!q && p.sneaking && SK.hsMode(p) === 'block', n = on ? Math.max(0, 7 - q.n) + Math.ceil((1 - q.k) * 4) : 0, k = !on ? '' : q.on && !q.c ? 'no' : n ? n : 'ok'; // n = 남은 틱 (vis: 멈추고 8틱째부터 4틱 동안 맞춰 섬)
+    if (w.k !== k) { w.k = k; w.d.style.display = on ? '' : 'none'; w.d.className = 'hsal ' + (n ? '' : k); w.t.textContent = k === 'ok' ? '✔ 정렬됨' : k === 'no' ? '설 자리가 없어요' : '자동 정렬 ' + (Math.ceil(n / 2) / 10).toFixed(1) + '초'; w.b.style.width = (k === 'no' ? 0 : 100 * (1 - n / 11)) + '%'; w.at = 0; }
+    if (el.id !== 'jobPan') return; if (!on) el._lift = 0; else if (performance.now() > w.at) { w.at = performance.now() + 400; UI.jobPanAt(el, w.d.offsetWidth, w.d.offsetHeight); }
+  },
   // 몸 대신 피뢰침 (10_render.js drawPlayer 맨 앞): true면 원래 몸을 안 그림
   body(b, e, alpha, glowB) {
     if (G.cut || G.winCut || !SK.hsMask(e)) return false; const L = (p, q) => e.local ? lerp(p, q, alpha) : q; let x = L(e.px, e.x), y = L(e.py, e.y), z = L(e.pz, e.z); const q = e.hsV, k = q && q.c ? lerp(q.k0, q.k, alpha) : 0;

@@ -340,12 +340,7 @@ const SCW = {
     if (now > (w.sz || 0)) { // 화면 크기에 맞추기 (0.5초마다)
       w.sz = now + 500; const b = dm ? el.parentNode : $('hud'), bh = b.clientHeight, bw = b.clientWidth, tall = bh > bw;
       const u = cp ? Math.min(tall ? 1 : .9, bh * ((tall ? .2 : .3) + .02 * c.sp.length) / w.sh, $('hotbar').offsetWidth * .5 / w.sw) : Math.min(dm ? bh / 480 : clamp(bh / 760, .8, 1.3), (dm ? bh * .52 : Math.max(250, bh * .46)) / (Math.max(w.sh, 160) + 26), bw * (dm ? .33 : .34) / (w.sw + 30)); set(el, 'u', Math.round(u * 1000) / 1000, v => el.style.setProperty('--u', v + 'px'));
-      if (cp) { // 핫바 바로 위 줄(하트 줄)에 바닥을 맞추고, 터치 버튼과 겹치면 그 왼쪽으로 비킴
-        const B = $('bottom'), W = w.sw * u, H = w.sh * u, R0 = B.offsetLeft + B.offsetWidth / 2, base = B.offsetTop + $('hotbarWrap').offsetTop - 4; let r = R0;
-        for (const k of Object.keys(TCTL.els).sort((a, b) => TCTL.lay[b].x - TCTL.lay[a].x)) { const e = TCTL.els[k], q = TCTL.lay[k].s / 2, x = e.offsetWidth * q, y = e.offsetHeight * q; if (x && e.offsetLeft - x < r && e.offsetLeft + x > r - W && e.offsetTop - y < base && e.offsetTop + y > base - H) { const n = e.offsetLeft - x - 6; if (n - W > R0 - B.offsetWidth) r = n; } }
-        set(el, 'r', Math.round(R0 - r), v => { el.style.right = v + 'px'; }); const hc = $('heartsC'); set(el, 'lift', r - W - w.st.offsetWidth - 6 < R0 - B.offsetWidth + hc.offsetLeft + hc.offsetWidth + 6 ? 1 : 0, () => { }); // 비킨 자리가 하트와 겹치면 (세로 폰) 하트 줄 위로, 액션바는 그 위 (UI.jobPan --pl)
-        set(el, 'ht', $('hotbarWrap').offsetHeight + 4 + (el._lift ? $('heartsRow').offsetHeight + 4 : 0), v => { el.style.bottom = v + 'px'; });
-      }
+      if (cp) UI.jobPanAt(el, w.sw * u, w.sh * u, w.st.offsetWidth + 6);
     }
     const on = s && s.P === P && !(s.pause > G.tick) ? s.keys[s.pc] : null; if (w.on !== on) { w.on = on; w.glow.setAttribute('d', on && w.at[on] ? w.at[on].d : ''); }
     if (w.num) set(w.num, 'n', s && s.loop && s.P === P ? Math.max(1, s.rn - s.n) : P.rn || SK.SC_N, v => { w.num.textContent = v; }); // 남은 반복 횟수

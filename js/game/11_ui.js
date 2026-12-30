@@ -339,6 +339,13 @@ const UI = {
     if (!window.ResizeObserver) return el.offsetHeight; if (!this._ro) this._ro = new ResizeObserver(L => { for (const e of L) e.target._oh = e.target.offsetHeight; });
     if (!el._ro) { el._ro = true; this._ro.observe(el); } return now || el._oh === undefined ? (el._oh = el.offsetHeight) : el._oh;
   },
+  // 직업 창 자리: 핫바 바로 위 줄(하트 줄) 오른쪽 끝. W·H = 창 크기, side = 창 왼쪽에 붙는 글 폭. 터치 버튼과 겹치면 그 왼쪽으로 비키고, 비킨 자리가 하트와 겹치면(세로 폰) 하트 줄 위로 (_lift, 액션바는 그 위 --pl)
+  jobPanAt(el, W, H, side = 0) {
+    const set = (k, v, f) => { if (el['_' + k] !== v) { el['_' + k] = v; if (f) f(v); } }, B = $('bottom'), R0 = B.offsetLeft + B.offsetWidth / 2, base = B.offsetTop + $('hotbarWrap').offsetTop - 4, hc = $('heartsC'); let r = R0;
+    for (const k of Object.keys(TCTL.els).sort((a, b) => TCTL.lay[b].x - TCTL.lay[a].x)) { const e = TCTL.els[k], q = TCTL.lay[k].s / 2, x = e.offsetWidth * q, y = e.offsetHeight * q; if (x && e.offsetLeft - x < r && e.offsetLeft + x > r - W && e.offsetTop - y < base && e.offsetTop + y > base - H) { const n = e.offsetLeft - x - 6; if (n - W > R0 - B.offsetWidth) r = n; } }
+    set('r', Math.round(R0 - r), v => { el.style.right = v + 'px'; }); set('lift', r - W - side < R0 - B.offsetWidth + hc.offsetLeft + hc.offsetWidth + 6 ? 1 : 0);
+    set('ht', $('hotbarWrap').offsetHeight + 4 + (el._lift ? $('heartsRow').offsetHeight + 4 : 0), v => { el.style.bottom = v + 'px'; });
+  },
   // 직업 창 (JOB_HOOK.<id>.panel(el, p) 가 매 프레임 그림, 나에게만): #jobPan 은 #bottom 안 = 핫바 오른쪽 위, 마크 허기 자리 (PC도 모바일과 똑같이, 사용자 요청) · 능력 시범 안 .dmpan
   jobPan(el, p, off) { const H = off ? null : JOB_HOOK[p.job], on = H && H.panel ? p.job : ''; if ((el._j || '') !== on) { el._j = on; el._w = null; el.innerHTML = ''; el.style.display = on ? 'block' : 'none'; } if (on && el.id === 'jobPan') { const b = $('bottom'); if (el.parentNode !== b) b.appendChild(el); } if (on) H.panel(el, p); if (el.id === 'jobPan') { const h = on && el._lift && el.parentNode.id === 'bottom' ? this.hOf(el) : 0; if (h !== (this._pl || 0)) { this._pl = h; $('hud').style.setProperty('--pl', h + 'px'); } } }, // _lift: 하트 줄 위로 올라간 만큼(--pl) 액션바도 위로
   hud(dt) {
