@@ -11,12 +11,12 @@ JOBS.hideseek = { name: '숨바꼭질', icon: '🙈', desc: '미완성 직업 ·
     { t: '⚡ 블록 모드', ids: HS_BLOCK, pas: [['🎭', '블록 위장', '내 모습이 피뢰침으로 보여요 · 적에게는 이름표도 안 보여요', '가만히 있으면 블록 칸에 딱 맞춰져서 설치한 피뢰침과 똑같아져요 · 발광에 걸리면 들켜요']] },
     { t: '🔄 모드 바꾸기', ids: ['hs_swap'] },
   ],
-  passive: [['🎵', '테마곡', '게임 내내 내 자리에서 노래가 나와요 · 멀어질수록 작아져요', '40칸 안에 있는 사람에게 들려요 · 숨바꼭질이 여러 명이면 다 같이 연주해서 더 크게 들려요']] };
+  passive: [['🎵', '테마곡', '게임 내내 내 자리에서 노래가 나와요 · 멀어질수록 작아져요', '첫 숨바꼭질이 들어올 때 처음부터 시작해요 · 40칸 안에 있는 사람에게 들려요 · 숨바꼭질이 여러 명이면 다 같이 연주해서 더 크게 들려요']] };
 
 Object.assign(ITEMS, {
   hs_curse: { name: '저주', icon: '👁️', use: 'skill', cd: 20, group: 'hs_curse', cast: 'hsCurse', lore: '가까운 적 모두에게 셋 중 하나를 랜덤으로 걸어요', tags: ['📏 주위 15칸', '🎲 랜덤'], more: '방향저주: 4초 동안 왼쪽 · 오른쪽 이동이 반대가 돼요 · HP저주: 체력이 6 닳아요 · 투명감지: 8초 동안 벽 너머로도 보여요 (나는 제외)' },
-  hs_find: { name: '찾았다!', icon: '🔍', use: 'skill', cd: 15, group: 'hs_find', cast: 'hsFind', lore: '블록 모드인 숨바꼭질 모두를 5초 동안 발광시켜요', tags: ['📏 맵 전체'], more: '블록 모드인 적이 없으면 15칸 안에서 가장 가까운 적 한 명이 발광해요 · 발광하면 벽 너머로도 보여요' },
-  hs_rod: { name: '피뢰침 설치', icon: '📍', use: 'skill', cd: 1, group: 'hs_rod', cast: 'hsRod', lore: '내 자리에 피뢰침을 하나 세워요', tags: ['최대 40개'], more: '적이 때리면 부서져요 · 내가 죽으면 모두 사라져요' },
+  hs_find: { name: '찾았다!', icon: '🔍', use: 'skill', cd: 15, group: 'hs_find', cast: 'hsFind', lore: '블록 모드인 숨바꼭질 모두를 5초 동안 발광시켜요', tags: ['📏 맵 전체'], more: '블록 모드인 적이 없으면 맵에 있는 모든 적이 발광해요 · 발광하면 벽 너머로도 보여요' },
+  hs_rod: { name: '피뢰침 설치', icon: '📍', use: 'skill', cd: .5, group: 'hs_rod', cast: 'hsRod', lore: '내 자리에 피뢰침을 하나 세워요', tags: ['최대 40개', '⏱ 0.5초'], more: '적이 때리면 부서져요 · 내가 죽으면 모두 사라져요' },
   hs_scatter: { name: '피뢰침 흩뿌리기', icon: '🎇', use: 'skill', cd: 10, group: 'hs_scatter', cast: 'hsScatter', lore: '내 자리와 주위에 피뢰침을 3칸 간격으로 줄 맞춰 세워요', tags: ['📏 주위 6칸', '21개'] },
   hs_zap: { name: '낙뢰', icon: '⚡', use: 'skill', cd: 10, group: 'hs_zap', cast: 'hsZap', lore: '내 피뢰침마다 번개가 떨어지고, 피뢰침은 모두 사라져요', tags: ['⚔ 6', '📏 피뢰침 2.5칸'], more: '0.5초 뒤 나와 가까운 피뢰침부터 떨어져요 · 한 번 쓸 때 한 사람은 한 번만 맞아요 · 나와 우리 팀은 안 맞아요' },
   hs_swap: { name: '술래 ↔ 블록', icon: '🔄', use: 'skill', cd: 30, group: 'hs_swap', cast: 'hsSwap', lore: '술래 모드와 블록 모드를 바꿔요', more: '술래로 바꾸면 내가 세운 피뢰침은 모두 사라져요' },
@@ -47,7 +47,7 @@ Object.assign(SK, {
   hsMask(e) { const v = e && G.jvis.get(e.id); return !!(v && v.j === 'hideseek' && v.s && v.s.m === 'block' && e.job === 'hideseek'); }, // 지금 피뢰침으로 보이는지 (모든 클라이언트)
   hsRods(p) { return G.rods.filter(r => r.by === p.id && r.z0 === undefined); },
   hsHide(p) { return SK.hsMask(p) && !G.sameTeam(p.id, G.me.id) && !G.me.spectator && !(p.local ? p.eff('glowing') : p.glowing); }, // 이 사람의 이름표 · 십자선 표시를 숨길지 (발광에 걸리면 보임)
-  hsClear(p) { if (G.rods.some(r => r.by === p.id)) G.emitAndApply({ k: 'jev', j: 'hideseek', y: 'clr', by: p.id }); }, // SK.onDeath: 죽음 · 능력 바꾸기 …
+  hsClear(p) { if (p.job === 'hideseek' || G.rods.some(r => r.by === p.id)) G.emitAndApply({ k: 'jev', j: 'hideseek', y: 'clr', by: p.id }); }, // SK.onDeath(죽음 · 능력 바꾸기 …) · 부활 · 로비로 나감. 내 목록이 비어 있어도 보냄: 로비에 다녀오면 내 것만 비고 다른 사람 화면에는 남아서, 죽어도 안 없어졌음
   // 봇이 못 알아보는 위장: 1초 넘게 가만히 있고 3칸보다 멀고 발광이 없을 때 (방금 때린 사람은 알아봄)
   hsUnseen(b, q) { return q.job === 'hideseek' && !!q.st && (q.st.hsStill || 0) > 20 && SK.hsMask(q) && dist3(b, q) > 3 && !q.eff('glowing') && !(b.lastAtk && b.lastAtk.id === q.id && G.tick - b.lastAtk.t < 60); },
   // 모드에 맞는 능력을 핫바 1~3번 칸에 (구다윤&차영주와 같은 방식: 원래 있던 칸을 그대로 씀)
@@ -68,11 +68,11 @@ Object.assign(SK, {
     for (const t of L) { if (c === 0) SK.effOn(t, 'mirror', 0, 4); else if (c === 1) SK.deal(t, 6, p, 'magic', 0); else SK.effOn(t, 'glowing', 0, 8); }
     SK.title(p, C.n); p.actionbar(C.n + ' §7' + (L.length > 1 ? '적 ' + L.length + '명' : L[0].name || '적') + C.by); return true;
   },
-  // ---------- 술래: 찾았다! (사용자 요청: 블록 모드인 같은 직업 모두, 없으면 근처 한 명) ----------
+  // ---------- 술래: 찾았다! (사용자 요청: 블록 모드인 같은 직업 모두, 없으면 거리 제한 없이 모든 적) ----------
   hsFind(p) {
-    const B = otherPlayers(p).filter(t => SK.hsMask(t)), o = B.length ? null : nearestOf(p, otherPlayers(p, SK.HS_CURSE_R)), L = o ? [o] : B; if (!L.length) { p.actionbar('§c블록 모드인 적도, 15칸 안의 적도 없어요 §7더 가까이 다가가요'); return false; }
+    const A = otherPlayers(p), B = A.filter(t => SK.hsMask(t)), L = B.length ? B : A; if (!L.length) { p.actionbar('§c맵에 적이 없어요 §7적이 나타나면 다시 써요'); return false; }
     G.emitAndApply({ k: 'jev', j: 'hideseek', y: 'fnd', by: p.id, l: L.map(t => t.id) }); SK.mcs('hsglow', p); for (const t of L) SK.effOn(t, 'glowing', 0, 5);
-    p.actionbar(o ? '§e' + (o.name || '적') + ' §7위치가 5초 동안 보여요 (블록 모드인 적이 없어요)' : '§e찾았다! §7블록 ' + L.length + '명의 위치가 5초 동안 보여요'); return true;
+    p.actionbar('§e찾았다! §7' + (B.length ? '블록 ' : '블록 모드가 없어서 모든 적 ') + L.length + '명의 위치가 5초 동안 보여요'); return true;
   },
   // ---------- 블록: 피뢰침 ----------
   // (x, z)가 있는 칸 가운데의 땅. 설 자리가 없거나(벽 속 · 낭떠러지) 용암이면 null
@@ -114,7 +114,7 @@ Object.assign(SK, {
       const o = [G.me, ...G.bots].find(q => q && q.id === r.by); if (!o || !o.alive) continue; const S = o.st.hsHit || (o.st.hsHit = new Set());
       for (const t of otherTargets(o, 60)) if (!S.has(t.id) && Math.hypot(t.x - r.x, t.z - r.z) <= SK.HS_HIT_R + t.w / 2 && t.y < r.y + 3 && t.y + t.h > r.y - 1) { S.add(t.id); SK.deal(t, SK.HS_DMG, o, 'magic', .4, r); }
     }
-    if (hit.some(r => r.first)) { AU.sfx('explode', near, .5, 1.7); AU.sfx('thunder', near, 1.3); } // 소리는 첫 번개에 한 번만, 짧게 (PACK_CUT). 크기는 사용자가 두 번 맞춤: 3은 너무 시끄럽고 .5는 너무 작음
+    if (hit.some(r => r.first)) { AU.sfx('explode', near, .5, 1.7); AU.sfx('thunder', near, 1.3); } // 소리는 첫 번개에 한 번만, 길이는 원본 그대로 끝까지 (사용자 요청). 크기는 사용자가 두 번 맞춤: 3은 너무 시끄럽고 .5는 너무 작음
   },
   // 눈앞(o에서 d 쪽)의 적 피뢰침 하나를 부숨 (Player.attack 헛손질 · PE 탭). 벽 뒤 · 손이 안 닿는 곳은 제외
   hsBreak(p, o, d) {
@@ -139,7 +139,7 @@ JOB_HOOK.hideseek = {
     const S = p.hsSeen || (p.hsSeen = new Set()); let fresh = false; for (const id of S) if (![...G.remotes.values()].some(r => r.id === id && r.ph === 'game')) S.delete(id); for (const r of G.remotes.values()) if (r.ph === 'game' && !S.has(r.id)) { S.add(r.id); fresh = true; } if (!fresh) return;
     SK.hsSync(p); const L = SK.hsRods(p); if (L.length) NET.emit({ k: 'jev', j: 'hideseek', y: 'all', by: p.id, q: L.map(r => [r.x, r.y, r.z]) });
   },
-  respawn(p) { SK.hsSet(p, 'seek'); p.st.hsInit = 1; },
+  respawn(p) { SK.hsClear(p); SK.hsSet(p, 'seek'); p.st.hsInit = 1; },
   idle(b) { if (G.tick % 20 === 0 && SK.hsMode(b) === 'seek' && b.cdLeft('hs_find') <= 0 && otherPlayers(b).some(t => SK.hsMask(t))) botUse(b, 'hs_find'); }, // 봇: 보이는 적이 없으면 숨은 블록부터 찾음
   ev(ev, forMe, self) {
     const now = G.tick, far = (x, z) => ev.o ? Math.hypot(x - ev.o[0], z - ev.o[1]) : 0;
@@ -231,26 +231,41 @@ BOT_JOB.hideseek = (b, I, ai, t, dist, r) => {
 
 // ===================== 테마곡 (HS_MUS) =====================
 // 사용자가 준 미디(HS_SONG, tools/mkmidi.py)를 게임 안에서 연주해 한 곡으로 굽고 이 직업을 고른 사람 자리에서 되풀이해 튼다 (G.dogLoops → frame).
+// 언제: 숨바꼭질이 게임에 처음 나타난 순간(T0) 곡 처음부터, 모두가 T0 기준으로 같은 부분을 들음. 아무도 없으면 멈추고, 다시 생기면 T0를 새로 정해 처음부터 (사용자 요청)
+//   T0는 숨바꼭질인 사람이 정함: 이미 있던 숨바꼭질 것을 이어받고, 없으면 지금. presence ht = T0부터 지난 시간(ms, 기기마다 시계가 달라서) → Remote.hsT = 내 시계로 바꾼 T0
 // 악기 = 소리 블록 소리(리소스팩) — 없으면 비슷한 합성음(syn), 후렴 가락(C6 A♭5 G5 …, lead)은 chang.mp3 를 사운드폰트처럼 씀: 한 샘플을 음마다 음정을 바꿔 치고, 길게 누르면 가운데를 되풀이해 이어짐
 const HS_MUS = {
-  RANGE: 40, VOL: .75, UP: 1.7, ver: 0, at: 0, have: '', want: '', wn: 0, wait: 0, busy: false,
+  RANGE: 40, VOL: .75, UP: 1.7, ver: 0, have: '', want: '', wn: 0, wait: 0, busy: false, my: null, t0: null, w0: 0, n: 0,
   // 이름: [소리(PACK_SFX), 원래 음(재생 속도 1일 때의 미디 음), 크기, 끝나고 여운(초), 몇 옥타브 옮길지]
   INS: { arp: ['pling', 66, .34, .25], riff: ['nbit', 66, .22, .06], long: ['nflute', 78, .24, .1], stab: ['nharp', 66, .15, .2], pedal: ['nguitar', 54, .16, .1], lead: ['chang', 84, .54, .07], bass1: ['bass', 42, .6, .1], bass2: ['bass', 42, .42, .15] },
   // 드럼: 미디 음 → [소리, 재생 속도, 크기]
   DR: { 35: ['nbd', 1, .7], 36: ['nbd', 1.05, .8], 37: ['hat', .8, .22], 38: ['nsnare', 1, .5], 41: ['nbd', 1.5, .45], 42: ['hat', 1.5, .2], 44: ['hat', 1.7, .16] },
   KEYS: ['pling', 'nbit', 'nflute', 'nharp', 'nguitar', 'bass', 'nbd', 'nsnare', 'hat'],
+  // T0 맞추기 (매 프레임 + presence를 보낼 때): this.t0 = 지금 곡의 시작 시각(performance.now 기준, null = 숨바꼭질이 없음), this.my = 내가 알리는 것 (나 · 봇이 숨바꼭질일 때)
+  sync() {
+    const on = G.phase === 'game', now = performance.now(); let t = null; if (on) for (const r of G.remotes.values()) if (r.ph === 'game' && r.job === 'hideseek' && !r.spectator && r.hsT != null && (t === null || r.hsT < t)) t = r.hsT;
+    if (!on || ![G.me, ...G.bots].some(q => q && q.job === 'hideseek' && !q.spectator)) { this.my = null; this.w0 = 0; }
+    else if (t !== null && (this.my === null || t < this.my)) this.my = t; // 먼저 있던 사람의 노래를 이어서
+    else if (this.my === null) { this.w0 = this.w0 || now; if (this.ver || now - this.w0 > 6000) this.my = now; } // 노래가 아직 안 구워졌으면 다 될 때까지 잠깐 기다렸다가 시작 (앞부분이 잘리지 않게)
+    this.t0 = this.my === null ? t : this.my; return this.my === null ? undefined : Math.round(now - this.my);
+  },
+  heard(r, ms) { if (typeof ms !== 'number') { r.hsT = null; return; } const t = performance.now() - ms; if (r.hsT == null || t < r.hsT || t - r.hsT > 1500) r.hsT = t; }, // presence를 받음 (Remote.upd): 늦게 온 만큼 T0가 뒤로 밀려 보이므로 가장 이른 값이 가장 정확함
+  soon() { return [G.me, ...G.bots, ...G.remotes.values()].some(q => q && q.job === 'hideseek') || (G.phase !== 'game' && UI.job === 'hideseek'); }, // 로비에서 고르기만 해도 미리 구워 둠 → 들어가자마자 나옴
   frame() {
-    if (G.phase !== 'game' || !AU.ctx || !G.camPos) return; let p = null, d = 1e9, sum = 0; const K = e => clamp(1 - e / this.RANGE, 0, 1); for (const q of G.players()) if (q.job === 'hideseek' && !q.spectator) { const e = dist3(q, G.camPos); sum += K(e); if (e < d) { d = e; p = q; } }
-    if (!p) return; this.prep(); if (!this.ver) return;
+    const demo = DEMO._in; if (!demo && !R.replay) this.sync(); if (!AU.ctx) return; if (this.soon()) this.prep();
+    if (G.phase !== 'game' || !G.camPos || !this.ver || (!demo && this.t0 === null)) return; let p = null, d = 1e9, sum = 0; const K = e => clamp(1 - e / this.RANGE, 0, 1); for (const q of G.players()) if (q.job === 'hideseek' && !q.spectator) { const e = dist3(q, G.camPos); sum += K(e); if (e < d) { d = e; p = q; } }
+    if (!p) return;
     // 여러 명이면 다 같이 같은 노래 (사용자 요청): 소리는 가장 가까운 사람 자리 · 크기에서 나고, 40칸 안의 다른 사람마다 가까운 만큼 더 커짐(둘이 붙어 있으면 1.35배, 최대 UP배). 따로 틀면 몇 ms씩 어긋나 울려서 하나로 틂
-    const k = K(d), up = Math.min(this.UP, 1 + .35 * (sum - k)), demo = DEMO._in, key = 'hs' + this.ver + (demo ? 'd' : ''); // posLoop가 거리로 한 번 더 줄여서 제곱으로 작아짐: 10칸 56% · 20칸 25% · 30칸 6%
-    AU.posLoop(key, 'hs_song', { x: p.x, y: p.y + 1, z: p.z }, this.RANGE, this.VOL * k * up * (demo ? .6 : 1), demo ? 32 : NET.mode === 'off' ? this.at : Date.now() / 1000 % HS_SONG.len); /* 방에서는 시계에 맞춰 시작 = 모두가 같은 부분을 들음 */ if (!demo) { const t = AU.loopPos(key); if (t !== null) this.pos = t; }
+    const k = K(d), up = Math.min(this.UP, 1 + .35 * (sum - k)), len = HS_SONG.len; // posLoop가 거리로 한 번 더 줄여서 제곱으로 작아짐: 10칸 56% · 20칸 25% · 30칸 6%
+    const s = (performance.now() - this.t0) / 1000, at = demo ? 32 : s < .15 ? 0 : s % len, id = () => 'hs' + this.ver + (demo ? 'd' : '_' + this.n), now = demo ? null : AU.loopPos(id());
+    if (now !== null && AU.ctx.state === 'running') { const e = Math.abs(now - at); if (Math.min(e, len - e) > .35) this.n++; } // 어긋남(T0가 바뀜 · 앱을 내렸다 옴): 맞는 자리에서 다시 틂
+    AU.posLoop(id(), 'hs_song', { x: p.x, y: p.y + 1, z: p.z }, this.RANGE, this.VOL * k * up * (demo ? .6 : 1), at);
   },
   // 쓸 수 있는 소리가 바뀌면(리소스팩을 받음 · 끔) 다시 구움. 소리가 하나씩 풀리는 중이면 잠깐 기다림
   prep() {
     if (this.busy) return; if (!AU.buf.chang && ++this.wait < 500) return; const w = this.KEYS.filter(k => this.pack(k)).join() + (AU.buf.chang ? '+' : '');
-    if (w !== this.want) { this.want = w; this.wn = 0; } if (w === this.have || (++this.wn < 40 && this.ver)) return;
-    this.busy = true; this.bake().then(b => { AU.buf.hs_song = b; this.at = this.ver ? this.pos || 0 : 0; this.ver++; }, e => console.warn('hideseek song', e)).then(() => { this.have = w; this.busy = false; });
+    if (w !== this.want) { this.want = w; this.wn = 0; } if (w === this.have || (++this.wn < 40 && (this.ver || G.phase !== 'game'))) return;
+    this.busy = true; this.bake().then(b => { AU.buf.hs_song = b; this.ver++; }, e => console.warn('hideseek song', e)).then(() => { this.have = w; this.busy = false; });
   },
   pack(k) { const L = PACK.on && PACK.bufs[k]; return L && L.length ? L[0] : null; },
   *notes(k) { const s = atob(HS_SONG.t[k]); let t = 0; for (let i = 0; i < s.length; i += 4) { t += s.charCodeAt(i); const n = s.charCodeAt(i + 1); if (n) yield [t * HS_SONG.u, n, s.charCodeAt(i + 2) * HS_SONG.d, s.charCodeAt(i + 3)]; } },

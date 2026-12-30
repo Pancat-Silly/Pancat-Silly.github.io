@@ -219,12 +219,12 @@ const UI = {
     }
     G.phase = 'game'; $('menu').classList.add('hide'); $('hud').classList.remove('hide'); this.layout();
     this.buildHotbar(); this.chat('§e[' + JOBS[this.job].name + '] §f직업으로 입장했습니다. ' + (practice ? (n => n ? '우리 팀 봇 ' + n + '명과 함께 적 봇 ' + (this.botCount - n) + '명과 대전합니다.' : '봇 ' + this.botCount + '명과 대전합니다.')(G.bots.filter(b => !G.ffa && b.persona === this.persona).length) : ''));
-    if (!practice) { this.chat('§7메뉴(' + (this.mobile ? '☰' : 'Esc') + ') → 방장이 "게임 시작"을 누르면 모두의 사망 수가 초기화되고 15분 경기가 시작돼요. 경기 중에 들어온 사람은 관전, 끝나면 다시 자유대전이에요.'); if (!G.match && !SPAWN.C) this.title('§b자유대전 모드', '§7게임 시작을 기다리는 중...'); }
+    if (!practice) { this.chat('§7메뉴(' + (this.mobile ? '☰' : 'Esc') + ') → 방장이 "게임 시작"을 누르면 모두의 사망 수가 초기화되고 15분 경기가 시작돼요. 경기 중에 들어온 사람은 관전, 끝나면 다시 자유대전이에요.'); if (!G.match) this.title('§b자유대전 모드', '§7게임 시작을 기다리는 중...'); }
     if (!this.mobile) this.lock();
   },
   resetInput() { this.paused = false; this.keys = {}; this.mouse.l = this.mouse.r = false; Object.assign(this.touch, { f: 0, s: 0, use: false, jump: false, sprint: false, attackHold: false, sneak: false }); this.sneakToggle = false; this.sprintW = false; const ts = $('tSneak'); if (ts) ts.classList.remove('lock'); const j = $('joy'); if (j) j.style.display = 'none'; if (this.chatOpen) this.closeChat(); if (this.resetTouch) this.resetTouch(); if (this.closeMenu) this.closeMenu(); },
   toLobby() {
-    this.resetInput();
+    this.resetInput(); if (G.me) SK.hsClear(G.me); // 숨바꼭질 피뢰침이 다른 사람 화면에 남지 않게
     G.phase = 'menu'; G.me = null; G.bots = []; G.mobs = []; G.arrows = []; G.match = false; G.winCut = null; AU.loop('360song', false);
     $('pause').classList.add('hide'); $('hud').classList.add('hide'); $('menu').classList.remove('hide'); if (this.JP) this.jobPickClose(); else this.jobInfoClose(); this.job = this.jobSel && JOBS[this.jobSel] ? this.jobSel : null; this.page(DEV.on ? 'dev' : 'home'); if (DEV._up) DEV.sync(); this.layout();
     if (document.exitPointerLock) document.exitPointerLock();
@@ -256,7 +256,7 @@ const UI = {
   closeSettings() { document.body.classList.remove('setmenu'); $('pause').classList.add('hide'); },
   pause() { if (G.phase !== 'game') return; document.body.classList.remove('setmenu'); setTimeout(() => this.mcPage('main'), 0); this.modeSync(); $('pause').classList.remove('hide'); this.paused = true; this.keys = {}; this.mouse.l = this.mouse.r = false; },
   resume() { if (this.JP) this.jobPickClose(); else this.jobInfoClose(); $('pause').classList.add('hide'); this.paused = false; if (!this.mobile) this.lock(); },
-  lock() { const cv = $('cv'); this.keyLock(); if (SPAWN.C) return; /* 스폰포인트를 고르는 동안은 커서를 씀 */ try { const p = cv.requestPointerLock && cv.requestPointerLock(); if (p && p.catch) p.catch(() => { }); } catch (e) { } },
+  lock() { const cv = $('cv'); this.keyLock(); try { const p = cv.requestPointerLock && cv.requestPointerLock(); if (p && p.catch) p.catch(() => { }); } catch (e) { } },
   keyLock() {
     if (SITE.inFrame) { if (!this.mobile && SITE.autoFs()) SITE.toParent({ t: 'fs', lock: true, auto: 1 }); return; } // the top page goes browser-fullscreen + keyboard lock (Ctrl+W protection); the window keeps its size
     if (this.mobile || !SITE.autoFs() || !(navigator.keyboard && navigator.keyboard.lock)) return;
@@ -461,7 +461,6 @@ const UI = {
       if (e.target.tagName === 'INPUT') return;
       if (G.phase !== 'game') return;
       if (['Tab', 'Space', 'F3', 'F5', 'ArrowUp', 'ArrowDown'].includes(e.code) || e.ctrlKey || e.metaKey) e.preventDefault();
-      if (SPAWN.C && SPAWN.key_(e)) return;
       if (e.repeat) return;
       this.keys[e.code] = true; const me = G.me;
       if (e.code !== 'Escape' && !this.paused && this.press(e.code)) { e.preventDefault(); return; }
@@ -475,7 +474,7 @@ const UI = {
     addEventListener('blur', () => { this.keys = {}; this.mouse.l = this.mouse.r = false; });
     // ask before leaving mid-game (accidental Ctrl+W / back gesture)
     addEventListener('beforeunload', e => { if (G.phase === 'game') { e.preventDefault(); e.returnValue = ''; return ''; } });
-    document.addEventListener('pointerlockchange', () => { if (!document.pointerLockElement && G.phase === 'game' && !this.chatOpen && !this.mobile && !RECON.on && !SPAWN.C) this.pause(); });
+    document.addEventListener('pointerlockchange', () => { if (!document.pointerLockElement && G.phase === 'game' && !this.chatOpen && !this.mobile && !RECON.on) this.pause(); });
     cv.addEventListener('mousedown', e => {
       if (G.phase !== 'game' || this.mobile) return; AU.init();
       if (!document.pointerLockElement) { this.lock(); return; }

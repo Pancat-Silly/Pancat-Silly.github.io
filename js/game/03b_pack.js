@@ -41,8 +41,6 @@ const PACK_SFX = {
 };
 // 원본 파일이 작게 녹음된 소리를 다른 효과음과 비슷한 크기로 (리소스팩 소리에만)
 const PACK_GAIN = { nbell: 2.5, nbit: 3, nchime: 3, nflute: 2, nxylo: 1.8, beacon: 2.5, soul: 5, amethyst: 12 };
-// 원본이 너무 긴 소리는 앞부분만: [그대로 트는 시간, 사라지는 시간] 초 (천둥은 원래 7~8초, 사용자 요청)
-const PACK_CUT = { thunder: [.8, .5] };
 // footstep group per block id (MC SoundType)
 const STEP_OF = id => { const B = BL[id]; if (!B || !B.solid && !B.snow) return null; if (B.snow) return 'st_snow'; if (B.ladder) return 'st_ladder'; if (B.step) return B.step; if (id >= 48) return 'st_metal'; if (id === 18 || (id >= 16 && id <= 17) || id === 35) return 'st_wood'; return 'st_stone'; };
 
@@ -298,8 +296,7 @@ const PACK = {
     if (!this.on || !AU.ctx) return false; const L = this.bufs[kind]; if (!L || !L.length) return false;
     const g0 = AU.gainFor(pos, vol, 16); if (g0 <= 0.01) return true;
     const c = AU.ctx, s = c.createBufferSource(); s.buffer = L[Math.random() * L.length | 0]; s.playbackRate.value = pitch * (kind.startsWith('st_') || kind === 'hurt' || kind === 'spider' || kind === 'wolfhurt' ? .9 + Math.random() * .2 : 1);
-    const g = c.createGain(); g.gain.value = g0 * (PACK_GAIN[kind] || 1); s.connect(g); g.connect(AU.sfxBus || AU.master); s.start();
-    const q = PACK_CUT[kind]; if (q) { const t = c.currentTime + q[0]; g.gain.setValueAtTime(g.gain.value, t); g.gain.linearRampToValueAtTime(0, t + q[1]); s.stop(t + q[1] + .05); } return true;
+    const g = c.createGain(); g.gain.value = g0 * (PACK_GAIN[kind] || 1); s.connect(g); g.connect(AU.sfxBus || AU.master); s.start(); return true;
   },
 };
 

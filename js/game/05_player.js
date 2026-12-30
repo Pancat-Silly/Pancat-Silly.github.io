@@ -380,7 +380,7 @@ class Player {
   }
   refillV4() { const s = this.inv.find(s => s && s.id === 'v4'); if (s) s.count = 3; else this.addItem('v4', 3); }
   respawn() {
-    this.hurtTime = 0; this.swingT = 0; if (this === G.me && !DEMO._in && SPAWN.hold(this)) return; // 스폰포인트를 아직 안 골랐으면 고르는 화면이 먼저
+    this.hurtTime = 0; this.swingT = 0; if (this === G.me && !DEMO._in) SPAWN.ensure(this); // 스폰포인트가 아직 없으면 랜덤으로 정함
     if (this.job === 'ai' && this.inv) { for (let i = 0; i < 9; i++) { const s = this.inv[i]; if (s && !JOBS.ai.kit.some(k => k && k[0] === s.id)) this.inv[i] = null; } SK.aiRestore(this, false); } // stolen skills don't survive death; glasses come back
     if (this.job === 'bilcorner' && this.inv) { const s = this.inv.find(s => s && s.id === 'harder'); if (s) s.id = 'squid'; }
     if (this.job === 'suno' && this.inv) this.refillV4();

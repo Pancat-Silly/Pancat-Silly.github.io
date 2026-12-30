@@ -590,13 +590,3 @@ body.mobile #hvPop{bottom:auto;top:60px;right:6px;font-size:11px}
 /* 귓속말 */
 #chatTo{flex:none;max-width:130px;padding:6px 4px!important;font-size:13px}#chatTo option{color:#000;background:#fff;text-shadow:none}
 #chatbar.wh input{border-color:#ff7bff;box-shadow:0 0 0 2px #ff7bff}#chat div.wh{background:rgba(70,10,80,.6)}
-/* 스폰포인트 고르기 (10c_spawn.js): 맵 전체 + 빛기둥 → 고른 곳 주위 + 아래 상자 */
-body.apspawn #hud{opacity:0!important;pointer-events:none}body.apspawn #hud *{pointer-events:none!important}
-#spick{position:absolute;inset:0;color:#fff;text-shadow:2px 2px 0 #222;text-align:center;word-break:keep-all;touch-action:none;user-select:none;-webkit-user-select:none;overflow:hidden}#spick.hide{display:none}
-#spick .sph{position:absolute;left:70px;right:70px;top:max(14px,env(safe-area-inset-top));display:flex;flex-direction:column;align-items:center;gap:6px;pointer-events:none}#spick .sph b{font-size:clamp(18px,3.4vw,30px);font-weight:bold;line-height:1.25}
-#spick .sph small{font-size:clamp(13px,1.8vw,17px);line-height:1.35;color:#e8e4de}#spick .sph small.no{color:#ffd84d}
-#spick .spm{position:absolute;right:max(10px,env(safe-area-inset-right));top:max(10px,env(safe-area-inset-top));width:46px;height:46px;padding:0;font-size:22px}
-#spick .spl{position:absolute;inset:0;pointer-events:none}#spick .spl span{position:absolute;left:0;top:0;white-space:nowrap;font-size:clamp(11px,1.5vw,15px);font-weight:bold;text-shadow:1px 1px 0 #000,0 0 3px #000}
-#spick .spc{position:absolute;left:50%;bottom:max(22px,calc(env(safe-area-inset-bottom) + 12px));transform:translateX(-50%);display:none;flex-direction:column;gap:12px;box-sizing:border-box;width:min(560px,calc(100% - 20px));padding:14px;background:rgba(20,18,16,.86);border:2px solid #000;box-shadow:inset 0 0 0 2px #5a544e}#spick .spr{position:absolute;left:50%;bottom:max(18px,calc(env(safe-area-inset-bottom) + 12px));transform:translateX(-50%);min-width:190px;min-height:50px;font-size:17px;font-weight:bold}#spick.v1 .spr{display:none}#spick.v1 .spc{display:flex}#spick.v1 .sph b{display:none}
-#spick .spq{font-size:clamp(16px,2.4vw,21px);font-weight:bold;line-height:1.3}#spick .spb{display:flex;gap:8px}#spick .spb .mcbtn{min-height:48px;font-size:16px;flex:1 1 0;padding:8px 6px}#spick .spb .mcbtn[data-a="1"],#spick .spb .mcbtn[data-a="-1"]{flex:none;width:52px}#spick .spb .ok{flex:1.4 1 0;background:linear-gradient(#5f9a3c,#437a27);box-shadow:inset 2px 2px 0 #92cf6a,inset -2px -2px 0 #2d5418}#spick .spb .ok:hover{background:linear-gradient(#70b048,#4f8d30)}
-@media(max-height:480px){#spick .spc{padding:10px;gap:8px;bottom:max(10px,env(safe-area-inset-bottom))}#spick .sph{gap:2px}}
