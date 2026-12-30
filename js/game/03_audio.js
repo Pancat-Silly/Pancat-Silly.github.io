@@ -29,19 +29,19 @@ const AU = {
   loopTime(name) { const s = this.loops[name]; if (!s || !this.ctx || s._t0 == null) return null; const d = s.buffer.duration; return ((this.ctx.currentTime - s._t0) % d + d) % d; }, // seconds into an AU.loop (360 노래 가사)
   // positional seamless loops, refreshed every frame (distance gain + stereo pan); anything not refreshed fades out
   pl: {}, plF: 0,
-  posLoop(key, name, pos, range = 20, vol = 1, at = 0) { // at = 처음 틀 때 시작할 자리(초)
+  posLoop(key, name, pos, range = 20, vol = 1, at = 0, seg = null) { // at = 처음 틀 때 시작할 자리(초) · seg = [되풀이 시작, 끝](초): 앞부분은 한 번만 (숨바꼭질 테마곡 인트로)
     if (!this.ctx) return; const c = this.ctx; let L = this.pl[key];
     if (!L) {
       const b = this.buf[name]; if (!b) return;
-      const s = c.createBufferSource(); s.buffer = b; s.loop = true; const g = c.createGain(); g.gain.value = 0; s.connect(g);
+      const s = c.createBufferSource(); s.buffer = b; s.loop = true; if (seg) { s.loopStart = seg[0]; s.loopEnd = seg[1]; } const g = c.createGain(); g.gain.value = 0; s.connect(g);
       let pn = null; if (c.createStereoPanner) { pn = c.createStereoPanner(); g.connect(pn); pn.connect(this.abBus); } else g.connect(this.abBus);
-      s.start(0, at); L = this.pl[key] = { s, g, pn, t0: c.currentTime - at };
+      s.start(0, at); L = this.pl[key] = { s, g, pn, t0: c.currentTime - at, seg };
     }
     L.f = this.plF + 1; const t = c.currentTime;
     L.g.gain.setTargetAtTime(this.gainFor(pos, vol, range), t, .05);
     if (L.pn && R.cam) { const e = R.cam.eye, f = lookVec(R.cam.yaw, 0); const dx = pos.x - e.x, dz = pos.z - e.z, l = Math.hypot(dx, dz); L.pn.pan.setTargetAtTime(l > .5 ? clamp((dx * -f.z + dz * f.x) / l * .6, -1, 1) : 0, t, .05); }
   },
-  loopPos(key) { const L = this.pl[key]; if (!L || !this.ctx) return null; const d = L.s.buffer.duration; return ((this.ctx.currentTime - L.t0) % d + d) % d; }, // seconds into a posLoop (dude 댄스 가사)
+  loopPos(key) { const L = this.pl[key]; if (!L || !this.ctx) return null; if (L.seg) { const e = this.ctx.currentTime - L.t0, [a, b] = L.seg; return e < b ? Math.max(0, e) : a + (e - a) % (b - a); } const d = L.s.buffer.duration; return ((this.ctx.currentTime - L.t0) % d + d) % d; }, // seconds into a posLoop (dude 댄스 가사)
   endLoops() {
     this.plF++; if (!this.ctx) return;
     for (const k in this.pl) { const L = this.pl[k]; if (L.f === this.plF) continue; try { L.g.gain.setTargetAtTime(0, this.ctx.currentTime, .03); L.s.stop(this.ctx.currentTime + .2); } catch (e) { } delete this.pl[k]; }

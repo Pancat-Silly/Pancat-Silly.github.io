@@ -17,8 +17,8 @@ JOBS.hideseek = { name: '숨바꼭질', icon: '🙈', desc: '미완성 직업 ·
 Object.assign(ITEMS, {
   hs_curse: { name: '저주', icon: '👁️', use: 'skill', cd: 20, group: 'hs_curse', cast: 'hsCurse', lore: '가까운 적 모두에게 셋 중 하나를 랜덤으로 걸어요', tags: ['📏 주위 15칸', '🎲 랜덤'], more: '방향저주: 4초 동안 왼쪽 · 오른쪽 이동이 반대가 돼요 · HP저주: 체력이 6 닳아요 · 투명감지: 8초 동안 벽 너머로도 보여요 (나는 제외)' },
   hs_find: { name: '찾았다!', icon: '🔍', use: 'skill', cd: 15, group: 'hs_find', cast: 'hsFind', lore: '블록 모드인 숨바꼭질 모두를 5초 동안 발광시켜요', tags: ['📏 맵 전체'], more: '블록 모드인 적이 없으면 맵에 있는 모든 적이 발광해요 · 발광하면 벽 너머로도 보여요' },
-  hs_rod: { name: '피뢰침 설치', icon: '📍', use: 'skill', cd: .5, group: 'hs_rod', cast: 'hsRod', lore: '내 자리에 피뢰침을 하나 세워요', tags: ['최대 100개', '⏱ 0.5초'], more: '웅크리면 블록 칸에 맞춰 세워요 · 적이 때리면 부서져요 · 내가 죽으면 모두 사라져요' },
-  hs_scatter: { name: '피뢰침 흩뿌리기', icon: '🎇', use: 'skill', cd: 10, group: 'hs_scatter', cast: 'hsScatter', lore: '주위 블록마다 피뢰침을 하나씩 빈틈없이 세워요', tags: ['📏 주위 4칸', '49개'], more: '블록 안의 랜덤한 자리에 세워요 · 웅크리면 블록 칸에 맞춰 세워요' },
+  hs_rod: { name: '피뢰침 설치', icon: '📍', use: 'skill', cd: .5, group: 'hs_rod', cast: 'hsRod', lore: '내 자리에 피뢰침을 하나 세워요', tags: ['⏱ 0.5초'], more: '같은 블록에도 겹쳐 세울 수 있어요 · 웅크리면 블록 칸에 맞춰 한 칸에 하나씩 세워요 · 적이 때리면 부서져요 · 내가 죽으면 모두 사라져요' },
+  hs_scatter: { name: '피뢰침 흩뿌리기', icon: '🎇', use: 'skill', cd: 10, group: 'hs_scatter', cast: 'hsScatter', lore: '주위 블록마다 피뢰침을 하나씩 빈틈없이 세워요', tags: ['📏 주위 2칸', '13개'], more: '블록 안의 랜덤한 자리에 세워요 · 이미 피뢰침이 있는 블록에도 겹쳐 세워요 · 웅크리면 블록 칸에 맞춰 빈 칸에만 세워요' },
   hs_zap: { name: '낙뢰', icon: '⚡', use: 'skill', cd: 10, group: 'hs_zap', cast: 'hsZap', lore: '내 피뢰침마다 번개가 떨어지고, 피뢰침은 모두 사라져요', tags: ['⚔ 6', '📏 피뢰침 2.5칸'], more: '0.5초 뒤 모든 피뢰침에 한꺼번에 떨어져요 · 한 번 쓸 때 한 사람은 한 번만 맞아요 · 나와 우리 팀은 안 맞아요' },
   hs_swap: { name: '술래 ↔ 블록', icon: '🔄', use: 'skill', cd: 30, group: 'hs_swap', cast: 'hsSwap', lore: '술래 모드와 블록 모드를 바꿔요', more: '술래로 바꾸면 내가 세운 피뢰침은 모두 사라져요' },
 });
@@ -38,7 +38,7 @@ TEX_EXTRA.push('block/lightning_rod');
 }
 
 Object.assign(SK, {
-  HS_MAX: 100, HS_R: 4, HS_WAIT: 10, HS_DMG: 6, HS_HIT_R: 2.5, // 한 사람이 세울 수 있는 피뢰침 · 흩뿌리는 반경(칸) · 번개까지(틱) · 번개 피해 · 맞는 범위
+  HS_R: 2, HS_SHOW: 180, HS_WAIT: 10, HS_DMG: 6, HS_HIT_R: 2.5, // 흩뿌리는 반경(칸) · 한 번에 그리는 번개 (피뢰침 개수는 한도 없음, 사용자 요청) · 번개까지(틱) · 번개 피해 · 맞는 범위
   HS_CURSE_R: 15, HS_CURSES: [
     { n: '§d방향저주', c: [.75, .3, 1], me: '§74초 동안 왼쪽 · 오른쪽 이동이 반대예요', by: '의 좌우 이동을 4초 동안 뒤집었어요', snd: 'hsmirror' },
     { n: '§cHP저주', c: [1, .15, .15], me: '§7체력이 6 닳았어요', by: '의 체력을 6 닳게 했어요', snd: 'hshp' },
@@ -81,21 +81,21 @@ Object.assign(SK, {
     const R2 = v => Math.round(v * 100) / 100, cx = snap ? Math.floor(x) + .5 : R2(x), cz = snap ? Math.floor(z) + .5 : R2(z), W = G.world; if (cx < 1 || cz < 1 || cx > W.sx - 1 || cz > W.sz - 1) return null;
     const g = SK.fangY(cx, y, cz); if (g === null || BL[W.get(Math.floor(cx), Math.floor(g + .01), Math.floor(cz))].lava) return null; return [cx, g, cz];
   },
-  hsTaken(c) { return G.rods.some(r => Math.hypot(r.x - c[0], r.z - c[2]) < .3 && Math.abs(r.y - c[1]) < 1); }, // 피뢰침 머리(0.25칸)가 겹치는 자리
+  hsTaken(c) { return G.rods.some(r => Math.hypot(r.x - c[0], r.z - c[2]) < .3 && Math.abs(r.y - c[1]) < 1); }, // 피뢰침 머리(0.25칸)가 겹치는 자리 — 웅크려서 블록 단위일 때만 봄. 안 웅크리면 겹쳐 세울 수 있음 (사용자 요청)
   hsPut(p, L) { G.emitAndApply({ k: 'jev', j: 'hideseek', y: 'put', by: p.id, o: [r1(p.x), r1(p.z)], q: L.map(c => [c[0], Math.round(c[1] * 100) / 100, c[2]]) }); },
   hsRod(p) {
     const c = SK.hsCell(p.x, p.y + .01, p.z, p.sneaking); if (!c || Math.abs(c[1] - p.y) > 3) { p.actionbar('§c여기에는 못 세워요 §7땅 위에서 다시 눌러요'); return false; }
-    if (SK.hsTaken(c)) { p.actionbar('§c이 자리에는 이미 피뢰침이 있어요 §7' + (p.sneaking ? '한 칸' : '조금') + ' 옮겨서 세워요'); return false; }
+    if (p.sneaking && SK.hsTaken(c)) { p.actionbar('§c이 칸에는 이미 피뢰침이 있어요 §7한 칸 옮기거나 일어서서 세워요'); return false; }
     SK.hsPut(p, [c]); SK.mcs('hsrod', p); return true;
   },
-  // 흩뿌리기 (사용자 요청): 4칸 안의 블록마다 하나씩 빈틈없이. 웅크리면 칸 가운데에 맞추고, 안 웅크리면 그 칸 안 아무 데나(랜덤). 이미 피뢰침이 있는 칸은 건너뜀
+  // 흩뿌리기 (사용자 요청): 반지름 2칸 안의 블록마다 하나씩 빈틈없이. 웅크리면 칸 가운데에 맞추고, 안 웅크리면 그 칸 안 아무 데나(랜덤). 이미 피뢰침이 있는 칸은 웅크렸을 때만 건너뜀
   hsScatter(p) {
     const L = [], n = SK.HS_R, X = Math.floor(p.x), Z = Math.floor(p.z), at = () => p.sneaking ? .5 : .15 + Math.random() * .7;
     for (let i = -n; i <= n; i++) for (let j = -n; j <= n; j++) {
       if (i * i + j * j > n * n) continue; const c = SK.hsCell(X + i + at(), p.y + 1, Z + j + at(), p.sneaking);
-      if (c && Math.abs(c[1] - p.y) <= 4 && !G.rods.some(r => Math.floor(r.x) === X + i && Math.floor(r.z) === Z + j && Math.abs(r.y - c[1]) < 1)) L.push(c);
+      if (c && Math.abs(c[1] - p.y) <= 4 && !(p.sneaking && G.rods.some(r => Math.floor(r.x) === X + i && Math.floor(r.z) === Z + j && Math.abs(r.y - c[1]) < 1))) L.push(c);
     }
-    if (!L.length) { p.actionbar('§c4칸 안에 피뢰침을 세울 빈자리가 없어요 §7다른 곳에서 써요'); return false; }
+    if (!L.length) { p.actionbar(p.sneaking ? '§c2칸 안에 빈 칸이 없어요 §7일어서서 쓰면 겹쳐 세워요' : '§c2칸 안에 피뢰침을 세울 땅이 없어요 §7다른 곳에서 써요'); return false; }
     SK.hsPut(p, L); SK.mcs('hsscatter', p); return true;
   },
   // 내 피뢰침 전부에 번개: 0.5초 뒤 한꺼번에(사용자 요청), 피뢰침은 사라짐. 피해는 쓴 사람 쪽에서만 (hsTick)
@@ -107,15 +107,17 @@ Object.assign(SK, {
     const now = G.tick, hit = []; if (now % 200 === 0) G.rods = G.rods.filter(r => G.entity(r.by)); /* 나간 사람 것 */ G.zaps = G.zaps.filter(z => now - z.t0 < 10);
     for (const r of G.rods) {
       if (r.t0 === now) G.particles('mccloud', r.x, r.y + .2, r.z, 3);
-      if (r.z0 === undefined) continue; if (now >= r.z0) hit.push(r); else if ((now + Math.floor(r.x)) % 3 === 0) G.particles('mcspark', r.x, r.y + 1, r.z, 1);
+      if (r.z0 === undefined) continue; if (now >= r.z0) hit.push(r); else if ((now + Math.floor(r.x)) % 3 === 0 && Math.random() * G.rods.length < 150) G.particles('mcspark', r.x, r.y + 1, r.z, 1);
     }
-    if (!hit.length) return; G.rods = G.rods.filter(r => !hit.includes(r));
-    const cam = G.camPos || G.me, few = hit.length < 16; let near = hit[0]; // 한꺼번에 많이 떨어지면 하나하나의 파티클은 줄임
+    if (!hit.length) return; G.rods = G.rods.filter(r => r.z0 === undefined || now < r.z0);
+    const cam = G.camPos || G.me, few = hit.length < 16, T = new Map(); let near = hit[0], show = hit; // 한꺼번에 많이 떨어지면 하나하나의 파티클은 줄임
     for (const r of hit) {
-      G.zaps.push({ x: r.x, y: r.y, z: r.z, t0: now, s: Math.floor(r.x * 31 + r.z * 17) }); G.particles('mcspark', r.x, r.y + .3, r.z, few ? 8 : 4); G.particles('mccloud', r.x, r.y + .2, r.z, few ? 3 : 1); if (cam && dist3(r, cam) < dist3(near, cam)) near = r;
-      const o = [G.me, ...G.bots].find(q => q && q.id === r.by); if (!o || !o.alive) continue; const S = o.st.hsHit || (o.st.hsHit = new Set());
-      for (const t of otherTargets(o, 60)) if (!S.has(t.id) && Math.hypot(t.x - r.x, t.z - r.z) <= SK.HS_HIT_R + t.w / 2 && t.y < r.y + 3 && t.y + t.h > r.y - 1) { S.add(t.id); SK.deal(t, SK.HS_DMG, o, 'magic', .4, r); }
+      if (cam && dist3(r, cam) < dist3(near, cam)) near = r;
+      const o = [G.me, ...G.bots].find(q => q && q.id === r.by); if (!o || !o.alive) continue; const S = o.st.hsHit || (o.st.hsHit = new Set()); let L = T.get(o); if (!L) T.set(o, L = otherTargets(o)); // 피뢰침이 많아도 맞을 사람은 한 번만 찾음
+      for (const t of L) if (!S.has(t.id) && Math.hypot(t.x - r.x, t.z - r.z) <= SK.HS_HIT_R + t.w / 2 && t.y < r.y + 3 && t.y + t.h > r.y - 1) { S.add(t.id); SK.deal(t, SK.HS_DMG, o, 'magic', .4, r); }
     }
+    if (hit.length > 60) { const C = new Map(); for (const r of hit) C.set(Math.floor(r.x) + ',' + Math.floor(r.z) + ',' + Math.round(r.y), r); show = [...C.values()]; if (show.length > SK.HS_SHOW && cam) show = show.sort((a, b) => dist3(a, cam) - dist3(b, cam)).slice(0, SK.HS_SHOW); } // 그리는 번개만: 한 칸에 하나, 가까운 것부터 (피해는 위에서 모든 피뢰침)
+    for (const r of show) { G.zaps.push({ x: r.x, y: r.y, z: r.z, t0: now, s: Math.floor(r.x * 31 + r.z * 17) }); G.particles('mcspark', r.x, r.y + .3, r.z, few ? 8 : 4); G.particles('mccloud', r.x, r.y + .2, r.z, few ? 3 : 1); }
     { AU.sfx('explode', near, .5, 1.7); AU.sfx('thunder', near, 1.3); } // 소리는 한 번에 한 번만(가장 가까운 번개 자리), 길이는 원본 그대로 끝까지 (사용자 요청). 크기는 사용자가 두 번 맞춤: 3은 너무 시끄럽고 .5는 너무 작음
   },
   // 눈앞(o에서 d 쪽)의 적 피뢰침 하나를 부숨 (Player.attack 헛손질 · PE 탭). 벽 뒤 · 손이 안 닿는 곳은 제외
@@ -147,8 +149,7 @@ JOB_HOOK.hideseek = {
     const now = G.tick, far = (x, z) => ev.o ? Math.hypot(x - ev.o[0], z - ev.o[1]) : 0;
     if (ev.y === 'put' || (ev.y === 'all' && !self)) {
       if (ev.y === 'all') G.rods = G.rods.filter(r => r.by !== ev.by);
-      G.rods = G.rods.concat((ev.q || []).slice(0, SK.HS_MAX).map(c => ({ by: ev.by, x: c[0], y: c[1], z: c[2], t0: now + (ev.y === 'put' ? 1 + Math.round(far(c[0], c[2]) * .8) : -9) })));
-      const n = G.rods.filter(r => r.by === ev.by).length - SK.HS_MAX; if (n > 0) { let k = n; G.rods = G.rods.filter(r => !(r.by === ev.by && k > 0 && k--)); } // 너무 많으면 먼저 세운 것부터 사라짐
+      G.rods = G.rods.concat((ev.q || []).map(c => ({ by: ev.by, x: c[0], y: c[1], z: c[2], t0: now + (ev.y === 'put' ? 1 + Math.round(far(c[0], c[2]) * .8) : -9) })));
     } else if (ev.y === 'zap') G.rods = G.rods.map(r => r.by !== ev.by || r.z0 !== undefined ? r : { ...r, z0: now + SK.HS_WAIT }); // 모두 같은 틱에
     else if (ev.y === 'clr') G.rods = G.rods.filter(r => { if (r.by !== ev.by || (ev.zp && r.z0 !== undefined)) return true; if (ev.zp) G.particles('mccloud', r.x, r.y + .4, r.z, 3); return false; });
     else if (ev.y === 'brk') { const [x, y, z] = ev.q; G.rods = G.rods.filter(r => Math.abs(r.x - x) > .02 || Math.abs(r.z - z) > .02 || Math.abs(r.y - y) > .5); G.particles('block', x, y + .5, z, 10, [.75, .42, .31]); G.particles('mcblock', x, y + .5, z, 8, [.75, .42, .31]); AU.sfx('chainplace', { x, y, z }, 1, 1.3); }
@@ -193,10 +194,18 @@ const HSR = {
     b._c(null, x - .0625, y0, z - .0625, x + .0625, y0 + .75, z + .0625); for (let i = 0; i < 4; i++) f(i, 0, 4, 2, 16);
   },
 };
+// 다 솟은 피뢰침은 GPU에 한 번만 올려 두고 그대로 그림 (한도가 없어서 몇천 개여도 안 느려지게): 목록이 바뀌거나 솟던 것이 다 솟으면 다시 올림
+HSR.S = { src: null, t: 0, at: 0, dyn: [], g: [], n: 0 };
+HSR.still = now => {
+  const S = HSR.S; if (S.src === G.rods && now >= S.t && now < S.at) return S; const gl = R.gfx.gl, q = HSR.bt; S.src = G.rods; S.t = now; S.at = Infinity; S.dyn = []; S.n = 0; q.reset();
+  const put = () => { if (!q.ni) return; const g = S.g[S.n] || (S.g[S.n] = { vb: gl.createBuffer(), ib: gl.createBuffer(), n: 0 }); S.n++; g.n = q.ni; gl.bindBuffer(gl.ARRAY_BUFFER, g.vb); gl.bufferData(gl.ARRAY_BUFFER, q.v.subarray(0, q.nv * 9), gl.STATIC_DRAW); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, g.ib); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, q.i.subarray(0, q.ni), gl.STATIC_DRAW); q.reset(); };
+  for (const r of G.rods) { if (r.z0 !== undefined || now < r.t0 + 3) { S.dyn.push(r); if (r.z0 === undefined) S.at = S.at === Infinity ? r.t0 + 3 : Math.max(S.at, r.t0 + 3); continue; } if (q.nv > q.cap - 160) put(); HSR.rod(q, r.x, r.y, r.z, 1, HSR.C); } put(); return S;
+};
 DRAW_HOOKS.push((b, alpha) => {
-  const L = HSR.L, now = G.tick + alpha, e = R.cam.eye;
-  for (const r of G.rods) { if (now < r.t0 || Math.hypot(r.x - e.x, r.z - e.z) > 110) continue; const w = r.z0 !== undefined, f = w && Math.floor(now * .8 + r.x) % 2; L.push([r.x, r.y, r.z, clamp((now - r.t0) / 3, 0, 1), w ? f ? [2.1, 2.1, 2.6] : [1.4, 1.4, 1.7] : HSR.C]); }
-  if (!L.length) return; const q = HSR.bt || (HSR.bt = new Batch(9000)), t = HSR.tex(); q.reset(); R.gfx.bind(t);
+  const L = HSR.L, now = G.tick + alpha, e = R.cam.eye; if (!G.rods.length && !L.length) return; const q = HSR.bt || (HSR.bt = new Batch(9000)), t = HSR.tex(), S = HSR.still(now), gl = R.gfx.gl;
+  for (const r of S.dyn) { if (now < r.t0 || Math.hypot(r.x - e.x, r.z - e.z) > 110) continue; const w = r.z0 !== undefined, f = w && Math.floor(now * .8 + r.x) % 2; L.push([r.x, r.y, r.z, clamp((now - r.t0) / 3, 0, 1), w ? f ? [2.1, 2.1, 2.6] : [1.4, 1.4, 1.7] : HSR.C]); }
+  q.reset(); R.gfx.bind(t);
+  for (let i = 0; i < S.n; i++) { const g = S.g[i]; gl.bindBuffer(gl.ARRAY_BUFFER, g.vb); R.gfx.bindAttr(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, g.ib); gl.drawElements(gl.TRIANGLES, g.n, gl.UNSIGNED_SHORT, 0); }
   for (const r of L) { if (q.nv > q.cap - 160) { R.gfx.drawBatch(q); q.reset(); } HSR.rod(q, ...r); } R.gfx.drawBatch(q); q.reset(); R.gfx.bind(); L.length = 0;
 });
 // 번개: 하늘에서 피뢰침 머리까지 꺾은 줄기 (얇은 흰 심 + 푸른 빛, 십자로 겹친 판 두 장), 0.5초 동안 깜빡이며 사라짐
@@ -234,10 +243,11 @@ BOT_JOB.hideseek = (b, I, ai, t, dist, r) => {
 // ===================== 테마곡 (HS_MUS) =====================
 // 사용자가 준 미디(HS_SONG, tools/mkmidi.py)를 게임 안에서 연주해 한 곡으로 굽고 이 직업을 고른 사람 자리에서 되풀이해 튼다 (G.dogLoops → frame).
 // 언제: 숨바꼭질이 게임에 처음 나타난 순간(T0) 곡 처음부터, 모두가 T0 기준으로 같은 부분을 들음. 아무도 없으면 멈추고, 다시 생기면 T0를 새로 정해 처음부터 (사용자 요청)
+// 되풀이 (사용자 요청): 인트로(0~IN초, 악기 하나만)는 처음 한 번만, 끝나면 드럼이 들어오는 IN초부터. 이음매: 곡 끝 뒤에 메인 첫 X초를 끝 음의 여운과 겹쳐 더 굽고, 여운이 다 사라진 IN+X초 ↔ 끝+X초에서 이음
 //   T0는 숨바꼭질인 사람이 정함: 이미 있던 숨바꼭질 것을 이어받고, 없으면 지금. presence ht = T0부터 지난 시간(ms, 기기마다 시계가 달라서) → Remote.hsT = 내 시계로 바꾼 T0
 // 악기 = 소리 블록 소리(리소스팩) — 없으면 비슷한 합성음(syn), 후렴 가락(C6 A♭5 G5 …, lead)은 chang.mp3 를 사운드폰트처럼 씀: 한 샘플을 음마다 음정을 바꿔 치고, 길게 누르면 가운데를 되풀이해 이어짐 (음마다 한 번씩 그대로 트는 방식은 사용자가 들어 보고 이걸로 되돌림)
 const HS_MUS = {
-  RANGE: 40, VOL: .75, UP: 1.7, ver: 0, have: '', want: '', wn: 0, wait: 0, busy: false, my: null, t0: null, w0: 0, n: 0,
+  RANGE: 40, VOL: .75, UP: 1.7, IN: 8, X: 2, ver: 0, have: '', want: '', wn: 0, wait: 0, busy: false, my: null, t0: null, w0: 0, n: 0,
   // 이름: [소리(PACK_SFX), 원래 음(재생 속도 1일 때의 미디 음), 크기, 끝나고 여운(초), 몇 옥타브 옮길지]
   INS: { arp: ['pling', 66, .34, .25], riff: ['nbit', 66, .22, .06], long: ['nflute', 78, .24, .1], stab: ['nharp', 66, .15, .2], pedal: ['nguitar', 54, .16, .1], lead: ['chang', 84, .54, .07], bass1: ['bass', 42, .6, .1], bass2: ['bass', 42, .42, .15] },
   // 드럼: 미디 음 → [소리, 재생 속도, 크기]
@@ -258,10 +268,10 @@ const HS_MUS = {
     if (G.phase !== 'game' || !G.camPos || !this.ver || (!demo && this.t0 === null)) return; let p = null, d = 1e9, sum = 0; const K = e => clamp(1 - e / this.RANGE, 0, 1); for (const q of G.players()) if (q.job === 'hideseek' && !q.spectator) { const e = dist3(q, G.camPos); sum += K(e); if (e < d) { d = e; p = q; } }
     if (!p) return;
     // 여러 명이면 다 같이 같은 노래 (사용자 요청): 소리는 가장 가까운 사람 자리 · 크기에서 나고, 40칸 안의 다른 사람마다 가까운 만큼 더 커짐(둘이 붙어 있으면 1.35배, 최대 UP배). 따로 틀면 몇 ms씩 어긋나 울려서 하나로 틂
-    const k = K(d), up = Math.min(this.UP, 1 + .35 * (sum - k)), len = HS_SONG.len; // posLoop가 거리로 한 번 더 줄여서 제곱으로 작아짐: 10칸 56% · 20칸 25% · 30칸 6%
-    const s = (performance.now() - this.t0) / 1000, at = demo ? 32 : s < .15 ? 0 : s % len, id = () => 'hs' + this.ver + (demo ? 'd' : '_' + this.n), now = demo ? null : AU.loopPos(id());
-    if (now !== null && AU.ctx.state === 'running') { const e = Math.abs(now - at); if (Math.min(e, len - e) > .35) this.n++; } // 어긋남(T0가 바뀜 · 앱을 내렸다 옴): 맞는 자리에서 다시 틂
-    AU.posLoop(id(), 'hs_song', { x: p.x, y: p.y + 1, z: p.z }, this.RANGE, this.VOL * k * up * (demo ? .6 : 1), at);
+    const k = K(d), up = Math.min(this.UP, 1 + .35 * (sum - k)), a = this.IN + this.X, b = HS_SONG.len + this.X; // posLoop가 거리로 한 번 더 줄여서 제곱으로 작아짐: 10칸 56% · 20칸 25% · 30칸 6%
+    const s = (performance.now() - this.t0) / 1000, at = demo ? 32 : s < .15 ? 0 : s < b ? s : a + (s - a) % (b - a), id = () => 'hs' + this.ver + (demo ? 'd' : '_' + this.n), now = demo ? null : AU.loopPos(id());
+    if (now !== null && AU.ctx.state === 'running') { const e = Math.abs(now - at); if ((now >= a && at >= a ? Math.min(e, b - a - e) : e) > .35) this.n++; } // 어긋남(T0가 바뀜 · 앱을 내렸다 옴): 맞는 자리에서 다시 틂
+    AU.posLoop(id(), 'hs_song', { x: p.x, y: p.y + 1, z: p.z }, this.RANGE, this.VOL * k * up * (demo ? .6 : 1), at, [a, b]);
   },
   // 쓸 수 있는 소리가 바뀌면(리소스팩을 받음 · 끔) 다시 구움. 소리가 하나씩 풀리는 중이면 잠깐 기다림
   prep() {
@@ -271,9 +281,10 @@ const HS_MUS = {
   },
   pack(k) { const L = PACK.on && PACK.bufs[k]; return L && L.length ? L[0] : null; },
   *notes(k) { const s = atob(HS_SONG.t[k]); let t = 0; for (let i = 0; i < s.length; i += 4) { t += s.charCodeAt(i); const n = s.charCodeAt(i + 1); if (n) yield [t * HS_SONG.u, n, s.charCodeAt(i + 2) * HS_SONG.d, s.charCodeAt(i + 3)]; } },
+  *play(k) { for (const q of this.notes(k)) { yield q; if (q[0] >= this.IN && q[0] < this.IN + this.X) yield [q[0] + HS_SONG.len - this.IN, q[1], q[2], q[3]]; } }, // 곡 끝 뒤에 메인 첫 X초를 한 번 더
   // 한 곡으로 섞기: 음표마다 소리를 재생 속도에 맞춰 늘이고 줄여서 더함 (8ms마다 쉬어서 화면이 안 끊김). 오디오 노드로 하면 음표가 3천 개라 15초 넘게 걸림
   async bake(only) {
-    const len = HS_SONG.len, sr = 32000, n = len * sr, out = new Float32Array(n), C = {}, get = k => C[k] || (C[k] = this.sample(k)); let last = performance.now();
+    const sr = 32000, n = Math.round((HS_SONG.len + this.X + .1) * sr), out = new Float32Array(n), C = {}, get = k => C[k] || (C[k] = this.sample(k)); let last = performance.now();
     const rest = async () => { if (performance.now() - last > 8) { await new Promise(r => setTimeout(r, 0)); last = performance.now(); } };
     const hit = (S, t, rate, dur, g, rel, bend) => {
       const x = S.x, m = x.length - 1, st = rate * (S.r || 1) * S.sr / sr, a = Math.floor(t * sr), d = Math.floor(dur * sr), e = Math.min(n - a, d + Math.floor(rel * sr)), G0 = g * S.g, l1 = S.l1 || 0, L = l1 - S.l0; let p = 0, v = st, b = 0;
@@ -283,8 +294,8 @@ const HS_MUS = {
         const k = p | 0; out[a + i] += (x[k] + (x[k + 1] - x[k]) * (p - k)) * (i < d ? G0 : G0 * (1 - (i - d) / (e - d))); p += v;
       }
     };
-    for (const k in this.INS) if (!only || only.includes(k)) { const [snd, base, g, rel] = this.INS[k], S = get(snd); for (const [t, m, d, v] of this.notes(k)) { hit(S, t, 2 ** ((m - base) / 12), Math.max(.1, d - .01), g * (k === 'lead' ? 1 : v / 100), rel, k === 'lead' && v ? HS_SONG.bend[v] : null); await rest(); } }
-    if (!only || only.includes('drum')) for (const [t, m, , v] of this.notes('drum')) { const D = this.DR[m]; if (D) hit(get(D[0]), t, D[1], .25, D[2] * v / 105, .1); await rest(); }
+    for (const k in this.INS) if (!only || only.includes(k)) { const [snd, base, g, rel] = this.INS[k], S = get(snd); for (const [t, m, d, v] of this.play(k)) { hit(S, t, 2 ** ((m - base) / 12), Math.max(.1, d - .01), g * (k === 'lead' ? 1 : v / 100), rel, k === 'lead' && v ? HS_SONG.bend[v] : null); await rest(); } }
+    if (!only || only.includes('drum')) for (const [t, m, , v] of this.play('drum')) { const D = this.DR[m]; if (D) hit(get(D[0]), t, D[1], .25, D[2] * v / 105, .1); await rest(); }
     if (only) { const b = AU.ctx.createBuffer(1, n, sr); b.getChannelData(0).set(out); return b; } // 악기 하나만 (확인용)
     // 큰 소리를 눌러 고르게 (컴프레서)
     const OC = window.OfflineAudioContext || window.webkitOfflineAudioContext, oc = new OC(1, n, sr), b0 = oc.createBuffer(1, n, sr), s = oc.createBufferSource(), c = oc.createDynamicsCompressor(); b0.getChannelData(0).set(out);
