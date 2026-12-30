@@ -10,50 +10,6 @@ const R = {
   frus: new Float64Array(24), visF: null,
   setFrus(m) { const F = this.frus; for (let i = 0; i < 6; i++) { const r = i >> 1, s = i & 1 ? -1 : 1; for (let k = 0; k < 4; k++) F[i * 4 + k] = m[k * 4 + 3] + s * m[k * 4 + r]; } return this.visF || (this.visF = (key, c) => this.chunkIn(c.center)); },
   chunkIn(c) { const F = this.frus, h = CH / 2 + 1; for (let i = 0; i < 24; i += 4) { const a = F[i], b = F[i + 1], d = F[i + 2]; if (a * c.x + b * c.y + d * c.z + (Math.abs(a) + Math.abs(b) + Math.abs(d)) * h + F[i + 3] < 0) return false; } return true; },
-  itemCol(id) { const D = ITEMS[id]; if (!D) return null; if (D.col) return D.col; if (D.use === 'shield') return [.6, .45, .3]; return [.95, .8, .3]; },
-  // bow: dt = ticks drawn (0 = idle). Aim layout: arrow along item +y, limbs along z (MC pull frames: <0.65 / <0.9 / full)
-  drawBow(b, m, dt) {
-    const pull = Math.min(1, dt / 20), A = ART.get('bow');
-    if (A) { const F = dt > 0 ? (ART.get('_bow' + (pull < .65 ? 0 : pull < .9 ? 1 : 2)) || A) : A; this.drawArt(b, m, F, dt > 0); return; }
-    const mm = dt > 0 ? m : M4.RY(M4.RX(M4.T(m, 0, .2, 0), 1), 0), wood = [.55, .38, .2], str = [.9, .9, .9];
-    for (let i = 0; i < 6; i++) { const z0 = -.36 + i * .12, z1 = z0 + .12, zc = (z0 + z1) / 2; const y = .1 * Math.cos(zc / .36 * Math.PI / 2); b.box(mm, -.025, y - .025, z0, .025, y + .025, z1, wood); }
-    const ys = -.01 - pull * .16;
-    if (pull > 0) { b.box(mm, -.008, ys, -.34, .008, ys + .012, .34, str); b.box(mm, -.012, ys, -.012, .012, ys + .62, .012, [.6, .45, .3]); b.box(mm, -.03, ys + .58, -.03, .03, ys + .66, .03, [.75, .75, .78]); }
-    else b.box(mm, -.008, -.02, -.34, .008, -.008, .34, str);
-  },
-  // handheld pictures stand with their left side forward like MC (axe blade away from the holder); back = the other way (fishing rod)
-  // 절단기 (마크 stonecutter 모델): 9/16 높이 몸통(옆 그림은 아래 9줄만) + 윗면 + 가운데 톱날(양쪽에서 보임)
-  drawCutter(b, m, A) {
-    const w = .14, h = .28 * 9 / 16, S = 1 / ATL, uv = t => [(t % ATL) * S, Math.floor(t / ATL) * S], [u, v] = uv(A.cube[0]), [p, q] = uv(A.cube[1]);
-    b._c(m, -w, 0, -w, w, h, w); for (let f = 0; f < 6; f++) { if (b.full()) return; const s = BOX_S[f]; if (f < 4) b._f(f, u, v + S * 7 / 16, u + S, v + S, s, s, s, b.am); else if (f === 4) b._f(f, p, q, p + S, q + S, s, s, s, b.am); else b._f(f, u, v + S * 14 / 16, u + S, v + S, s, s, s, b.am); }
-    if (A.saw < 0) return; const [a, c] = uv(A.saw), x = w * 14 / 16, y = h + .28 * 7 / 16, u0 = a + S / 16, u1 = a + S * 15 / 16, v0 = c + S * 9 / 16, v1 = c + S;
-    b.quadM(m, -x, h, 0, x, h, 0, x, y, 0, -x, y, 0, u0, v0, u1, v1, 1, 1, 1); b.quadM(m, x, h, 0, -x, h, 0, -x, y, 0, x, y, 0, u0, v0, u1, v1, 1, 1, 1);
-  },
-  drawArt(b, m, A, aim, back) {
-    if (A.banner) { const s = .02, top = .95, w = 20 * s / 2; const pole = [.55, .4, .25]; b.box(m, -.02, -.25, -.02, .02, top + .06, .02, pole); b.box(m, -.02, top, -w - .03, .02, top + .03, w + .03, pole);
-      for (const [x0, x1, y, c] of A.runs) b.box(m, -.012, top - (y + 1) * s, -w + x0 * s, .012, top - y * s, -w + x1 * s, c); return; }
-    if (A.saw !== undefined) return this.drawCutter(b, m, A);
-    if (A.cube) { b.box(m, -.14, 0, -.14, .14, .28, .14, [1, 1, 1], A.cube[0]); b.box(m, -.141, .28, -.141, .141, .282, .141, [1, 1, 1], A.cube[1]); return; }
-    if (A.pic) { (this.picQ || (this.picQ = [])).push({ m, A, aim }); return; } // own picture of a custom job: drawn with its own texture (flushPics)
-    const s = A.h ? .045 : .032, f = A.h && !aim && !back; let mm = aim ? M4.RX(M4.T(m, 0, .1, 0), Math.PI / 4) : A.h ? M4.RX(M4.T(m, 0, .3, 0), (f ? 1 : -1) * Math.PI / 4) : M4.T(m, 0, .26, 0);
-    for (const [x0, x1, y, c] of A.runs) b.box(mm, -s / 2, (7 - y) * s, (f ? 8 - x1 : x0 - 8) * s, s / 2, (8 - y) * s, (f ? 8 - x0 : x1 - 8) * s, c);
-  },
-  drawItem(b, m, id, big, dt = 0) {
-    const D = ITEMS[id]; if (!D) return; const c = this.itemCol(id);
-    if (D.use === 'bow') return this.drawBow(b, m, dt);
-    const A = ART.get(id); if (A) { this.drawArt(b, m, A, false, id === 'rodwood'); return; } // original item model (banner / vanilla pack sprite)
-    if (D.sword) { b.box(m, -.03, -.05, -.05, .03, .65, .05, c); b.box(m, -.04, .02, -.14, .04, .07, .14, [.4, .3, .2]); }
-    else if (D.axe) { b.box(m, -.025, -.1, -.025, .025, .6, .025, [.45, .32, .2]); b.box(m, -.03, .4, 0, .03, .62, .2, c); }
-    else if (D.hammer) { b.box(m, -.03, -.1, -.03, .03, .55, .03, [.45, .32, .2]); b.box(m, -.07, .45, -.16, .07, .62, .16, c); }
-    else if (D.mace || id === 'stick_mace' || id === 'baton') { b.box(m, -.03, -.1, -.03, .03, .55, .03, id === 'baton' ? c : [.45, .32, .2]); b.box(m, -.08, .5, -.08, .08, .7, .08, id === 'baton' ? [.1, .1, .12] : c); }
-    else if (D.use === 'shield') { b.box(m, -.04, -.25, -.2, .04, .45, .25, c); b.box(m, -.05, .05, -.05, .05, .15, .05, [.7, .7, .7]); }
-    else if (D.use === 'bow' || D.use === 'crossbow') { b.box(m, -.02, -.25, -.02, .02, .45, .02, c); b.box(m, -.02, .08, .02, .02, .12, .25, [.85, .85, .85]); if (D.use === 'crossbow') b.box(m, -.25, .05, -.02, .25, .09, .02, c); }
-    else if (id === 'rod0' || id === 'rod6' || id === 'rodwood') { b.box(m, -.02, -.1, -.02, .02, .8, .02, c); b.box(m, -.005, .3, -.005, .005, .8, .005, [.9, .9, .9]); }
-    else if (D.use === 'gun') { b.box(m, -.035, 0, -.06, .035, .09, .32, c); b.box(m, -.03, -.2, -.05, .03, .02, .05, [.3, .22, .15]); b.box(m, -.012, -.06, .05, .012, 0, .1, c); }
-    else if (D.staff) { b.box(m, -.025, -.15, -.025, .025, .6, .025, [.35, .25, .18]); b.box(m, -.06, .58, -.06, .06, .7, .06, [.85, .75, .3]); b.box(m, -.045, .64, -.045, .045, .76, .045, c); }
-    else if (id === 'breeze_rod') { b.box(m, -.035, -.1, -.035, .035, .6, .035, c); }
-    else { const s = big ? .12 : .1; b.box(m, -s, .05 - s, -s, s, .05 + s, s, c); }
-  },
   // spectator head (only spectators see it): the head cube centred on the eye, turned by yaw + pitch
   drawSpecHead(b, e, alpha, sb, sk) {
     const x = e.local ? lerp(e.px, e.x, alpha) : e.x, y = e.local ? lerp(e.py, e.y, alpha) : e.y, z = e.local ? lerp(e.pz, e.z, alpha) : e.z;
@@ -115,19 +71,20 @@ const R = {
     // arms (slim skins: 3px)
     const slim = S && sk.slim, aw = slim ? 3 : 4, ao = slim ? 5.5 : 6;
     const heldId = e.local ? (e.inv[e.sel] ? e.inv[e.sel].id : null) : e.heldId; const offId = e.local ? (e.off ? e.off.id : null) : e.offId;
-    const aiming = e.drawT > 0, cArm = e.cutArm !== undefined ? e.cutArm : G.cut && G.cut.by === e.id ? this.cutArmK() : -1; // 권총 컷씬: 쏘는 사람은 총 든 오른손만 앞으로 서서히 올림
+    const aiming = e.drawT > 0, mainShield = !!(ITEMS[heldId] && ITEMS[heldId].use === 'shield'), cArm = e.cutArm !== undefined ? e.cutArm : G.cut && G.cut.by === e.id ? this.cutArmK() : -1; // 권총 컷씬: 쏘는 사람은 총 든 오른손만 앞으로 서서히 올림
     for (const sd of [-1, 1]) {
       let m = M4.T(bm, sd * ao, 10, 0);
-      let ax = -sd * armA; if (sd === -1 && swingP > 0) ax -= Math.sin(swingP * Math.PI) * 1.4; if (aiming) ax = -Math.PI / 2 - e.pitch;
-      if (sd === 1 && e.blocking) ax = -.9; if (fall) ax = -fall * 2.3 + sd * .15;
-      { const JA = JOB_HOOK[job]; if (JA && JA.arm) { const v = JA.arm(e, sd, ax); if (v !== undefined) ax = v; } } // 직업 팔 동작 (정연도령 복권 긁기 …), 모든 클라이언트
-      if (cArm >= 0) ax = sd < 0 ? lerp(0, -Math.PI / 2 + e.pitch, cArm) - (e.cutKick || 0) : 0;
-      m = D ? DANCE.rot(m, sd < 0 ? D.rarm : D.larm) : M4.RX(m, ax);
+      const hand = sd === -1 ? heldId : offId, guard = e.blocking && (sd === -1) === mainShield; // 들고 있는 쪽 팔 (마크 HumanoidModel: 들기 · 막기 · 활 겨누기)
+      let [ax, ay] = HELD.pose(sd, -sd * armA, aiming ? 'bow' : guard ? 'block' : ITEMS[hand] && hand !== 'fist' ? 'item' : '', e.pitch); if (sd === -1 && swingP > 0) ax -= Math.sin(swingP * Math.PI) * 1.4;
+      if (fall) { ax = -fall * 2.3 + sd * .15; ay = 0; }
+      { const JA = JOB_HOOK[job]; if (JA && JA.arm) { const v = JA.arm(e, sd, ax); if (v !== undefined && v !== ax) { ax = v; ay = 0; } } } // 직업 팔 동작 (정연도령 복권 긁기 …), 모든 클라이언트
+      if (cArm >= 0) { ax = sd < 0 ? lerp(0, -Math.PI / 2 + e.pitch, cArm) - (e.cutKick || 0) : 0; ay = 0; }
+      m = D ? DANCE.rot(m, sd < 0 ? D.rarm : D.larm) : M4.RX(ay ? M4.RY(m, ay) : m, ax);
       part(m, -aw / 2, -10, -2, aw / 2, 2, 2, sd < 0 ? [40, 16] : [32, 48], sd < 0 ? [40, 32] : [48, 48], skin);
       if (ac) armor(m, -aw / 2 - .6, -3, -2.6, aw / 2 + .6, 2.6, 2.6, ac);
       { const JA = JOB_HOOK[job]; if (JA && JA.armDraw && !glowB) JA.armDraw(b, m, e, sd, tint); } // 직업 팔 장식 (정연집합 손 꼬깔모 …), 모든 클라이언트
       const iid = sd === -1 ? (cArm >= 0 ? 'pistol' : heldId) : offId; if (e.cutArm && sd < 0) { const q = M4.T(m, 0, -14, 3); this.cutMuz = [q[12], q[13], q[14]]; } // 총구 자리
-      if (iid && (!glowB || e.cutWhite) && ITEMS[iid] && !(ITEMS[iid].hide3p && JOB_HOOK[job] && JOB_HOOK[job].armDraw)) { let im = M4.T(m, 0, -9, 1); im = M4.S(im, 16 / .9375, 16 / .9375, 16 / .9375); im = M4.RX(im, Math.PI / 2 * (ITEMS[iid].use === 'shield' ? 0 : 1)); if (ITEMS[iid].use === 'shield') im = M4.RY(im, Math.PI / 2); this.drawItem(b, im, iid, false, cArm >= 0 ? 0 : e.drawT || 0); }
+      if (iid && (!glowB || e.cutWhite) && ITEMS[iid] && !(ITEMS[iid].hide3p && JOB_HOOK[job] && JOB_HOOK[job].armDraw)) HELD.tp(b, m, HELD.spec4(iid, sd === -1 && cArm < 0 ? e.drawT || 0 : 0, guard), sd === 1);
     }
     // head
     let hm = M4.T(bm, 0, 12, 0); if (sneak) hm = M4.RX(hm, -.5); hm = D ? DANCE.rot(hm, D.head) : M4.RX(hm, e.pitch); if (fall || e.cutJerk) hm = M4.RX(hm, -.6 * fall - (e.cutJerk || 0));
@@ -288,12 +245,12 @@ const R = {
       sb.quadUV(P(-W, 0, T), P(W, 0, T), P(W, H, T), P(-W, H, T), u, v, u1, v1, C); sb.quadUV(P(W, 0, -T), P(-W, 0, -T), P(-W, H, -T), P(W, H, -T), u1, v, u, v1, C); }
     sb.am = 1; this.gfx.bind(this.runTex); this.gfx.drawBatch(sb); this.gfx.bind(); sb.reset(); gl.depthMask(false);
   },
-  // custom jobs' item pictures (item.img): a few stacked quads so the picture has some thickness, both sides
+  // 커스텀 직업의 아이템 그림 (item.img, HELD.put이 넣음): 마크 아이템처럼 1/16칸 두께, 자기 텍스처로. m = 아이템 상자(0~1) 행렬
   flushPics() {
     const Q = this.picQ; if (!Q || !Q.length) return; const sb = this.bs;
-    for (const { m, A } of Q) {
-      if (!A.tex) A.tex = this.gfx.makeTex(A.cv, A.smooth); sb.reset(); sb.am = 1; const mm = M4.T(m, 0, .3, 0), r = .36;
-      for (let i = -2; i <= 2; i++) { const x = i * .009, P = (y, z) => M4.tp(mm, x, y, z), c = Math.abs(i) === 2 ? 1 : .75, q = [P(-r, r), P(-r, -r), P(r, -r), P(r, r)]; sb.quadUV(q[0], q[1], q[2], q[3], 0, 0, 1, 1, [c, c, c]); sb.quadUV(q[1], q[0], q[3], q[2], 1, 0, 0, 1, [c, c, c]); }
+    for (const { m, A, W } of Q) {
+      if (!A.tex) A.tex = this.gfx.makeTex(A.cv, A.smooth); sb.reset(); sb.am = 1; const l = Math.hypot(m[8], m[9], m[10]) || 1, n = [m[8] / l, m[9] / l, m[10] / l], N = W ? [0, 1, 2].map(i => W[i] * n[0] + W[4 + i] * n[1] + W[8 + i] * n[2]) : n, f = HELD.light(...N), k = HELD.light(-N[0], -N[1], -N[2]);
+      for (let i = 0; i <= 4; i++) { const z = (7.5 + i / 4) / 16, P = (x, y) => M4.tp(m, x, y, z), q = [P(0, 0), P(1, 0), P(1, 1), P(0, 1)], a = i === 4 ? f : f * .8, c = i ? k * .8 : k; sb.quadUV(q[0], q[1], q[2], q[3], 0, 0, 1, 1, [a, a, a]); sb.quadUV(q[1], q[0], q[3], q[2], 1, 0, 0, 1, [c, c, c]); }
       this.gfx.bind(A.tex); this.gfx.drawBatch(sb);
     }
     Q.length = 0; this.gfx.bind(); sb.reset();
@@ -531,27 +488,10 @@ const R = {
     gl.depthMask(true); gl.disable(gl.BLEND); if (this.picQ) this.picQ.length = 0; // (afterimages don't show pictures)
     // view model
     if (G.phase === 'game' && me && !this.third && !this.camSelf && !me.spectator && !G.dancers.has(me.id) && !G.cut && !G.winCut) {
-      gl.clear(gl.DEPTH_BUFFER_BIT); const bv = this.bv; bv.reset();
-      const vproj = M4.persp(70 * D2R, W / H, .01, 10); const vview = M4.lookAt({ x: 0, y: 0, z: 0 }, { x: 0, y: 0, z: 1 }, { x: 0, y: 1, z: 0 });
-      gfx.setU(M4.mul(vproj, vview), { x: 0, y: 0, z: 0 }, 100, 200); { const fl = this.flashOf(me); if (fl) gl.uniform4f(gfx.u.uTint, 1, 1, 1, fl); } // 내 손도 번쩍
-      const sw = me.swingT > 0 ? Math.sin((1 - me.swingT / 6) * Math.PI) : 0; const bobx = Math.sin(this.bobP || 0) * .03 * (this.bobA || 0), boby = -Math.abs(Math.cos(this.bobP || 0)) * .03 * (this.bobA || 0);
-      const id = me.inv[me.sel] ? me.inv[me.sel].id : null;
-      let m = M4.T(M4.id(), -.42 + bobx - sw * .1, -.48 + boby + sw * .1, .7 + sw * .1);
-      const eq = Math.max(0, (UI.equip || 0)); m = M4.T(m, 0, -eq * .5, 0);
-      if (id) {
-        let im = M4.T(m, -.08, .02, .15); im = M4.S(im, .6, .6, .6);
-        if (ITEMS[id].use === 'shield') { im = M4.RY(im, me.blocking ? .9 : 1.3); if (me.blocking) im = M4.T(im, -.2, .15, 0); }
-        else if (ITEMS[id].use === 'bow' && me.drawT > 0) { const V = [.05, .22, 0, 1.45, -.35, -.25]; im = M4.T(im, V[0], V[1], V[2]); im = M4.RY(im, V[4]); im = M4.RX(im, V[3]); im = M4.RZ(im, V[5]); const sh = me.drawT >= 20 ? Math.sin(G.tick * 1.3) * .006 : 0; im = M4.T(im, sh, 0, sh); } // drawing: arrow points forward
-        else if (ITEMS[id].use === 'crossbow') { im = M4.RZ(im, .5); im = M4.RX(im, .2 - sw); }
-        else { im = M4.RX(im, .55 - sw * 1.3); im = M4.RZ(im, .35); im = M4.RY(im, .3); }
-        this.drawItem(bv, im, id, true, me.drawT || 0);
-      }
-      else { let am = M4.T(m, -.05, -.08, .1); am = M4.RX(am, -1.25 - sw * .8); am = M4.RY(am, -.35); const sk = SKIN.get(me.skin);
-        if (sk) { const sb = this.bs; sb.reset(); let a2 = M4.RX(am, Math.PI / 2); a2 = M4.S(a2, .03, .03, .03); const aw = sk.slim ? 3 : 4; sb.skinBox(a2, -aw / 2, -12, -2, aw / 2, 2, 2, 40, 16, aw, 14, 4, [1, 1, 1]); gfx.bind(sk.tex); gfx.drawBatch(sb); gfx.bind(); }
-        else bv.box(am, -.06, -.06, -.1, .06, .06, .45, [.8, .6, .45]); }
-      if (me.off && ITEMS[me.off.id].use === 'shield') { let om = M4.T(M4.id(), .5, -.55 + (me.blocking ? .2 : 0), .7 - (me.blocking ? .15 : 0)); om = M4.RY(om, me.blocking ? .5 : .1); this.drawItem(bv, om, me.off.id, true); }
-      if (me.hurtTime > 0) gl.uniform4f(gfx.u.uTint, .8, 0, 0, .3 * me.hurtTime / 10);
-      gfx.drawBatch(bv); this.flushPics(); gl.uniform4f(gfx.u.uTint, 0, 0, 0, 0);
+      gl.clear(gl.DEPTH_BUFFER_BIT); const I = me.inv[me.sel], D = I && ITEMS[I.id], sk = SKIN.get(me.skin), main = !!(D && D.use === 'shield'), bow = !!(D && D.use === 'bow' && me.drawT > 0); // 1인칭 손: HELD(20c_held.js)
+      HELD.fp({ gfx, b: this.bv, sb: this.bs, me, W, H, alpha, dt: this.dt || 16.7, yaw: me.yaw, pitch: me.pitch, roll, bob: UI.bob, bobP: this.bobP || 0, skin: sk, id: I && I.id !== 'fist' ? I.id : null, off: me.off ? me.off.id : null, flash: this.flashOf(me),
+        spec: (id, blocking) => HELD.spec4(id, bow && I.id === id ? me.drawT + alpha : 0, blocking), swing: me.swingT > 0 ? clamp((6 - me.swingT + alpha) / 6, 0, 1) : 0, str: me.attackTimer === undefined ? 1 : me.charge(), /* 데스캠의 죽인 사람은 공격 게이지를 모름 */ use: bow ? 'bow' : me.blockT > 0 || me.blocking ? 'block' : null, useT: me.drawT, useOff: !main && !bow });
+      this.flushPics(); gl.uniform4f(gfx.u.uTint, 0, 0, 0, 0);
     }
   },
   // world ray through a screen point (CSS px of the canvas)

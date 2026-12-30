@@ -1,14 +1,15 @@
 // ===================== 숨바꼭질 (hideseek) =====================
 // 직업 정의 → JOBS · 아이템 → ITEMS · 능력 → SK · 이벤트 → JOB_HOOK · 봇 행동 → BOT_JOB · 테마곡 → HS_MUS
 // 술래 모드(철 검 · 저주 · 찾았다!) ↔ 블록 모드(피뢰침으로 위장 · 피뢰침 설치 · 흩뿌리기 · 번개). 모드는 p.st.mode ('seek' | 'block'), 모두에게는 SK.jv 상태 { m }
-// 피뢰침 = G.rods {by, x, y, z(칸 가운데 · 땅 높이), t0(솟는 틱), z0(번개가 떨어질 틱)} — 월드 블록이 아니라 모든 클라이언트가 같은 목록을 가짐(jev). 지나갈 수 있고, 적이 때리면 부서지고, 주인이 죽거나 나가면 사라짐
+// 웅크리면 블록 단위(칸 가운데에 맞춤), 안 웅크리면 있는 자리 그대로: 내 모습 · 피뢰침 설치 · 흩뿌리기 모두 (사용자 요청)
+// 피뢰침 = G.rods {by, x, y, z(땅 높이), t0(솟는 틱), z0(번개가 떨어질 틱)} — 월드 블록이 아니라 모든 클라이언트가 같은 목록을 가짐(jev). 지나갈 수 있고, 적이 때리면 부서지고, 주인이 죽거나 나가면 사라짐
 // 번개 = G.zaps {x, y, z, t0, s(모양 씨앗)}
 const HS_SEEK = ['iron_sword', 'hs_curse', 'hs_find'], HS_BLOCK = ['hs_rod', 'hs_scatter', 'hs_zap'];
 JOBS.hideseek = { name: '숨바꼭질', icon: '🙈', desc: '미완성 직업 · 전환형 · 피뢰침으로 위장해 숨고, 술래가 되어 저주를 걸어요', kit: [['iron_sword'], ['hs_curse'], ['hs_find'], ['hs_swap']], maxHp: 20, wip: true,
   demo: [...HS_SEEK, ...HS_BLOCK, 'hs_swap'],
   groups: [
     { t: '🙈 술래 모드 · 처음 모습', ids: HS_SEEK },
-    { t: '⚡ 블록 모드', ids: HS_BLOCK, pas: [['🎭', '블록 위장', '내 모습이 피뢰침으로 보여요 · 적에게는 이름표도 안 보여요', '가만히 있으면 블록 칸에 딱 맞춰져서 설치한 피뢰침과 똑같아져요 · 발광에 걸리면 들켜요']] },
+    { t: '⚡ 블록 모드', ids: HS_BLOCK, pas: [['🎭', '블록 위장', '내 모습이 피뢰침으로 보여요 · 적에게는 이름표도 안 보여요', '웅크리고 가만히 있으면 블록 칸에 딱 맞춰져요 · 안 웅크리면 있는 자리 그대로예요 · 발광에 걸리면 들켜요']] },
     { t: '🔄 모드 바꾸기', ids: ['hs_swap'] },
   ],
   passive: [['🎵', '테마곡', '게임 내내 내 자리에서 노래가 나와요 · 멀어질수록 작아져요', '첫 숨바꼭질이 들어올 때 처음부터 시작해요 · 40칸 안에 있는 사람에게 들려요 · 숨바꼭질이 여러 명이면 다 같이 연주해서 더 크게 들려요']] };
@@ -16,9 +17,9 @@ JOBS.hideseek = { name: '숨바꼭질', icon: '🙈', desc: '미완성 직업 ·
 Object.assign(ITEMS, {
   hs_curse: { name: '저주', icon: '👁️', use: 'skill', cd: 20, group: 'hs_curse', cast: 'hsCurse', lore: '가까운 적 모두에게 셋 중 하나를 랜덤으로 걸어요', tags: ['📏 주위 15칸', '🎲 랜덤'], more: '방향저주: 4초 동안 왼쪽 · 오른쪽 이동이 반대가 돼요 · HP저주: 체력이 6 닳아요 · 투명감지: 8초 동안 벽 너머로도 보여요 (나는 제외)' },
   hs_find: { name: '찾았다!', icon: '🔍', use: 'skill', cd: 15, group: 'hs_find', cast: 'hsFind', lore: '블록 모드인 숨바꼭질 모두를 5초 동안 발광시켜요', tags: ['📏 맵 전체'], more: '블록 모드인 적이 없으면 맵에 있는 모든 적이 발광해요 · 발광하면 벽 너머로도 보여요' },
-  hs_rod: { name: '피뢰침 설치', icon: '📍', use: 'skill', cd: .5, group: 'hs_rod', cast: 'hsRod', lore: '내 자리에 피뢰침을 하나 세워요', tags: ['최대 40개', '⏱ 0.5초'], more: '적이 때리면 부서져요 · 내가 죽으면 모두 사라져요' },
-  hs_scatter: { name: '피뢰침 흩뿌리기', icon: '🎇', use: 'skill', cd: 10, group: 'hs_scatter', cast: 'hsScatter', lore: '내 자리와 주위에 피뢰침을 3칸 간격으로 줄 맞춰 세워요', tags: ['📏 주위 6칸', '21개'] },
-  hs_zap: { name: '낙뢰', icon: '⚡', use: 'skill', cd: 10, group: 'hs_zap', cast: 'hsZap', lore: '내 피뢰침마다 번개가 떨어지고, 피뢰침은 모두 사라져요', tags: ['⚔ 6', '📏 피뢰침 2.5칸'], more: '0.5초 뒤 나와 가까운 피뢰침부터 떨어져요 · 한 번 쓸 때 한 사람은 한 번만 맞아요 · 나와 우리 팀은 안 맞아요' },
+  hs_rod: { name: '피뢰침 설치', icon: '📍', use: 'skill', cd: .5, group: 'hs_rod', cast: 'hsRod', lore: '내 자리에 피뢰침을 하나 세워요', tags: ['최대 60개', '⏱ 0.5초'], more: '웅크리면 블록 칸에 맞춰 세워요 · 적이 때리면 부서져요 · 내가 죽으면 모두 사라져요' },
+  hs_scatter: { name: '피뢰침 흩뿌리기', icon: '🎇', use: 'skill', cd: 10, group: 'hs_scatter', cast: 'hsScatter', lore: '내 자리와 주위에 피뢰침을 2칸 간격으로 세워요', tags: ['📏 주위 6칸', '29개'], more: '웅크리면 블록 칸에 맞춰 세워요' },
+  hs_zap: { name: '낙뢰', icon: '⚡', use: 'skill', cd: 10, group: 'hs_zap', cast: 'hsZap', lore: '내 피뢰침마다 번개가 떨어지고, 피뢰침은 모두 사라져요', tags: ['⚔ 6', '📏 피뢰침 2.5칸'], more: '0.5초 뒤 모든 피뢰침에 한꺼번에 떨어져요 · 한 번 쓸 때 한 사람은 한 번만 맞아요 · 나와 우리 팀은 안 맞아요' },
   hs_swap: { name: '술래 ↔ 블록', icon: '🔄', use: 'skill', cd: 30, group: 'hs_swap', cast: 'hsSwap', lore: '술래 모드와 블록 모드를 바꿔요', more: '술래로 바꾸면 내가 세운 피뢰침은 모두 사라져요' },
 });
 Object.assign(ITEM_ART, { hs_curse: { l: [['item/fermented_spider_eye']] }, hs_find: { l: [['item/spyglass']] }, hs_swap: { l: [['item/armor_stand']] } });
@@ -37,7 +38,7 @@ TEX_EXTRA.push('block/lightning_rod');
 }
 
 Object.assign(SK, {
-  HS_MAX: 40, HS_GAP: 3, HS_R: 6.8, HS_WAIT: 10, HS_DMG: 6, HS_HIT_R: 2.5, // 한 사람이 세울 수 있는 피뢰침 · 흩뿌리는 간격 · 반경 · 번개까지(틱) · 번개 피해 · 맞는 범위
+  HS_MAX: 60, HS_GAP: 2, HS_R: 6.2, HS_WAIT: 10, HS_DMG: 6, HS_HIT_R: 2.5, // 한 사람이 세울 수 있는 피뢰침 · 흩뿌리는 간격 · 반경 · 번개까지(틱) · 번개 피해 · 맞는 범위
   HS_CURSE_R: 15, HS_CURSES: [
     { n: '§d방향저주', c: [.75, .3, 1], me: '§74초 동안 왼쪽 · 오른쪽 이동이 반대예요', by: '의 좌우 이동을 4초 동안 뒤집었어요', snd: 'hsmirror' },
     { n: '§cHP저주', c: [1, .15, .15], me: '§7체력이 6 닳았어요', by: '의 체력을 6 닳게 했어요', snd: 'hshp' },
@@ -75,31 +76,31 @@ Object.assign(SK, {
     p.actionbar('§e찾았다! §7' + (B.length ? '블록 ' : '블록 모드가 없어서 모든 적 ') + L.length + '명의 위치가 5초 동안 보여요'); return true;
   },
   // ---------- 블록: 피뢰침 ----------
-  // (x, z)가 있는 칸 가운데의 땅. 설 자리가 없거나(벽 속 · 낭떠러지) 용암이면 null
-  hsCell(x, y, z) {
-    const cx = Math.floor(x) + .5, cz = Math.floor(z) + .5, W = G.world; if (cx < 1 || cz < 1 || cx > W.sx - 1 || cz > W.sz - 1) return null;
+  // (x, z)의 땅. snap이면 그 칸 가운데로 맞춤. 설 자리가 없거나(벽 속 · 낭떠러지) 용암이면 null
+  hsCell(x, y, z, snap) {
+    const R2 = v => Math.round(v * 100) / 100, cx = snap ? Math.floor(x) + .5 : R2(x), cz = snap ? Math.floor(z) + .5 : R2(z), W = G.world; if (cx < 1 || cz < 1 || cx > W.sx - 1 || cz > W.sz - 1) return null;
     const g = SK.fangY(cx, y, cz); if (g === null || BL[W.get(Math.floor(cx), Math.floor(g + .01), Math.floor(cz))].lava) return null; return [cx, g, cz];
   },
-  hsTaken(c) { return G.rods.some(r => Math.abs(r.x - c[0]) < .5 && Math.abs(r.z - c[2]) < .5 && Math.abs(r.y - c[1]) < 1); },
+  hsTaken(c) { return G.rods.some(r => Math.hypot(r.x - c[0], r.z - c[2]) < .3 && Math.abs(r.y - c[1]) < 1); }, // 피뢰침 머리(0.25칸)가 겹치는 자리
   hsPut(p, L) { G.emitAndApply({ k: 'jev', j: 'hideseek', y: 'put', by: p.id, o: [r1(p.x), r1(p.z)], q: L.map(c => [c[0], Math.round(c[1] * 100) / 100, c[2]]) }); },
   hsRod(p) {
-    const c = SK.hsCell(p.x, p.y + .01, p.z); if (!c || Math.abs(c[1] - p.y) > 3) { p.actionbar('§c여기에는 못 세워요 §7땅 위에서 다시 눌러요'); return false; }
-    if (SK.hsTaken(c)) { p.actionbar('§c이 자리에는 이미 피뢰침이 있어요 §7한 칸 옮겨서 세워요'); return false; }
+    const c = SK.hsCell(p.x, p.y + .01, p.z, p.sneaking); if (!c || Math.abs(c[1] - p.y) > 3) { p.actionbar('§c여기에는 못 세워요 §7땅 위에서 다시 눌러요'); return false; }
+    if (SK.hsTaken(c)) { p.actionbar('§c이 자리에는 이미 피뢰침이 있어요 §7' + (p.sneaking ? '한 칸' : '조금') + ' 옮겨서 세워요'); return false; }
     SK.hsPut(p, [c]); SK.mcs('hsrod', p); return true;
   },
   hsScatter(p) {
     const L = [], n = Math.floor(SK.HS_R / SK.HS_GAP);
     for (let i = -n; i <= n; i++) for (let j = -n; j <= n; j++) {
       const dx = i * SK.HS_GAP, dz = j * SK.HS_GAP; if (Math.hypot(dx, dz) > SK.HS_R) continue; // 내 자리(0, 0)에도 세움 (사용자 요청)
-      const c = SK.hsCell(p.x + dx, p.y + 1, p.z + dz); if (c && Math.abs(c[1] - p.y) <= 4 && !SK.hsTaken(c)) L.push(c);
+      const c = SK.hsCell(p.x + dx, p.y + 1, p.z + dz, p.sneaking); if (c && Math.abs(c[1] - p.y) <= 4 && !SK.hsTaken(c)) L.push(c);
     }
     if (!L.length) { p.actionbar('§c주위에 피뢰침을 세울 자리가 없어요 §7넓은 곳에서 써요'); return false; }
     SK.hsPut(p, L); SK.mcs('hsscatter', p); return true;
   },
-  // 내 피뢰침 전부에 번개: 0.5초 뒤 가까운 것부터, 피뢰침은 사라짐. 피해는 쓴 사람 쪽에서만 (hsTick)
+  // 내 피뢰침 전부에 번개: 0.5초 뒤 한꺼번에(사용자 요청), 피뢰침은 사라짐. 피해는 쓴 사람 쪽에서만 (hsTick)
   hsZap(p) {
     if (!SK.hsRods(p).length) { p.actionbar('§c세워 둔 피뢰침이 없어요 §7먼저 피뢰침을 세워요'); return false; }
-    p.st.hsHit = new Set(); G.emitAndApply({ k: 'jev', j: 'hideseek', y: 'zap', by: p.id, o: [r1(p.x), r1(p.z)] }); SK.mcs('hscharge', p); return true;
+    p.st.hsHit = new Set(); G.emitAndApply({ k: 'jev', j: 'hideseek', y: 'zap', by: p.id }); SK.mcs('hscharge', p); return true;
   },
   hsTick() { // G.step (모든 클라이언트): 솟는 순간 · 번개가 떨어지는 순간
     const now = G.tick, hit = []; if (now % 200 === 0) G.rods = G.rods.filter(r => G.entity(r.by)); /* 나간 사람 것 */ G.zaps = G.zaps.filter(z => now - z.t0 < 10);
@@ -108,13 +109,13 @@ Object.assign(SK, {
       if (r.z0 === undefined) continue; if (now >= r.z0) hit.push(r); else if ((now + Math.floor(r.x)) % 3 === 0) G.particles('mcspark', r.x, r.y + 1, r.z, 1);
     }
     if (!hit.length) return; G.rods = G.rods.filter(r => !hit.includes(r));
-    const cam = G.camPos || G.me; let near = hit[0];
+    const cam = G.camPos || G.me, few = hit.length < 16; let near = hit[0]; // 한꺼번에 많이 떨어지면 하나하나의 파티클은 줄임
     for (const r of hit) {
-      G.zaps.push({ x: r.x, y: r.y, z: r.z, t0: now, s: Math.floor(r.x * 31 + r.z * 17) }); G.particles('mcspark', r.x, r.y + .3, r.z, 8); G.particles('mccloud', r.x, r.y + .2, r.z, 3); if (cam && dist3(r, cam) < dist3(near, cam)) near = r;
+      G.zaps.push({ x: r.x, y: r.y, z: r.z, t0: now, s: Math.floor(r.x * 31 + r.z * 17) }); G.particles('mcspark', r.x, r.y + .3, r.z, few ? 8 : 4); G.particles('mccloud', r.x, r.y + .2, r.z, few ? 3 : 1); if (cam && dist3(r, cam) < dist3(near, cam)) near = r;
       const o = [G.me, ...G.bots].find(q => q && q.id === r.by); if (!o || !o.alive) continue; const S = o.st.hsHit || (o.st.hsHit = new Set());
       for (const t of otherTargets(o, 60)) if (!S.has(t.id) && Math.hypot(t.x - r.x, t.z - r.z) <= SK.HS_HIT_R + t.w / 2 && t.y < r.y + 3 && t.y + t.h > r.y - 1) { S.add(t.id); SK.deal(t, SK.HS_DMG, o, 'magic', .4, r); }
     }
-    if (hit.some(r => r.first)) { AU.sfx('explode', near, .5, 1.7); AU.sfx('thunder', near, 1.3); } // 소리는 첫 번개에 한 번만, 길이는 원본 그대로 끝까지 (사용자 요청). 크기는 사용자가 두 번 맞춤: 3은 너무 시끄럽고 .5는 너무 작음
+    { AU.sfx('explode', near, .5, 1.7); AU.sfx('thunder', near, 1.3); } // 소리는 한 번에 한 번만(가장 가까운 번개 자리), 길이는 원본 그대로 끝까지 (사용자 요청). 크기는 사용자가 두 번 맞춤: 3은 너무 시끄럽고 .5는 너무 작음
   },
   // 눈앞(o에서 d 쪽)의 적 피뢰침 하나를 부숨 (Player.attack 헛손질 · PE 탭). 벽 뒤 · 손이 안 닿는 곳은 제외
   hsBreak(p, o, d) {
@@ -147,21 +148,21 @@ JOB_HOOK.hideseek = {
       if (ev.y === 'all') G.rods = G.rods.filter(r => r.by !== ev.by);
       G.rods = G.rods.concat((ev.q || []).slice(0, 60).map(c => ({ by: ev.by, x: c[0], y: c[1], z: c[2], t0: now + (ev.y === 'put' ? 1 + Math.round(far(c[0], c[2]) * .8) : -9) })));
       const n = G.rods.filter(r => r.by === ev.by).length - SK.HS_MAX; if (n > 0) { let k = n; G.rods = G.rods.filter(r => !(r.by === ev.by && k > 0 && k--)); } // 너무 많으면 먼저 세운 것부터 사라짐
-    } else if (ev.y === 'zap') { let f = null; G.rods = G.rods.map(r => { if (r.by !== ev.by || r.z0 !== undefined) return r; const q = { ...r, z0: now + SK.HS_WAIT + Math.min(12, Math.round(far(r.x, r.z) * .9)) }; if (!f || q.z0 < f.z0) f = q; return q; }); if (f) f.first = 1; } // first = 천둥소리는 한 번만
+    } else if (ev.y === 'zap') G.rods = G.rods.map(r => r.by !== ev.by || r.z0 !== undefined ? r : { ...r, z0: now + SK.HS_WAIT }); // 모두 같은 틱에
     else if (ev.y === 'clr') G.rods = G.rods.filter(r => { if (r.by !== ev.by || (ev.zp && r.z0 !== undefined)) return true; if (ev.zp) G.particles('mccloud', r.x, r.y + .4, r.z, 3); return false; });
-    else if (ev.y === 'brk') { const [x, y, z] = ev.q; G.rods = G.rods.filter(r => Math.abs(r.x - x) > .3 || Math.abs(r.z - z) > .3 || Math.abs(r.y - y) > .5); G.particles('block', x, y + .5, z, 10, [.75, .42, .31]); G.particles('mcblock', x, y + .5, z, 8, [.75, .42, .31]); AU.sfx('chainplace', { x, y, z }, 1, 1.3); }
+    else if (ev.y === 'brk') { const [x, y, z] = ev.q; G.rods = G.rods.filter(r => Math.abs(r.x - x) > .02 || Math.abs(r.z - z) > .02 || Math.abs(r.y - y) > .5); G.particles('block', x, y + .5, z, 10, [.75, .42, .31]); G.particles('mcblock', x, y + .5, z, 8, [.75, .42, .31]); AU.sfx('chainplace', { x, y, z }, 1, 1.3); }
     else if (ev.y === 'fnd') for (const id of ev.l || []) { const t = G.entity(id); if (!t) continue; G.particles('mcspell', t.x, t.y + 1, t.z, 14, [1, .95, .5]); if (t === G.me && !self) { UI.title('§e들켰어요!', '§75초 동안 벽 너머로도 보여요', { fi: 3, st: 30, fo: 10 }); AU.sfx('nchime', t, .8, 1.5); } }
     else if (ev.y === 'cur') {
       const C = SK.HS_CURSES[ev.c], b = G.entity(ev.by); if (!C) return; if (b) for (const r of [3, 9, 15]) SK.srRing(b.x, b.y + .2, b.z, r, C.c, 16 + r * 2, 'mcspell');
       for (const id of ev.l || []) { const t = G.entity(id); if (!t) continue; G.particles('mcspell', t.x, t.y + 1, t.z, 14, C.c); if (t === G.me && !self) UI.title(C.n, C.me, { fi: 3, st: 30, fo: 10 }); }
     }
   },
-  vis(e) { // 가만히 있으면 블록 칸에 맞춰 섬 (모든 클라이언트가 각자): e.hsV = {x, z 지난 자리, n 멈춘 틱, k 맞춘 정도 0~1, c 칸}
-    const q = e.hsV || (e.hsV = { x: e.x, z: e.z, n: 0, k: 0, k0: 0, c: null }); q.k0 = q.k;
+  vis(e) { // 웅크리고 가만히 있으면 블록 칸에 맞춰 섬 (모든 클라이언트가 각자): e.hsV = {x, z 지난 자리, n 멈춘 틱, on 맞추는 중, k 맞춘 정도 0~1, c 칸}. 안 웅크리면 있는 자리 그대로
+    const q = e.hsV || (e.hsV = { x: e.x, z: e.z, n: 0, on: false, k: 0, k0: 0, c: null }); q.k0 = q.k;
     if (Math.hypot(e.x - q.x, e.z - q.z) > .03) { q.n = 0; q.x = e.x; q.z = e.z; } else q.n++;
-    if (q.n === 8) { const c = SK.hsCell(e.x, e.y + .01, e.z); q.c = c && Math.abs(c[1] - e.y) < .6 ? c : null; } q.k = clamp(q.k + (q.n > 8 && q.c ? .25 : -.34), 0, 1);
+    const on = !!e.sneaking && q.n >= 8; if (on && !q.on) { const c = SK.hsCell(e.x, e.y + .01, e.z, true); q.c = c && Math.abs(c[1] - e.y) < .6 ? c : null; } q.on = on; q.k = clamp(q.k + (on && q.c ? .25 : -.34), 0, 1);
   },
-  badge(e, s, age, tg, self) { if (!self || tg !== e) return ''; const n = SK.hsRods(e).length; return s.m === 'block' ? '<span style="color:#ffb27a">⚡ 블록 모드</span> <span style="color:#ccc">피뢰침 ' + n + '개</span>' : '<span style="color:#ff9c9c">🙈 술래 모드</span>' + (n ? ' <span style="color:#ccc">피뢰침 ' + n + '개</span>' : ''); },
+  badge(e, s, age, tg, self) { if (!self || tg !== e) return ''; const n = SK.hsRods(e).length; return s.m === 'block' ? '<span style="color:#ffb27a">⚡ 블록 모드' + (e.sneaking ? ' · 칸에 맞춤' : '') + '</span> <span style="color:#ccc">피뢰침 ' + n + '개</span>' : '<span style="color:#ff9c9c">🙈 술래 모드</span>' + (n ? ' <span style="color:#ccc">피뢰침 ' + n + '개</span>' : ''); },
   // 몸 대신 피뢰침 (10_render.js drawPlayer 맨 앞): true면 원래 몸을 안 그림
   body(b, e, alpha, glowB) {
     if (G.cut || G.winCut || !SK.hsMask(e)) return false; const L = (p, q) => e.local ? lerp(p, q, alpha) : q; let x = L(e.px, e.x), y = L(e.py, e.y), z = L(e.pz, e.z); const q = e.hsV, k = q && q.c ? lerp(q.k0, q.k, alpha) : 0;
@@ -201,7 +202,7 @@ DRAW_HOOKS.push((b, alpha) => {
 DRAW_T.push(alpha => {
   const uv = tUV(0), A = [1, .55, 1, .7, .9, .45, .6, .3, .15, .05];
   for (const z of G.zaps) {
-    const age = G.tick + alpha - z.t0; if (age < 0 || age >= 10) continue; const a = A[Math.floor(age)], N = G.zaps.length > 15 ? 6 : 9, H = 26, rnd = i => { const v = Math.sin((z.s + i * 12.9898 + (age > 3 ? 7 : 0)) * 78.233) * 43758.5453; return v - Math.floor(v) - .5; };
+    const age = G.tick + alpha - z.t0; if (age < 0 || age >= 10) continue; const a = A[Math.floor(age)], N = G.zaps.length > 45 ? 4 : G.zaps.length > 15 ? 6 : 9, H = 26, rnd = i => { const v = Math.sin((z.s + i * 12.9898 + (age > 3 ? 7 : 0)) * 78.233) * 43758.5453; return v - Math.floor(v) - .5; };
     let px = z.x, py = z.y + .95, pz = z.z;
     for (let i = 1; i <= N; i++) {
       const s = i < N ? 1.5 + i * .18 : 0, x = z.x + rnd(i) * s, y = z.y + .95 + H * i / N, w = z.z + rnd(i + 50) * s;
@@ -233,11 +234,11 @@ BOT_JOB.hideseek = (b, I, ai, t, dist, r) => {
 // 사용자가 준 미디(HS_SONG, tools/mkmidi.py)를 게임 안에서 연주해 한 곡으로 굽고 이 직업을 고른 사람 자리에서 되풀이해 튼다 (G.dogLoops → frame).
 // 언제: 숨바꼭질이 게임에 처음 나타난 순간(T0) 곡 처음부터, 모두가 T0 기준으로 같은 부분을 들음. 아무도 없으면 멈추고, 다시 생기면 T0를 새로 정해 처음부터 (사용자 요청)
 //   T0는 숨바꼭질인 사람이 정함: 이미 있던 숨바꼭질 것을 이어받고, 없으면 지금. presence ht = T0부터 지난 시간(ms, 기기마다 시계가 달라서) → Remote.hsT = 내 시계로 바꾼 T0
-// 악기 = 소리 블록 소리(리소스팩) — 없으면 비슷한 합성음(syn), 후렴 가락(C6 A♭5 G5 …, lead)은 chang.mp3 를 사운드폰트처럼 씀: 한 샘플을 음마다 음정을 바꿔 치고, 길게 누르면 가운데를 되풀이해 이어짐
+// 악기 = 소리 블록 소리(리소스팩) — 없으면 비슷한 합성음(syn), 후렴 가락(C6 A♭5 G5 …, lead)은 chang.mp3 를 음마다 처음부터 끝까지 한 번씩 그대로 틂 (사용자 요청: 자르기 · 늘여 잇기 · 끌어올림 없이. 음 높이만 재생 속도로)
 const HS_MUS = {
   RANGE: 40, VOL: .75, UP: 1.7, ver: 0, have: '', want: '', wn: 0, wait: 0, busy: false, my: null, t0: null, w0: 0, n: 0,
   // 이름: [소리(PACK_SFX), 원래 음(재생 속도 1일 때의 미디 음), 크기, 끝나고 여운(초), 몇 옥타브 옮길지]
-  INS: { arp: ['pling', 66, .34, .25], riff: ['nbit', 66, .22, .06], long: ['nflute', 78, .24, .1], stab: ['nharp', 66, .15, .2], pedal: ['nguitar', 54, .16, .1], lead: ['chang', 84, .54, .07], bass1: ['bass', 42, .6, .1], bass2: ['bass', 42, .42, .15] },
+  INS: { arp: ['pling', 66, .34, .25], riff: ['nbit', 66, .22, .06], long: ['nflute', 78, .24, .1], stab: ['nharp', 66, .15, .2], pedal: ['nguitar', 54, .16, .1], lead: ['chang', 84, .54, 0], bass1: ['bass', 42, .6, .1], bass2: ['bass', 42, .42, .15] },
   // 드럼: 미디 음 → [소리, 재생 속도, 크기]
   DR: { 35: ['nbd', 1, .7], 36: ['nbd', 1.05, .8], 37: ['hat', .8, .22], 38: ['nsnare', 1, .5], 41: ['nbd', 1.5, .45], 42: ['hat', 1.5, .2], 44: ['hat', 1.7, .16] },
   KEYS: ['pling', 'nbit', 'nflute', 'nharp', 'nguitar', 'bass', 'nbd', 'nsnare', 'hat'],
@@ -273,15 +274,11 @@ const HS_MUS = {
   async bake(only) {
     const len = HS_SONG.len, sr = 32000, n = len * sr, out = new Float32Array(n), C = {}, get = k => C[k] || (C[k] = this.sample(k)); let last = performance.now();
     const rest = async () => { if (performance.now() - last > 8) { await new Promise(r => setTimeout(r, 0)); last = performance.now(); } };
-    const hit = (S, t, rate, dur, g, rel, bend) => {
-      const x = S.x, m = x.length - 1, st = rate * (S.r || 1) * S.sr / sr, a = Math.floor(t * sr), d = Math.floor(dur * sr), e = Math.min(n - a, d + Math.floor(rel * sr)), G0 = g * S.g, l1 = S.l1 || 0, L = l1 - S.l0; let p = 0, v = st, b = 0;
-      for (let i = 0; i < e; i++) {
-        if (bend && !(i & 31)) { const u = i / sr; while (b < bend.length - 1 && bend[b + 1][0] <= u) b++; const q = bend[b], w = bend[b + 1]; v = st * 2 ** ((w ? q[1] + (w[1] - q[1]) * (u - q[0]) / (w[0] - q[0]) : q[1]) / 12); }
-        if (l1) { while (p >= l1) p -= L; } else if (p >= m) break;
-        const k = p | 0; out[a + i] += (x[k] + (x[k + 1] - x[k]) * (p - k)) * (i < d ? G0 : G0 * (1 - (i - d) / (e - d))); p += v;
-      }
+    const hit = (S, t, rate, dur, g, rel) => {
+      const x = S.x, m = x.length - 1, st = rate * S.sr / sr, a = Math.floor(t * sr), d = Math.floor(dur * sr), e = Math.min(n - a, d + Math.floor(rel * sr)), G0 = g * S.g; let p = 0;
+      for (let i = 0; i < e && p < m; i++, p += st) { const k = p | 0; out[a + i] += (x[k] + (x[k + 1] - x[k]) * (p - k)) * (i < d ? G0 : G0 * (1 - (i - d) / (e - d))); }
     };
-    for (const k in this.INS) if (!only || only.includes(k)) { const [snd, base, g, rel] = this.INS[k], S = get(snd); for (const [t, m, d, v] of this.notes(k)) { hit(S, t, 2 ** ((m - base) / 12), Math.max(.1, d - .01), g * (k === 'lead' ? 1 : v / 100), rel, k === 'lead' && v ? HS_SONG.bend[v] : null); await rest(); } }
+    for (const k in this.INS) if (!only || only.includes(k)) { const [snd, base, g, rel] = this.INS[k], S = get(snd); for (const [t, m, d, v] of this.notes(k)) { const lead = k === 'lead'; hit(S, t, 2 ** ((m - base) / 12), lead ? 9 : Math.max(.1, d - .01), g * (lead ? 1 : v / 100), rel); /* lead: 음표 길이와 상관없이 소리가 끝날 때까지 */ await rest(); } }
     if (!only || only.includes('drum')) for (const [t, m, , v] of this.notes('drum')) { const D = this.DR[m]; if (D) hit(get(D[0]), t, D[1], .25, D[2] * v / 105, .1); await rest(); }
     if (only) { const b = AU.ctx.createBuffer(1, n, sr); b.getChannelData(0).set(out); return b; } // 악기 하나만 (확인용)
     // 큰 소리를 눌러 고르게 (컴프레서)
@@ -291,19 +288,10 @@ const HS_MUS = {
     const x = b.getChannelData(0); let pk = 0, q = 0; for (let i = 0; i < n; i++) { const v = Math.abs(x[i]); if (v > pk) pk = v; q += v * v; } const m = Math.min(.95 / (pk || 1), .13 / (Math.sqrt(q / n) || 1)); for (let i = 0; i < n; i++) x[i] *= m; for (let i = 0; i < 200; i++) x[n - 1 - i] *= i / 200;
     return b;
   },
-  // 악기 하나: { x 소리, sr 표본 속도, g 크기를 고르게 맞추는 배수, r 음정 보정, l0 · l1 되풀이할 구간(표본) }
+  // 악기 하나: { x 소리, sr 표본 속도, g 크기를 고르게 맞추는 배수 }
   sample(k) {
-    const src = k === 'chang' ? AU.buf.chang : this.pack(k), S = src ? k === 'chang' ? this.chang(src) : { x: src.getChannelData(0), sr: src.sampleRate } : this.syn(k);
+    const src = k === 'chang' ? AU.buf.chang : this.pack(k), S = src ? { x: src.getChannelData(0), sr: src.sampleRate } : this.syn(k);
     const x = S.x, w = Math.floor(S.sr * .05); let m = 0; for (let i = 0; i + w <= x.length; i += w >> 1) { let q = 0; for (let j = i; j < i + w; j++) q += x[j] * x[j]; m = Math.max(m, q / w); } S.g = .3 / (Math.sqrt(m) || 1); return S;
-  },
-  // 창 → 사운드폰트 악기: 앞의 '챠' 0.2초를 빼고(음이 올라가는 중이라) C6에 자리 잡은 소리를 씀. 뒤쪽은 크기를 고르게 펴고 이음매를 겹쳐 녹여서 되풀이
-  chang(src) {
-    const sr = src.sampleRate, A = src.getChannelData(0), a = Math.floor(.2 * sr), n = Math.min(A.length - a, Math.floor(.4 * sr)), x = new Float32Array(n), w = Math.floor(.03 * sr); for (let i = 0; i < n; i++) x[i] = A[a + i];
-    const env = new Float32Array(n); let q = 0; for (let i = -w; i < n; i++) { if (i + w < n) q += x[i + w] ** 2; if (i - w > 0) q -= x[i - w - 1] ** 2; if (i >= 0) env[i] = Math.sqrt(Math.max(1e-9, q / (Math.min(n, i + w + 1) - Math.max(0, i - w)))); }
-    const ref = env[Math.floor(.05 * sr)]; for (let i = 0; i < n; i++) { const k = clamp((i / sr - .03) / .04, 0, 1); x[i] *= lerp(1, clamp(ref / env[i], .3, 3), k); }
-    const l0 = Math.floor(.11 * sr), f = Math.floor(.025 * sr); let best = 0, bs = -1e9; for (let L = Math.floor(.17 * sr); L < Math.floor(.2 * sr); L++) { let c = 0; for (let i = 0; i < f; i += 2) c += x[l0 + i] * x[l0 + L + i]; if (c > bs) { bs = c; best = L; } } // 물결이 가장 잘 맞는 길이
-    const l1 = l0 + best; for (let i = 0; i < f; i++) { const k = i / f; x[l1 - f + i] = x[l1 - f + i] * (1 - k) + x[l0 - f + i] * k; } for (let i = 0; i < 200; i++) x[i] *= i / 200;
-    return { x: x.subarray(0, l1 + 2), sr, r: 1046.5 / 1053, l0, l1 };
   },
   // 리소스팩이 없을 때의 악기 (소리 블록처럼 짧게 튕기는 소리)
   syn(k) {

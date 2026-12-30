@@ -59,7 +59,7 @@ const TCTL = {
       chat: () => setTimeout(() => UI.openChat(), 50), tab: () => { UI.tabOpen = !UI.tabOpen; $('tab').classList.toggle('hide', !UI.tabOpen); }, view: () => { R.third = (R.third + 1) % 3; },
       land: () => UI.toggleLand(),
       slotL: () => { const me = G.me; if (me) me.sel = (me.sel + 8) % 9; }, slotR: () => { const me = G.me; if (me) me.sel = (me.sel + 1) % 9; },
-    }[this.base(k)] || (this.KEYS[this.base(k)].hot ? () => { const me = G.me; if (!me) return; const i = this.KEYS[this.base(k)].hot - 1; if (me.spectator) UI.specJump(i); else { me.sel = i; UI.equip = 1; } } : null), up = { atk: () => { T.attackHold = false; }, use: () => { T.use = false; }, jump: () => { T.jump = false; }, sneak: () => { if (this.sneakHold) T.sneak = false; } }[this.base(k)];
+    }[this.base(k)] || (this.KEYS[this.base(k)].hot ? () => { const me = G.me; if (!me) return; const i = this.KEYS[this.base(k)].hot - 1; if (me.spectator) UI.specJump(i); else me.sel = i; } : null), up = { atk: () => { T.attackHold = false; }, use: () => { T.use = false; }, jump: () => { T.jump = false; }, sneak: () => { if (this.sneakHold) T.sneak = false; } }[this.base(k)];
     if (k === 'dpad') return this.bindDpad(el);
     el.addEventListener('pointerdown', e => {
       e.preventDefault(); e.stopPropagation(); if (this.editing) return this.dragStart(k, e); AU.init();

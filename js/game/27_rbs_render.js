@@ -2,8 +2,8 @@
 const RR = {
   gfx: null, third: 0, cam: null,
   init(cv) {
-    this.cv = cv; this.gfx = new Gfx(cv); const g = this.gfx; g.atlasCv = RTEX.cv; const ra = g.refreshAtlas; g.refreshAtlas = () => { this.edgeC.clear(); ra.call(g); }; for (let i = 0; i < 10; i++) RTEX.T('destroy_stage_' + i); g.refreshAtlas(); RTEX.dirty = false; R.gfx = g; // skins (02b_skin) upload through R.gfx
-    this.bo = new Batch(); this.bt = new Batch(20000); this.bs = new Batch(6000); this.bh = new Batch(6000);
+    this.cv = cv; this.gfx = new Gfx(cv); const g = this.gfx; g.atlasCv = RTEX.cv; const ra = g.refreshAtlas; g.refreshAtlas = () => { this.edgeC.clear(); HELD.c2.clear(); ra.call(g); }; for (let i = 0; i < 10; i++) RTEX.T('destroy_stage_' + i); g.refreshAtlas(); RTEX.dirty = false; R.gfx = g; // skins (02b_skin) upload through R.gfx
+    this.bo = new Batch(); this.bt = new Batch(20000); this.bs = new Batch(6000); this.bh = new Batch(16000);
     // first mesh: every chunk that has blocks
     const W = RW.w; const seen = new Set(); const b = W.b; const sx = W.sx, sz = W.sz;
     for (let i = 0; i < b.length; i++) if (b[i]) { const x = i % sx, z = Math.floor(i / sx) % sz, y = Math.floor(i / (sx * sz)); seen.add(((y / CH | 0) * W.cz + (z / CH | 0)) * W.cx + (x / CH | 0)); }
@@ -71,15 +71,6 @@ const RR = {
       if (k < 2) { const y = .5 - (j + k) / 16, z = k ? -w : w, v = v0 + (j + .5) * q, c = k ? .55 : .95; b.quadM(m, A, y, z, B, y, z, B, y, -z, A, y, -z, u0 + a * q, v, u0 + e * q, v, c, c, c); }
       else { const x = (j + k - 2) / 16 - .5, z = k === 3 ? w : -w, u = u0 + (j + .5) * q; b.quadM(m, x, -B, z, x, -B, -z, x, -A, -z, x, -A, z, u, v0 + a * q, u, v0 + e * q, .7, .7, .7); } }
   },
-  // held items placed exactly like 4중인격 (10_render.js drawItem / drawArt): the item picture stands in the local y-z plane, 16 px = 16·s;
-  // handheld ones have the picture's left side forward like MC (axe blade away from the holder), only the fishing rod the other way;
-  // handheld ones (tools, weapons, sticks: MC 'handheld' models) are lifted .3 and tipped 45°, the rest stand .26 up; block items = a .28 cube
-  handheld(id) { const I = RIT[id]; return !!(I && (I.sword || I.tool || /\/(stick|blaze_rod|breeze_rod|bone|fishing_rod|bow|crossbow|trident|mace)$/.test(I.tex || ''))); },
-  item4(b, m, id) {
-    const T = this.itemTiles(id); if (!T) { if (RIT[id] && RIT[id].img) this.sprite(b, M4.S(M4.RY(M4.T(m, 0, .26, 0), -Math.PI / 2), .512, .512, .512), RTEX.T('item/book')); return; }
-    if (T.block) { const B = T.block, s = .14, mm = M4.T(m, 0, s, 0); if (B.full || B.use === 'chest') this.boxT(b, mm, -s, -s, -s, s, s, s, B.tiles); else this.boxT(b, mm, -s, -s, -s, s, 0, s, B.tiles); return; }
-    const h = this.handheld(id), s = (h ? .045 : .032) * 16; const f = h && !/fishing_rod$/.test(RIT[id].tex || '') ? 1 : -1; let mm = h ? M4.RX(M4.T(m, 0, .3, 0), f * Math.PI / 4) : M4.T(m, 0, .26, 0); mm = M4.RY(mm, f * Math.PI / 2); this.thick(b, M4.S(mm, s, s, s), T.sprite);
-  },
   drawItem(b, m, id, scale = 1, flat = false) { // flat: far away dropped items stay a plain picture
     const T = this.itemTiles(id); if (!T) { if (RIT[id] && RIT[id].img) { const mm = M4.S(m, scale, scale, scale); this.sprite(b, mm, RTEX.T('item/book')); } return; }
     if (T.block) { const B = T.block; const s = .25 * scale; if (B.full || B.use === 'chest') this.boxT(b, m, -s, -s, -s, s, s, s, B.tiles); else this.boxT(b, m, -s, -s, -s, s, 0, s, B.tiles); }
@@ -105,9 +96,9 @@ const RR = {
     part(bm, -4, 0, -2, 4, 12, 2, [16, 16], [16, 32], [.1, .65, .7]); armor(bm, -4.6, -.3, -2.6, 4.6, 12.4, 2.6, ac(1));
     const slim = S && sk.slim, aw = slim ? 3 : 4, ao = slim ? 5.5 : 6; const held = e.local ? (e.held() ? e.held().id : '') : e.heldId; const off = e.local ? (e.off ? e.off.id : '') : e.offId;
     for (const sd of [-1, 1]) {
-      let m = M4.T(bm, sd * ao, 10, 0); let ax = -sd * armA; if (sd === -1 && swingP > 0) ax -= Math.sin(swingP * Math.PI) * 1.4; if (sd === 1 && e.blocking) ax = -.9; if (sd === -1 && (e.useT || e.using)) ax = -1.1;
-      m = D ? DANCE.rot(m, sd < 0 ? D.rarm : D.larm) : M4.RX(m, ax); part(m, -aw / 2, -10, -2, aw / 2, 2, 2, sd < 0 ? [40, 16] : [32, 48], sd < 0 ? [40, 32] : [48, 48], [.8, .6, .45]); armor(m, -aw / 2 - .6, -3, -2.6, aw / 2 + .6, 2.6, 2.6, ac(1));
-      const iid = sd === -1 ? held : off; if (iid) { let im = M4.T(m, 0, -9, 1); im = M4.S(im, 16 / .9375, 16 / .9375, 16 / .9375); im = M4.RX(im, Math.PI / 2); this.item4(b, im, iid); } // 4중인격 drawPlayer와 같은 자리·각도
+      let m = M4.T(bm, sd * ao, 10, 0); const iid = sd === -1 ? held : off, guard = sd === 1 && e.blocking; let [ax, ay] = HELD.pose(sd, -sd * armA, guard ? 'block' : iid ? 'item' : '', e.pitch); if (sd === -1 && swingP > 0) ax -= Math.sin(swingP * Math.PI) * 1.4; if (sd === -1 && (e.useT || e.using)) ax = -1.1;
+      m = D ? DANCE.rot(m, sd < 0 ? D.rarm : D.larm) : M4.RX(ay ? M4.RY(m, ay) : m, ax); part(m, -aw / 2, -10, -2, aw / 2, 2, 2, sd < 0 ? [40, 16] : [32, 48], sd < 0 ? [40, 32] : [48, 48], [.8, .6, .45]); armor(m, -aw / 2 - .6, -3, -2.6, aw / 2 + .6, 2.6, 2.6, ac(1));
+      if (iid) HELD.tp(b, m, HELD.spec2(iid, guard), sd === 1); // 손에 든 모양 · 자리는 두 게임 공용 (20c_held.js)
     }
     let hm = M4.T(bm, 0, 12, 0); if (sneak) hm = M4.RX(hm, -.5); hm = D ? DANCE.rot(hm, D.head) : M4.RX(hm, e.pitch);
     if (S) part(hm, -4, 0, -4, 4, 8, 4, [0, 0], [32, 0, .5]); else { b.box(hm, -4, 0, -4, 4, 8, 4, tint([.8, .6, .45])); b.box(hm, -4.2, 6, -4.2, 4.2, 8.3, 4.2, tint([.25, .17, .08])); b.box(hm, -2.5, 3.5, 4.01, -1, 4.5, 4.05, [.3, .3, .8]); b.box(hm, 1, 3.5, 4.01, 2.5, 4.5, 4.05, [.3, .3, .8]); }
@@ -220,20 +211,10 @@ const RR = {
     }
     gl.disable(gl.STENCIL_TEST); gl.enable(gl.DEPTH_TEST); gl.depthMask(true); gl.uniform1f(g.u.uFlat, 0); gl.uniform4f(g.u.uTint, 0, 0, 0, 0);
   },
-  drawHand(alpha) {
-    const g = this.gfx, gl = g.gl, me = RG.me; gl.clear(gl.DEPTH_BUFFER_BIT);
-    const proj = M4.persp(70 * D2R, this.W / this.H, .01, 10); g.setU(proj, { x: 0, y: 0, z: 0 }, 50, 60); g.bind();
-    const b = this.bh; b.reset(); const sw0 = me.swingT > 0 ? 1 - (me.swingT - alpha) / 6 : 0;
-    const eat = me.useT ? Math.sin(me.useT * .9) * .03 : 0;
-    // 4중인격 view model (10_render.js): same place, swing and tilt; its view space looks down +z, ours down -z -> half a turn first
-    const sw = Math.sin(sw0 * Math.PI), bobx = Math.sin(this.bobP || 0) * .03 * (this.bobA || 0), boby = -Math.abs(Math.cos(this.bobP || 0)) * .03 * (this.bobA || 0);
-    let m = M4.RY(M4.id(), Math.PI); m = M4.T(m, -.42 + bobx - sw * .1, -.48 + boby + sw * .1 + (me.useT ? .15 : 0) + eat, .7 + sw * .1); const held = me.held();
-    if (held) { let im = M4.T(m, -.08, .02, .15); im = M4.S(im, .6, .6, .6); im = M4.RX(im, .55 - sw * 1.3); im = M4.RZ(im, .35); im = M4.RY(im, .3); this.item4(b, im, held.id); }
-    else { let am = M4.T(m, -.05, -.08, .1); am = M4.RX(am, -1.25 - sw * .8); am = M4.RY(am, -.35); const sk = SKIN.get(me.skin);
-      if (sk) { let a2 = M4.RX(am, Math.PI / 2); a2 = M4.S(a2, .03, .03, .03); const aw = sk.slim ? 3 : 4; this.bs.reset(); this.bs.skinBox(a2, -aw / 2, -12, -2, aw / 2, 2, 2, 40, 16, aw, 14, 4, [1, 1, 1]); g.drawBatch(b); b.reset(); g.bind(sk.tex); g.drawBatch(this.bs); g.bind(); return; }
-      let a2 = M4.RX(am, Math.PI / 2); a2 = M4.S(a2, .03, .03, .03); b.box(a2, -2, -12, -2, 2, 2, 2, [.8, .6, .45]); }
-    if (me.off && RIT[me.off.id] && RIT[me.off.id].shield) { let o = M4.T(M4.id(), -.62, -.45 + (me.blocking ? .2 : 0), -.85); o = M4.RY(o, me.blocking ? .9 : 1.3); this.thick(b, M4.S(o, .7, .7, .7), RTEX.T('item/shield')); }
-    g.drawBatch(b);
+  drawHand(alpha) { // 1인칭 손: 두 게임 공용 (20c_held.js)
+    const g = this.gfx, me = RG.me, sk = SKIN.get(me.skin), held = me.held(); g.gl.clear(g.gl.DEPTH_BUFFER_BIT);
+    HELD.fp({ gfx: g, b: this.bh, sb: this.bs, me, W: this.W, H: this.H, alpha, dt: this.dt || 16.7, yaw: me.yaw, pitch: me.pitch, roll: me.hurtTime > 0 ? Math.sin(me.hurtTime / 10 * Math.PI) * .1 : 0, bob: RUI.bob, bobP: this.bobP || 0, skin: sk, id: held ? held.id : null, off: me.off ? me.off.id : null,
+      spec: (id, blocking) => HELD.spec2(id, blocking), swing: me.swingT > 0 ? clamp((6 - me.swingT + alpha) / 6, 0, 1) : 0, str: 1, use: me.useT ? 'eat' : me.blocking ? 'block' : null, useT: me.useT, useOff: !me.useT });
   },
   // sign texts: drawn into a small canvas texture per sign, a quad just in front of the board.
   // Wall signs face the side stored in their key. Standing signs lost their rotation in the map conversion (every straight

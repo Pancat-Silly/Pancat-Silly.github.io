@@ -122,12 +122,11 @@ JOB_HOOK.yuntomman = {
 DRAW_HOOKS.push((b, alpha) => {
   for (const [id, v] of G.jvis) {
     const n = v.j === 'yuntomman' && v.s.b; if (!n) continue; const e = G.entity(id); if (!e || e.alive === false || e.spectator) continue;
-    const L = e.local, x = L ? lerp(e.px, e.x, alpha) : e.x, y = L ? lerp(e.py, e.y, alpha) : e.y, z = L ? lerp(e.pz, e.z, alpha) : e.z, t = G.tick + alpha, A = ART.get('yt_blast'), fl = R.flashOf(e);
+    const L = e.local, x = L ? lerp(e.px, e.x, alpha) : e.x, y = L ? lerp(e.py, e.y, alpha) : e.y, z = L ? lerp(e.pz, e.z, alpha) : e.z, t = G.tick + alpha, A = HELD.spec4('yt_blast'), fl = R.flashOf(e);
     for (let i = 0; i < n; i++) {
       const a = t * .11 + i * Math.PI * 2 / n; let m = M4.T(M4.id(), x + Math.cos(a) * 1.1, y + .78 + Math.sin(t * .13 + i * 2.1) * .12, z + Math.sin(a) * 1.1); m = M4.RY(m, t * .16 + i * 2.1);
       if (fl) b.box(m, -.19, 0, -.19, .19, .38, .19, [1, 1, 1], 0, -1, 1, false);
-      else if (A && A.cube) R.drawArt(b, M4.S(m, 1.35, 1.35, 1.35), A);
-      else { b.box(m, -.19, 0, -.19, .19, .38, .19, [.86, .2, .14]); b.box(m, -.195, .13, -.195, .195, .25, .195, [.93, .93, .9]); for (const s of [-.09, .05]) b.box(m, s, .16, -.2, s + .04, .22, .2, [.12, .12, .12]); b.box(m, -.02, .38, -.02, .02, .44, .02, [.25, .22, .2]); }
+      else HELD.put(b, M4.T(M4.S(m, .38, .38, .38), -.5, 0, -.5), A); // TNT 블록 (손에 든 것과 같은 모양)
     }
   }
 });

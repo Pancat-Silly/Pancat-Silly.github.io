@@ -282,7 +282,7 @@ const UI = {
     for (let i = 0; i < 9; i++) {
       const s = document.createElement('div'); s.className = 'slot'; s.innerHTML = '<span class="ic"></span><span class="cnt"></span><span class="cd"></span><span class="dur"><i></i></span><span class="key">' + (i + 1) + '</span><span class="cdn"></span>';
       let lastTap = 0;
-      s.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); if (!G.me) return; const now = performance.now(); if (G.me.sel === i && now - lastTap < 350) { G.me.usePress(); } G.me.sel = i; this.equip = 1; lastTap = now; });
+      s.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); if (!G.me) return; const now = performance.now(); if (G.me.sel === i && now - lastTap < 350) { G.me.usePress(); } G.me.sel = i; lastTap = now; });
       hb.appendChild(s);
     }
   },
@@ -363,7 +363,6 @@ const UI = {
     }
     const off = $('offhand'); const oi = me.off ? ART.iconHTML(me.off.id) : ''; if (off._ic !== oi) { off._ic = oi; off.firstChild.innerHTML = oi; off.style.visibility = me.off ? 'visible' : 'hidden'; $('bottom').classList.toggle('off', !!me.off); }
     const sd = me.inv[me.sel]; const sn = sd ? ITEMS[sd.id].name : ''; if (sn !== this._sn) { this._sn = sn; this._snT = now; $('itemname').innerHTML = sd ? itemNameHTML(sd.id) : ''; } $('itemname').style.opacity = now - this._snT < 1500 ? 1 : Math.max(0, 1 - (now - this._snT - 1500) / 500);
-    this.equip = Math.max(0, (this.equip || 0) - dt / 150);
     // armed abilities: persistent actionbar (other messages still show first, then it comes back)
     const armed = me.job === 'bilcorner' && !me.spectator ? (me.st.awaken ? '§6쉰팝 모드 §f· 팔로워 : ' + (me.st.fol || 0) + ' 명' : (me.st.follow100 ? '§c' : '§f') + '팔로워 : ' + (me.st.fol || 0) + ' 명') : me.st.spinArmed ? '§d360도 회전 활성화됨' : me.st.grabArmed ? '§a그랩 폭발 활성화됨' : !me.spectator && !me.st.dance && (me.job === 'dude_new' || me.frogs || me.frogF) ? SK.dfBar(me) : null;
     if (armed && (this._abArmed || !this.abS || now - this.abS > 1800)) { if (this._abTxt !== armed || !this._abArmed) { $('actionbar').innerHTML = mcfmt(armed); this._abTxt = armed; } this.abS = now; this._abArmed = true; }
@@ -464,7 +463,7 @@ const UI = {
       if (e.repeat) return;
       this.keys[e.code] = true; const me = G.me;
       if (e.code !== 'Escape' && !this.paused && this.press(e.code)) { e.preventDefault(); return; }
-      if (/^Digit[1-9]$/.test(e.code) && me) { if (me.spectator) this.specJump(+e.code[5] - 1); else { me.sel = +e.code[5] - 1; this.equip = 1; } }
+      if (/^Digit[1-9]$/.test(e.code) && me) { if (me.spectator) this.specJump(+e.code[5] - 1); else me.sel = +e.code[5] - 1; }
       if (e.code === 'F5') R.third = (R.third + 1) % 3;
       if (e.code === 'F3') { this.debug = !this.debug; $('debug').style.display = this.debug ? 'block' : 'none'; }
       if (e.code === 'Enter') { e.preventDefault(); this.openChat(); }
@@ -484,7 +483,7 @@ const UI = {
     addEventListener('contextmenu', e => e.preventDefault());
     addEventListener('mousemove', e => { if (!document.pointerLockElement || !G.me || this.paused) return; this.look(e.movementX, e.movementY, .0022); });
     // Ctrl+wheel / Ctrl +,-,0 would zoom the page: in game they are blocked and the wheel still scrolls the hotbar (Ctrl = sprint)
-    addEventListener('wheel', e => { if (G.phase !== 'game' || !G.me) return; if (e.ctrlKey) e.preventDefault(); if (this.paused) return; G.me.sel = (G.me.sel + (e.deltaY > 0 ? 1 : 8)) % 9; this.equip = 1; }, { passive: false });
+    addEventListener('wheel', e => { if (G.phase !== 'game' || !G.me) return; if (e.ctrlKey) e.preventDefault(); if (this.paused) return; G.me.sel = (G.me.sel + (e.deltaY > 0 ? 1 : 8)) % 9; }, { passive: false });
     addEventListener('keydown', e => { if (G.phase === 'game' && (e.ctrlKey || e.metaKey) && ['Equal', 'Minus', 'Digit0', 'NumpadAdd', 'NumpadSubtract', 'Numpad0'].includes(e.code)) e.preventDefault(); }, { capture: true });
     $('pauseBtn').onclick = () => this.pause();
     $('btnLand').onclick = () => { AU.init(); this.toggleLand(); };

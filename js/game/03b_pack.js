@@ -315,7 +315,7 @@ const ITEM_ART = {
   frost: { l: [['item/diamond_sword']], h: 1 }, stone_sword: { l: [['item/stone_sword']], h: 1 }, icejail: { cube: ['block/blue_ice', 'block/blue_ice'] }, iron_sword: { l: [['item/iron_sword']], h: 1 }, bow: { l: [['item/bow']], h: 1 }, arrow: { l: [['item/arrow']] },
   luckybox: { l: [['item/honeycomb']] }, baghak: { l: [['item/filled_map']] }, pot_res: POT(0x9146F0), pot_spd: POT(0x33EBFF), dia_sword: { l: [['item/diamond_sword']], h: 1 },
   create: { cube: ['block/jukebox_side', 'block/jukebox_top'] }, wait: { l: [['item/music_disc_wait']] }, study: { l: [['item/music_disc_chirp']] }, v4: { l: [['item/cooked_cod']] }, runsuno: { l: [['item/music_disc_pigstep']] },
-  stick_mace: { l: [['item/mace']], h: 1 }, grab: { l: [['item/tripwire_hook']] }, grabex: { cube: ['block/tnt_side', 'block/tnt_top'] },
+  stick_mace: { l: [['item/mace']], h: 1 }, grab: { l: [['block/tripwire_hook']] }, grabex: { cube: ['block/tnt_side', 'block/tnt_top'] },
   slime_axe: { l: [['item/stone_axe']], h: 1 }, cutter: { cube: ['block/stonecutter_side', 'block/stonecutter_top', 'block/stonecutter_saw'] } /* 셋째 = 톱날: 마크 모델처럼 높이 9/16 몸통 + 위로 솟은 톱날 */, slimeball: { l: [['item/slime_ball']] },
   hammer: { l: [['item/mace']], h: 1 }, drone: { l: [['item/firework_rocket']] }, destroy: { cube: ['block/tnt_side', 'block/tnt_top'] }, spinpot: POT(0xA9656A, 'item/splash_potion'),
   mace: { l: [['item/mace']], h: 1 }, rodwood: { l: [['item/fishing_rod']], h: 1 }, dance: { l: [['item/music_disc_cat']] }, dude_bullet: { l: [['item/gold_nugget']] }, df_find: { l: [['item/spyglass']] }, df_fish: { l: [['item/fishing_rod']], h: 1 }, jinju_crate: { cube: ['block/stripped_pale_oak_log', 'block/stripped_pale_oak_log_top'] }, crate: { cube: ['block/stripped_birch_log', 'block/stripped_birch_log_top'] },
@@ -327,7 +327,7 @@ const ITEM_ART = {
   sr_sword: { l: [['item/iron_sword']], h: 1 }, sr_pig: { l: [['item/porkchop']] }, sr_laser: { l: [['item/amethyst_shard']] }, sr_domain: { l: [['item/nether_star']] },
   sstaff: { l: [['item/blaze_rod']], h: 1 }, dogs: { l: [['item/bone']] }, fangl: { l: [['item/totem_of_undying']] }, rzone: { l: [['item/glowstone_dust']] }, fangc: { l: [['item/echo_shard']] }, drug: POT(0x8932B8),
 };
-const TEX_EXTRA = [0, 1, 2, 3, 4, 5, 6, 7].map(i => 'particle/sweep_' + i).concat(MCP_TEX()); // MC 휘두르기 그림 (R.drawSweeps) + // js/jobs/<직업>.js 가 push: 리소스팩과 같이 받는 텍스처 경로 ('block/iron_block' …) → PACK.data.itex[경로]
+const TEX_EXTRA = [0, 1, 2, 3, 4, 5, 6, 7].map(i => 'particle/sweep_' + i).concat(MCP_TEX(), ['item/spyglass_model', 'entity/shield_base_nopattern', 'entity/trident', 'entity/banner_base']); // MC 휘두르기 그림 (R.drawSweeps) + 손에 든 망원경 · 방패 · 삼지창 · 깃대 모델 (HELD, 20c_held.js) + // js/jobs/<직업>.js 가 push: 리소스팩과 같이 받는 텍스처 경로 ('block/iron_block' …) → PACK.data.itex[경로]
 const ITEM_TEX_PATHS = () => [...new Set(Object.values(ITEM_ART).flatMap(a => a.cube ? a.cube : a.l.map(l => l[0])).concat(['block/fire_0', 'entity/allay/allay'], TEX_EXTRA))]; // TEX_EXTRA: textures a job draws by itself (정연도령 철집 …) // + the burning-screen fire strip (UI.fireOv), 젬웬티 allay model (R.allayTex)
 // 360's 3 / 6 / 0 are white banners with blue banner patterns (applied in order) - drawn here, no texture needed
 const BANNER_PAT = {
